@@ -4,6 +4,7 @@ import { Button, Switch } from "@fluentui/react-components";
 import { setSettings, useSettings, type ThemeSetting } from "./settings";
 import type { WritableStore } from "../lib/store/fs-store";
 import type { ExerciseNames, Logs } from "../lib/types";
+import { ProfileDetails } from "./ProfileScreen";
 import Page, { useCards } from "./Page";
 
 function useLogs(store: WritableStore, revision: number) {
@@ -66,12 +67,13 @@ export function History({ store, revision }: { store: WritableStore; revision: n
   );
 }
 
-export function Profile({ dir, onChangeFolder }: { dir: string; onChangeFolder: () => void }) {
+export function Profile({ dir, onChangeFolder, store, revision, onChanged }: { dir: string; onChangeFolder: () => void; store: WritableStore; revision: number; onChanged: () => void }) {
   const link = { display: "flex", alignItems: "center", minHeight: 52, padding: "0 14px", textDecoration: "none", color: "inherit" } as const;
   const c = useCards();
   return (
-    <Page title="Profile" subtitle="You and your data" lead="Profile details and goals come later. For now, settings and tools.">
+    <Page title="Profile" subtitle="You and your data" lead="Your details, goals and bodyweight, plus settings and tools.">
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <ProfileDetails store={store} revision={revision} onChanged={onChanged} />
         <section className={c.card} aria-label="Data folder">
           <strong>Data folder</strong>
           <div style={{ wordBreak: "break-all", fontSize: 14, margin: "4px 0 10px" }}>{dir}</div>

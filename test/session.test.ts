@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 import { handleApiRequest, readData, reviewPage, sessionIndex } from "../lib/api.ts";
 import { removeExerciseRow, upsertExerciseRow, validateExercise } from "../lib/exercise-edit.ts";
 import { moveSession, parseProgram, setRotation, setSession, setSplitInfo, validateSession, validateSlot } from "../lib/program.ts";
+import { parseProfile, setProfile, validateProfileFields, validateWeight } from "../lib/profile.ts";
 import { readFileSync } from "node:fs";
 import { addSetToLog, updateSetInLog } from "../lib/log-set.ts";
 import { memoryFs } from "../lib/store/memory-fs.ts";
@@ -356,5 +357,26 @@ describe("program.md (split, sessions, slots)", () => {
     expect(validateSlot({ exercise: "", sets: "3 x 8", rpe: "", notes: "" })).toBeTruthy();
     expect(validateSlot({ exercise: "X", sets: "", rpe: "", notes: "" })).toMatch(/required/);
     expect(validateSlot({ exercise: "X", sets: "3 x 8", rpe: "", notes: "" })).toBeNull();
+  });
+});
+
+describe("profile block", () => {
+  const coach = "# Sam\n\n## Injuries\n\nNone.\n";
+  test("writes only its own block and round-trips", () => {
+    const p = { age: 34, heightCm: 180, units: "imperial" as const, goals: ["Pull-up x 10"], weights: [{ date: "2026-12-01", kg: 80 }, { date: "2026-12-08", kg: 79.5 }] };
+    const out = setProfile(coach, p);
+    expect(out.startsWith(coach.trimEnd())).toBe(true);
+    expect(parseProfile(out)).toEqual({ ...p, weights: [{ date: "2026-12-08", kg: 79.5 }, { date: "2026-12-01", kg: 80 }] });
+    const again = setProfile(out, { ...p, age: 35 });
+    expect(again.startsWith(coach.trimEnd())).toBe(true);
+    expect(again.match(/tallylift:profile -->/g)).toHaveLength(2); // start and end markers, once
+    expect(parseProfile(again).age).toBe(35);
+  });
+  test("validation and unit conversion", () => {
+    expect(validateProfileFields({ age: "5", height: "", goals: "" }, "metric").errors.age).toBeTruthy();
+    expect(validateProfileFields({ age: "34", height: "70", goals: "a\n\nb" }, "imperial").value).toMatchObject({ heightCm: 177.8, goals: ["a", "b"] });
+    expect(validateWeight("2026-12-01", "180", "imperial", []).kg).toBe(81.6);
+    expect(validateWeight("2026-12-01", "80", "metric", ["2026-12-01"]).error).toMatch(/already/);
+    expect(validateWeight("", "80", "metric", []).error).toBeTruthy();
   });
 });

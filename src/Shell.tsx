@@ -11,6 +11,7 @@ import App from "./App";
 import Page from "./Page";
 import Setup from "./Setup";
 import Exercises, { ExerciseDetail, ExerciseFormPage } from "./ExercisesScreen";
+import { ProfileEditPage } from "./ProfileScreen";
 import { SessionDetailPage, SessionFormPage, SlotFormPage, SplitFormPage, Splits } from "./SessionsScreen";
 import { ToastHost } from "./toast";
 import { About, History, Profile, SettingsScreen } from "./Screens";
@@ -126,7 +127,9 @@ export default function Shell() {
     main === "profile" && sub === "quick-add" ? (
       <Page title="Quick add" subtitle="Log a set on any day"><LogSet store={store} dir={dir} onSaved={bump} /></Page>
     ) :
-    main === "profile" ? <Profile dir={dir} onChangeFolder={() => (localStorage.removeItem(KEY), setDir(null))} /> :
+    main === "profile" && sub === "edit" ? <ProfileEditPage store={store} revision={revision} weight={undefined} onChanged={bump} /> :
+    main === "profile" && sub === "weight" && third ? <ProfileEditPage store={store} revision={revision} weight={third === "new" ? null : third} onChanged={bump} /> :
+    main === "profile" ? <Profile dir={dir} onChangeFolder={() => (localStorage.removeItem(KEY), setDir(null))} store={store} revision={revision} onChanged={bump} /> :
     <Workout store={store} onSaved={bump} />;
 
   return (

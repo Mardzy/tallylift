@@ -717,3 +717,58 @@ test.describe("CRUD: split rotation", () => {
     await expect(page.getByRole("region", { name: "Split" })).toContainText("Sam's two-day split");
   });
 });
+
+test.describe("CRUD: profile", () => {
+  test.beforeEach(async ({ page }) => { await page.setViewportSize({ width: 360, height: 740 }); await page.goto("/#/profile"); });
+
+  test("edit details with validation, units conversion, and add, edit, delete bodyweight with Undo", async ({ page }) => {
+    await page.getByRole("link", { name: "Edit profile" }).click();
+    await page.getByLabel("Age").fill("5");
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(page.getByRole("alert")).toContainText("Age must be");
+    await page.getByLabel("Age").fill("34");
+    await page.getByLabel("Height").fill("180");
+    await page.getByLabel("Goals").fill("Pull-up x 10\nBench 100 kg");
+    await page.getByRole("button", { name: "Save changes" }).click();
+    const about = page.getByRole("region", { name: "About you" });
+    await expect(about).toContainText("180 cm");
+    await expect(about).toContainText("Bench 100 kg");
+
+    await page.getByRole("link", { name: "Add bodyweight" }).click();
+    await page.getByLabel("Date").fill("2026-12-01");
+    await page.getByLabel("Weight", { exact: true }).fill("5");
+    await page.getByRole("button", { name: "Add entry" }).click();
+    await expect(page.getByRole("alert")).toContainText("Weight must be");
+    await page.getByLabel("Weight", { exact: true }).fill("80");
+    await page.getByRole("button", { name: "Add entry" }).click();
+    const bw = page.getByRole("region", { name: "Bodyweight" });
+    await expect(bw).toContainText("2026-12-01: 80 kg");
+    await page.getByRole("link", { name: "Add bodyweight" }).click();
+    await page.getByLabel("Date").fill("2026-12-01"); // duplicate date
+    await page.getByLabel("Weight", { exact: true }).fill("81");
+    await page.getByRole("button", { name: "Add entry" }).click();
+    await expect(page.getByRole("alert")).toContainText("already");
+    await page.getByLabel("Date").fill("2026-12-08");
+    await page.getByRole("button", { name: "Add entry" }).click();
+    await expect(bw.locator("li").first()).toContainText("2026-12-08"); // newest first
+    await bw.getByRole("link", { name: "Edit 2026-12-08" }).click();
+    await page.getByLabel("Weight", { exact: true }).fill("79.5");
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(bw).toContainText("79.5 kg");
+
+    await page.getByRole("link", { name: "Edit profile" }).click(); // imperial converts for display, stored metric
+    await page.getByRole("radio", { name: "Imperial" }).click();
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(about).toContainText("70.9 in");
+    await expect(bw).toContainText("175.3 lb");
+
+    await bw.getByRole("button", { name: "Delete 2026-12-08" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+    await expect(bw).not.toContainText("2026-12-08");
+    await page.getByRole("status", { name: "Notification" }).getByRole("button", { name: "Undo" }).click();
+    await expect(bw).toContainText("2026-12-08");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+    await page.reload();
+    await expect(page.getByRole("region", { name: "About you" })).toContainText("34");
+  });
+});

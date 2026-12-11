@@ -37,6 +37,10 @@ export interface WritableStore extends TrainingStore {
   readProgramMd(athlete: string): Promise<string | null>;
   /** Change program.md with a pure text function (see lib/program.ts); creates it when missing. Returns the new text. */
   updateProgram(athlete: string, change: (markdown: string) => string): Promise<string>;
+  /** The athlete's profile.md text, or null when there is none. */
+  readProfileMd(athlete: string): Promise<string | null>;
+  /** Change profile.md with a pure text function (see lib/profile.ts); creates it when missing. */
+  updateProfile(athlete: string, change: (markdown: string | null) => string): Promise<string>;
   /** Remove an app-side exercise entry (a custom exercise disappears; a bundled one reverts to its defaults). */
   removeExercise(id: string): Promise<void>;
 }
@@ -97,6 +101,19 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
       const path = `athletes/${athlete}/program.md`;
       const before = (await fs.exists(path)) ? await fs.readText(path) : NEW_PROGRAM;
       const after = change(before);
+      await fs.mkdirp(`athletes/${athlete}`);
+      await fs.writeText(path, after);
+      return after;
+    },
+
+    async readProfileMd(athlete) {
+      const path = `athletes/${athlete}/profile.md`;
+      return (await fs.exists(path)) ? fs.readText(path) : null;
+    },
+
+    async updateProfile(athlete, change) {
+      const path = `athletes/${athlete}/profile.md`;
+      const after = change((await fs.exists(path)) ? await fs.readText(path) : null);
       await fs.mkdirp(`athletes/${athlete}`);
       await fs.writeText(path, after);
       return after;
