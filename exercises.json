@@ -2,151 +2,476 @@
   "Cable Curl": {
     "name": "Cable Curl",
     "kit": "Flat bar",
-    "side": ""
+    "side": "",
+    "primaryMuscles": [
+      "biceps"
+    ],
+    "equipment": "cable",
+    "level": "beginner",
+    "mechanic": "isolation",
+    "category": "strength",
+    "aliases": [
+      "curl",
+      "cable bicep curl"
+    ]
   },
   "Cable Lateral Raise": {
     "name": "Iso Cable Lateral Raise",
     "kit": "Wrist cuff",
-    "side": ""
+    "side": "",
+    "primaryMuscles": [
+      "shoulders"
+    ],
+    "equipment": "cable",
+    "level": "beginner",
+    "mechanic": "isolation",
+    "category": "strength",
+    "aliases": [
+      "lateral raise",
+      "side raise"
+    ]
   },
   "Cable Rear Delt Fly": {
     "name": "Iso Cable Rear Delt Fly",
     "kit": "Cable cross",
-    "side": ""
+    "side": "",
+    "primaryMuscles": [
+      "shoulders"
+    ],
+    "equipment": "cable",
+    "level": "intermediate",
+    "mechanic": "isolation",
+    "category": "strength",
+    "aliases": [
+      "rear delt fly",
+      "reverse fly"
+    ]
   },
   "Decline Hammer Strength Press": {
     "name": "Decline Hammer Strength Press",
     "kit": "kg per side",
-    "side": ""
+    "side": "",
+    "primaryMuscles": [
+      "chest"
+    ],
+    "equipment": "machine",
+    "level": "beginner",
+    "mechanic": "compound",
+    "category": "strength",
+    "aliases": [
+      "decline press",
+      "chest press"
+    ]
   },
   "Face-Away Cross-Body Triceps Extension": {
     "name": "Iso Cross-Body Triceps Extension",
     "kit": "Wrist cuff",
-    "side": "L/R"
+    "side": "L/R",
+    "primaryMuscles": [
+      "triceps"
+    ],
+    "equipment": "cable",
+    "level": "intermediate",
+    "mechanic": "isolation",
+    "category": "strength",
+    "aliases": [
+      "cross-body extension",
+      "triceps extension"
+    ]
   },
   "Hand-Height Bayesian Curl": {
     "name": "Bayesian Curl",
     "kit": "D handle",
-    "side": "L/R"
+    "side": "L/R",
+    "primaryMuscles": [
+      "biceps"
+    ],
+    "equipment": "cable",
+    "level": "intermediate",
+    "mechanic": "isolation",
+    "category": "strength",
+    "aliases": [
+      "bayesian curl",
+      "behind-the-body curl"
+    ]
   },
   "High-to-Low Bayesian Curl": {
     "name": "High-to-Low Bayesian Curl",
     "kit": "D handle",
-    "side": "L/R"
+    "side": "L/R",
+    "primaryMuscles": [
+      "biceps"
+    ],
+    "equipment": "cable",
+    "level": "intermediate",
+    "mechanic": "isolation",
+    "category": "strength",
+    "aliases": [
+      "bayesian curl"
+    ]
   },
   "High-to-Low Cable Fly": {
     "name": "High-to-Low Cable Fly",
     "kit": "D handle",
-    "side": ""
+    "side": "",
+    "primaryMuscles": [
+      "chest"
+    ],
+    "equipment": "cable",
+    "level": "intermediate",
+    "mechanic": "isolation",
+    "category": "strength",
+    "aliases": [
+      "cable fly",
+      "cable crossover",
+      "low chest fly"
+    ]
   },
   "Incline Hammer Strength Press": {
     "name": "Incline Hammer Strength Press",
     "kit": "kg per side",
-    "side": ""
+    "side": "",
+    "primaryMuscles": [
+      "chest"
+    ],
+    "equipment": "machine",
+    "level": "beginner",
+    "mechanic": "compound",
+    "category": "strength",
+    "aliases": [
+      "incline press",
+      "chest press"
+    ]
   },
   "Iso-Lateral Cable Pull": {
     "name": "Iso-Lateral Cable Pull",
     "kit": "",
-    "side": ""
+    "side": "",
+    "primaryMuscles": [
+      "lats"
+    ],
+    "equipment": "cable",
+    "level": "intermediate",
+    "mechanic": "compound",
+    "category": "strength",
+    "aliases": [
+      "single-arm pulldown"
+    ]
   },
   "Katana Overhead Triceps Extension": {
     "name": "Iso Katana Overhead Triceps Extension",
     "kit": "",
-    "side": "L/R"
+    "side": "L/R",
+    "primaryMuscles": [
+      "triceps"
+    ],
+    "equipment": "cable",
+    "level": "intermediate",
+    "mechanic": "isolation",
+    "category": "strength",
+    "aliases": [
+      "overhead extension",
+      "katana extension"
+    ]
   },
   "Leaning Cable Kickback": {
     "name": "Iso Leaning Cable Kickback",
     "kit": "Wrist cuff",
-    "side": ""
+    "side": "",
+    "primaryMuscles": [
+      "triceps"
+    ],
+    "equipment": "cable",
+    "level": "intermediate",
+    "mechanic": "isolation",
+    "category": "strength",
+    "aliases": [
+      "triceps kickback"
+    ]
   },
   "Leg Extension": {
     "name": "Leg Extension",
     "kit": "",
-    "side": ""
+    "side": "",
+    "primaryMuscles": [
+      "quadriceps"
+    ],
+    "equipment": "machine",
+    "level": "beginner",
+    "mechanic": "isolation",
+    "category": "strength",
+    "aliases": [
+      "quad extension"
+    ]
   },
   "Leg Press": {
     "name": "Leg Press",
     "kit": "45° · total plate weight",
-    "side": ""
+    "side": "",
+    "primaryMuscles": [
+      "quadriceps"
+    ],
+    "equipment": "machine",
+    "level": "beginner",
+    "mechanic": "compound",
+    "category": "strength",
+    "aliases": [
+      "45 degree leg press"
+    ]
   },
   "Low-Pulley Bayesian Curl": {
     "name": "Bayesian Curl",
     "kit": "Low pulley",
-    "side": "L/R"
+    "side": "L/R",
+    "primaryMuscles": [
+      "biceps"
+    ],
+    "equipment": "cable",
+    "level": "intermediate",
+    "mechanic": "isolation",
+    "category": "strength",
+    "aliases": [
+      "bayesian curl"
+    ]
   },
   "New-Grip Lat Pulldown": {
     "name": "New-Grip Lat Pulldown",
     "kit": "Technogym",
-    "side": ""
+    "side": "",
+    "primaryMuscles": [
+      "lats"
+    ],
+    "equipment": "machine",
+    "level": "beginner",
+    "mechanic": "compound",
+    "category": "strength",
+    "aliases": [
+      "lat pulldown",
+      "pulldown"
+    ]
   },
   "Reverse-Grip Cable Preacher Curl": {
     "name": "Iso Reverse Preacher Curl",
     "kit": "Cable, palm down",
-    "side": "L/R"
+    "side": "L/R",
+    "primaryMuscles": [
+      "biceps"
+    ],
+    "equipment": "cable",
+    "level": "intermediate",
+    "mechanic": "isolation",
+    "category": "strength",
+    "aliases": [
+      "reverse preacher curl",
+      "preacher curl"
+    ]
   },
   "Rope Cable Hammer Curl": {
     "name": "Iso Cable Hammer Curl",
     "kit": "Rope",
-    "side": ""
+    "side": "",
+    "primaryMuscles": [
+      "biceps"
+    ],
+    "equipment": "cable",
+    "level": "beginner",
+    "mechanic": "isolation",
+    "category": "strength",
+    "aliases": [
+      "hammer curl",
+      "rope curl"
+    ]
   },
   "Seated Calf Raise": {
     "name": "Seated Calf Raise",
     "kit": "",
-    "side": ""
+    "side": "",
+    "primaryMuscles": [
+      "calves"
+    ],
+    "equipment": "machine",
+    "level": "beginner",
+    "mechanic": "isolation",
+    "category": "strength",
+    "aliases": [
+      "calf raise"
+    ]
   },
   "Seated Leg Curl": {
     "name": "Seated Leg Curl",
     "kit": "",
-    "side": ""
+    "side": "",
+    "primaryMuscles": [
+      "hamstrings"
+    ],
+    "equipment": "machine",
+    "level": "beginner",
+    "mechanic": "isolation",
+    "category": "strength",
+    "aliases": [
+      "hamstring curl",
+      "leg curl"
+    ]
   },
   "Single-Arm Cable Row": {
     "name": "Iso Cable Row",
     "kit": "Incline bench · D handle",
-    "side": ""
+    "side": "",
+    "primaryMuscles": [
+      "middle back"
+    ],
+    "equipment": "cable",
+    "level": "beginner",
+    "mechanic": "compound",
+    "category": "strength",
+    "aliases": [
+      "one-arm row",
+      "cable row"
+    ]
   },
   "Single-Arm Cable Y-Raise": {
     "name": "Iso Cable Y‑Raise",
     "kit": "D handle",
-    "side": "L/R"
+    "side": "L/R",
+    "primaryMuscles": [
+      "shoulders"
+    ],
+    "equipment": "cable",
+    "level": "intermediate",
+    "mechanic": "isolation",
+    "category": "strength",
+    "aliases": [
+      "y raise"
+    ]
   },
   "Single-Arm High-Cable Curl": {
     "name": "Iso High-Cable Curl",
     "kit": "Shoulder-height pulley",
-    "side": "L/R"
+    "side": "L/R",
+    "primaryMuscles": [
+      "biceps"
+    ],
+    "equipment": "cable",
+    "level": "intermediate",
+    "mechanic": "isolation",
+    "category": "strength",
+    "aliases": [
+      "high cable curl",
+      "double biceps curl"
+    ]
   },
   "Single-Arm Reverse Cable Fly": {
     "name": "Iso Reverse Cable Fly",
     "kit": "Shoulder-height pulley",
-    "side": "L/R"
+    "side": "L/R",
+    "primaryMuscles": [
+      "shoulders"
+    ],
+    "equipment": "cable",
+    "level": "intermediate",
+    "mechanic": "isolation",
+    "category": "strength",
+    "aliases": [
+      "reverse fly",
+      "rear delt fly"
+    ]
   },
   "Supinated Cable Pressdown": {
     "name": "Iso Supinated Cable Pressdown",
     "kit": "Wrist cuff",
-    "side": ""
+    "side": "",
+    "primaryMuscles": [
+      "triceps"
+    ],
+    "equipment": "cable",
+    "level": "intermediate",
+    "mechanic": "isolation",
+    "category": "strength",
+    "aliases": [
+      "reverse-grip pressdown",
+      "pushdown"
+    ]
   },
   "Technogym Chest Fly": {
     "name": "Chest Fly",
     "kit": "Technogym",
-    "side": ""
+    "side": "",
+    "primaryMuscles": [
+      "chest"
+    ],
+    "equipment": "machine",
+    "level": "beginner",
+    "mechanic": "isolation",
+    "category": "strength",
+    "aliases": [
+      "pec deck",
+      "machine fly",
+      "chest fly"
+    ]
   },
   "Underhand Lat Pulldown": {
     "name": "Underhand Lat Pulldown",
     "kit": "Technogym",
-    "side": ""
+    "side": "",
+    "primaryMuscles": [
+      "lats"
+    ],
+    "equipment": "machine",
+    "level": "beginner",
+    "mechanic": "compound",
+    "category": "strength",
+    "aliases": [
+      "lat pulldown",
+      "supinated pulldown",
+      "pulldown"
+    ]
   },
   "Unilateral Cuff Pressdown": {
     "name": "Iso Cable Pressdown",
     "kit": "Wrist cuff",
-    "side": ""
+    "side": "",
+    "primaryMuscles": [
+      "triceps"
+    ],
+    "equipment": "cable",
+    "level": "beginner",
+    "mechanic": "isolation",
+    "category": "strength",
+    "aliases": [
+      "single-arm pushdown",
+      "pressdown"
+    ]
   },
   "V-Bar Pressdown": {
     "name": "V-Bar Pressdown",
     "kit": "V-bar",
-    "side": ""
+    "side": "",
+    "primaryMuscles": [
+      "triceps"
+    ],
+    "equipment": "cable",
+    "level": "beginner",
+    "mechanic": "isolation",
+    "category": "strength",
+    "aliases": [
+      "pushdown",
+      "triceps pushdown"
+    ]
   },
   "Wide Horseshoe-Bar Cable Row": {
     "name": "Seated Cable Row",
     "kit": "Wide horseshoe grip",
-    "side": ""
+    "side": "",
+    "primaryMuscles": [
+      "middle back"
+    ],
+    "equipment": "cable",
+    "level": "beginner",
+    "mechanic": "compound",
+    "category": "strength",
+    "aliases": [
+      "seated row",
+      "cable row"
+    ]
   }
 }

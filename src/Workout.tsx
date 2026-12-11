@@ -267,6 +267,7 @@ export default function Workout({ store, onSaved }: { store: WritableStore; onSa
                   <div className={p.titleRow}>
                     <h3 className={mergeClasses(p.name, p.nameCurrent)} style={{ margin: 0 }}>{r.name}</h3>
                     <Kit row={r} />
+                    <a href={`#/exercises/${encodeURIComponent(r.id)}`} aria-label={`Details for ${r.name}`} style={{ display: "inline-flex", alignItems: "center", minHeight: 44, color: "inherit", fontSize: 14, fontWeight: 600 }}>Details</a>
                     <span className={s.progress}>{done(r, manual) ? "✓" : `${logged.length}/${r.goals.length}`}</span>
                   </div>
                   <WorkoutTable row={r} active={editing ?? (done(r, manual) ? null : logged.length)} onEdit={setEditing} />

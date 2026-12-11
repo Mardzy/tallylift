@@ -209,6 +209,21 @@ describe("the sample data", () => {
   });
 });
 
+describe("exercise catalogue", () => {
+  const MUSCLES = ["abdominals", "abductors", "adductors", "biceps", "calves", "chest", "forearms", "glutes", "hamstrings", "lats", "lower back", "middle back", "neck", "quadriceps", "shoulders", "traps", "triceps"];
+  test("every exercise has free-exercise-db style facets for search and filters", () => {
+    for (const [id, e] of Object.entries(realNames as Record<string, ExerciseNames[string]>)) {
+      expect(e.primaryMuscles?.length, id).toBeGreaterThan(0);
+      for (const m of e.primaryMuscles ?? []) expect(MUSCLES, id).toContain(m);
+      expect(["cable", "machine", "barbell", "dumbbell", "body only", "kettlebells", "bands", "e-z curl bar", "other"], id).toContain(e.equipment);
+      expect(["beginner", "intermediate", "expert"], id).toContain(e.level);
+      expect(["compound", "isolation"], id).toContain(e.mechanic);
+      expect(e.category, id).toBe("strength");
+      expect(e.aliases?.length, id).toBeGreaterThan(0);
+    }
+  });
+});
+
 describe("logging a set", () => {
   const at = { date: "2026-12-11", exercise: "Cable Curl" };
   test("adds a new exercise line to ## Actual", () => {

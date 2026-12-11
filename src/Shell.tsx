@@ -10,7 +10,8 @@ import type { ExerciseNames } from "../lib/types";
 import App from "./App";
 import Page from "./Page";
 import Setup from "./Setup";
-import { Exercises, History, Profile, SettingsScreen, Splits } from "./Screens";
+import Exercises, { ExerciseDetail } from "./ExercisesScreen";
+import { History, Profile, SettingsScreen, Splits } from "./Screens";
 import { useSettings } from "./settings";
 import LogSet from "./LogSet";
 import Workout from "./Workout";
@@ -88,6 +89,7 @@ export default function Shell() {
   const screen =
     main === "sessions" ? <App /> :
     main === "splits" ? <Splits store={store} revision={revision} /> :
+    main === "exercises" && sub ? <ExerciseDetail store={store} revision={revision} id={decodeURIComponent(sub)} /> :
     main === "exercises" ? <Exercises store={store} revision={revision} /> :
     main === "history" ? <History store={store} revision={revision} /> :
     main === "profile" && sub === "settings" ? <SettingsScreen /> :

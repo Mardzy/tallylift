@@ -2,7 +2,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Button, Switch } from "@fluentui/react-components";
 import { setSettings, useSettings, type ThemeSetting } from "./settings";
-import exercises from "../exercises.json";
 import type { WritableStore } from "../lib/store/fs-store";
 import type { ExerciseNames, Logs } from "../lib/types";
 import Page, { useCards } from "./Page";
@@ -26,7 +25,7 @@ function Empty({ children }: { children: ReactNode }) {
   return <p style={{ margin: "18px 2px", opacity: 0.8 }}>{children}</p>;
 }
 
-function Loaded({ store, revision, children }: { store: WritableStore; revision: number; children: (d: { logs: Logs; names: ExerciseNames }) => ReactNode }) {
+export function Loaded({ store, revision, children }: { store: WritableStore; revision: number; children: (d: { logs: Logs; names: ExerciseNames }) => ReactNode }) {
   const s = useLogs(store, revision);
   if (!s) return <Empty>Loading…</Empty>;
   if ("error" in s) return <p role="alert">Couldn't read your data: {s.error}</p>;
@@ -59,29 +58,6 @@ export function Splits({ store, revision }: { store: WritableStore; revision: nu
                 </section>
               ))}
             </div>
-          );
-        }}
-      </Loaded>
-    </Page>
-  );
-}
-
-export function Exercises({ store, revision }: { store: WritableStore; revision: number }) {
-  const c = useCards();
-  return (
-    <Page title="Exercises" subtitle="Your exercise list" lead="Every exercise the app knows. Adding your own comes later.">
-      <Loaded store={store} revision={revision}>
-        {({ logs, names }) => {
-          const logged = (id: string) => Object.values(logs).filter((l) => l.actual.some((a) => a.exercise === id)).length;
-          return (
-            <ul style={{ display: "flex", flexDirection: "column", gap: 8, listStyle: "none", margin: 0, padding: 0 }}>
-              {Object.keys(exercises).sort().map((id) => (
-                <li key={id} className={c.card} style={{ minHeight: 48 }}>
-                  <div className={c.name} style={{ fontSize: 19 }}>{names[id]?.name ?? id}</div>
-                  <div style={{ fontSize: 13, opacity: 0.75 }}>{[names[id]?.kit, names[id]?.side, `logged on ${logged(id)} ${logged(id) === 1 ? "day" : "days"}`].filter(Boolean).join(" · ")}</div>
-                </li>
-              ))}
-            </ul>
           );
         }}
       </Loaded>

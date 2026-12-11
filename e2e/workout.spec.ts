@@ -163,27 +163,29 @@ test("overview shows what was logged; quick add logs on any day", async ({ page 
 
 test("set-entry controls are thumb-sized and well separated (360 px wide)", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
-  const box = async (name: string | RegExp) => (await page.getByRole("button", { name }).first().boundingBox())!;
-  const wMinus = await box("Weight (kg) minus");
-  const wPlus = await box("Weight (kg) plus");
-  const rMinus = await box("Reps minus");
-  const rPlus = await box("Reps plus");
-  const log = await box("Log set 1");
-  for (const b of [wMinus, wPlus, rMinus, rPlus]) {
-    expect(b.width).toBeGreaterThanOrEqual(48);
-    expect(b.height).toBeGreaterThanOrEqual(48);
-  }
-  expect(log.height).toBeGreaterThanOrEqual(56);
-  // − and + sit at opposite ends of the input, with the value between them
-  const input = (await page.getByLabel("Weight (kg)", { exact: true }).boundingBox())!;
-  expect(input.x - (wMinus.x + wMinus.width)).toBeGreaterThanOrEqual(8);
-  expect(wPlus.x - (input.x + input.width)).toBeGreaterThanOrEqual(8);
-  expect(input.width).toBeGreaterThanOrEqual(100);
-  // weight and reps are separate full-width rows, 12+ px apart; Save is clear of the steppers
-  expect(rMinus.y - (wMinus.y + wMinus.height)).toBeGreaterThanOrEqual(12);
-  expect(log.y - (rMinus.y + rMinus.height)).toBeGreaterThanOrEqual(16);
-  // nothing spills off the screen
-  for (const b of [wMinus, wPlus, rMinus, rPlus, log]) expect(b.x + b.width).toBeLessThanOrEqual(360);
+  await expect(async () => {
+    const box = async (name: string | RegExp) => (await page.getByRole("button", { name }).first().boundingBox())!;
+    const wMinus = await box("Weight (kg) minus");
+    const wPlus = await box("Weight (kg) plus");
+    const rMinus = await box("Reps minus");
+    const rPlus = await box("Reps plus");
+    const log = await box("Log set 1");
+    for (const b of [wMinus, wPlus, rMinus, rPlus]) {
+      expect(b.width).toBeGreaterThanOrEqual(48);
+      expect(b.height).toBeGreaterThanOrEqual(48);
+    }
+    expect(log.height).toBeGreaterThanOrEqual(56);
+    // − and + sit at opposite ends of the input, with the value between them
+    const input = (await page.getByLabel("Weight (kg)", { exact: true }).boundingBox())!;
+    expect(input.x - (wMinus.x + wMinus.width)).toBeGreaterThanOrEqual(8);
+    expect(wPlus.x - (input.x + input.width)).toBeGreaterThanOrEqual(8);
+    expect(input.width).toBeGreaterThanOrEqual(100);
+    // weight and reps are separate full-width rows, 12+ px apart; Save is clear of the steppers
+    expect(rMinus.y - (wMinus.y + wMinus.height)).toBeGreaterThanOrEqual(12);
+    expect(log.y - (rMinus.y + rMinus.height)).toBeGreaterThanOrEqual(16);
+    // nothing spills off the screen
+    for (const b of [wMinus, wPlus, rMinus, rPlus, log]) expect(b.x + b.width).toBeLessThanOrEqual(360);
+  }).toPass(); // layout may still be settling right after the resize
   await page.screenshot({ path: "test-results/entry-360.png" });
 });
 
@@ -367,5 +369,97 @@ test.describe("settings: theme and left-handed mode", () => {
       const links = await page.locator("a, header button, header select").evaluateAll((els) => els.map((e) => ({ y: e.getBoundingClientRect().y, h: e.getBoundingClientRect().height })));
       expect(links.filter((l) => l.y + l.h < 150), name).toEqual([]);
     }
+  });
+});
+
+test.describe("exercises: search, filters, detail", () => {
+  const nav = (page: Page) => page.getByRole("navigation", { name: "Main" });
+  const count = (page: Page, text: string) => expect(page.getByRole("status").filter({ hasText: "exercises" })).toHaveText(text);
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await nav(page).getByRole("link", { name: "Exercises" }).click();
+    await count(page, "30 of 30 exercises");
+  });
+
+  test("search matches names, aliases and muscles", async ({ page }) => {
+    const search = page.getByLabel("Search exercises");
+    await search.fill("pulldown");
+    await count(page, "3 of 30 exercises");
+    await search.fill("pec deck"); // alias of Chest Fly
+    await count(page, "1 of 30 exercises");
+    await expect(page.getByRole("link", { name: "Open Chest Fly" })).toBeVisible();
+    await search.fill("calves"); // muscle
+    await expect(page.getByRole("link", { name: "Open Seated Calf Raise" })).toBeVisible();
+  });
+
+  test("filter chips open multi-select bottom sheets; active chips are removable; facets combine", async ({ page }) => {
+    for (const name of ["Equipment", "Muscle", "Type", "Level"]) expect((await page.getByRole("button", { name }).boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    await page.getByRole("button", { name: "Equipment" }).click();
+    const sheet = page.getByRole("dialog", { name: "Equipment filter" });
+    await expect(sheet).toBeVisible();
+    await sheet.getByRole("checkbox", { name: /Machine/ }).check();
+    await expect(sheet.getByRole("button", { name: /Show \d+ results/ })).toBeVisible();
+    await sheet.getByRole("button", { name: /Show/ }).click();
+    await expect(sheet).toBeHidden();
+    await expect(page.getByRole("button", { name: "Remove filter Machine" })).toBeVisible();
+    await count(page, "9 of 30 exercises");
+    await page.getByRole("button", { name: "Muscle" }).click();
+    await page.getByRole("dialog", { name: "Muscle filter" }).getByRole("checkbox", { name: /Chest/ }).check();
+    await page.getByRole("dialog", { name: "Muscle filter" }).getByRole("checkbox", { name: /Lats/ }).check(); // multi-select within a facet
+    await page.getByRole("dialog").getByRole("button", { name: /Show/ }).click();
+    await count(page, "5 of 30 exercises"); // machine AND (chest OR lats)
+    await page.getByRole("button", { name: "Remove filter Machine" }).click();
+    await expect(page.getByRole("button", { name: "Remove filter Machine" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Clear all" }).click();
+    await count(page, "30 of 30 exercises");
+  });
+
+  test("clear empty state", async ({ page }) => {
+    await page.getByLabel("Search exercises").fill("zzzz");
+    await count(page, "0 of 30 exercises");
+    await expect(page.getByText("No exercises match")).toBeVisible();
+    await page.getByRole("button", { name: "Clear search and filters" }).click();
+    await count(page, "30 of 30 exercises");
+  });
+
+  test("filter sheet works left-handed and in dark mode", async ({ page }) => {
+    await page.evaluate(() => localStorage.setItem("tallylift.settings", JSON.stringify({ theme: "dark", leftHanded: true })));
+    await page.reload();
+    await page.getByRole("button", { name: "Muscle" }).click();
+    const sheet = page.getByRole("dialog", { name: "Muscle filter" });
+    const clear = (await sheet.getByRole("button", { name: "Clear" }).boundingBox())!;
+    const show = (await sheet.getByRole("button", { name: /Show/ }).boundingBox())!;
+    expect(clear.x).toBeGreaterThan(show.x); // mirrored
+    for (const b of [clear, show]) expect(b.height).toBeGreaterThanOrEqual(48);
+    expect((await sheet.getByRole("checkbox").first().boundingBox())!.height).toBeGreaterThanOrEqual(20);
+  });
+
+  test("detail: from the list, with history, best set and progress; Back returns; bottom nav stays", async ({ page }) => {
+    await page.getByLabel("Search exercises").fill("cable curl");
+    await page.getByRole("link", { name: "Open Cable Curl" }).first().click();
+    await expect(page).toHaveURL(/#\/exercises\/Cable%20Curl$/);
+    await expect(page.locator("header")).toContainText("Cable Curl");
+    await expect(page.getByRole("region", { name: "Details" })).toContainText("Also called");
+    await expect(page.getByRole("region", { name: "Instructions" })).toContainText("No instructions yet");
+    await expect(page.getByRole("region", { name: "References" })).toContainText("No links");
+    await expect(page.getByRole("region", { name: "Your history" })).toContainText("Best set: 20 × 9 on 2026-12-08");
+    await expect(page.getByRole("img", { name: /Top set weight over time/ })).toBeVisible();
+    await expect(nav(page)).toBeVisible();
+    await expect(nav(page).getByRole("link", { name: "Exercises" })).toHaveAttribute("aria-current", "page");
+    await page.goBack();
+    await expect(page.getByLabel("Search exercises")).toBeVisible();
+  });
+
+  test("detail for an exercise with no history, an unknown id, and the link from Today", async ({ page }) => {
+    await page.goto("/#/exercises/Leg%20Press");
+    await expect(page.getByRole("region", { name: "Your history" })).toContainText("Not logged yet");
+    await expect(page.getByText("Not enough history yet")).toBeVisible();
+    await page.goto("/#/exercises/Nope");
+    await expect(page.getByText("No such exercise")).toBeVisible();
+    await page.goto("/#/today");
+    await page.getByRole("link", { name: "Details for Underhand Lat Pulldown" }).click();
+    await expect(page.locator("header")).toContainText("Underhand Lat Pulldown");
+    await page.goBack();
+    await expect(heading(page)).toContainText("Underhand Lat Pulldown");
   });
 });

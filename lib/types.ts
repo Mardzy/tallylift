@@ -34,6 +34,14 @@ export interface ExerciseDisplay {
   kit: string;
   /** "L/R" when each arm is reported separately, otherwise "". */
   side: "" | "L/R";
+  /** Search aliases (optional). */
+  aliases?: string[];
+  /** Same vocabulary as free-exercise-db: primary muscles, equipment, level, mechanic, category. */
+  primaryMuscles?: string[];
+  equipment?: string;
+  level?: "beginner" | "intermediate" | "expert";
+  mechanic?: "compound" | "isolation";
+  category?: string;
 }
 
 /** exercises.json: display names keyed by the name used in the logs. */
