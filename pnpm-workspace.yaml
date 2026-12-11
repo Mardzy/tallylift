@@ -1,0 +1,2 @@
+# Only install versions published at least 7 days ago (supply-chain policy, stricter than the pnpm default).
+minimumReleaseAge: 10080
