@@ -5,6 +5,7 @@ import Header from "./components/Header";
 import { useStyles as usePhone } from "./components/PhoneSession";
 import { usePageStyles } from "./pages/pageStyles";
 import { sessionTheme } from "./theme";
+import { useSettings } from "./settings";
 import useDarkMode from "./useDarkMode";
 
 const useGlobalStyles = makeStaticStyles({
@@ -23,7 +24,22 @@ export function useCards() {
   return { card: p.card, name: p.name, kit: p.kit, count: p.count };
 }
 
-export default function Page({ title, subtitle, lead, children }: { title: string; subtitle: string; lead?: string; children: ReactNode }) {
+/** Round red "+" button. Put it at the end of a row; the row mirrors in left-handed mode. */
+export function AddButton({ href, label }: { href: string; label: string }) {
+  return (
+    <a
+      href={href}
+      aria-label={label}
+      title={label}
+      style={{ flex: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", width: 48, height: 48, borderRadius: "50%", background: tokens.colorBrandBackground, color: tokens.colorNeutralForegroundOnBrand, textDecoration: "none", boxShadow: tokens.shadow4 }}
+    >
+      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 3v16M3 11h16" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" /></svg>
+    </a>
+  );
+}
+
+export default function Page({ title, subtitle, lead, add, children }: { title: string; subtitle: string; lead?: string; add?: { href: string; label: string }; children: ReactNode }) {
+  const { leftHanded } = useSettings();
   useGlobalStyles();
   const s = useStyles();
   const page = usePageStyles();
@@ -36,7 +52,12 @@ export default function Page({ title, subtitle, lead, children }: { title: strin
       <Header title={title} date={subtitle} />
       <main className={page.main}>
         <div className={page.wrap}>
-          {lead && <p className={s.lead}>{lead}</p>}
+          {(lead || add) && (
+            <div style={{ display: "flex", alignItems: "center", gap: 12, flexDirection: leftHanded ? "row-reverse" : "row", margin: "0 0 10px" }}>
+              <p className={s.lead} style={{ flex: 1, margin: 0, textAlign: leftHanded ? "right" : "left" }}>{lead}</p>
+              {add && <AddButton {...add} />}
+            </div>
+          )}
           {children}
         </div>
       </main>

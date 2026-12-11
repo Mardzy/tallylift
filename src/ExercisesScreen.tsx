@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { Button, Checkbox, Input, Select, Textarea } from "@fluentui/react-components";
 import type { WritableStore } from "../lib/store/fs-store";
-import { EQUIPMENT, LEVELS, MECHANICS, MUSCLES, emptyForm, formFrom, validateExercise, type ExerciseForm } from "../lib/exercise-edit";
+import { EQUIPMENT, MECHANICS, MUSCLES, emptyForm, formFrom, validateExercise, type ExerciseForm } from "../lib/exercise-edit";
 import type { ExerciseDisplay, ExerciseNames, Logs } from "../lib/types";
 import ConfirmDialog from "./ConfirmDialog";
 import { showToast } from "./toast";
@@ -11,12 +11,11 @@ import Page, { useCards } from "./Page";
 import { Loaded } from "./Screens";
 import { useSettings } from "./settings";
 
-type Facet = "equipment" | "muscle" | "type" | "level";
+type Facet = "equipment" | "muscle" | "type";
 const FACETS: { id: Facet; label: string; values: (e: ExerciseDisplay) => string[] }[] = [
   { id: "equipment", label: "Equipment", values: (e) => (e.equipment ? [e.equipment] : []) },
   { id: "muscle", label: "Muscle", values: (e) => e.primaryMuscles ?? [] },
   { id: "type", label: "Type", values: (e) => (e.mechanic ? [e.mechanic] : []) },
-  { id: "level", label: "Level", values: (e) => (e.level ? [e.level] : []) },
 ];
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -59,7 +58,7 @@ function List({ logged, names }: { logged: (id: string) => number; names: Exerci
   const all = useMemo(() => everything.filter((x) => archived || !x.e.archived), [everything, archived]);
   const archivedCount = everything.filter((x) => x.e.archived).length;
   const [query, setQuery] = useState("");
-  const [picked, setPicked] = useState<Record<Facet, string[]>>({ equipment: [], muscle: [], type: [], level: [] });
+  const [picked, setPicked] = useState<Record<Facet, string[]>>({ equipment: [], muscle: [], type: [] });
   const [open, setOpen] = useState<Facet | null>(null);
 
   const q = query.trim().toLowerCase();
@@ -67,7 +66,7 @@ function List({ logged, names }: { logged: (id: string) => number; names: Exerci
   const shown = useMemo(() => all.filter((x) => passes(x)), [all, q, picked]); // eslint-disable-line react-hooks/exhaustive-deps
   const active = FACETS.flatMap((f) => picked[f.id].map((v) => ({ f, v })));
   const toggle = (f: Facet, v: string) => setPicked((p) => ({ ...p, [f]: p[f].includes(v) ? p[f].filter((x) => x !== v) : [...p[f], v] }));
-  const clearAll = () => (setQuery(""), setPicked({ equipment: [], muscle: [], type: [], level: [] }));
+  const clearAll = () => (setQuery(""), setPicked({ equipment: [], muscle: [], type: [] }));
   const sheet = FACETS.find((f) => f.id === open);
   const options = (f: (typeof FACETS)[number]): [string, number][] => {
     const counts = new Map<string, number>();
@@ -78,7 +77,6 @@ function List({ logged, names }: { logged: (id: string) => number; names: Exerci
 
   return (
     <>
-      <Button as="a" href="#/exercises/new" appearance="primary" size="large" style={{ width: "100%", minHeight: 52, marginBottom: 10 }}>Add exercise</Button>
       <Input type="search" aria-label="Search exercises" placeholder="Search exercises" value={query} onChange={(_, d) => setQuery(d.value)} size="large" style={{ width: "100%", minHeight: 52 }} />
       <div style={{ display: "flex", gap: 8, overflowX: "auto", padding: "10px 0" }}>
         {FACETS.map((f) => (
@@ -128,7 +126,7 @@ function List({ logged, names }: { logged: (id: string) => number; names: Exerci
 
 export default function Exercises({ store, revision }: { store: WritableStore; revision: number }) {
   return (
-    <Page title="Exercises" subtitle="Your exercise list" lead="Search by name, alias, equipment or muscle. Adding your own comes later.">
+    <Page title="Exercises" subtitle="Your exercise list" lead="Search by name, alias, equipment or muscle." add={{ href: "#/exercises/new", label: "Add exercise" }}>
       <Loaded store={store} revision={revision}>
         {({ logs, names }) => <List names={names} logged={(id) => Object.values(logs).filter((l) => l.actual.some((a) => a.exercise === id)).length} />}
       </Loaded>
@@ -216,7 +214,7 @@ function Detail({ id, e, logs, store, onChanged }: { id: string; e: ExerciseDisp
         <p style={label}>Details</p>
         <div>{[e.kit, e.side && `Report each side (${e.side})`].filter(Boolean).join(" · ") || "No equipment notes"}</div>
         <div>Equipment: {e.equipment ?? "unknown"} · Muscles: {(e.primaryMuscles ?? []).join(", ") || "unknown"}</div>
-        <div>Type: {e.mechanic ?? "unknown"} · Level: {e.level ?? "unknown"}</div>
+        <div>Type: {e.mechanic ?? "unknown"}</div>
         <div>Also called: {(e.aliases ?? []).join(", ") || "no aliases"}</div>
         {e.description && <p style={{ margin: "8px 0 0", whiteSpace: "pre-wrap" }}>{e.description}</p>}
       </section>
@@ -306,7 +304,6 @@ function FormFields({ initial, taken, submit, cancelHref, verb }: { initial: Exe
       {select("equipment", "Equipment", EQUIPMENT)}
       {select("muscle", "Muscle", MUSCLES)}
       {select("mechanic", "Type", MECHANICS)}
-      {select("level", "Level", LEVELS)}
       <label style={field}>Equipment line (grip, attachment)
         <Input aria-label="Equipment line" value={f.kit} onChange={(_, d) => set("kit")(d.value)} size="large" style={{ width: "100%", minHeight: 48, marginTop: 4 }} />
         {errors.kit && <p role="alert" style={err}>{errors.kit}</p>}

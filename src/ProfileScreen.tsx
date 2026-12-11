@@ -4,7 +4,8 @@ import { Button, Input, Textarea } from "@fluentui/react-components";
 import { fromCm, fromKg, parseProfile, setProfile, toKg, validateProfileFields, validateWeight, type Profile as ProfileData, type Units } from "../lib/profile";
 import type { WritableStore } from "../lib/store/fs-store";
 import ConfirmDialog from "./ConfirmDialog";
-import Page, { useCards } from "./Page";
+import Page, { AddButton, useCards } from "./Page";
+import { useSettings } from "./settings";
 import { showToast } from "./toast";
 
 const field = { display: "block", margin: "0 0 14px", fontSize: 13, fontWeight: 600, textTransform: "uppercase", letterSpacing: ".04em" } as const;
@@ -30,6 +31,7 @@ function useProfile(store: WritableStore, revision: number): Loaded | { error: s
 
 export function ProfileDetails({ store, revision, onChanged }: { store: WritableStore; revision: number; onChanged: () => void }) {
   const c = useCards();
+  const { leftHanded } = useSettings();
   const d = useProfile(store, revision);
   const [confirm, setConfirm] = useState<string | null>(null);
   if (!d) return <p style={{ margin: "18px 2px" }}>Loading…</p>;
@@ -58,7 +60,10 @@ export function ProfileDetails({ store, revision, onChanged }: { store: Writable
         <Button as="a" href="#/profile/edit" size="large" style={{ minHeight: 48 }}>Edit profile</Button>
       </section>
       <section className={c.card} aria-label="Bodyweight">
-        <strong>Bodyweight</strong>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexDirection: leftHanded ? "row-reverse" : "row" }}>
+          <strong>Bodyweight</strong>
+          <AddButton href="#/profile/weight/new" label="Add bodyweight" />
+        </div>
         {!p.weights.length && <p style={{ margin: "6px 0" }}>No entries yet.</p>}
         <ul style={{ listStyle: "none", margin: "6px 0 10px", padding: 0 }}>
           {p.weights.map((w) => (
@@ -69,7 +74,6 @@ export function ProfileDetails({ store, revision, onChanged }: { store: Writable
             </li>
           ))}
         </ul>
-        <Button as="a" href="#/profile/weight/new" appearance="primary" size="large" style={{ minHeight: 48 }}>Add bodyweight</Button>
       </section>
       {confirm && <ConfirmDialog title={`Delete ${confirm}?`} text="This bodyweight entry is removed. You can undo this right after." confirm="Delete" danger onCancel={() => setConfirm(null)} onConfirm={() => { const x = confirm; setConfirm(null); void removeWeight(x); }} />}
     </>

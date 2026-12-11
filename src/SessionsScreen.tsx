@@ -60,7 +60,7 @@ async function change(store: WritableStore, athlete: string, fn: (md: string) =>
 export function Splits({ store, revision, onChanged }: { store: WritableStore; revision: number; onChanged: () => void }) {
   const c = useCards();
   return (
-    <Page title="Splits" subtitle="Your training split" lead="The sessions that make up your week.">
+    <Page title="Splits" subtitle="Your training split" lead="The sessions that make up your week." add={{ href: "#/splits/new", label: "Add session" }}>
       <Gate store={store} revision={revision}>
         {({ athlete, program, names }) => (
           <>
@@ -70,7 +70,6 @@ export function Splits({ store, revision, onChanged }: { store: WritableStore; r
               <div>Rotation: {program.rotation.length ? program.rotation.join(" → ") : "not set"}</div>
               <Button as="a" href="#/splits/~edit" size="large" style={{ minHeight: 48, marginTop: 10 }}>Edit split</Button>
             </section>
-            <Button as="a" href="#/splits/new" appearance="primary" size="large" style={{ width: "100%", minHeight: 52, marginBottom: 10 }}>Add session</Button>
             {!program.sessions.length ? (
               <p style={{ margin: "18px 2px" }}>No sessions yet. Add your first session to build the split.</p>
             ) : (
@@ -241,7 +240,6 @@ function SessionDetail({ data, store, session, onChanged }: { data: Data; store:
           </article>
         );
       })}
-      <Button as="a" href={`#/splits/${enc(session.name)}/slot/new-${Math.max(0, session.sections.length - 1)}`} appearance={flat.length ? "secondary" : "primary"} size="large" style={{ minHeight: 52 }}>Add exercise</Button>
       {confirm && <ConfirmDialog title={`Delete ${session.name}?`} text="The session and its exercises are removed from your split. You can undo this right after." confirm="Delete" danger onCancel={() => setConfirm(false)} onConfirm={() => (setConfirm(false), void deleteSession())} />}
     </div>
   );
@@ -253,7 +251,7 @@ export function SessionDetailPage({ store, revision, session, onChanged }: { sto
       {(d) => {
         const s = d.program.sessions.find((x) => x.name === session);
         return (
-          <Page title={s?.name ?? "Session"} subtitle={s ? count(slotCount(s), "exercise") : "Not found"}>
+          <Page title={s?.name ?? "Session"} subtitle={s ? count(slotCount(s), "exercise") : "Not found"} {...(s ? { add: { href: `#/splits/${enc(s.name)}/slot/new-${Math.max(0, s.sections.length - 1)}`, label: "Add exercise" } } : {})}>
             {s ? <SessionDetail data={d} store={store} session={s} onChanged={onChanged} /> : <><a href="#/splits" style={{ display: "inline-flex", minHeight: 48, alignItems: "center", color: "inherit", fontWeight: 600 }}>All sessions</a><p><strong>No such session</strong></p></>}
           </Page>
         );

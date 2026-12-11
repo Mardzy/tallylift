@@ -367,7 +367,7 @@ test.describe("settings: theme and left-handed mode", () => {
     for (const name of ["Today", "Sessions", "Exercises", "History"]) {
       await page.getByRole("link", { name }).click();
       await expect(page.getByRole("link", { name })).toHaveAttribute("aria-current", "page"); // the screen has switched
-      const links = await page.locator("a, header button, header select").evaluateAll((els) => els.map((e) => ({ y: e.getBoundingClientRect().y, h: e.getBoundingClientRect().height })));
+      const links = await page.locator("a, header button, header select").evaluateAll((els) => els.filter((e) => !(e.getAttribute("aria-label") ?? "").startsWith("Add ")).map((e) => ({ y: e.getBoundingClientRect().y, h: e.getBoundingClientRect().height })));
       expect(links.filter((l) => l.y + l.h < 150), name).toEqual([]);
     }
   });
@@ -394,7 +394,7 @@ test.describe("exercises: search, filters, detail", () => {
   });
 
   test("filter chips open multi-select bottom sheets; active chips are removable; facets combine", async ({ page }) => {
-    for (const name of ["Equipment", "Muscle", "Type", "Level"]) expect((await page.getByRole("button", { name }).boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    for (const name of ["Equipment", "Muscle", "Type"]) expect((await page.getByRole("button", { name }).boundingBox())!.height).toBeGreaterThanOrEqual(48);
     await page.getByRole("button", { name: "Equipment" }).click();
     const sheet = page.getByRole("dialog", { name: "Equipment filter" });
     await expect(sheet).toBeVisible();
@@ -771,4 +771,34 @@ test.describe("CRUD: profile", () => {
     await page.reload();
     await expect(page.getByRole("region", { name: "About you" })).toContainText("34");
   });
+});
+
+test.describe("Add buttons are round + icons beside the intro text", () => {
+  test.beforeEach(async ({ page }) => { await page.setViewportSize({ width: 360, height: 740 }); });
+  const check = async (page: Page, name: string, side: "right" | "left") => {
+    const add = page.getByRole("link", { name, exact: true });
+    const b = (await add.boundingBox())!;
+    expect(Math.round(b.width)).toBe(48);
+    expect(Math.round(b.height)).toBe(48);
+    await expect(add).toHaveCSS("border-radius", "50%");
+    await expect(add).not.toContainText(/\w/); // an icon, no words
+    if (side === "right") expect(b.x + b.width).toBeGreaterThan(300); else expect(b.x).toBeLessThan(60);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  };
+  for (const [mode, side] of [["light", "right"], ["dark", "right"], ["left-handed", "left"]] as const) {
+    test(`exercises, splits, session and bodyweight (${mode})`, async ({ page }) => {
+      if (mode !== "light") {
+        await page.goto("/#/profile/settings");
+        await page.getByText(mode === "dark" ? "Dark" : /Left-handed/, mode === "dark" ? { exact: true } : {}).first().click();
+      }
+      await page.goto("/#/exercises");
+      await check(page, "Add exercise", side);
+      await page.goto("/#/splits");
+      await check(page, "Add session", side);
+      await page.getByRole("link", { name: "Open Pull A" }).click();
+      await check(page, "Add exercise", side);
+      await page.goto("/#/profile");
+      await check(page, "Add bodyweight", side);
+    });
+  }
 });
