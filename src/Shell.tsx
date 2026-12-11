@@ -11,8 +11,9 @@ import App from "./App";
 import Page from "./Page";
 import Setup from "./Setup";
 import Exercises, { ExerciseDetail } from "./ExercisesScreen";
-import { History, Profile, SettingsScreen, Splits } from "./Screens";
+import { About, History, Profile, SettingsScreen, Splits } from "./Screens";
 import { useSettings } from "./settings";
+import useDarkMode from "./useDarkMode";
 import LogSet from "./LogSet";
 import Workout from "./Workout";
 import { DataProvider } from "./data/hooks";
@@ -21,7 +22,17 @@ import { storeSource } from "./data/source";
 import { tauriFs } from "./data/tauri-fs";
 
 const KEY = "tallylift.dataDir";
-const NAV: [route: string, label: string][] = [["today", "Today"], ["sessions", "Sessions"], ["splits", "Splits"], ["exercises", "Exercises"], ["history", "History"], ["profile", "Profile"]];
+const NAV: [route: string, label: string][] = [["today", "Today"], ["sessions", "Sessions"], ["exercises", "Exercises"], ["history", "History"]];
+const MENU: [href: string, label: string, hint: string][] = [
+  ["#/splits", "Splits", "Your sessions and their exercises"],
+  ["#/profile", "Profile", "Data folder and tools"],
+  ["#/profile/settings", "Settings", "Theme and left-handed mode"],
+  ["#/profile/quick-add", "Quick add", "Log a set on any day"],
+  ["#/more/about", "About and credits", "Data sources and thanks"],
+];
+/** Routes that live under More, so its tab stays active on them. */
+const MORE = ["more", "splits", "profile"];
+const BAR = 56;
 
 /** Hash routes (#/today, #/profile/quick-add): deep links and the back button work with no router library. */
 function useRoute(): string {
@@ -57,7 +68,16 @@ export default function Shell() {
   const [dir, setDir] = useState<string | null>(() => localStorage.getItem(KEY));
   const route = useRoute();
   const { leftHanded } = useSettings();
+  const dark = useDarkMode();
   const [revision, setRevision] = useState(0);
+  const [menu, setMenu] = useState(false);
+  useEffect(() => setMenu(false), [route]);
+  useEffect(() => {
+    if (!menu) return;
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setMenu(false);
+    addEventListener("keydown", esc);
+    return () => removeEventListener("keydown", esc);
+  }, [menu]);
   const fs = useMemo(() => (dir ? fsFor(dir) : null), [dir]);
   const store = useMemo(() => (fs ? createFsStore(fs, exercises as ExerciseNames) : null), [fs]);
   const source = useMemo(() => (store ? storeSource(store) : null), [store]);
@@ -88,6 +108,7 @@ export default function Shell() {
   const [main = "today", sub] = route.split("/");
   const screen =
     main === "sessions" ? <App /> :
+    main === "more" ? <About /> :
     main === "splits" ? <Splits store={store} revision={revision} /> :
     main === "exercises" && sub ? <ExerciseDetail store={store} revision={revision} id={decodeURIComponent(sub)} /> :
     main === "exercises" ? <Exercises store={store} revision={revision} /> :
@@ -102,12 +123,29 @@ export default function Shell() {
   return (
     <DataProvider source={source} revision={revision}>
       <div style={{ paddingBottom: "calc(64px + env(safe-area-inset-bottom))" }}>{screen}</div>
-      <nav aria-label="Main" style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 30, display: "flex", flexDirection: leftHanded ? "row-reverse" : "row", background: "#222", paddingBottom: "env(safe-area-inset-bottom)", font: "600 12px Barlow, system-ui, sans-serif" }}>
+      {menu && (
+        <div style={{ position: "fixed", inset: 0, zIndex: 55, bottom: `calc(${BAR}px + env(safe-area-inset-bottom))` }}>
+          <div onClick={() => setMenu(false)} style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,.5)" }} />
+          <div role="dialog" aria-label="More" aria-modal="false" style={{ position: "absolute", left: 0, right: 0, bottom: 0, background: dark ? "#292929" : "#fff", color: dark ? "#fff" : "#242424", borderRadius: "16px 16px 0 0", padding: "8px 8px 12px", font: "16px Barlow, system-ui, sans-serif" }}>
+            {MENU.map(([href, label, hint]) => (
+              <a key={href} href={href} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, minHeight: 56, padding: "0 12px", color: "inherit", textDecoration: "none", fontWeight: 600, flexDirection: leftHanded ? "row-reverse" : "row" }}>
+                <span>{label}</span>
+                <span style={{ fontSize: 13, fontWeight: 400, opacity: 0.75, textAlign: leftHanded ? "left" : "right" }}>{hint}</span>
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
+      <nav aria-label="Main" style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 60, display: "flex", flexDirection: leftHanded ? "row-reverse" : "row", background: "#222", paddingBottom: "env(safe-area-inset-bottom)", font: "600 12px Barlow, system-ui, sans-serif" }}>
         {NAV.map(([r, label]) => (
-          <a key={r} href={`#/${r}`} aria-current={main === r ? "page" : undefined} style={{ flex: 1, minHeight: 56, display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none", color: "#fff", background: main === r ? "#555" : "transparent", borderTop: main === r ? "3px solid #d7262d" : "3px solid transparent" }}>
+          <a key={r} href={`#/${r}`} aria-current={main === r ? "page" : undefined} style={{ flex: 1, minHeight: BAR, display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none", color: "#fff", background: main === r ? "#555" : "transparent", borderTop: main === r ? "3px solid #d7262d" : "3px solid transparent" }}>
             {label}
           </a>
         ))}
+        <button type="button" aria-haspopup="dialog" aria-expanded={menu} aria-label="More" aria-current={MORE.includes(main) ? "page" : undefined} onClick={() => setMenu((m) => !m)} style={{ flex: 1, minHeight: BAR, display: "flex", flexDirection: "column", gap: 4, alignItems: "center", justifyContent: "center", border: "none", borderTop: MORE.includes(main) || menu ? "3px solid #d7262d" : "3px solid transparent", color: "#fff", font: "inherit", background: MORE.includes(main) || menu ? "#555" : "transparent", cursor: "pointer" }}>
+          <svg width="22" height="16" viewBox="0 0 22 16" aria-hidden="true"><path d="M1 2h20M1 8h20M1 14h20" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" /></svg>
+          <span>More</span>
+        </button>
       </nav>
     </DataProvider>
   );

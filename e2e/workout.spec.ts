@@ -2,6 +2,10 @@ import { expect, test, type Page } from "@playwright/test";
 
 // Sample data: planned day 2026-12-11 with Underhand Lat Pulldown (3 sets) and Cable Curl (2 sets).
 const chip = (page: Page, n: number) => page.locator("ol[aria-label=Exercises] > li").nth(n - 1);
+const more = async (page: Page, link: string | RegExp) => {
+  await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "More" }).click();
+  await page.getByRole("dialog", { name: "More" }).getByRole("link", { name: link }).click();
+};
 const openEx = (page: Page, n: number) => chip(page, n).getByRole("button").first().click();
 const heading = (page: Page) => page.locator("h3");
 const setRow = (page: Page, n: number) => page.locator("table tbody tr").nth(n - 1);
@@ -153,8 +157,7 @@ test("overview shows what was logged; quick add logs on any day", async ({ page 
   await page.getByRole("button", { name: "Log set 1" }).click();
   await page.getByRole("link", { name: "Sessions" }).click();
   await expect(page.getByText("62.5×8")).toBeVisible();
-  await page.getByRole("link", { name: "Profile" }).click();
-  await page.getByRole("link", { name: /Quick add/ }).click();
+  await more(page, /Quick add/);
   await page.getByLabel("Weight (kg)").fill("20");
   await page.getByLabel("Reps").fill("9");
   await page.getByRole("button", { name: "Save set" }).click();
@@ -227,13 +230,14 @@ test.describe("app shell and navigation", () => {
   test("bottom navigation reaches every screen, with 48 px targets at 360 px, and the back button works", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     const nav = page.getByRole("navigation", { name: "Main" });
-    for (const name of ["Today", "Sessions", "Splits", "Exercises", "History", "Profile"]) {
+    for (const name of ["Today", "Sessions", "Exercises", "History"]) {
       const link = nav.getByRole("link", { name });
       const box = (await link.boundingBox())!;
       expect(box.height).toBeGreaterThanOrEqual(48);
       expect(box.x + box.width).toBeLessThanOrEqual(360);
     }
-    await nav.getByRole("link", { name: "Splits" }).click();
+    await more(page, /^Splits/);
+    await expect(nav.getByRole("button", { name: "More" })).toHaveAttribute("aria-current", "page"); // More stays active on its child routes
     await expect(page.getByRole("region", { name: "Pull A" })).toContainText("Cable Curl");
     await nav.getByRole("link", { name: "Exercises" }).click();
     await expect(page.getByText("Underhand Lat Pulldown").first()).toBeVisible();
@@ -241,11 +245,10 @@ test.describe("app shell and navigation", () => {
     await expect(page.getByRole("button", { name: "Open 2026-12-08" })).toBeVisible();
     await page.getByRole("button", { name: "Open 2026-12-08" }).click(); // jumps to Today on that day
     await expect(page.locator("header")).toContainText("Tuesday 8 December");
-    await nav.getByRole("link", { name: "Profile" }).click();
+    await more(page, /^Profile/);
     await expect(page.getByRole("region", { name: "Data folder" })).toBeVisible();
     await page.goBack();
     await expect(nav.getByRole("link", { name: "Today" })).toHaveAttribute("aria-current", "page");
-    await expect(page.getByRole("link", { name: "Today" })).toHaveAttribute("aria-current", "page");
   });
 
   test("deep links open the right screen, and the toast clears the bottom bar", async ({ page }) => {
@@ -261,7 +264,7 @@ test.describe("app shell and navigation", () => {
   });
 
   test("change data folder returns to setup", async ({ page }) => {
-    await page.getByRole("link", { name: "Profile" }).click();
+    await more(page, /^Profile/);
     await page.getByRole("button", { name: "Change data folder" }).click();
     await expect(page.getByRole("button", { name: "Use sample data" })).toBeVisible();
   });
@@ -278,8 +281,7 @@ test.describe("settings: theme and left-handed mode", () => {
     return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
   };
   const open = async (page: Page) => {
-    await page.getByRole("link", { name: "Profile" }).click();
-    await page.getByRole("link", { name: /Settings/ }).click();
+    await more(page, /Settings/);
   };
 
   test("dark theme keeps the red/condensed design legible, and persists across reload", async ({ page }) => {
@@ -329,8 +331,7 @@ test.describe("settings: theme and left-handed mode", () => {
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
     const bg = await page.locator("html").evaluate((e) => getComputedStyle(e).backgroundColor);
     expect(lum(rgb(bg))).toBeGreaterThan(0.8);
-    await page.getByRole("link", { name: "Profile" }).click();
-    await page.getByRole("link", { name: /Settings/ }).click();
+    await more(page, /Settings/);
     await expect(page.getByRole("radio", { name: "Light" })).toHaveAttribute("aria-checked", "true");
     await page.getByRole("radio", { name: "System" }).click();
     expect(lum(rgb(await page.locator("html").evaluate((e) => getComputedStyle(e).backgroundColor)))).toBeLessThan(0.2);
@@ -338,16 +339,15 @@ test.describe("settings: theme and left-handed mode", () => {
 
   test("left-handed mode mirrors the bottom bar, steppers and action buttons, and persists", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
-    const x = async (name: string) => (await page.getByRole("link", { name, exact: true }).boundingBox())!.x;
+    const x = async (name: string) => (await page.getByRole(name === "More" ? "button" : "link", { name, exact: true }).boundingBox())!.x;
     const nav = page.getByRole("navigation", { name: "Main" });
-    expect(await x("Today")).toBeLessThan(await x("Profile"));
+    expect(await x("Today")).toBeLessThan(await x("More"));
     const minusX = async () => (await page.getByRole("button", { name: "Weight (kg) minus" }).boundingBox())!.x;
     const plusX = async () => (await page.getByRole("button", { name: "Weight (kg) plus" }).boundingBox())!.x;
     expect(await minusX()).toBeLessThan(await plusX());
-    await nav.getByRole("link", { name: "Profile" }).click();
-    await page.getByRole("link", { name: /Settings/ }).click();
+    await more(page, /Settings/);
     await page.getByRole("switch", { name: "Left-handed mode" }).check();
-    expect(await x("Today")).toBeGreaterThan(await x("Profile")); // bar mirrored
+    expect(await x("Today")).toBeGreaterThan(await x("More")); // bar mirrored
     await nav.getByRole("link", { name: "Today" }).click();
     await expect(heading(page)).toBeVisible();
     expect(await minusX()).toBeGreaterThan(await plusX()); // steppers mirrored
@@ -359,13 +359,14 @@ test.describe("settings: theme and left-handed mode", () => {
     await page.getByRole("button", { name: "Mark exercise done" }).click();
     await page.reload();
     await expect(heading(page)).toBeVisible();
-    expect(await x("Today")).toBeGreaterThan(await x("Profile")); // persisted
+    expect(await x("Today")).toBeGreaterThan(await x("More")); // persisted
     await page.screenshot({ path: "test-results/left-360.png" });
   });
 
   test("nothing navigational sits at the top: the header is a plain title band", async ({ page }) => {
-    for (const name of ["Today", "Sessions", "Splits", "Exercises", "History", "Profile"]) {
+    for (const name of ["Today", "Sessions", "Exercises", "History"]) {
       await page.getByRole("link", { name }).click();
+      await expect(page.getByRole("link", { name })).toHaveAttribute("aria-current", "page"); // the screen has switched
       const links = await page.locator("a, header button, header select").evaluateAll((els) => els.map((e) => ({ y: e.getBoundingClientRect().y, h: e.getBoundingClientRect().height })));
       expect(links.filter((l) => l.y + l.h < 150), name).toEqual([]);
     }
@@ -461,5 +462,59 @@ test.describe("exercises: search, filters, detail", () => {
     await expect(page.locator("header")).toContainText("Underhand Lat Pulldown");
     await page.goBack();
     await expect(heading(page)).toContainText("Underhand Lat Pulldown");
+  });
+});
+
+test.describe("More menu (hamburger)", () => {
+  const nav = (page: Page) => page.getByRole("navigation", { name: "Main" });
+  test("a hamburger button at the bottom right opens a submenu with the less-used items", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    const button = nav(page).getByRole("button", { name: "More" });
+    await expect(nav(page).getByRole("link")).toHaveCount(4);
+    await expect(button.locator("svg")).toBeVisible(); // hamburger icon plus label
+    await expect(button).toContainText("More");
+    const b = (await button.boundingBox())!;
+    expect(b.x + b.width).toBeGreaterThan(360 - 90); // bottom right
+    expect(b.height).toBeGreaterThanOrEqual(48);
+    await button.click();
+    const menu = page.getByRole("dialog", { name: "More" });
+    for (const name of [/^Splits/, /^Profile/, /^Settings/, /^Quick add/, /^About and credits/]) {
+      expect((await menu.getByRole("link", { name }).boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    }
+    // the sheet sits above the bar, so the hamburger stays visible and tappable
+    const sheet = (await menu.boundingBox())!;
+    expect(sheet.y + sheet.height).toBeLessThanOrEqual((await nav(page).boundingBox())!.y + 1);
+    await button.click(); // toggles closed
+    await expect(menu).toBeHidden();
+    await button.click();
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+    await button.click();
+    await menu.getByRole("link", { name: /^About and credits/ }).click();
+    await expect(menu).toBeHidden(); // closes on navigation
+    await expect(page.getByRole("region", { name: "Credits" })).toBeVisible();
+    await expect(button).toHaveAttribute("aria-current", "page");
+    await page.goBack();
+    await expect(heading(page)).toBeVisible();
+  });
+
+  test("deep links to the menu's screens still work and keep More active", async ({ page }) => {
+    for (const [hash, text] of [["splits", "Splits"], ["profile", "Profile"], ["profile/settings", "Settings"], ["profile/quick-add", "Quick add"]]) {
+      await page.goto(`/#/${hash}`);
+      await expect(page.locator("header")).toContainText(text!);
+      await expect(nav(page).getByRole("button", { name: "More" })).toHaveAttribute("aria-current", "page");
+    }
+  });
+
+  test("left-handed mirrors the hamburger to the bottom left; works in dark mode", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.evaluate(() => localStorage.setItem("tallylift.settings", JSON.stringify({ theme: "dark", leftHanded: true })));
+    await page.reload();
+    const b = (await nav(page).getByRole("button", { name: "More" }).boundingBox())!;
+    expect(b.x).toBeLessThan(90);
+    await nav(page).getByRole("button", { name: "More" }).click();
+    const bg = await page.getByRole("dialog", { name: "More" }).evaluate((e) => getComputedStyle(e).backgroundColor);
+    expect(bg).not.toBe("rgb(255, 255, 255)");
+    await page.screenshot({ path: "test-results/more-left-dark-360.png" });
   });
 });

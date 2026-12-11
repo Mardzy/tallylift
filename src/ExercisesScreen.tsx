@@ -30,7 +30,7 @@ function Sheet({ title, options, selected, count, onToggle, onClear, onClose }: 
 }) {
   const { leftHanded } = useSettings();
   return (
-    <div style={{ position: "fixed", inset: 0, zIndex: 50 }}>
+    <div style={{ position: "fixed", inset: 0, zIndex: 70 }}>
       <div onClick={onClose} style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,.5)" }} />
       <div role="dialog" aria-label={`${title} filter`} aria-modal="true" style={{ position: "absolute", left: 0, right: 0, bottom: 0, maxHeight: "75vh", overflowY: "auto", background: "var(--colorNeutralBackground1, #fff)", color: "var(--colorNeutralForeground1, #111)", borderRadius: "16px 16px 0 0", padding: "16px 16px calc(16px + env(safe-area-inset-bottom))" }}>
         <strong style={{ fontSize: 20 }}>{title}</strong>
