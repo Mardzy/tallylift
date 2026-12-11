@@ -264,7 +264,7 @@ export default function Wizard({ store, library, revision, blank = false, onChan
             <Button size="large" style={{ minHeight: 48 }} onClick={addSession}>Add session</Button>
             <section aria-label="Rotation" style={{ display: "flex", flexDirection: "column", gap: 8, padding: "10px 0", borderTop: "1px solid rgba(128,128,128,.4)" }}>
               <strong>Rotation</strong>
-              <p style={{ margin: 0, fontSize: 14 }}>The order sessions come up. Today suggests the next one, and you can always do a different one. A session can appear more than once.</p>
+              <p style={{ margin: 0, fontSize: 14 }}>The order sessions come up. Train suggests the next one, and you can always do a different one. A session can appear more than once.</p>
               <ol aria-label="Rotation order" style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 6 }}>
                 {plan.rotation.map((r, i) => (
                   <li key={i} style={{ display: "flex", alignItems: "center", gap: 6 }}>
@@ -294,7 +294,7 @@ export default function Wizard({ store, library, revision, blank = false, onChan
             <section aria-label="Notes" style={{ margin: 0 }}>
               {notes.length ? <ul style={{ margin: 0, paddingLeft: 20 }}>{notes.map((n) => <li key={n}>{n}</li>)}</ul> : <p style={{ margin: 0 }}>Every main muscle group gets work.</p>}
               <p style={{ margin: "8px 0 0", fontSize: 14 }}>You can change any of this later in Splits.</p>
-              {hasProgram && <p style={{ margin: "8px 0 0", fontSize: 14 }}>Your current split is kept in Saved splits. Today follows the new one.</p>}
+              {hasProgram && <p style={{ margin: "8px 0 0", fontSize: 14 }}>Your current split is kept in Saved splits. Train follows the new one.</p>}
             </section>
           </>
         )}
@@ -309,7 +309,7 @@ export default function Wizard({ store, library, revision, blank = false, onChan
         </div>
         <Button appearance="transparent" size="large" style={{ minHeight: 48 }} onClick={() => { clearDraft(); setD(freshDraft()); location.hash = "#/today"; }}>Discard draft</Button>
       </div>
-      {confirm && <ConfirmDialog title="Start this new split?" text="Your current split is kept in Saved splits, with its history. Today follows the new split." confirm="Start new split" onCancel={() => setConfirm(false)} onConfirm={() => (setConfirm(false), void finish())} />}
+      {confirm && <ConfirmDialog title="Start this new split?" text="Your current split is kept in Saved splits, with its history. Train follows the new split." confirm="Start new split" onCancel={() => setConfirm(false)} onConfirm={() => (setConfirm(false), void finish())} />}
     </Page>
   );
 }

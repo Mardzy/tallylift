@@ -119,7 +119,7 @@ export function Splits({ store, revision, onChanged }: { store: WritableStore; r
                 <p style={{ margin: "0 0 4px", fontSize: 20, fontWeight: 700 }}>{program.title || "Your split"}{inactive ? ` (${STATUS_LABEL[program.status].toLowerCase()})` : ""}</p>
                 {program.description && <p style={{ margin: "0 0 6px", whiteSpace: "pre-wrap" }}>{program.description}</p>}
                 <div>Rotation: {program.rotation.length ? program.rotation.join(" → ") : "not set"}</div>
-                {inactive && <p style={{ margin: "8px 0 0" }}>Today is not following this split. Your history is kept.</p>}
+                {inactive && <p style={{ margin: "8px 0 0" }}>Train is not following this split. Your history is kept.</p>}
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
                   {inactive ? (
                     <Button appearance="primary" size="large" style={{ minHeight: 48 }} onClick={() => void setStatus("active")}>Resume this split</Button>
@@ -163,7 +163,7 @@ export function Splits({ store, revision, onChanged }: { store: WritableStore; r
               {stopOpen && (
                 <ConfirmDialog
                   title="Pause or end this split?"
-                  text="Your history and sessions are kept. Today stops planning from it. Then start a new split, or resume this one any time."
+                  text="Your history and sessions are kept. Train stops planning from it. Then start a new split, or resume this one any time."
                   confirm="Pause split"
                   alt={{ label: "End split", run: () => (setStopOpen(false), void setStatus("ended")) }}
                   onCancel={() => setStopOpen(false)}

@@ -38,7 +38,7 @@ export function Loaded({ store, revision, children }: { store: WritableStore; re
 export function History({ store, revision }: { store: WritableStore; revision: number }) {
   const c = useCards();
   return (
-    <Page title="History" lead="Every day in your log, newest first. A calendar view comes later.">
+    <Page title="Results" lead="Every day in your log, newest first.">
       <Loaded store={store} revision={revision}>
         {({ logs }) => {
           const days = Object.keys(logs).sort().reverse();

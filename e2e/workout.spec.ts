@@ -227,7 +227,7 @@ test.describe("app shell and navigation", () => {
   test("bottom navigation reaches every screen, with 48 px targets at 360 px, and the back button works", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     const nav = page.getByRole("navigation", { name: "Main" });
-    for (const name of ["Today", "History"]) {
+    for (const name of ["Train", "Results"]) {
       const link = nav.getByRole("link", { name });
       const box = (await link.boundingBox())!;
       expect(box.height).toBeGreaterThanOrEqual(48);
@@ -238,11 +238,11 @@ test.describe("app shell and navigation", () => {
     await expect(page.getByRole("link", { name: "Open Pull A" })).toContainText("Cable Curl");
     await more(page, /^Exercises/);
     await expect(page.getByText("Underhand Lat Pulldown").first()).toBeVisible();
-    await nav.getByRole("link", { name: "History" }).click();
+    await nav.getByRole("link", { name: "Results" }).click();
     await expect(page.getByRole("button", { name: "Open 2026-12-08" })).toBeVisible();
-    await page.getByRole("button", { name: "Open 2026-12-08" }).click(); // opens that day as a past workout, under History
+    await page.getByRole("button", { name: "Open 2026-12-08" }).click(); // opens that day as a past workout, under Results
     await expect(page.locator("header")).toContainText("Tuesday 8 December");
-    await expect(nav.getByRole("link", { name: "History" })).toHaveAttribute("aria-current", "page");
+    await expect(nav.getByRole("link", { name: "Results" })).toHaveAttribute("aria-current", "page");
     await more(page, /^Profile/);
     await expect(page.getByRole("region", { name: "Measurements" })).toBeVisible();
     await more(page, /^Settings/);
@@ -250,7 +250,7 @@ test.describe("app shell and navigation", () => {
     await page.goBack();
     await page.goBack();
     await expect(page.getByRole("region", { name: "Past workout" })).toBeVisible(); // back through the opened past day
-    await expect(nav.getByRole("link", { name: "History" })).toHaveAttribute("aria-current", "page");
+    await expect(nav.getByRole("link", { name: "Results" })).toHaveAttribute("aria-current", "page");
   });
 
   test("deep links open the right screen, and the toast clears the bottom bar", async ({ page }) => {
@@ -294,7 +294,7 @@ test.describe("settings: theme and left-handed mode", () => {
     await open(page);
     await page.getByRole("radio", { name: "Dark" }).click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-    await page.getByRole("link", { name: "Today" }).click();
+    await page.getByRole("link", { name: "Train" }).click();
     await expect(heading(page)).toBeVisible();
     const card = heading(page).locator("xpath=ancestor::li[1]");
     const bg = await card.evaluate((e) => getComputedStyle(e).backgroundColor);
@@ -346,14 +346,14 @@ test.describe("settings: theme and left-handed mode", () => {
     await page.setViewportSize({ width: 360, height: 740 });
     const x = async (name: string) => (await page.getByRole(name === "More" ? "button" : "link", { name, exact: true }).boundingBox())!.x;
     const nav = page.getByRole("navigation", { name: "Main" });
-    expect(await x("Today")).toBeLessThan(await x("More"));
+    expect(await x("Train")).toBeLessThan(await x("More"));
     const minusX = async () => (await page.getByRole("button", { name: "Weight (kg) minus" }).boundingBox())!.x;
     const plusX = async () => (await page.getByRole("button", { name: "Weight (kg) plus" }).boundingBox())!.x;
     expect(await minusX()).toBeLessThan(await plusX());
     await more(page, /Settings/);
     await page.getByRole("switch", { name: "Left-handed mode" }).check();
-    expect(await x("Today")).toBeGreaterThan(await x("More")); // bar mirrored
-    await nav.getByRole("link", { name: "Today" }).click();
+    expect(await x("Train")).toBeGreaterThan(await x("More")); // bar mirrored
+    await nav.getByRole("link", { name: "Train" }).click();
     await expect(heading(page)).toBeVisible();
     expect(await minusX()).toBeGreaterThan(await plusX()); // steppers mirrored
     for (const name of ["Weight (kg) minus", "Weight (kg) plus", "Log set 1"]) {
@@ -364,12 +364,12 @@ test.describe("settings: theme and left-handed mode", () => {
     await page.getByRole("button", { name: "Mark exercise done" }).click();
     await page.reload();
     await expect(heading(page)).toBeVisible();
-    expect(await x("Today")).toBeGreaterThan(await x("More")); // persisted
+    expect(await x("Train")).toBeGreaterThan(await x("More")); // persisted
     await page.screenshot({ path: "test-results/left-360.png" });
   });
 
   test("nothing navigational sits at the top: the header is a plain title band", async ({ page }) => {
-    for (const name of ["Today", "History"]) {
+    for (const name of ["Train", "Results"]) {
       await page.getByRole("link", { name }).click();
       await expect(page.getByRole("link", { name })).toHaveAttribute("aria-current", "page"); // the screen has switched
       const links = await page.locator("a, header button, header select").evaluateAll((els) => els.filter((e) => !(e.getAttribute("aria-label") ?? "").startsWith("Add ")).map((e) => ({ y: e.getBoundingClientRect().y, h: e.getBoundingClientRect().height })));
@@ -691,7 +691,7 @@ test.describe("CRUD: sessions and slots", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
     await page.reload();
     await expect(page.locator("header")).toContainText("Push A copy");
-    await nav(page).getByRole("link", { name: "Today" }).click();
+    await nav(page).getByRole("link", { name: "Train" }).click();
   });
 });
 
@@ -933,7 +933,7 @@ test.describe("after the wizard", () => {
     await expect(page.locator("header")).toContainText("Add bodyweight");
     await page.getByLabel("Weight (kg)").fill("80");
     await page.getByRole("button", { name: "Add entry" }).click();
-    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Today" }).click();
+    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Train" }).click();
     await expect(page.getByRole("region", { name: "About you" })).toHaveCount(0);
   });
 
@@ -1086,9 +1086,9 @@ test.describe("Imperial entry, display and edit", () => {
 test.describe("Today is the one place for the active workout", () => {
   test.beforeEach(async ({ page }) => { await page.setViewportSize({ width: 360, height: 740 }); });
 
-  test("the bar is Today, Exercises, History and the menu; the old Sessions link lands on Today", async ({ page }) => {
+  test("the bar is Train, Results and the menu; the old Sessions link lands on Train", async ({ page }) => {
     const nav = page.getByRole("navigation", { name: "Main" });
-    await expect(nav.getByRole("link")).toHaveText(["Today", "History"]);
+    await expect(nav.getByRole("link")).toHaveText(["Train", "Results"]);
     await expect(nav.getByRole("link", { name: "Sessions" })).toHaveCount(0);
     await page.goto("/#/exercises");
     await page.goto("/#/sessions");
@@ -1186,7 +1186,7 @@ test.describe("flexible splits, split management and one-offs", () => {
     await expect(page.locator("header")).toContainText("Push A");
   });
 
-  test("a one-off workout: build it, log it, it shows in History, the split stays as it was", async ({ page }) => {
+  test("a one-off workout: build it, log it, it shows in Results, the split stays as it was", async ({ page }) => {
     await page.goto("/#/today");
     await page.getByRole("button", { name: "Do a different session" }).waitFor();
     await page.getByRole("link", { name: "Start a one-off workout" }).click();
@@ -1234,18 +1234,18 @@ test.describe("past days and the active tab", () => {
   test.beforeEach(async ({ page }) => { await page.setViewportSize({ width: 360, height: 740 }); });
   const nav = (page: Page) => page.getByRole("navigation", { name: "Main" });
 
-  test("a day opened from History is a past workout under History, with a way back to the active workout", async ({ page }) => {
-    await nav(page).getByRole("link", { name: "History" }).click();
+  test("a day opened from Results is a past workout under Results, with a way back to the active workout", async ({ page }) => {
+    await nav(page).getByRole("link", { name: "Results" }).click();
     await page.getByRole("button", { name: "Open 2026-12-08" }).click();
     await expect(page).toHaveURL(/#\/history\/2026-12-08$/);
-    await expect(nav(page).getByRole("link", { name: "History" })).toHaveAttribute("aria-current", "page");
-    await expect(nav(page).getByRole("link", { name: "Today" })).not.toHaveAttribute("aria-current", "page");
+    await expect(nav(page).getByRole("link", { name: "Results" })).toHaveAttribute("aria-current", "page");
+    await expect(nav(page).getByRole("link", { name: "Train" })).not.toHaveAttribute("aria-current", "page");
     await expect(page.locator("header")).toContainText("Past workout");
     await expect(page.getByRole("region", { name: "Past workout" })).toContainText("Dec. 8 '26");
     await expect(page.getByLabel("Day")).toHaveCount(0);
     await page.getByRole("link", { name: "Back to today's workout" }).click();
     await expect(page).toHaveURL(/#\/today$/);
-    await expect(nav(page).getByRole("link", { name: "Today" })).toHaveAttribute("aria-current", "page");
+    await expect(nav(page).getByRole("link", { name: "Train" })).toHaveAttribute("aria-current", "page");
     await expect(page.locator("header")).toContainText("Friday 11 December");
     await expect(page.getByRole("region", { name: "Past workout" })).toHaveCount(0);
   });
@@ -1253,11 +1253,11 @@ test.describe("past days and the active tab", () => {
   test("the Today tab always returns to the active workout, even from a day picked on Today or a past day", async ({ page }) => {
     await page.getByLabel("Day").selectOption("2026-12-04");
     await expect(page.getByRole("region", { name: "Past workout" })).toBeVisible();
-    await nav(page).getByRole("link", { name: "Today" }).click();
+    await nav(page).getByRole("link", { name: "Train" }).click();
     await expect(page.getByRole("region", { name: "Past workout" })).toHaveCount(0);
     await expect(page.locator("header")).toContainText("Friday 11 December");
     await page.goto("/#/history/2026-12-04");
-    await nav(page).getByRole("link", { name: "Today" }).click();
+    await nav(page).getByRole("link", { name: "Train" }).click();
     await expect(page.locator("header")).toContainText("Friday 11 December");
     await page.reload();
     await expect(page.locator("header")).toContainText("Friday 11 December"); // a picked day is not remembered
@@ -1265,9 +1265,9 @@ test.describe("past days and the active tab", () => {
 
   test("the highlighted tab matches where you are", async ({ page }) => {
     const more = nav(page).getByRole("button", { name: "More" });
-    for (const [hash, on] of [["today", "Today"], ["history", "History"], ["exercises/Cable%20Curl", "More"], ["splits/new", "More"], ["build", "More"], ["profile/edit", "More"], ["oneoff", "Today"]] as const) {
+    for (const [hash, on] of [["today", "Train"], ["history", "Results"], ["exercises/Cable%20Curl", "More"], ["splits/new", "More"], ["build", "More"], ["profile/edit", "More"], ["oneoff", "Train"]] as const) {
       await page.goto(`/#/${hash}`);
-      for (const name of ["Today", "History"]) {
+      for (const name of ["Train", "Results"]) {
         const l = nav(page).getByRole("link", { name });
         if (on === name) await expect(l).toHaveAttribute("aria-current", "page"); else await expect(l).not.toHaveAttribute("aria-current", "page");
       }

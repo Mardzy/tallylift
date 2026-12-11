@@ -166,7 +166,7 @@ function Entry({ row, index, editing, busy, onSave, onDelete, onCancel }: {
   );
 }
 
-/** `day`: a past (or any chosen) day opened from History. Without it this is Today: the active workout. */
+/** `day`: a past (or any chosen) day opened from Results. Without it this is Train: the active workout. */
 export default function Workout({ store, onSaved, revision = 0, day }: { store: WritableStore; onSaved: () => void; revision?: number; day?: string }) {
   useGlobalStyles();
   const s = useStyles();
@@ -196,7 +196,7 @@ export default function Workout({ store, onSaved, revision = 0, day }: { store: 
   const dates = index.data?.dates ?? [];
   const [pickedDate, setPickedDate] = useState<string | null>(null);
   useEffect(() => {
-    // The Today tab always means the active workout, even when a day was picked with the day selector.
+    // The Train tab always means the active workout, even when a day was picked with the day selector.
     const back = () => setPickedDate(null);
     addEventListener("tallylift-today", back);
     return () => removeEventListener("tallylift-today", back);
@@ -234,7 +234,7 @@ export default function Workout({ store, onSaved, revision = 0, day }: { store: 
   const newestDay = dates.at(-1);
   const newestFinished = !!newestDay && isComplete(split?.logs[newestDay]);
   const splitOff = !!split?.program && split.program.status !== "active" && split.program.sessions.length > 0;
-  if (day && index.isSuccess && !date) return frame(<main className={page.main}><div className={page.wrap}><p role="alert">There is no workout logged on {formatDate(day)}.</p><Button as="a" href="#/history" size="large" style={{ minHeight: 48 }}>Back to History</Button> <Button as="a" href="#/today" appearance="primary" size="large" style={{ minHeight: 48 }}>Back to today's workout</Button></div></main>);
+  if (day && index.isSuccess && !date) return frame(<main className={page.main}><div className={page.wrap}><p role="alert">There is no workout logged on {formatDate(day)}.</p><Button as="a" href="#/history" size="large" style={{ minHeight: 48 }}>Back to Results</Button> <Button as="a" href="#/today" appearance="primary" size="large" style={{ minHeight: 48 }}>Back to today's workout</Button></div></main>);
   if (!day && index.isSuccess && (!date || (splitOff && newestFinished && date === newestDay))) return frame(<NoSplit store={store} info={split} onChanged={() => { localStorage.removeItem("tallylift.date"); setPickedDate(null); onSaved(); }} />);
   if (!session.data) return frame(<main style={{ padding: 16 }}>Loading…</main>);
 

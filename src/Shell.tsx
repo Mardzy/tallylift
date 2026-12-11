@@ -27,7 +27,7 @@ import { storeSource } from "./data/source";
 import { tauriFs } from "./data/tauri-fs";
 
 const KEY = "tallylift.dataDir";
-const NAV: [route: string, label: string][] = [["today", "Today"], ["history", "History"]];
+const NAV: [route: string, label: string][] = [["today", "Train"], ["history", "Results"]];
 const MENU: [href: string, label: string, hint: string][] = [
   ["#/profile", "Profile", "You, your bodyweight and data folder"],
   ["#/profile/quick-add", "Quick add", "Log a set on any day"],
@@ -39,6 +39,8 @@ const MENU: [href: string, label: string, hint: string][] = [
 /** Routes that live under More, so its tab stays active on them. */
 const MORE = ["more", "splits", "profile", "exercises", "build"];
 const BAR = 56;
+const DUMBBELL = "M20.57 14.86L22 13.43 20.57 12 17 15.57 8.43 7 12 3.43 10.57 2 9.14 3.43 7.71 2 5.57 4.14 4.14 2.71 2.71 4.14l1.43 1.43L2 7.71l1.43 1.43L2 10.57 3.43 12 7 8.43 15.57 17 12 20.57 13.43 22l1.43-1.43L16.29 22l2.14-2.14 1.43 1.43 1.43-1.43-1.43-1.43L22 16.29z";
+const BARS = "M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zM16 13h3v6h-3z";
 
 /** Hash routes (#/today, #/profile/quick-add): deep links and the back button work with no router library. */
 function useRoute(): string {
@@ -192,7 +194,7 @@ export default function Shell() {
       <nav aria-label="Main" style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 60, display: "flex", flexDirection: leftHanded ? "row-reverse" : "row", background: "#222", paddingBottom: "env(safe-area-inset-bottom)", font: "600 12px Barlow, system-ui, sans-serif" }}>
         {NAV.map(([r, label]) => (
           <a key={r} href={`#/${r}`} onClick={() => r === "today" && dispatchEvent(new Event("tallylift-today"))} aria-current={(main === "oneoff" ? "today" : main) === r ? "page" : undefined} style={{ flex: 1, minHeight: BAR, display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none", color: "#fff", background: (main === "oneoff" ? "today" : main) === r ? "#555" : "transparent", borderTop: (main === "oneoff" ? "today" : main) === r ? "3px solid #d7262d" : "3px solid transparent" }}>
-            {label}
+            <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }}><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d={r === "today" ? DUMBBELL : BARS} /></svg>{label}</span>
           </a>
         ))}
         <button type="button" aria-haspopup="dialog" aria-expanded={menu} aria-label="More" aria-current={MORE.includes(main) ? "page" : undefined} onClick={() => setMenu((m) => !m)} style={{ flex: 1, minHeight: BAR, display: "flex", flexDirection: "column", gap: 4, alignItems: "center", justifyContent: "center", border: "none", borderTop: MORE.includes(main) || menu ? "3px solid #d7262d" : "3px solid transparent", color: "#fff", font: "inherit", background: MORE.includes(main) || menu ? "#555" : "transparent", cursor: "pointer" }}>
