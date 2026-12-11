@@ -69,6 +69,16 @@ rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-andro
    adb shell run-as app.tallylift.spike cat <path printed above>
    ```
 
+## Troubleshooting
+
+- **`forbidden path: …/.coach.json … not allowed on the scope`**: fs scope. The data folder holds dotfiles (`.coach.json`), which Tauri's
+  scope globs skip by default, and Android's app dir is not under `$APPDATA`. Fixed by `plugins.fs.requireLiteralLeadingDot: false` in
+  `src-tauri/tauri.conf.json` and the explicit app-dir entries in `src-tauri/capabilities/default.json`. A folder picked with the
+  dialog is added to the scope at runtime, so the same dotfile setting applies on desktop.
+- **Cargo can't fetch crates (company mirror)**: if `~/.cargo/config.toml` points crates.io at a private mirror, move it aside
+  (`mv ~/.cargo/config.toml ~/.cargo/config.toml.bak`) while building this project, and restore it afterwards.
+- **`tauri: command not found`**: `pnpm install` failed first; fix that and re-run (see the pnpm and Node notes above).
+
 ## Status: what worked, what didn't, risks
 
 **Verified here (Linux container, no phone, no Android SDK):**
