@@ -1,0 +1,152 @@
+{
+  "Cable Curl": {
+    "name": "Cable Curl",
+    "kit": "Flat bar",
+    "side": ""
+  },
+  "Cable Lateral Raise": {
+    "name": "Iso Cable Lateral Raise",
+    "kit": "Wrist cuff",
+    "side": ""
+  },
+  "Cable Rear Delt Fly": {
+    "name": "Iso Cable Rear Delt Fly",
+    "kit": "Cable cross",
+    "side": ""
+  },
+  "Decline Hammer Strength Press": {
+    "name": "Decline Hammer Strength Press",
+    "kit": "kg per side",
+    "side": ""
+  },
+  "Face-Away Cross-Body Triceps Extension": {
+    "name": "Iso Cross-Body Triceps Extension",
+    "kit": "Wrist cuff",
+    "side": "L/R"
+  },
+  "Hand-Height Bayesian Curl": {
+    "name": "Bayesian Curl",
+    "kit": "D handle",
+    "side": "L/R"
+  },
+  "High-to-Low Bayesian Curl": {
+    "name": "High-to-Low Bayesian Curl",
+    "kit": "D handle",
+    "side": "L/R"
+  },
+  "High-to-Low Cable Fly": {
+    "name": "High-to-Low Cable Fly",
+    "kit": "D handle",
+    "side": ""
+  },
+  "Incline Hammer Strength Press": {
+    "name": "Incline Hammer Strength Press",
+    "kit": "kg per side",
+    "side": ""
+  },
+  "Iso-Lateral Cable Pull": {
+    "name": "Iso-Lateral Cable Pull",
+    "kit": "",
+    "side": ""
+  },
+  "Katana Overhead Triceps Extension": {
+    "name": "Iso Katana Overhead Triceps Extension",
+    "kit": "",
+    "side": "L/R"
+  },
+  "Leaning Cable Kickback": {
+    "name": "Iso Leaning Cable Kickback",
+    "kit": "Wrist cuff",
+    "side": ""
+  },
+  "Leg Extension": {
+    "name": "Leg Extension",
+    "kit": "",
+    "side": ""
+  },
+  "Leg Press": {
+    "name": "Leg Press",
+    "kit": "45° · total plate weight",
+    "side": ""
+  },
+  "Low-Pulley Bayesian Curl": {
+    "name": "Bayesian Curl",
+    "kit": "Low pulley",
+    "side": "L/R"
+  },
+  "New-Grip Lat Pulldown": {
+    "name": "New-Grip Lat Pulldown",
+    "kit": "Technogym",
+    "side": ""
+  },
+  "Reverse-Grip Cable Preacher Curl": {
+    "name": "Iso Reverse Preacher Curl",
+    "kit": "Cable, palm down",
+    "side": "L/R"
+  },
+  "Rope Cable Hammer Curl": {
+    "name": "Iso Cable Hammer Curl",
+    "kit": "Rope",
+    "side": ""
+  },
+  "Seated Calf Raise": {
+    "name": "Seated Calf Raise",
+    "kit": "",
+    "side": ""
+  },
+  "Seated Leg Curl": {
+    "name": "Seated Leg Curl",
+    "kit": "",
+    "side": ""
+  },
+  "Single-Arm Cable Row": {
+    "name": "Iso Cable Row",
+    "kit": "Incline bench · D handle",
+    "side": ""
+  },
+  "Single-Arm Cable Y-Raise": {
+    "name": "Iso Cable Y‑Raise",
+    "kit": "D handle",
+    "side": "L/R"
+  },
+  "Single-Arm High-Cable Curl": {
+    "name": "Iso High-Cable Curl",
+    "kit": "Shoulder-height pulley",
+    "side": "L/R"
+  },
+  "Single-Arm Reverse Cable Fly": {
+    "name": "Iso Reverse Cable Fly",
+    "kit": "Shoulder-height pulley",
+    "side": "L/R"
+  },
+  "Supinated Cable Pressdown": {
+    "name": "Iso Supinated Cable Pressdown",
+    "kit": "Wrist cuff",
+    "side": ""
+  },
+  "Technogym Chest Fly": {
+    "name": "Chest Fly",
+    "kit": "Technogym",
+    "side": ""
+  },
+  "Underhand Lat Pulldown": {
+    "name": "Underhand Lat Pulldown",
+    "kit": "Technogym",
+    "side": ""
+  },
+  "Unilateral Cuff Pressdown": {
+    "name": "Iso Cable Pressdown",
+    "kit": "Wrist cuff",
+    "side": ""
+  },
+  "V-Bar Pressdown": {
+    "name": "V-Bar Pressdown",
+    "kit": "V-bar",
+    "side": ""
+  },
+  "Wide Horseshoe-Bar Cable Row": {
+    "name": "Seated Cable Row",
+    "kit": "Wide horseshoe grip",
+    "side": ""
+  }
+}

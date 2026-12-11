@@ -1,1 +1,92 @@
-# tallylift
+# TallyLift (feasibility spike)
+
+A training log app: Tauri 2 shell around the React UI from the `training` repo's `coach-ui`. It reads the
+coach plugin's markdown data folder **at runtime** and writes sets back to it in the same log format.
+
+Spike scope only: see sessions, log one set, see it saved. No rest timer, no gym profiles, no sync.
+
+## What is in here
+
+| Path | What |
+|---|---|
+| `src/`, `lib/` | Session page UI and parsers, adapted from `training/coach-ui` (no changes to the original). |
+| `lib/store/fs-store.ts` | `TrainingStore` over a small `DataFs` interface (read, write, list, exists, mkdir). Local files today; a cloud-folder or GitHub store means writing another `DataFs`/store, nothing else. |
+| `lib/log-set.ts` | Appends a set to a day's `## Actual` (extends the exercise's line before any note, or adds a line; creates the file if missing). |
+| `src/LogSet.tsx` | The one new screen: date, exercise, weight, reps, Save, then reads the file back. |
+| `src/data/tauri-fs.ts` | `DataFs` via Tauri's fs plugin. `src/data/sample.ts` seeds the bundled fake data. |
+| `sample-data/` | Small **fake** data (athlete "sam"). Never put real logs or `profile.md` in this repo. |
+| `src-tauri/` | Rust shell: registers the dialog, fs and persisted-scope plugins, nothing else. |
+
+Data folder layout (same as the coach plugin): `.coach.json`, `athletes/<id>/log/YYYY-MM-DD.md`, optional `exercises.md` (aliases).
+Display names for exercises come from the bundled `exercises.json`.
+
+## Checks (no phone needed)
+
+```sh
+npm install
+npm run check      # typecheck + 27 tests (parsers, session builder, log-a-set)
+npm run dev        # http://localhost:5173, demo with in-memory sample data (nothing is written to disk)
+```
+
+## Run on desktop (Mac, Apple Silicon)
+
+```sh
+npm install
+npm run tauri dev
+```
+
+First launch asks for a data folder: **Choose data folder…** (a folder holding `.coach.json` and `athletes/`; to try it,
+copy `sample-data/` somewhere) or **Use app storage with sample data**. The choice is remembered. Then: Sessions tab shows
+the planned day; **Log a set** → pick exercise, weight, reps → Save. The file path and the updated `## Actual` are shown,
+and the Sessions tab now shows the exercise ticked. Open the `.md` file to confirm.
+
+## Run on an Android phone (USB debugging)
+
+Prereqs (already set up): Android Studio, SDK + NDK, `JAVA_HOME`, `ANDROID_HOME`, `NDK_HOME`, adb, and Rust Android targets:
+
+```sh
+rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
+```
+
+1. Phone: enable Developer options and USB debugging, plug in, accept the prompt. `adb devices` must list it.
+2. One time, generate the Android project (creates `src-tauri/gen/android`; commit it if it works):
+   ```sh
+   npm install
+   npm run tauri android init
+   ```
+3. Run it on the phone (Tauri serves the UI to the phone over your network):
+   ```sh
+   npm run tauri android dev
+   ```
+   or build and install a debug APK: `npm run tauri android build -- --debug --apk` then
+   `adb install -r src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk`.
+4. In the app tap **Use app storage with sample data**, open **Log a set**, save a set.
+5. Check the file on the phone (debug builds allow `run-as`):
+   ```sh
+   adb shell run-as app.tallylift.spike find . -name '2026-12-11.md'
+   adb shell run-as app.tallylift.spike cat <path printed above>
+   ```
+
+## Status: what worked, what didn't, risks
+
+**Verified here (Linux container, no phone, no Android SDK):**
+- `npm run check` passes (typecheck + 27 tests); `npm run build` produces `dist/`.
+- The whole loop works in a browser against the in-memory store (screenshot-checked at phone width): sessions render
+  from runtime data, a logged set is written in log format and the exercise shows as done.
+- `cargo check` passes for `src-tauri` on Linux (Tauri 2.13), which also validates the capability/permission config.
+
+**Not verified (needs your machine):** `tauri dev` on Mac, any Android build, and the real file picker and fs plugin
+on a device. Treat the Android steps above as untested until you run them.
+
+**Risks**
+1. **Android folder picking (biggest).** The Android picker returns `content://` (Storage Access Framework) URIs, and
+   Tauri's fs plugin is not expected to list or join paths under a picked tree. The spike therefore defaults on Android to
+   app-private storage. A real "user-chosen folder" on Android likely needs a small Kotlin/Rust plugin over SAF, or a
+   cloud/GitHub store instead of raw folders. Decide this before building more.
+2. **App-private storage is not user-visible** on Android without `adb run-as` (debug builds only); fine for a spike, not a product.
+3. **fs scope.** Picked folders are granted at runtime (persisted-scope restores them); the static scope is only `$APPDATA`.
+4. **Data is re-read and re-parsed on every refresh.** Fine for dozens of logs; revisit for years of history on a phone.
+5. **Format drift.** `lib/` is a copy of `training/coach-ui/lib`; parser fixes must be mirrored until it is shared as a package.
+6. **Concurrent edits.** Appending a set is read-modify-write on a whole file; two devices editing the same day (e.g. via a synced folder) can overwrite each other.
+7. Logging onto a day whose `status` is `planned` leaves it `planned`, so "Previous" on later sessions ignores it until it is marked `done` (existing coach-ui rule). Days created by logging are `status: done`.
+8. Dropped from the copy: `render.mjs` single-file pages, the dev server API plugin and the two render tests (the Tauri build replaces them).

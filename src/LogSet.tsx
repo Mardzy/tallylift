@@ -1,0 +1,64 @@
+// Spike screen: log one set (exercise, weight, reps) into a day's log file.
+import { useEffect, useState } from "react";
+import exercises from "../exercises.json";
+import type { WritableStore } from "../lib/store/fs-store";
+import { section } from "../lib/parse-log";
+
+const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+const names = Object.keys(exercises).sort();
+const field = { display: "block", width: "100%", padding: 10, fontSize: 16, margin: "4px 0 12px", boxSizing: "border-box" } as const;
+
+export default function LogSet({ store, dir, onSaved }: { store: WritableStore; dir: string; onSaved: () => void }) {
+  const [date, setDate] = useState(today());
+  const [exercise, setExercise] = useState(names[0] ?? "");
+  const [load, setLoad] = useState("");
+  const [reps, setReps] = useState("");
+  const [saved, setSaved] = useState<{ path: string; actual: string } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  // Planned day? Start from its first exercise.
+  useEffect(() => {
+    store.defaultAthlete().then((a) => store.readLogs(a)).then((logs) => {
+      const first = logs[today()]?.plan[0]?.exercise;
+      if (first && first in exercises) setExercise(first);
+    }, () => {});
+  }, [store]);
+
+  const save = async () => {
+    setError(null);
+    try {
+      const athlete = await store.defaultAthlete();
+      const text = await store.appendSet(athlete, date, exercise, load, reps);
+      setSaved({ path: `${dir}/athletes/${athlete}/log/${date}.md`, actual: section(text, "Actual").trim() });
+      onSaved();
+    } catch (e) {
+      setSaved(null);
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  return (
+    <main style={{ padding: 16, font: "16px system-ui, sans-serif", maxWidth: 560, margin: "0 auto" }}>
+      <h2>Log a set</h2>
+      <label>Date<input style={field} type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
+      <label>Exercise
+        <select style={field} value={exercise} onChange={(e) => setExercise(e.target.value)}>
+          {names.map((n) => <option key={n}>{n}</option>)}
+        </select>
+      </label>
+      <label>Weight (kg)<input style={field} inputMode="decimal" value={load} onChange={(e) => setLoad(e.target.value)} placeholder="62.5" /></label>
+      <label>Reps<input style={field} inputMode="numeric" value={reps} onChange={(e) => setReps(e.target.value)} placeholder="8" /></label>
+      <button style={{ ...field, fontWeight: 700 }} onClick={() => void save()}>Save set</button>
+      {error && <p role="alert" style={{ color: "crimson" }}>{error}</p>}
+      {saved && (
+        <div role="status">
+          <p>Saved to <code style={{ wordBreak: "break-all" }}>{saved.path}</code>. Read back, <code>## Actual</code> now holds:</p>
+          <pre style={{ whiteSpace: "pre-wrap" }}>{saved.actual}</pre>
+        </div>
+      )}
+    </main>
+  );
+}
