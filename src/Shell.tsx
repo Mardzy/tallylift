@@ -9,7 +9,7 @@ import { memoryFs } from "../lib/store/memory-fs";
 import type { ExerciseNames } from "../lib/types";
 import App from "./App";
 import Page from "./Page";
-import Setup from "./Setup";
+import FirstRun from "./FirstRun";
 import Exercises, { ExerciseDetail, ExerciseFormPage } from "./ExercisesScreen";
 import { ProfileEditPage } from "./ProfileScreen";
 import { SessionDetailPage, SessionFormPage, SlotFormPage, SplitFormPage, Splits } from "./SessionsScreen";
@@ -51,6 +51,8 @@ function useRoute(): string {
 const BROWSER = "(browser demo, in memory)";
 
 const DEMO = "tallylift.demoFiles";
+/** Set by "Build my split" / "Start empty": drives the first-run hints on Today. */
+export const FIRST = "tallylift.firstRun";
 
 /** Browser demo: sample data kept in localStorage, so it survives a reload (clear site data to reset). */
 function demoFs(): DataFs {
@@ -91,10 +93,30 @@ export default function Shell() {
 
   if (!dir || !store || !source) {
     return (
-      <Setup
+      <FirstRun
         canPickFolder={isTauri()}
+        library={exercises as ExerciseNames}
+        onStart={async (files, kind) => {
+          localStorage.setItem(FIRST, kind);
+          if (!isTauri()) {
+            localStorage.setItem(DEMO, JSON.stringify(files));
+            return setDir(BROWSER);
+          }
+          const target = await appDataDir();
+          const out = tauriFs(target);
+          for (const [path, text] of Object.entries(files)) {
+            const d = path.split("/").slice(0, -1).join("/");
+            if (d) await out.mkdirp(d);
+            await out.writeText(path, text);
+          }
+          setDir(target);
+        }}
         onSample={async () => {
-          if (!isTauri()) return setDir(BROWSER);
+          localStorage.removeItem(FIRST);
+          if (!isTauri()) {
+            localStorage.removeItem(DEMO);
+            return setDir(BROWSER);
+          }
           const target = await appDataDir();
           await seed(tauriFs(target));
           setDir(target);

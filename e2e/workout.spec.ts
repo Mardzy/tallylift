@@ -10,6 +10,12 @@ const openEx = (page: Page, n: number) => chip(page, n).getByRole("button").firs
 const heading = (page: Page) => page.locator("h3");
 const setRow = (page: Page, n: number) => page.locator("table tbody tr").nth(n - 1);
 
+/** Welcome, Get started, then the sample data. */
+const startSample = async (page: Page) => {
+  await page.getByRole("button", { name: "Get started" }).click();
+  await page.getByRole("button", { name: "Try with sample data" }).click();
+};
+
 let errors: string[] = [];
 
 test.beforeEach(async ({ page }) => {
@@ -17,7 +23,7 @@ test.beforeEach(async ({ page }) => {
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   await page.goto("/");
-  await page.getByRole("button", { name: "Use sample data" }).click();
+  await startSample(page);
   await expect(heading(page)).toContainText("Underhand Lat Pulldown");
 });
 
@@ -218,11 +224,13 @@ test.describe("app shell and navigation", () => {
     const page = await (await browser.newContext({ viewport: { width: 360, height: 740 } })).newPage();
     await page.goto("/");
     await expect(page.locator("header")).toContainText("TallyLift");
-    await expect(page.getByRole("button", { name: "Use sample data" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Choose folder" })).toHaveCount(0); // folder access is app-only
-    expect((await page.getByRole("button", { name: "Use sample data" }).boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    await expect(page.getByText("Log sets fast. Your data stays yours.")).toBeVisible();
+    await page.getByRole("button", { name: "Get started" }).click();
+    await expect(page.getByRole("button", { name: "Try with sample data" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Use an existing data folder" })).toHaveCount(0); // folder access is app-only
+    expect((await page.getByRole("button", { name: "Try with sample data" }).boundingBox())!.height).toBeGreaterThanOrEqual(48);
     expect(await page.locator("body").innerText()).not.toMatch(/\p{Extended_Pictographic}/u);
-    await page.getByRole("button", { name: "Use sample data" }).click();
+    await page.getByRole("button", { name: "Try with sample data" }).click();
     await expect(page.locator("h3")).toContainText("Underhand Lat Pulldown");
     await expect(page).toHaveURL(/#\/today$|\/$/);
   });
@@ -266,7 +274,8 @@ test.describe("app shell and navigation", () => {
   test("change data folder returns to setup", async ({ page }) => {
     await more(page, /^Profile/);
     await page.getByRole("button", { name: "Change data folder" }).click();
-    await expect(page.getByRole("button", { name: "Use sample data" })).toBeVisible();
+    await page.getByRole("button", { name: "Get started" }).click();
+    await expect(page.getByRole("button", { name: "Try with sample data" })).toBeVisible();
   });
 });
 
@@ -327,7 +336,7 @@ test.describe("settings: theme and left-handed mode", () => {
   test("light is the default, even when the device prefers dark; System is opt-in", async ({ browser }) => {
     const page = await (await browser.newContext({ colorScheme: "dark", viewport: { width: 360, height: 740 } })).newPage();
     await page.goto("/");
-    await page.getByRole("button", { name: "Use sample data" }).click();
+    await startSample(page);
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
     const bg = await page.locator("html").evaluate((e) => getComputedStyle(e).backgroundColor);
     expect(lum(rgb(bg))).toBeGreaterThan(0.8);
@@ -825,4 +834,86 @@ test.describe("Units setting", () => {
     expect(file).toContain("45.36");
     await expect(page.locator("table tbody tr").first()).toContainText("100");
   });
+});
+
+test.describe("first run journey", () => {
+  test.beforeEach(async ({ page }) => { await page.setViewportSize({ width: 360, height: 740 }); await page.evaluate(() => localStorage.clear()); await page.goto("/"); }); // start from a fresh install
+
+  test("welcome, then the wizard is the primary choice and the others are secondary", async ({ page }) => {
+    await page.getByRole("button", { name: "Get started" }).click();
+    const wizard = page.getByRole("button", { name: "Build my split" });
+    const others = ["Start empty", "Try with sample data"].map((n) => page.getByRole("button", { name: n }));
+    const first = (await wizard.boundingBox())!;
+    for (const o of others) expect((await o.boundingBox())!.y).toBeGreaterThan(first.y); // wizard comes first
+    expect(first.height).toBeGreaterThan((await others[0]!.boundingBox())!.height);
+    await expect(page.getByRole("button", { name: "Import a shared split" })).toBeDisabled();
+    await expect(page.getByText("Coming soon.")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+    await page.getByRole("button", { name: "Back" }).click();
+    await expect(page.getByRole("button", { name: "Get started" })).toBeVisible();
+  });
+
+  test("wizard: five steps, swap an exercise, see coverage notes, land on Today with the first session ready", async ({ page }) => {
+    await page.getByRole("button", { name: "Get started" }).click();
+    await page.getByRole("button", { name: "Build my split" }).click();
+    await expect(page.locator("header")).toContainText("Step 1 of 5");
+    await page.getByRole("radio", { name: /Build muscle/ }).click();
+    await page.getByRole("button", { name: "Next" }).click();
+    await expect(page.locator("header")).toContainText("Step 2 of 5");
+    await page.getByRole("radio", { name: "4", exact: true }).click();
+    await page.getByRole("radio", { name: "45 min" }).click();
+    await page.getByRole("button", { name: "Next" }).click();
+    await page.getByRole("radio", { name: /New or returning/ }).click();
+    await page.getByRole("button", { name: "Next" }).click();
+    await expect(page.getByRole("region", { name: "Suggested split" })).toContainText("Upper / lower");
+    await expect(page.getByRole("region", { name: "Upper A" })).toBeVisible();
+    await page.getByLabel("Upper A exercise 1").selectOption("Dumbbell Bench Press");
+    await page.getByRole("button", { name: "Next" }).click();
+    await expect(page.getByRole("region", { name: "Weekly sets" })).toContainText("chest");
+    await expect(page.getByRole("region", { name: "Notes" })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+    await page.getByRole("button", { name: "Back" }).click();
+    await page.getByRole("button", { name: "Next" }).click();
+    await page.getByRole("button", { name: "Build my split" }).click();
+    await expect(page.locator("h3")).toContainText("Dumbbell Bench Press"); // Today: the first session is ready
+    await expect(page.locator("header")).toContainText("Upper A");
+    await page.goto("/#/splits");
+    await expect(page.getByRole("region", { name: "Split" })).toContainText("Upper A → Lower A → Upper B → Lower B");
+    await expect(page.getByRole("link", { name: "Open Lower B" })).toContainText("Deadlift");
+  });
+
+  test("a short, strength-focused plan is smaller and heavier on the main lifts", async ({ page }) => {
+    await page.getByRole("button", { name: "Get started" }).click();
+    await page.getByRole("button", { name: "Build my split" }).click();
+    await page.getByRole("radio", { name: /Get stronger/ }).click();
+    await page.getByRole("button", { name: "Next" }).click();
+    await page.getByRole("radio", { name: "30 min" }).click();
+    await page.getByRole("button", { name: "Next" }).click();
+    await page.getByRole("button", { name: "Next" }).click();
+    await expect(page.getByLabel(/^Upper A exercise \d+$/)).toHaveCount(4);
+    await expect(page.getByRole("region", { name: "Upper A" })).toContainText("3 x 3–5");
+  });
+
+  test("start empty opens the app with no program", async ({ page }) => {
+    await page.getByRole("button", { name: "Get started" }).click();
+    await page.getByRole("button", { name: "Start empty" }).click();
+    await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
+    await page.goto("/#/splits");
+    await expect(page.getByText(/No sessions yet/)).toBeVisible();
+  });
+
+  for (const mode of ["dark", "left-handed"] as const) {
+    test(`first-run screens fit at 360 px (${mode})`, async ({ page }) => {
+      await page.evaluate((m) => localStorage.setItem("tallylift.settings", JSON.stringify(m === "dark" ? { theme: "dark" } : { leftHanded: true })), mode);
+      await page.reload();
+      await page.getByRole("button", { name: "Get started" }).click();
+      await page.getByRole("button", { name: "Build my split" }).click();
+      for (let i = 0; i < 3; i++) {
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+        for (const b of await page.getByRole("button").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+        await page.getByRole("button", { name: "Next" }).click();
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+    });
+  }
 });
