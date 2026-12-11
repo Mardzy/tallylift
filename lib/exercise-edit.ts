@@ -1,0 +1,93 @@
+// Create, edit, archive and delete exercises: validation and the coach `exercises.md` table rows.
+// App-only fields (kit, side, cues, links, archived, ...) live in `exercises.app.json` next to it.
+import type { ExerciseDisplay } from "./types.ts";
+
+export const EQUIPMENT = ["cable", "machine", "barbell", "dumbbell", "body only", "kettlebells", "bands", "e-z curl bar", "other"] as const;
+export const MUSCLES = ["abdominals", "abductors", "adductors", "biceps", "calves", "chest", "forearms", "glutes", "hamstrings", "lats", "lower back", "middle back", "neck", "quadriceps", "shoulders", "traps", "triceps"] as const;
+export const LEVELS = ["beginner", "intermediate", "expert"] as const;
+export const MECHANICS = ["compound", "isolation"] as const;
+
+export interface ExerciseForm {
+  name: string;
+  kit: string;
+  side: "" | "L/R";
+  equipment: string;
+  muscle: string;
+  level: string;
+  mechanic: string;
+  /** Comma or semicolon separated. */
+  aliases: string;
+  description: string;
+  /** One per line. */
+  cues: string;
+  /** One per line: "Title | https://..." or just the URL. */
+  links: string;
+}
+
+export const emptyForm = (): ExerciseForm => ({ name: "", kit: "", side: "", equipment: "cable", muscle: "chest", level: "beginner", mechanic: "isolation", aliases: "", description: "", cues: "", links: "" });
+
+export function formFrom(e: ExerciseDisplay): ExerciseForm {
+  return {
+    name: e.name, kit: e.kit, side: e.side, equipment: e.equipment ?? "other", muscle: e.primaryMuscles?.[0] ?? "chest", level: e.level ?? "beginner", mechanic: e.mechanic ?? "isolation",
+    aliases: (e.aliases ?? []).join(", "), description: e.description ?? "", cues: (e.cues ?? []).join("\n"), links: (e.links ?? []).map((l) => `${l.title} | ${l.url}`).join("\n"),
+  };
+}
+
+const lines = (s: string) => s.split("\n").map((l) => l.trim()).filter(Boolean);
+
+export function parseLinks(text: string): { links: { title: string; url: string }[]; errors: string[] } {
+  const links: { title: string; url: string }[] = [];
+  const errors: string[] = [];
+  for (const l of lines(text)) {
+    const [a, b] = l.includes("|") ? [l.slice(0, l.indexOf("|")).trim(), l.slice(l.indexOf("|") + 1).trim()] : ["", l];
+    if (!/^https?:\/\/[^\s]+$/i.test(b)) errors.push(`"${l}" is not a link: use https://... or "Title | https://..."`);
+    else links.push({ title: a || b, url: b });
+  }
+  return { links, errors };
+}
+
+/** Validate the form; `taken` are the names (and ids) already used, lower-cased, minus the exercise being edited. */
+export function validateExercise(f: ExerciseForm, taken: Set<string>): { errors: Partial<Record<keyof ExerciseForm, string>>; value: ExerciseDisplay | null } {
+  const errors: Partial<Record<keyof ExerciseForm, string>> = {};
+  const name = f.name.trim();
+  if (!name) errors.name = "Name is required";
+  else if (name.length > 60) errors.name = "Name is too long (60 characters at most)";
+  else if (/[:|\n\r]/.test(name)) errors.name = "Name can't contain : or |";
+  else if (taken.has(name.toLowerCase())) errors.name = "An exercise with this name already exists";
+  const { links, errors: linkErrors } = parseLinks(f.links);
+  if (linkErrors.length) errors.links = linkErrors[0] ?? "";
+  if (f.kit.length > 60) errors.kit = "Equipment line is too long";
+  const aliases = f.aliases.split(/[,;]/).map((a) => a.trim()).filter(Boolean);
+  if (aliases.some((a) => /[|\n]/.test(a))) errors.aliases = "Aliases can't contain |";
+  if (Object.keys(errors).length) return { errors, value: null };
+  const e: ExerciseDisplay = {
+    name, kit: f.kit.trim(), side: f.side, equipment: f.equipment, primaryMuscles: [f.muscle], level: f.level as NonNullable<ExerciseDisplay["level"]>, mechanic: f.mechanic as NonNullable<ExerciseDisplay["mechanic"]>,
+    category: "strength", aliases,
+  };
+  if (f.description.trim()) e.description = f.description.trim();
+  if (lines(f.cues).length) e.cues = lines(f.cues);
+  if (links.length) e.links = links;
+  return { errors, value: e };
+}
+
+const HEADER = "| Exercise | Aliases | Equipment | Muscles | Main |\n|---|---|---|---|---|\n";
+const row = (id: string, e: ExerciseDisplay) => `| ${id} | ${(e.aliases ?? []).join("; ")} | ${e.equipment ?? ""} | ${(e.primaryMuscles ?? []).join("; ")} | no |`;
+
+/** Add or replace this exercise's row in the coach exercises.md table; everything else is left as it is. */
+export function upsertExerciseRow(markdown: string | null, id: string, e: ExerciseDisplay): string {
+  const md = (markdown ?? HEADER).replace(/\r\n?/g, "\n");
+  const ls = md.replace(/\n+$/, "").split("\n");
+  const at = ls.findIndex((l) => l.startsWith("|") && (l.split("|")[1] ?? "").trim().toLowerCase() === id.toLowerCase());
+  if (at >= 0) ls[at] = row(id, e);
+  else {
+    let last = ls.length - 1;
+    while (last > 0 && !(ls[last] ?? "").startsWith("|")) last--;
+    ls.splice(last + 1, 0, row(id, e));
+  }
+  return ls.join("\n") + "\n";
+}
+
+export function removeExerciseRow(markdown: string, id: string): string {
+  const out = markdown.replace(/\r\n?/g, "\n").split("\n").filter((l) => !(l.startsWith("|") && (l.split("|")[1] ?? "").trim().toLowerCase() === id.toLowerCase()));
+  return out.join("\n");
+}

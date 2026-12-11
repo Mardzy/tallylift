@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { describe, expect, test } from "vitest";
 import { handleApiRequest, readData, reviewPage, sessionIndex } from "../lib/api.ts";
+import { removeExerciseRow, upsertExerciseRow, validateExercise } from "../lib/exercise-edit.ts";
 import { addSetToLog, updateSetInLog } from "../lib/log-set.ts";
 import { memoryFs } from "../lib/store/memory-fs.ts";
 import { sampleFiles } from "../src/data/sample.ts";
@@ -261,5 +262,40 @@ describe("logging a set", () => {
     await store.appendSet("sam", "2026-12-11", "Cable Curl", "20", "10");
     expect(fs.files["athletes/sam/log/2026-12-11.md"]).toContain("## Plan\n- Underhand Lat Pulldown: 62.5 x 8+");
     expect((await store.readLogs("sam"))["2026-12-11"]?.actual).toEqual([{ exercise: "Cable Curl", sets: [{ load: "20", reps: "10" }] }]);
+  });
+});
+
+describe("exercise editing", () => {
+  const ok = { name: "Cable Row", kit: "", side: "" as const, equipment: "cable", muscle: "lats", level: "beginner", mechanic: "compound", aliases: "row; seated row", description: "", cues: "Chest up\n\nPull to hips", links: "Form | https://example.com/x" };
+  test("validates name, uniqueness and links", () => {
+    expect(validateExercise({ ...ok, name: " " }, new Set()).errors.name).toMatch(/required/);
+    expect(validateExercise({ ...ok, name: "A|B" }, new Set()).errors.name).toBeDefined();
+    expect(validateExercise(ok, new Set(["cable row"])).errors.name).toMatch(/already exists/);
+    expect(validateExercise({ ...ok, links: "not a link" }, new Set()).errors.links).toBeDefined();
+    const { value } = validateExercise(ok, new Set());
+    expect(value).toMatchObject({ name: "Cable Row", aliases: ["row", "seated row"], cues: ["Chest up", "Pull to hips"], links: [{ title: "Form", url: "https://example.com/x" }], primaryMuscles: ["lats"] });
+  });
+  test("coach exercises.md rows are added, replaced and removed without touching the rest", () => {
+    const md = "<!-- keep -->\n\n| Exercise | Aliases | Equipment | Muscles | Main |\n|---|---|---|---|---|\n| Back Squat | squat | barbell | quads | yes |\n\nNotes below\n";
+    const e = { name: "X", kit: "", side: "" as const, aliases: ["a", "b"], equipment: "cable", primaryMuscles: ["lats"] };
+    const added = upsertExerciseRow(md, "Cable Row", e);
+    expect(added).toContain("| Back Squat | squat | barbell | quads | yes |\n| Cable Row | a; b | cable | lats | no |");
+    expect(added.startsWith("<!-- keep -->")).toBe(true);
+    expect(added).toContain("Notes below");
+    expect(upsertExerciseRow(added, "cable row", { ...e, aliases: ["z"] })).toContain("| cable row | z |");
+    expect(removeExerciseRow(added, "Cable Row")).toBe(md);
+    expect(upsertExerciseRow(null, "Cable Row", e)).toContain("| Exercise | Aliases |");
+  });
+  test("saveExercise writes the sidecar and exercises.md, and old logs still resolve through aliases", async () => {
+    const fs = memoryFs(sampleFiles);
+    const store = createFsStore(fs, realNames as ExerciseNames);
+    await store.saveExercise("Face Pull", { name: "Face Pull", kit: "", side: "", aliases: ["rear delt pull"], custom: true });
+    expect((await store.readExerciseNames())["Face Pull"]?.custom).toBe(true);
+    expect(JSON.parse(fs.files["exercises.app.json"] ?? "{}")["Face Pull"].name).toBe("Face Pull");
+    expect(fs.files["exercises.md"]).toContain("| Face Pull | rear delt pull |");
+    expect(fs.files["exercises.md"]).toContain("| Underhand Lat Pulldown |"); // existing rows kept
+    await store.removeExercise("Face Pull");
+    expect((await store.readExerciseNames())["Face Pull"]).toBeUndefined();
+    expect(fs.files["exercises.md"]).not.toContain("Face Pull");
   });
 });

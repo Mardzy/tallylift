@@ -1,6 +1,5 @@
 // Spike screen: log one set (exercise, weight, reps) into a day's log file.
 import { useEffect, useState } from "react";
-import exercises from "../exercises.json";
 import type { WritableStore } from "../lib/store/fs-store";
 import { section } from "../lib/parse-log";
 
@@ -8,12 +7,12 @@ const today = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
-const names = Object.keys(exercises).sort();
 const field = { display: "block", width: "100%", padding: 10, fontSize: 16, margin: "4px 0 12px", boxSizing: "border-box" } as const;
 
 export default function LogSet({ store, dir, onSaved }: { store: WritableStore; dir: string; onSaved: () => void }) {
   const [date, setDate] = useState(today());
-  const [exercise, setExercise] = useState(names[0] ?? "");
+  const [names, setNames] = useState<string[]>([]);
+  const [exercise, setExercise] = useState("");
   const [load, setLoad] = useState("");
   const [reps, setReps] = useState("");
   const [saved, setSaved] = useState<{ path: string; actual: string } | null>(null);
@@ -21,10 +20,15 @@ export default function LogSet({ store, dir, onSaved }: { store: WritableStore; 
 
   // Planned day? Start from its first exercise.
   useEffect(() => {
-    store.defaultAthlete().then((a) => store.readLogs(a)).then((logs) => {
-      const first = logs[today()]?.plan[0]?.exercise;
-      if (first && first in exercises) setExercise(first);
-    }, () => {});
+    void store.readExerciseNames().then((all) => {
+      const list = Object.entries(all).filter(([, e]) => !e.archived).map(([id]) => id).sort();
+      setNames(list);
+      setExercise((cur) => cur || (list[0] ?? ""));
+      store.defaultAthlete().then((a) => store.readLogs(a)).then((logs) => {
+        const first = logs[today()]?.plan[0]?.exercise;
+        if (first && list.includes(first)) setExercise(first);
+      }, () => {});
+    });
   }, [store]);
 
   const save = async () => {

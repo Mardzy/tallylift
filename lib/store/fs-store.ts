@@ -10,7 +10,8 @@
 import { addSetToLog, updateSetInLog, type SetChange } from "../log-set.ts";
 import { applyAliases, parseAliases, parseLog } from "../parse-log.ts";
 import { parseReview } from "../parse-review.ts";
-import type { ExerciseNames, Logs, Reviews } from "../types.ts";
+import { removeExerciseRow, upsertExerciseRow } from "../exercise-edit.ts";
+import type { ExerciseDisplay, ExerciseNames, Logs, Reviews } from "../types.ts";
 import type { TrainingStore } from "./types.ts";
 
 /** Paths are relative to the data folder and use "/". */
@@ -29,12 +30,19 @@ export interface WritableStore extends TrainingStore {
   appendSet(athlete: string, date: string, exercise: string, load: string, reps: string): Promise<string>;
   /** Change (or, with `change` null, delete) the Nth logged set of an exercise. Returns the new file text. */
   updateSet(athlete: string, date: string, exercise: string, index: number, change: SetChange | null): Promise<string>;
+  /** Create or replace an exercise (id = the name used in logs). Writes exercises.app.json and the coach exercises.md row. */
+  saveExercise(id: string, exercise: ExerciseDisplay): Promise<void>;
+  /** Remove an app-side exercise entry (a custom exercise disappears; a bundled one reverts to its defaults). */
+  removeExercise(id: string): Promise<void>;
 }
 
+/** App-only exercise fields and custom exercises; the coach plugin ignores this file. */
+const SIDECAR = "exercises.app.json";
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableStore {
   const logDir = (athlete: string) => `athletes/${athlete}/log`;
+  const readSidecar = async (): Promise<ExerciseNames> => ((await fs.exists(SIDECAR)) ? (JSON.parse(await fs.readText(SIDECAR)) as ExerciseNames) : {});
   return {
     async defaultAthlete() {
       const config = JSON.parse(await fs.readText(".coach.json")) as { default_athlete?: string };
@@ -64,7 +72,22 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
     },
 
     async readExerciseNames() {
-      return exercises;
+      return { ...exercises, ...(await readSidecar()) };
+    },
+
+    async saveExercise(id, exercise) {
+      const all = await readSidecar();
+      all[id] = exercise;
+      await fs.writeText(SIDECAR, JSON.stringify(all, null, 2) + "\n");
+      const md = (await fs.exists("exercises.md")) ? await fs.readText("exercises.md") : null;
+      await fs.writeText("exercises.md", upsertExerciseRow(md, id, exercise));
+    },
+
+    async removeExercise(id) {
+      const all = await readSidecar();
+      delete all[id];
+      await fs.writeText(SIDECAR, JSON.stringify(all, null, 2) + "\n");
+      if (await fs.exists("exercises.md")) await fs.writeText("exercises.md", removeExerciseRow(await fs.readText("exercises.md"), id));
     },
 
     async appendSet(athlete, date, exercise, load, reps) {

@@ -518,3 +518,98 @@ test.describe("More menu (hamburger)", () => {
     await page.screenshot({ path: "test-results/more-left-dark-360.png" });
   });
 });
+
+test.describe("CRUD: exercises", () => {
+  const nav = (page: Page) => page.getByRole("navigation", { name: "Main" });
+  const add = async (page: Page, name: string, extra: Record<string, string> = {}) => {
+    await nav(page).getByRole("link", { name: "Exercises" }).click();
+    await page.getByRole("link", { name: "Add exercise" }).click();
+    await page.getByLabel("Name", { exact: true }).fill(name);
+    for (const [label, value] of Object.entries(extra)) await page.getByLabel(label, { exact: true }).fill(value);
+    await page.getByRole("button", { name: "Add exercise" }).click();
+  };
+  test.beforeEach(async ({ page }) => { await page.setViewportSize({ width: 360, height: 740 }); });
+
+  test("add a custom exercise with cues and a link; it appears in the list, search and Quick add", async ({ page }) => {
+    await add(page, "Face Pull", { Aliases: "rear delt pull", "Form cues": "Elbows high\nPull to forehead", "Form links": "Technique | https://example.com/face-pull" });
+    await expect(page.locator("header")).toContainText("Face Pull");
+    await expect(page.getByRole("status", { name: "Notification" })).toContainText("Added Face Pull");
+    await expect(page.getByRole("region", { name: "Instructions" })).toContainText("Pull to forehead");
+    await expect(page.getByRole("link", { name: "Technique" })).toHaveAttribute("href", "https://example.com/face-pull");
+    await page.getByRole("link", { name: "All exercises" }).click();
+    await expect(page.getByText("31 of 31 exercises")).toBeVisible();
+    await page.getByLabel("Search exercises").fill("rear delt pull"); // alias
+    await expect(page.getByRole("link", { name: "Open Face Pull" })).toBeVisible();
+    await page.goto("/#/profile/quick-add");
+    await expect(page.getByLabel("Exercise").locator("option", { hasText: "Face Pull" })).toHaveCount(1);
+  });
+
+  test("validation: name required, duplicate names and bad links are rejected with clear messages", async ({ page }) => {
+    await nav(page).getByRole("link", { name: "Exercises" }).click();
+    await page.getByRole("link", { name: "Add exercise" }).click();
+    await page.getByRole("button", { name: "Add exercise" }).click();
+    await expect(page.getByText("Name is required")).toBeVisible();
+    await page.getByLabel("Name", { exact: true }).fill("cable curl");
+    await page.getByRole("button", { name: "Add exercise" }).click();
+    await expect(page.getByText("already exists")).toBeVisible();
+    await page.getByLabel("Name", { exact: true }).fill("Fresh");
+    await page.getByLabel("Form links").fill("nonsense");
+    await page.getByRole("button", { name: "Add exercise" }).click();
+    await expect(page.getByText(/is not a link/)).toBeVisible();
+    await expect(page.locator("header")).toContainText("Add exercise"); // still on the form
+  });
+
+  test("edit and rename keeps the old name as an alias; the form works at 360 px", async ({ page }) => {
+    await page.goto("/#/exercises/Cable%20Curl/edit");
+    for (const label of ["Name", "Equipment", "Muscle"]) expect((await page.getByLabel(label, { exact: true }).locator("xpath=..").boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await page.getByLabel("Name", { exact: true }).fill("Cable Biceps Curl");
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(page.locator("header")).toContainText("Cable Biceps Curl");
+    await expect(page.getByRole("region", { name: "Details" })).toContainText("Cable Curl"); // old name kept as an alias
+    await expect(page.getByRole("region", { name: "Your history" })).toContainText("Best set"); // history still attached
+  });
+
+  test("archive hides it from the list and pickers; restore and Undo bring it back", async ({ page }) => {
+    await page.goto("/#/exercises/Leg%20Press");
+    await page.getByRole("button", { name: "Archive" }).click();
+    await expect(page.getByRole("status", { name: "Notification" })).toContainText("Archived Leg Press");
+    await expect(page.getByText("Archived", { exact: true }).first()).toBeVisible();
+    await page.getByRole("link", { name: "All exercises" }).click();
+    await expect(page.getByText("29 of 29 exercises")).toBeVisible();
+    await page.getByRole("button", { name: /Archived \(1\)/ }).click();
+    await expect(page.getByRole("link", { name: "Open Leg Press" })).toContainText("archived");
+    await page.getByRole("link", { name: "Open Leg Press" }).click();
+    await page.getByRole("button", { name: "Restore" }).click();
+    await page.getByRole("link", { name: "All exercises" }).click();
+    await expect(page.getByText("30 of 30 exercises")).toBeVisible();
+  });
+
+  test("delete: only custom, unused exercises; confirmation first; Undo restores", async ({ page }) => {
+    await page.goto("/#/exercises/Cable%20Curl");
+    await expect(page.getByRole("button", { name: "Delete" })).toBeDisabled(); // built in and used
+    await add(page, "Temp Move");
+    await page.getByRole("button", { name: "Delete" }).click();
+    await expect(page.getByRole("alertdialog", { name: "Delete Temp Move?" })).toBeVisible();
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await expect(page.locator("header")).toContainText("Temp Move");
+    await page.getByRole("button", { name: "Delete" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+    await expect(page.getByRole("status", { name: "Notification" })).toContainText("Deleted Temp Move");
+    await expect(page.getByText("30 of 30 exercises")).toBeVisible();
+    await page.getByRole("button", { name: "Undo" }).click();
+    await page.getByLabel("Search exercises").fill("temp move");
+    await expect(page.getByRole("link", { name: "Open Temp Move" })).toBeVisible();
+  });
+
+  test("a data change survives reload, and the toast clears the bar (left-handed + dark)", async ({ page }) => {
+    await page.evaluate(() => localStorage.setItem("tallylift.settings", JSON.stringify({ theme: "dark", leftHanded: true })));
+    await page.reload();
+    await add(page, "Persist Me");
+    const toast = (await page.getByRole("status", { name: "Notification" }).boundingBox())!;
+    expect(toast.y + toast.height).toBeLessThanOrEqual((await nav(page).boundingBox())!.y);
+    await page.reload();
+    await page.goto("/#/exercises");
+    await page.getByLabel("Search exercises").fill("persist");
+    await expect(page.getByRole("link", { name: "Open Persist Me" })).toBeVisible();
+  });
+});

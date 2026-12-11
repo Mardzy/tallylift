@@ -42,6 +42,13 @@ export interface ExerciseDisplay {
   level?: "beginner" | "intermediate" | "expert";
   mechanic?: "compound" | "isolation";
   category?: string;
+  /** Hidden from pickers; kept so old logs still resolve. */
+  archived?: boolean;
+  description?: string;
+  cues?: string[];
+  links?: { title: string; url: string }[];
+  /** Created in the app (not part of the bundled list). */
+  custom?: boolean;
 }
 
 /** exercises.json: display names keyed by the name used in the logs. */

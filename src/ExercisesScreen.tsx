@@ -1,10 +1,12 @@
 // Exercises: search (names, aliases, equipment, muscles) and multi-select filters in bottom sheets.
 // Facets use the free-exercise-db vocabulary; the full library import comes later.
 import { useMemo, useState } from "react";
-import { Button, Checkbox, Input } from "@fluentui/react-components";
-import exercises from "../exercises.json";
+import { Button, Checkbox, Input, Select, Textarea } from "@fluentui/react-components";
 import type { WritableStore } from "../lib/store/fs-store";
-import type { ExerciseDisplay, Logs } from "../lib/types";
+import { EQUIPMENT, LEVELS, MECHANICS, MUSCLES, emptyForm, formFrom, validateExercise, type ExerciseForm } from "../lib/exercise-edit";
+import type { ExerciseDisplay, ExerciseNames, Logs } from "../lib/types";
+import ConfirmDialog from "./ConfirmDialog";
+import { showToast } from "./toast";
 import Page, { useCards } from "./Page";
 import { Loaded } from "./Screens";
 import { useSettings } from "./settings";
@@ -19,7 +21,7 @@ const FACETS: { id: Facet; label: string; values: (e: ExerciseDisplay) => string
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 type Entry = { id: string; e: ExerciseDisplay };
-const all: Entry[] = Object.entries(exercises as Record<string, ExerciseDisplay>).map(([id, e]) => ({ id, e })).sort((a, b) => a.e.name.localeCompare(b.e.name));
+const entriesOf = (names: ExerciseNames): Entry[] => Object.entries(names).map(([id, e]) => ({ id, e })).sort((a, b) => a.e.name.localeCompare(b.e.name));
 
 const matchesText = ({ id, e }: Entry, q: string) =>
   [id, e.name, e.kit, e.equipment, ...(e.aliases ?? []), ...(e.primaryMuscles ?? [])].some((t) => t?.toLowerCase().includes(q));
@@ -50,15 +52,19 @@ function Sheet({ title, options, selected, count, onToggle, onClear, onClose }: 
   );
 }
 
-function List({ logged }: { logged: (id: string) => number }) {
+function List({ logged, names }: { logged: (id: string) => number; names: ExerciseNames }) {
   const c = useCards();
+  const [archived, setArchived] = useState(false);
+  const everything = useMemo(() => entriesOf(names), [names]);
+  const all = useMemo(() => everything.filter((x) => archived || !x.e.archived), [everything, archived]);
+  const archivedCount = everything.filter((x) => x.e.archived).length;
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState<Record<Facet, string[]>>({ equipment: [], muscle: [], type: [], level: [] });
   const [open, setOpen] = useState<Facet | null>(null);
 
   const q = query.trim().toLowerCase();
   const passes = (x: Entry, skip?: Facet) => (!q || matchesText(x, q)) && FACETS.every((f) => f.id === skip || !picked[f.id].length || f.values(x.e).some((v) => picked[f.id].includes(v)));
-  const shown = useMemo(() => all.filter((x) => passes(x)), [q, picked]); // eslint-disable-line react-hooks/exhaustive-deps
+  const shown = useMemo(() => all.filter((x) => passes(x)), [all, q, picked]); // eslint-disable-line react-hooks/exhaustive-deps
   const active = FACETS.flatMap((f) => picked[f.id].map((v) => ({ f, v })));
   const toggle = (f: Facet, v: string) => setPicked((p) => ({ ...p, [f]: p[f].includes(v) ? p[f].filter((x) => x !== v) : [...p[f], v] }));
   const clearAll = () => (setQuery(""), setPicked({ equipment: [], muscle: [], type: [], level: [] }));
@@ -72,6 +78,7 @@ function List({ logged }: { logged: (id: string) => number }) {
 
   return (
     <>
+      <Button as="a" href="#/exercises/new" appearance="primary" size="large" style={{ width: "100%", minHeight: 52, marginBottom: 10 }}>Add exercise</Button>
       <Input type="search" aria-label="Search exercises" placeholder="Search exercises" value={query} onChange={(_, d) => setQuery(d.value)} size="large" style={{ width: "100%", minHeight: 52 }} />
       <div style={{ display: "flex", gap: 8, overflowX: "auto", padding: "10px 0" }}>
         {FACETS.map((f) => (
@@ -79,6 +86,9 @@ function List({ logged }: { logged: (id: string) => number }) {
             {f.label}{picked[f.id].length ? ` (${picked[f.id].length})` : ""}
           </Button>
         ))}
+        {archivedCount > 0 && (
+          <Button size="large" shape="circular" appearance={archived ? "primary" : "secondary"} aria-pressed={archived} style={{ flex: "none", minHeight: 48 }} onClick={() => setArchived((a) => !a)}>Archived ({archivedCount})</Button>
+        )}
       </div>
       {active.length > 0 && (
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 8 }} aria-label="Active filters">
@@ -100,7 +110,7 @@ function List({ logged }: { logged: (id: string) => number }) {
           {shown.map(({ id, e }) => (
             <li key={id} className={c.card} style={{ padding: 0 }}>
               <a href={`#/exercises/${encodeURIComponent(id)}`} aria-label={`Open ${e.name}`} style={{ display: "block", minHeight: 56, padding: "10px 14px", color: "inherit", textDecoration: "none" }}>
-                <div className={c.name} style={{ fontSize: 19 }}>{e.name}</div>
+                <div className={c.name} style={{ fontSize: 19 }}>{e.name}{e.archived ? " (archived)" : ""}</div>
                 <div style={{ fontSize: 13, opacity: 0.75 }}>
                   {[e.kit, e.side, [e.equipment, ...(e.primaryMuscles ?? [])].filter(Boolean).join(", "), `logged on ${logged(id)} ${logged(id) === 1 ? "day" : "days"}`].filter(Boolean).join(" · ")}
                 </div>
@@ -120,7 +130,7 @@ export default function Exercises({ store, revision }: { store: WritableStore; r
   return (
     <Page title="Exercises" subtitle="Your exercise list" lead="Search by name, alias, equipment or muscle. Adding your own comes later.">
       <Loaded store={store} revision={revision}>
-        {({ logs }) => <List logged={(id) => Object.values(logs).filter((l) => l.actual.some((a) => a.exercise === id)).length} />}
+        {({ logs, names }) => <List names={names} logged={(id) => Object.values(logs).filter((l) => l.actual.some((a) => a.exercise === id)).length} />}
       </Loaded>
     </Page>
   );
@@ -156,60 +166,214 @@ function Progress({ points }: { points: { date: string; w: number }[] }) {
   );
 }
 
-export function ExerciseDetail({ store, revision, id }: { store: WritableStore; revision: number; id: string }) {
+const block = { display: "block", margin: "0 0 8px" } as const;
+const label = { margin: "0 0 4px", fontWeight: 700 } as const;
+const usedIn = (logs: Logs, id: string) => Object.values(logs).filter((l) => l.plan.some((p) => p.exercise === id) || l.actual.some((a) => a.exercise === id)).length;
+
+function Detail({ id, e, logs, store, onChanged }: { id: string; e: ExerciseDisplay; logs: Logs; store: WritableStore; onChanged: () => void }) {
   const c = useCards();
-  const e = (exercises as Record<string, ExerciseDisplay>)[id];
-  const block = { display: "block", margin: "0 0 8px" } as const;
-  const label = { margin: "0 0 4px", fontWeight: 700 } as const;
+  const [confirm, setConfirm] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const days = history(logs, id);
+  const recent = [...days].reverse();
+  const best = days.length ? days.reduce((a, b) => (better(a.top, b.top) ? b : a)) : null;
+  const used = usedIn(logs, id);
+  const write = async (job: () => Promise<void>) => {
+    setError(null);
+    try {
+      await job();
+      onChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  };
+  const archive = (on: boolean) =>
+    write(async () => {
+      await store.saveExercise(id, { ...e, archived: on });
+      showToast(on ? `Archived ${e.name}` : `Restored ${e.name}`, { label: "Undo", run: () => store.saveExercise(id, e).then(onChanged) });
+    });
+  const remove = () =>
+    write(async () => {
+      await store.removeExercise(id);
+      location.hash = "#/exercises";
+      showToast(`Deleted ${e.name}`, { label: "Undo", run: () => store.saveExercise(id, e).then(onChanged) });
+    });
   return (
-    <Page title={e?.name ?? "Exercise"} subtitle={e ? [e.equipment, ...(e.primaryMuscles ?? [])].filter(Boolean).join(" · ") : "Not found"}>
-      <a href="#/exercises" style={{ display: "inline-flex", alignItems: "center", minHeight: 48, color: "inherit", fontWeight: 600 }}>All exercises</a>
-      {!e ? (
-        <section className={c.card} aria-label="Not found"><strong>No such exercise</strong><p style={{ margin: "6px 0 0" }}>It may have been removed from your list.</p></section>
-      ) : (
-        <Loaded store={store} revision={revision}>
-          {({ logs }) => {
-            const days = history(logs, id);
-            const recent = [...days].reverse();
-            const best = days.length ? days.reduce((a, b) => (better(a.top, b.top) ? b : a)) : null;
-            return (
-              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                <section className={c.card} aria-label="Details" style={block}>
-                  <p style={label}>Details</p>
-                  <div>{[e.kit, e.side && `Report each side (${e.side})`].filter(Boolean).join(" · ") || "No equipment notes"}</div>
-                  <div>Equipment: {e.equipment ?? "unknown"} · Muscles: {(e.primaryMuscles ?? []).join(", ") || "unknown"}</div>
-                  <div>Type: {e.mechanic ?? "unknown"} · Level: {e.level ?? "unknown"}</div>
-                  <div>Also called: {(e.aliases ?? []).join(", ") || "no aliases"}</div>
-                </section>
-                <section className={c.card} aria-label="Instructions" style={block}>
-                  <p style={label}>Instructions and form cues</p>
-                  <p style={{ margin: 0 }}>No instructions yet. They arrive with the exercise library import.</p>
-                </section>
-                <section className={c.card} aria-label="References" style={block}>
-                  <p style={label}>References and form links</p>
-                  <p style={{ margin: 0 }}>No links saved for this exercise.</p>
-                </section>
-                <section className={c.card} aria-label="Your history" style={block}>
-                  <p style={label}>Your history</p>
-                  {best ? (
-                    <>
-                      <div>Best set: <strong>{best.top.load} × {best.top.reps}</strong> on {best.date}</div>
-                      <div>Recent top weights: {recent.slice(0, 5).map((d) => d.top.load).join(", ")} kg</div>
-                      <ul style={{ margin: "8px 0 0", paddingLeft: 20 }}>
-                        {recent.slice(0, 5).map((d) => <li key={d.date}>{d.date}: {d.sets.map((s) => `${s.load}×${s.reps}`).join(", ")}</li>)}
-                      </ul>
-                    </>
-                  ) : <p style={{ margin: 0 }}>Not logged yet.</p>}
-                </section>
-                <section className={c.card} aria-label="Progress" style={block}>
-                  <p style={label}>Top set over time</p>
-                  <Progress points={days.map((d) => ({ date: d.date, w: num(d.top.load) }))} />
-                </section>
-              </div>
-            );
-          }}
-        </Loaded>
-      )}
+    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      <section className={c.card} aria-label="Actions" style={block}>
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          <Button as="a" href={`#/exercises/${encodeURIComponent(id)}/edit`} size="large" style={{ minHeight: 48, flex: 1 }}>Edit</Button>
+          <Button size="large" style={{ minHeight: 48, flex: 1 }} onClick={() => void archive(!e.archived)}>{e.archived ? "Restore" : "Archive"}</Button>
+          <Button size="large" style={{ minHeight: 48, flex: 1 }} disabled={!e.custom || used > 0} onClick={() => setConfirm(true)}>Delete</Button>
+        </div>
+        <p style={{ margin: "8px 0 0", fontSize: 13, opacity: 0.8 }}>
+          {!e.custom ? "Built-in exercises can be archived but not deleted." : used > 0 ? `Used on ${used} ${used === 1 ? "day" : "days"}, so it can only be archived.` : "Not used anywhere, so it can be deleted."}
+        </p>
+        {e.archived && <p style={{ margin: "6px 0 0" }}><strong>Archived</strong>: hidden from pickers; old logs still show it.</p>}
+        {error && <p role="alert" style={{ color: "crimson", margin: "6px 0 0" }}>{error}</p>}
+      </section>
+      <section className={c.card} aria-label="Details" style={block}>
+        <p style={label}>Details</p>
+        <div>{[e.kit, e.side && `Report each side (${e.side})`].filter(Boolean).join(" · ") || "No equipment notes"}</div>
+        <div>Equipment: {e.equipment ?? "unknown"} · Muscles: {(e.primaryMuscles ?? []).join(", ") || "unknown"}</div>
+        <div>Type: {e.mechanic ?? "unknown"} · Level: {e.level ?? "unknown"}</div>
+        <div>Also called: {(e.aliases ?? []).join(", ") || "no aliases"}</div>
+        {e.description && <p style={{ margin: "8px 0 0", whiteSpace: "pre-wrap" }}>{e.description}</p>}
+      </section>
+      <section className={c.card} aria-label="Instructions" style={block}>
+        <p style={label}>Instructions and form cues</p>
+        {e.cues?.length ? <ul style={{ margin: 0, paddingLeft: 20 }}>{e.cues.map((q, i) => <li key={i}>{q}</li>)}</ul> : <p style={{ margin: 0 }}>No instructions yet. Add form cues with Edit.</p>}
+      </section>
+      <section className={c.card} aria-label="References" style={block}>
+        <p style={label}>References and form links</p>
+        {e.links?.length ? (
+          <ul style={{ margin: 0, paddingLeft: 20 }}>{e.links.map((l, i) => <li key={i} style={{ minHeight: 32 }}><a href={l.url} target="_blank" rel="noreferrer noopener">{l.title}</a></li>)}</ul>
+        ) : <p style={{ margin: 0 }}>No links saved for this exercise.</p>}
+      </section>
+      <section className={c.card} aria-label="Your history" style={block}>
+        <p style={label}>Your history</p>
+        {best ? (
+          <>
+            <div>Best set: <strong>{best.top.load} × {best.top.reps}</strong> on {best.date}</div>
+            <div>Recent top weights: {recent.slice(0, 5).map((d) => d.top.load).join(", ")} kg</div>
+            <ul style={{ margin: "8px 0 0", paddingLeft: 20 }}>
+              {recent.slice(0, 5).map((d) => <li key={d.date}>{d.date}: {d.sets.map((x) => `${x.load}×${x.reps}`).join(", ")}</li>)}
+            </ul>
+          </>
+        ) : <p style={{ margin: 0 }}>Not logged yet.</p>}
+      </section>
+      <section className={c.card} aria-label="Progress" style={block}>
+        <p style={label}>Top set over time</p>
+        <Progress points={days.map((d) => ({ date: d.date, w: num(d.top.load) }))} />
+      </section>
+      {confirm && <ConfirmDialog title={`Delete ${e.name}?`} text="It is removed from your exercise list. You can undo this right after." confirm="Delete" danger onCancel={() => setConfirm(false)} onConfirm={() => (setConfirm(false), void remove())} />}
+    </div>
+  );
+}
+
+export function ExerciseDetail({ store, revision, id, onChanged }: { store: WritableStore; revision: number; id: string; onChanged: () => void }) {
+  return (
+    <Loaded store={store} revision={revision}>
+      {({ logs, names }) => {
+        const e = names[id];
+        return (
+          <Page title={e?.name ?? "Exercise"} subtitle={e ? [e.equipment, ...(e.primaryMuscles ?? [])].filter(Boolean).join(" · ") : "Not found"}>
+            <a href="#/exercises" style={{ display: "inline-flex", alignItems: "center", minHeight: 48, color: "inherit", fontWeight: 600 }}>All exercises</a>
+            {e ? <Detail id={id} e={e} logs={logs} store={store} onChanged={onChanged} /> : (
+              <section style={block} aria-label="Not found"><strong>No such exercise</strong><p style={{ margin: "6px 0 0" }}>It may have been removed from your list.</p></section>
+            )}
+          </Page>
+        );
+      }}
+    </Loaded>
+  );
+}
+
+const field = { display: "block", margin: "0 0 14px", fontSize: 13, fontWeight: 600, textTransform: "uppercase", letterSpacing: ".04em" } as const;
+const err = { color: "crimson", fontSize: 14, margin: "4px 0 0", textTransform: "none", fontWeight: 400 } as const;
+
+function FormFields({ initial, taken, submit, cancelHref, verb }: { initial: ExerciseForm; taken: Set<string>; submit: (e: ExerciseDisplay, form: ExerciseForm) => Promise<void>; cancelHref: string; verb: string }) {
+  const [f, setF] = useState(initial);
+  const [errors, setErrors] = useState<Partial<Record<keyof ExerciseForm, string>>>({});
+  const [failure, setFailure] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const set = (k: keyof ExerciseForm) => (v: string) => setF((x) => ({ ...x, [k]: v }));
+  const select = (k: keyof ExerciseForm, label: string, values: readonly string[]) => (
+    <label style={field}>{label}
+      <Select aria-label={label} value={f[k]} onChange={(_, d) => set(k)(d.value)} size="large" style={{ width: "100%", minHeight: 48, marginTop: 4 }}>{values.map((v) => <option key={v}>{v}</option>)}</Select>
+    </label>
+  );
+  const onSave = async () => {
+    const { errors: errs, value } = validateExercise(f, taken);
+    setErrors(errs);
+    setFailure(null);
+    if (!value) return;
+    setBusy(true);
+    try {
+      await submit(value, f);
+    } catch (e) {
+      setFailure(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <form onSubmit={(ev) => (ev.preventDefault(), void onSave())} noValidate>
+      <label style={field}>Name
+        <Input aria-label="Name" aria-invalid={!!errors.name} value={f.name} onChange={(_, d) => set("name")(d.value)} size="large" style={{ width: "100%", minHeight: 48, marginTop: 4 }} />
+        {errors.name && <p role="alert" style={err}>{errors.name}</p>}
+      </label>
+      {select("equipment", "Equipment", EQUIPMENT)}
+      {select("muscle", "Muscle", MUSCLES)}
+      {select("mechanic", "Type", MECHANICS)}
+      {select("level", "Level", LEVELS)}
+      <label style={field}>Equipment line (grip, attachment)
+        <Input aria-label="Equipment line" value={f.kit} onChange={(_, d) => set("kit")(d.value)} size="large" style={{ width: "100%", minHeight: 48, marginTop: 4 }} />
+        {errors.kit && <p role="alert" style={err}>{errors.kit}</p>}
+      </label>
+      <div style={field}>
+        <Checkbox label="Report each side separately (L/R)" checked={f.side === "L/R"} onChange={(_, d) => set("side")(d.checked ? "L/R" : "")} style={{ minHeight: 48 }} />
+      </div>
+      <label style={field}>Also called (comma separated)
+        <Input aria-label="Aliases" value={f.aliases} onChange={(_, d) => set("aliases")(d.value)} size="large" style={{ width: "100%", minHeight: 48, marginTop: 4 }} />
+        {errors.aliases && <p role="alert" style={err}>{errors.aliases}</p>}
+      </label>
+      <label style={field}>Description (optional, markdown)
+        <Textarea aria-label="Description" value={f.description} onChange={(_, d) => set("description")(d.value)} resize="vertical" style={{ width: "100%", marginTop: 4 }} rows={3} />
+      </label>
+      <label style={field}>Form cues (one per line)
+        <Textarea aria-label="Form cues" value={f.cues} onChange={(_, d) => set("cues")(d.value)} resize="vertical" style={{ width: "100%", marginTop: 4 }} rows={3} />
+      </label>
+      <label style={field}>Form links (one per line: Title | https://...)
+        <Textarea aria-label="Form links" value={f.links} onChange={(_, d) => set("links")(d.value)} resize="vertical" style={{ width: "100%", marginTop: 4 }} rows={3} />
+        {errors.links && <p role="alert" style={err}>{errors.links}</p>}
+      </label>
+      {failure && <p role="alert" style={{ color: "crimson" }}>Not saved: {failure}</p>}
+      <div style={{ display: "flex", gap: 14 }}>
+        <Button as="a" href={cancelHref} size="large" style={{ flex: 1, minHeight: 52 }}>Cancel</Button>
+        <Button type="submit" appearance="primary" size="large" disabled={busy} style={{ flex: 2, minHeight: 52 }}>{busy ? "Saving…" : verb}</Button>
+      </div>
+    </form>
+  );
+}
+
+/** `id` null: a new exercise. */
+export function ExerciseFormPage({ store, revision, id, onChanged }: { store: WritableStore; revision: number; id: string | null; onChanged: () => void }) {
+  return (
+    <Page title={id ? "Edit exercise" : "Add exercise"} subtitle={id ?? "Custom exercise"}>
+      <Loaded store={store} revision={revision}>
+        {({ names }) => {
+          const existing = id ? names[id] : undefined;
+          if (id && !existing) return <p role="alert">No such exercise.</p>;
+          const taken = new Set(Object.entries(names).flatMap(([k, v]) => (k === id ? [] : [k.toLowerCase(), v.name.toLowerCase()])));
+          return (
+            <FormFields
+              key={id ?? "new"}
+              initial={existing ? formFrom(existing) : emptyForm()}
+              taken={taken}
+              verb={id ? "Save changes" : "Add exercise"}
+              cancelHref={id ? `#/exercises/${encodeURIComponent(id)}` : "#/exercises"}
+              submit={async (value) => {
+                const key = id ?? value.name;
+                if (id && existing) {
+                  // Renaming keeps the old name searchable as an alias; log names (ids) never change.
+                  const old = existing.name;
+                  const given = value.aliases ?? [];
+                  const aliases = value.name !== old && !given.includes(old) ? [...given, old] : given;
+                  const next = { ...existing, ...value, aliases };
+                  delete next.description;
+                  delete next.cues;
+                  delete next.links;
+                  await store.saveExercise(key, { ...next, ...(value.description ? { description: value.description } : {}), ...(value.cues ? { cues: value.cues } : {}), ...(value.links ? { links: value.links } : {}) });
+                } else await store.saveExercise(key, { ...value, custom: true });
+                onChanged();
+                location.hash = `#/exercises/${encodeURIComponent(key)}`;
+                showToast(id ? `Saved ${value.name}` : `Added ${value.name}`);
+              }}
+            />
+          );
+        }}
+      </Loaded>
     </Page>
   );
 }
