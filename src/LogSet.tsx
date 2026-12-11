@@ -1,4 +1,6 @@
 // Spike screen: log one set (exercise, weight, reps) into a day's log file.
+import { storeLoad, weightUnit } from "../lib/units";
+import { useSettings } from "./settings";
 import { useEffect, useState } from "react";
 import type { WritableStore } from "../lib/store/fs-store";
 import { section } from "../lib/parse-log";
@@ -10,6 +12,7 @@ const today = () => {
 const field = { display: "block", width: "100%", padding: 10, fontSize: 16, margin: "4px 0 12px", boxSizing: "border-box" } as const;
 
 export default function LogSet({ store, dir, onSaved }: { store: WritableStore; dir: string; onSaved: () => void }) {
+  const { units } = useSettings();
   const [date, setDate] = useState(today());
   const [names, setNames] = useState<string[]>([]);
   const [exercise, setExercise] = useState("");
@@ -35,7 +38,7 @@ export default function LogSet({ store, dir, onSaved }: { store: WritableStore; 
     setError(null);
     try {
       const athlete = await store.defaultAthlete();
-      const text = await store.appendSet(athlete, date, exercise, load, reps);
+      const text = await store.appendSet(athlete, date, exercise, storeLoad(load.trim(), units), reps);
       setSaved({ path: `${dir}/athletes/${athlete}/log/${date}.md`, actual: section(text, "Actual").trim() });
       onSaved();
     } catch (e) {
@@ -53,7 +56,7 @@ export default function LogSet({ store, dir, onSaved }: { store: WritableStore; 
           {names.map((n) => <option key={n}>{n}</option>)}
         </select>
       </label>
-      <label>Weight (kg)<input style={field} inputMode="decimal" value={load} onChange={(e) => setLoad(e.target.value)} placeholder="62.5" /></label>
+      <label>Weight ({weightUnit(units)})<input style={field} inputMode="decimal" value={load} onChange={(e) => setLoad(e.target.value)} placeholder={units === "metric" ? "62.5" : "135"} /></label>
       <label>Reps<input style={field} inputMode="numeric" value={reps} onChange={(e) => setReps(e.target.value)} placeholder="8" /></label>
       <button style={{ ...field, fontWeight: 700 }} onClick={() => void save()}>Save set</button>
       {error && <p role="alert" style={{ color: "crimson" }}>{error}</p>}

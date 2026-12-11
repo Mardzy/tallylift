@@ -3,6 +3,8 @@ import { describe, expect, test } from "vitest";
 import { handleApiRequest, readData, reviewPage, sessionIndex } from "../lib/api.ts";
 import { removeExerciseRow, upsertExerciseRow, validateExercise } from "../lib/exercise-edit.ts";
 import { moveSession, parseProgram, setRotation, setSession, setSplitInfo, validateSession, validateSlot } from "../lib/program.ts";
+import { ageOn, dmyToIso, isoToDmy } from "../lib/dates.ts";
+import { showLoad, storeLoad, showSet } from "../lib/units.ts";
 import { parseProfile, setProfile, validateProfileFields, validateWeight } from "../lib/profile.ts";
 import { readFileSync } from "node:fs";
 import { addSetToLog, updateSetInLog } from "../lib/log-set.ts";
@@ -363,20 +365,37 @@ describe("program.md (split, sessions, slots)", () => {
 describe("profile block", () => {
   const coach = "# Sam\n\n## Injuries\n\nNone.\n";
   test("writes only its own block and round-trips", () => {
-    const p = { age: 34, heightCm: 180, units: "imperial" as const, goals: ["Pull-up x 10"], weights: [{ date: "2026-12-01", kg: 80 }, { date: "2026-12-08", kg: 79.5 }] };
+    const p = { age: null, birthDate: "1990-06-15", heightCm: 180, goals: ["Pull-up x 10"], weights: [{ date: "2026-12-01", kg: 80 }, { date: "2026-12-08", kg: 79.5 }] };
     const out = setProfile(coach, p);
     expect(out.startsWith(coach.trimEnd())).toBe(true);
     expect(parseProfile(out)).toEqual({ ...p, weights: [{ date: "2026-12-08", kg: 79.5 }, { date: "2026-12-01", kg: 80 }] });
-    const again = setProfile(out, { ...p, age: 35 });
+    const again = setProfile(out, { ...p, goals: ["x"] });
     expect(again.startsWith(coach.trimEnd())).toBe(true);
     expect(again.match(/tallylift:profile -->/g)).toHaveLength(2); // start and end markers, once
-    expect(parseProfile(again).age).toBe(35);
+    expect(parseProfile(again).birthDate).toBe("1990-06-15");
+    expect(parseProfile(setProfile(coach, { ...p, birthDate: null, age: 41 })).age).toBe(41); // an old age survives until a date is entered
   });
   test("validation and unit conversion", () => {
-    expect(validateProfileFields({ age: "5", height: "", goals: "" }, "metric").errors.age).toBeTruthy();
-    expect(validateProfileFields({ age: "34", height: "70", goals: "a\n\nb" }, "imperial").value).toMatchObject({ heightCm: 177.8, goals: ["a", "b"] });
-    expect(validateWeight("2026-12-01", "180", "imperial", []).kg).toBe(81.6);
-    expect(validateWeight("2026-12-01", "80", "metric", ["2026-12-01"]).error).toMatch(/already/);
+    expect(validateProfileFields({ birthDate: "01/01/2090", height: "", goals: "" }, "metric").errors.birthDate).toBeTruthy();
+    expect(validateProfileFields({ birthDate: "15/06/1990", height: "70", goals: "a\n\nb" }, "imperial").value).toMatchObject({ birthDate: "1990-06-15", heightCm: 177.8, goals: ["a", "b"] });
+    expect(validateWeight("01/12/2026", "180", "imperial", []).kg).toBe(81.6);
+    expect(validateWeight("01/12/2026", "80", "metric", ["2026-12-01"]).error).toMatch(/already/);
     expect(validateWeight("", "80", "metric", []).error).toBeTruthy();
+    expect(validateWeight("31/02/2026", "80", "metric", []).error).toMatch(/real date/);
+  });
+  test("units convert for display and typing only", () => {
+    expect(showLoad("45.36", "imperial")).toBe("100");
+    expect(showLoad("BW+10", "imperial")).toBe("BW+22");
+    expect(storeLoad("100", "imperial")).toBe("45.36");
+    expect(storeLoad("62.5", "metric")).toBe("62.5");
+    expect(showSet("62.5 × 8", "metric")).toBe("62.5 × 8");
+    expect(showSet("45.36 × 8", "imperial")).toBe("100 × 8");
+  });
+  test("dates", () => {
+    expect(dmyToIso("5/6/1990")).toBe("1990-06-05");
+    expect(dmyToIso("29/02/2023")).toBeNull();
+    expect(isoToDmy("1990-06-05")).toBe("05/06/1990");
+    expect(ageOn("1990-06-15", "2026-06-14")).toBe(35);
+    expect(ageOn("1990-06-15", "2026-06-15")).toBe(36);
   });
 });

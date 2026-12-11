@@ -2,30 +2,26 @@
 // Everything outside the block (the coach's interview notes, injuries, gym) is never touched.
 // Values are stored metric (cm, kg); the UI converts to the chosen units.
 
-export type Units = "metric" | "imperial";
+import { ageOn, dmyToIso, todayIso } from "./dates";
+
+import { toCm, toKg, type Units } from "./units";
+export type { Units };
 export interface WeightEntry { date: string; kg: number }
 export interface Profile {
-  age: number | null;
+  age: number | null; // legacy: only used when there is no birth date
+  birthDate: string | null; // ISO
   heightCm: number | null;
-  units: Units;
   goals: string[];
   weights: WeightEntry[]; // newest first
 }
 
-export const EMPTY_PROFILE: Profile = { age: null, heightCm: null, units: "metric", goals: [], weights: [] };
+export const EMPTY_PROFILE: Profile = { age: null, birthDate: null, heightCm: null, goals: [], weights: [] };
 
 const START = "<!-- tallylift:profile -->";
 const END = "<!-- /tallylift:profile -->";
 const BLOCK = new RegExp(`${START}[\\s\\S]*?${END}\\n?`);
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-export const KG_PER_LB = 0.45359237;
-export const CM_PER_IN = 2.54;
-const round1 = (n: number) => Math.round(n * 10) / 10;
-export const toKg = (v: number, u: Units) => round1(u === "metric" ? v : v * KG_PER_LB);
-export const fromKg = (kg: number, u: Units) => round1(u === "metric" ? kg : kg / KG_PER_LB);
-export const toCm = (v: number, u: Units) => round1(u === "metric" ? v : v * CM_PER_IN);
-export const fromCm = (cm: number, u: Units) => round1(u === "metric" ? cm : cm / CM_PER_IN);
 
 export function parseProfile(markdown: string | null): Profile {
   const m = markdown?.match(BLOCK);
@@ -42,23 +38,25 @@ export function parseProfile(markdown: string | null): Profile {
       const w = line.match(/^\|\s*(\d{4}-\d{2}-\d{2})\s*\|\s*([\d.]+)\s*\|/);
       if (w) p.weights.push({ date: w[1]!, kg: Number(w[2]) });
     } else {
-      const f = line.match(/^-\s+(age|height_cm|units):\s*(.*)$/);
+      const f = line.match(/^-\s+(age|birth_date|height_cm):\s*(.*)$/);
       if (f?.[2]) {
         if (f[1] === "age") p.age = Number(f[2]);
-        else if (f[1] === "height_cm") p.heightCm = Number(f[2]);
-        else p.units = f[2].trim() === "imperial" ? "imperial" : "metric";
+        else if (f[1] === "birth_date") p.birthDate = DATE.test(f[2].trim()) ? f[2].trim() : null;
+        else p.heightCm = Number(f[2]);
       }
     }
   }
+  if (p.birthDate) p.age = null; // a stored age is only the legacy fallback
   p.weights.sort((a, b) => b.date.localeCompare(a.date));
   return p;
 }
 
 export function serializeProfile(p: Profile): string {
   const out = [START, "## App fields", ""];
-  if (p.age !== null) out.push(`- age: ${p.age}`);
+  if (p.birthDate) out.push(`- birth_date: ${p.birthDate}`, `- age: ${ageOn(p.birthDate)}`); // age kept for the coach; it is recomputed on every save
+  else if (p.age !== null) out.push(`- age: ${p.age}`);
   if (p.heightCm !== null) out.push(`- height_cm: ${p.heightCm}`);
-  out.push(`- units: ${p.units}`, "", "### Goals", "", ...p.goals.map((g) => `- ${g}`), "", "### Bodyweight", "", "| Date | Weight kg |", "| --- | --- |");
+  out.push("", "### Goals", "", ...p.goals.map((g) => `- ${g}`), "", "### Bodyweight", "", "| Date | Weight kg |", "| --- | --- |");
   for (const w of [...p.weights].sort((a, b) => b.date.localeCompare(a.date))) out.push(`| ${w.date} | ${w.kg} |`);
   out.push("", END);
   return out.join("\n") + "\n";
@@ -72,13 +70,26 @@ export function setProfile(markdown: string | null, p: Profile): string {
   return md ? md.replace(/\n*$/, "\n\n") + block : block;
 }
 
-export function validateProfileFields(f: { age: string; height: string; goals: string }, units: Units): { errors: Record<string, string>; value?: { age: number | null; heightCm: number | null; goals: string[] } } {
+/** The age to show: computed from the birth date, else the old stored age. */
+export const ageOf = (p: Pick<Profile, "age" | "birthDate">): number | null => (p.birthDate ? ageOn(p.birthDate) : p.age);
+
+export function validateDate(text: string, what: string): { error: string | null; iso?: string } {
+  const iso = dmyToIso(text);
+  if (!iso) return { error: `${what} must be a real date as dd/mm/yyyy` };
+  if (iso > todayIso()) return { error: `${what} can't be in the future` };
+  return { error: null, iso };
+}
+
+export function validateProfileFields(f: { birthDate: string; height: string; goals: string }, units: Units): { errors: Record<string, string>; value?: { birthDate: string | null; heightCm: number | null; goals: string[] } } {
   const errors: Record<string, string> = {};
-  let age: number | null = null;
+  let birthDate: string | null = null;
   let heightCm: number | null = null;
-  if (f.age.trim()) {
-    age = Number(f.age);
-    if (!Number.isInteger(age) || age < 10 || age > 120) errors.age = "Age must be a whole number from 10 to 120";
+  if (f.birthDate.trim()) {
+    const d = validateDate(f.birthDate, "Date of birth");
+    if (d.error) errors.birthDate = d.error;
+    else if (ageOn(d.iso!) > 110) errors.birthDate = "Date of birth is too far back";
+    else if (ageOn(d.iso!) < 10) errors.birthDate = "You must be at least 10";
+    else birthDate = d.iso!;
   }
   if (f.height.trim()) {
     const h = Number(f.height);
@@ -87,14 +98,16 @@ export function validateProfileFields(f: { age: string; height: string; goals: s
   }
   const goals = f.goals.split("\n").map((g) => g.trim()).filter(Boolean);
   if (goals.some((g) => g.length > 200)) errors.goals = "Each goal must be under 200 characters";
-  return Object.keys(errors).length ? { errors } : { errors, value: { age, heightCm, goals } };
+  return Object.keys(errors).length ? { errors } : { errors, value: { birthDate, heightCm, goals } };
 }
 
-export function validateWeight(date: string, value: string, units: Units, existingDates: string[]): { error: string | null; kg?: number } {
-  if (!DATE.test(date) || Number.isNaN(Date.parse(date))) return { error: "Choose a date" };
+/** `date` is dd/mm/yyyy as typed or picked. */
+export function validateWeight(date: string, value: string, units: Units, existingDates: string[]): { error: string | null; kg?: number; iso?: string } {
+  const d = validateDate(date, "Date");
+  if (d.error) return { error: d.error };
   const v = Number(value);
   const kg = toKg(v, units);
   if (!value.trim() || !Number.isFinite(v) || kg < 20 || kg > 400) return { error: `Weight must be ${units === "metric" ? "20 to 400 kg" : "45 to 880 lb"}` };
-  if (existingDates.includes(date)) return { error: "There is already an entry for that date. Edit it instead." };
-  return { error: null, kg };
+  if (existingDates.includes(d.iso!)) return { error: "There is already an entry for that date. Edit it instead." };
+  return { error: null, kg, iso: d.iso! };
 }

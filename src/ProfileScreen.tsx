@@ -1,7 +1,9 @@
-// Profile: age, height, units, goals and dated bodyweight entries, written to profile.md (app block only).
-import { useEffect, useState } from "react";
+// Profile: date of birth, height, goals and dated bodyweight entries, written to profile.md (app block only).
+import { useEffect, useRef, useState } from "react";
 import { Button, Input, Textarea } from "@fluentui/react-components";
-import { fromCm, fromKg, parseProfile, setProfile, toKg, validateProfileFields, validateWeight, type Profile as ProfileData, type Units } from "../lib/profile";
+import { dmyToIso, isoToDmy, todayIso } from "../lib/dates";
+import { ageOf, parseProfile, setProfile, validateDate, validateProfileFields, validateWeight, type Profile as ProfileData } from "../lib/profile";
+import { fromCm, fromKg, heightUnit, toKg, weightUnit } from "../lib/units";
 import type { WritableStore } from "../lib/store/fs-store";
 import ConfirmDialog from "./ConfirmDialog";
 import Page, { AddButton, useCards } from "./Page";
@@ -10,9 +12,21 @@ import { showToast } from "./toast";
 
 const field = { display: "block", margin: "0 0 14px", fontSize: 13, fontWeight: 600, textTransform: "uppercase", letterSpacing: ".04em" } as const;
 const err = { color: "crimson", fontSize: 14, margin: "4px 0 0", textTransform: "none", fontWeight: 400 } as const;
-const today = () => new Date().toISOString().slice(0, 10);
-const unitW = (u: Units) => (u === "metric" ? "kg" : "lb");
-const unitH = (u: Units) => (u === "metric" ? "cm" : "in");
+
+/** dd/mm/yyyy text entry plus the device's date picker. */
+function DateField({ label, value, onChange, error }: { label: string; value: string; onChange: (v: string) => void; error?: string | undefined }) {
+  const picker = useRef<HTMLInputElement>(null);
+  return (
+    <label style={field}>{label}
+      <span style={{ display: "flex", gap: 8, marginTop: 4, position: "relative" }}>
+        <Input aria-label={label} inputMode="numeric" placeholder="dd/mm/yyyy" aria-invalid={!!error} value={value} onChange={(_, v) => onChange(v.value)} size="large" style={{ flex: 1, minHeight: 48 }} />
+        <Button type="button" size="large" style={{ minHeight: 48 }} aria-label={`Pick ${label.toLowerCase()}`} onClick={() => { try { picker.current?.showPicker(); } catch { picker.current?.focus(); } }}>Pick</Button>
+        <input ref={picker} type="date" tabIndex={-1} aria-hidden="true" max={todayIso()} value={dmyToIso(value) ?? ""} onChange={(e) => e.target.value && onChange(isoToDmy(e.target.value))} style={{ position: "absolute", right: 0, bottom: 0, width: 1, height: 1, opacity: 0, pointerEvents: "none" }} />
+      </span>
+      {error && <p role="alert" style={err}>{error}</p>}
+    </label>
+  );
+}
 
 interface Loaded { athlete: string; profile: ProfileData }
 
@@ -31,7 +45,7 @@ function useProfile(store: WritableStore, revision: number): Loaded | { error: s
 
 export function ProfileDetails({ store, revision, onChanged }: { store: WritableStore; revision: number; onChanged: () => void }) {
   const c = useCards();
-  const { leftHanded } = useSettings();
+  const { leftHanded, units } = useSettings();
   const d = useProfile(store, revision);
   const [confirm, setConfirm] = useState<string | null>(null);
   if (!d) return <p style={{ margin: "18px 2px" }}>Loading…</p>;
@@ -41,7 +55,7 @@ export function ProfileDetails({ store, revision, onChanged }: { store: Writable
   const removeWeight = async (date: string) => {
     const gone = p.weights.find((w) => w.date === date);
     await save({ ...p, weights: p.weights.filter((w) => w.date !== date) });
-    if (gone) showToast(`Deleted ${date}`, { label: "Undo", run: async () => {
+    if (gone) showToast(`Deleted ${isoToDmy(date)}`, { label: "Undo", run: async () => {
       await store.updateProfile(athlete, (md) => { const cur = parseProfile(md); return setProfile(md, { ...cur, weights: [...cur.weights.filter((w) => w.date !== date), gone] }); });
       onChanged();
     } });
@@ -51,9 +65,9 @@ export function ProfileDetails({ store, revision, onChanged }: { store: Writable
       <section className={c.card} aria-label="About you">
         <strong>About you</strong>
         <dl style={{ margin: "6px 0 10px" }}>
-          <dt>Age</dt><dd style={{ margin: "0 0 4px" }}>{p.age ?? "Not set"}</dd>
-          <dt>Height</dt><dd style={{ margin: "0 0 4px" }}>{p.heightCm ? `${fromCm(p.heightCm, p.units)} ${unitH(p.units)}` : "Not set"}</dd>
-          <dt>Units</dt><dd style={{ margin: "0 0 4px" }}>{p.units === "metric" ? "Metric (kg, cm)" : "Imperial (lb, in)"}</dd>
+          <dt>Date of birth</dt><dd style={{ margin: "0 0 4px" }}>{p.birthDate ? isoToDmy(p.birthDate) : "Not set"}</dd>
+          <dt>Age</dt><dd style={{ margin: "0 0 4px" }}>{ageOf(p) ?? "Not set"}</dd>
+          <dt>Height</dt><dd style={{ margin: "0 0 4px" }}>{p.heightCm ? `${fromCm(p.heightCm, units)} ${heightUnit(units)}` : "Not set"}</dd>
           <dt>Goals</dt>
           <dd style={{ margin: 0 }}>{p.goals.length ? <ul style={{ margin: 0, paddingLeft: 18 }}>{p.goals.map((g) => <li key={g}>{g}</li>)}</ul> : "None yet"}</dd>
         </dl>
@@ -68,38 +82,32 @@ export function ProfileDetails({ store, revision, onChanged }: { store: Writable
         <ul style={{ listStyle: "none", margin: "6px 0 10px", padding: 0 }}>
           {p.weights.map((w) => (
             <li key={w.date} style={{ display: "flex", alignItems: "center", gap: 6, minHeight: 48 }}>
-              <span style={{ flex: 1 }}>{w.date}: <strong>{fromKg(w.kg, p.units)} {unitW(p.units)}</strong></span>
-              <Button as="a" href={`#/profile/weight/${w.date}`} size="large" style={{ minWidth: 48, minHeight: 48 }} aria-label={`Edit ${w.date}`}>Edit</Button>
-              <Button size="large" style={{ minWidth: 48, minHeight: 48 }} aria-label={`Delete ${w.date}`} onClick={() => setConfirm(w.date)}>Delete</Button>
+              <span style={{ flex: 1 }}>{isoToDmy(w.date)}: <strong>{fromKg(w.kg, units)} {weightUnit(units)}</strong></span>
+              <Button as="a" href={`#/profile/weight/${w.date}`} size="large" style={{ minWidth: 48, minHeight: 48 }} aria-label={`Edit ${isoToDmy(w.date)}`}>Edit</Button>
+              <Button size="large" style={{ minWidth: 48, minHeight: 48 }} aria-label={`Delete ${isoToDmy(w.date)}`} onClick={() => setConfirm(w.date)}>Delete</Button>
             </li>
           ))}
         </ul>
       </section>
-      {confirm && <ConfirmDialog title={`Delete ${confirm}?`} text="This bodyweight entry is removed. You can undo this right after." confirm="Delete" danger onCancel={() => setConfirm(null)} onConfirm={() => { const x = confirm; setConfirm(null); void removeWeight(x); }} />}
+      {confirm && <ConfirmDialog title={`Delete ${isoToDmy(confirm)}?`} text="This bodyweight entry is removed. You can undo this right after." confirm="Delete" danger onCancel={() => setConfirm(null)} onConfirm={() => { const x = confirm; setConfirm(null); void removeWeight(x); }} />}
     </>
   );
 }
 
 function EditForm({ d, store, onChanged }: { d: Loaded; store: WritableStore; onChanged: () => void }) {
   const p = d.profile;
-  const [units, setUnits] = useState<Units>(p.units);
-  const [age, setAge] = useState(p.age?.toString() ?? "");
-  const [height, setHeight] = useState(p.heightCm ? String(fromCm(p.heightCm, p.units)) : "");
+  const { units } = useSettings();
+  const [birth, setBirth] = useState(p.birthDate ? isoToDmy(p.birthDate) : "");
+  const [height, setHeight] = useState(p.heightCm ? String(fromCm(p.heightCm, units)) : "");
   const [goals, setGoals] = useState(p.goals.join("\n"));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [failure, setFailure] = useState<string | null>(null);
-  const switchUnits = (u: Units) => {
-    if (u === units) return;
-    const cm = Number(height) ? (units === "metric" ? Number(height) : Number(height) * 2.54) : null;
-    setHeight(cm ? String(fromCm(cm, u)) : height);
-    setUnits(u);
-  };
   const save = async () => {
-    const r = validateProfileFields({ age, height, goals }, units);
+    const r = validateProfileFields({ birthDate: birth, height, goals }, units);
     setErrors(r.errors);
     if (!r.value) return;
     try {
-      await store.updateProfile(d.athlete, (md) => setProfile(md, { ...parseProfile(md), ...r.value!, units }));
+      await store.updateProfile(d.athlete, (md) => setProfile(md, { ...parseProfile(md), ...r.value! }));
       onChanged();
       location.hash = "#/profile";
       showToast("Profile saved");
@@ -107,16 +115,10 @@ function EditForm({ d, store, onChanged }: { d: Loaded; store: WritableStore; on
   };
   return (
     <form onSubmit={(e) => (e.preventDefault(), void save())} noValidate>
-      <div role="radiogroup" aria-label="Units" style={{ display: "flex", gap: 8, marginBottom: 14 }}>
-        {(["metric", "imperial"] as const).map((u) => (
-          <Button key={u} role="radio" aria-checked={units === u} appearance={units === u ? "primary" : "secondary"} size="large" style={{ flex: 1, minHeight: 48 }} onClick={() => switchUnits(u)}>{u === "metric" ? "Metric" : "Imperial"}</Button>
-        ))}
-      </div>
-      <label style={field}>Age
-        <Input aria-label="Age" inputMode="numeric" aria-invalid={!!errors.age} value={age} onChange={(_, v) => setAge(v.value)} size="large" style={{ width: "100%", minHeight: 48, marginTop: 4 }} />
-        {errors.age && <p role="alert" style={err}>{errors.age}</p>}
-      </label>
-      <label style={field}>Height ({unitH(units)})
+      <DateField label="Date of birth" value={birth} onChange={setBirth} error={errors.birthDate} />
+      {!birth && p.age !== null && <p style={{ margin: "-6px 0 14px" }}>Age on file: {p.age}. Enter a date of birth to replace it.</p>}
+      {validateDate(birth, "x").iso && <p style={{ margin: "-6px 0 14px" }}>Age: {ageOf({ age: null, birthDate: validateDate(birth, "x").iso ?? null })}</p>}
+      <label style={field}>Height ({heightUnit(units)})
         <Input aria-label="Height" inputMode="decimal" aria-invalid={!!errors.height} value={height} onChange={(_, v) => setHeight(v.value)} size="large" style={{ width: "100%", minHeight: 48, marginTop: 4 }} />
         {errors.height && <p role="alert" style={err}>{errors.height}</p>}
       </label>
@@ -135,16 +137,18 @@ function EditForm({ d, store, onChanged }: { d: Loaded; store: WritableStore; on
 
 function WeightForm({ d, store, date: editing, onChanged }: { d: Loaded; store: WritableStore; date: string | null; onChanged: () => void }) {
   const p = d.profile;
+  const { units } = useSettings();
   const old = editing ? p.weights.find((w) => w.date === editing) : undefined;
-  const [date, setDate] = useState(old?.date ?? today());
-  const [value, setValue] = useState(old ? String(fromKg(old.kg, p.units)) : "");
+  const [date, setDate] = useState(isoToDmy(old?.date ?? todayIso()));
+  const [value, setValue] = useState(old ? String(fromKg(old.kg, units)) : "");
   const [error, setError] = useState<string | null>(null);
   const save = async () => {
-    const r = validateWeight(date, value, p.units, p.weights.map((w) => w.date).filter((x) => x !== old?.date));
+    const r = validateWeight(date, value, units, p.weights.map((w) => w.date).filter((x) => x !== old?.date));
     setError(r.error);
-    if (r.error || r.kg === undefined) return;
+    if (r.error || r.kg === undefined || !r.iso) return;
+    const iso = r.iso;
     try {
-      await store.updateProfile(d.athlete, (md) => { const cur = parseProfile(md); return setProfile(md, { ...cur, weights: [...cur.weights.filter((w) => w.date !== old?.date), { date, kg: toKg(Number(value), p.units) }] }); });
+      await store.updateProfile(d.athlete, (md) => { const cur = parseProfile(md); return setProfile(md, { ...cur, weights: [...cur.weights.filter((w) => w.date !== old?.date), { date: iso, kg: toKg(Number(value), units) }] }); });
       onChanged();
       location.hash = "#/profile";
       showToast(old ? "Entry saved" : "Entry added");
@@ -152,10 +156,8 @@ function WeightForm({ d, store, date: editing, onChanged }: { d: Loaded; store: 
   };
   return (
     <form onSubmit={(e) => (e.preventDefault(), void save())} noValidate>
-      <label style={field}>Date
-        <Input aria-label="Date" type="date" value={date} onChange={(_, v) => setDate(v.value)} size="large" style={{ width: "100%", minHeight: 48, marginTop: 4 }} />
-      </label>
-      <label style={field}>Weight ({unitW(p.units)})
+      <DateField label="Date" value={date} onChange={setDate} />
+      <label style={field}>Weight ({weightUnit(units)})
         <Input aria-label="Weight" inputMode="decimal" value={value} onChange={(_, v) => setValue(v.value)} size="large" style={{ width: "100%", minHeight: 48, marginTop: 4 }} />
       </label>
       {error && <p role="alert" style={err}>{error}</p>}

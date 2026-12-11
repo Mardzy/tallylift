@@ -92,10 +92,19 @@ const THEMES: [ThemeSetting, string][] = [["light", "Light"], ["dark", "Dark"], 
 
 export function SettingsScreen() {
   const c = useCards();
-  const { theme, leftHanded } = useSettings();
+  const { theme, leftHanded, units } = useSettings();
   return (
     <Page title="Settings" subtitle="Look and feel" lead="Saved on this device.">
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <section className={c.card} aria-label="Units">
+          <strong>Units</strong>
+          <div role="radiogroup" aria-label="Units" style={{ display: "flex", gap: 8, marginTop: 10 }}>
+            {([["metric", "Metric (kg, cm)"], ["imperial", "Imperial (lb, in)"]] as const).map(([value, text]) => (
+              <Button key={value} role="radio" aria-checked={units === value} appearance={units === value ? "primary" : "secondary"} size="large" style={{ flex: 1, minHeight: 48 }} onClick={() => setSettings({ units: value })}>{text}</Button>
+            ))}
+          </div>
+          <small style={{ display: "block", marginTop: 8 }}>Applies to weights, bodyweight and height. Your files always hold kg and cm.</small>
+        </section>
         <section className={c.card} aria-label="Theme">
           <strong>Theme</strong>
           <div role="radiogroup" aria-label="Theme" style={{ display: "flex", gap: 8, marginTop: 10 }}>

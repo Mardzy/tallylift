@@ -7,15 +7,17 @@ export interface Settings {
   theme: ThemeSetting;
   /** Mirrors the thumb-reach layout: bottom nav order, stepper order and action-button order. */
   leftHanded: boolean;
+  /** Weights and heights on screen; files always hold kg and cm. */
+  units: "metric" | "imperial";
 }
 
 const KEY = "tallylift.settings";
-const DEFAULTS: Settings = { theme: "light", leftHanded: false };
+const DEFAULTS: Settings = { theme: "light", leftHanded: false, units: "metric" };
 
 function load(): Settings {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<Settings>;
-    return { theme: s.theme === "dark" || s.theme === "system" ? s.theme : "light", leftHanded: s.leftHanded === true };
+    return { theme: s.theme === "dark" || s.theme === "system" ? s.theme : "light", leftHanded: s.leftHanded === true, units: s.units === "imperial" ? "imperial" : "metric" };
   } catch {
     return DEFAULTS;
   }

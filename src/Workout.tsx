@@ -12,6 +12,7 @@ import Rules from "./components/Rules";
 import { useSession, useSessionIndex } from "./data/hooks";
 import { usePageStyles } from "./pages/pageStyles";
 import { displayFont, sessionTheme } from "./theme";
+import { loadStep, showLoad, showSet, storeLoad, weightUnit } from "../lib/units";
 import { useSettings } from "./settings";
 import useDarkMode from "./useDarkMode";
 
@@ -57,6 +58,7 @@ function WorkoutTable({ row, active, onEdit }: { row: SessionRow; active: number
   const s = useStyles();
   const lines = Math.max(row.goals.length, row.did?.length ?? 0);
   const hasLast = row.previous.length > 0;
+  const { units } = useSettings();
   return (
     <table className={p.table}>
       <thead>
@@ -73,18 +75,18 @@ function WorkoutTable({ row, active, onEdit }: { row: SessionRow; active: number
           return (
             <tr key={i} aria-current={active === i ? "step" : undefined} className={active === i ? s.activeRow : undefined}>
               <td className={mergeClasses(p.td, p.setNo)} style={{ paddingLeft: 8 }}>{i + 1}</td>
-              {hasLast && <td className={mergeClasses(p.td, p.last)}>{row.previous[i] ?? ""}</td>}
+              {hasLast && <td className={mergeClasses(p.td, p.last)}>{showSet(row.previous[i] ?? "", units)}</td>}
               <td className={mergeClasses(p.td, p.target, p.targetCurrent)}>
                 {did ? (
                   <>
                   <button type="button" aria-label={`Edit set ${i + 1}`} className={s.logged} onClick={() => onEdit(i)}>
-                    <span aria-hidden>✓</span> {did} <span aria-hidden className={s.pencil}>✎ Edit</span>
+                    <span aria-hidden>✓</span> {showSet(did, units)} <span aria-hidden className={s.pencil}>✎ Edit</span>
                   </button>
-                  {goal && <span className={p.note}>target {goal.load} × {goal.reps}</span>}
+                  {goal && <span className={p.note}>target {showLoad(goal.load, units)} × {goal.reps}</span>}
                   </>
                 ) : (
                   <>
-                    {goal && `${goal.load} × ${goal.reps}`}
+                    {goal && `${showLoad(goal.load, units)} × ${goal.reps}`}
                     {goal?.note && <span className={p.note}>{goal.note}</span>}
                   </>
                 )}
@@ -134,19 +136,20 @@ function Entry({ row, index, editing, busy, onSave, onDelete, onCancel }: {
   const s = useStyles();
   const { leftHanded } = useSettings();
   const actionsStyle = leftHanded ? { flexDirection: "row-reverse" as const } : undefined;
+  const { units } = useSettings();
   const start = prefill(row, index);
-  const [load, setLoad] = useState(start.load);
+  const [load, setLoad] = useState(showLoad(start.load, units));
   const [reps, setReps] = useState(start.reps);
   const ok = /^(BW(\s*[+-]\s*\d+(\.\d+)?)?|\d+(\.\d+)?)$/i.test(load.trim()) && /^\d+$/.test(reps.trim());
   const goal = row.goals[index];
   return (
     <div className={s.entry}>
-      <strong>{editing ? `Editing set ${index + 1}` : `Set ${index + 1}${goal ? ` · target ${goal.load} × ${goal.reps}` : " · extra set"}`}</strong>
+      <strong>{editing ? `Editing set ${index + 1}` : `Set ${index + 1}${goal ? ` · target ${showLoad(goal.load, units)} × ${goal.reps}` : " · extra set"}`}</strong>
       <div className={s.fields}>
-        <Stepper label="Weight (kg)" value={load} onChange={setLoad} step={2.5} mode="decimal" />
+        <Stepper label={`Weight (${weightUnit(units)})`} value={load} onChange={setLoad} step={loadStep(units)} mode="decimal" />
         <Stepper label="Reps" value={reps} onChange={setReps} step={1} mode="numeric" />
       </div>
-      <Button appearance="primary" size="large" style={{ width: "100%", minHeight: 60, fontSize: 18 }} disabled={!ok || busy} onClick={() => onSave(load.trim(), reps.trim())}>
+      <Button appearance="primary" size="large" style={{ width: "100%", minHeight: 60, fontSize: 18 }} disabled={!ok || busy} onClick={() => onSave(storeLoad(load.trim(), units), reps.trim())}>
         {busy ? "Saving…" : editing ? `Update set ${index + 1}` : `Log set ${index + 1}`}
       </Button>
       {!ok && <small>Weight like 62.5 (or BW+10) and whole reps.</small>}
@@ -166,7 +169,7 @@ export default function Workout({ store, onSaved }: { store: WritableStore; onSa
   const p = usePhone();
   const page = usePageStyles();
   const dark = useDarkMode();
-  const { leftHanded } = useSettings();
+  const { leftHanded, units } = useSettings();
   const index = useSessionIndex();
   const dates = index.data?.dates ?? [];
   const [pickedDate, setPickedDate] = useState<string | null>(() => read("tallylift.date", null));
@@ -278,7 +281,7 @@ export default function Workout({ store, onSaved }: { store: WritableStore; onSa
                     editing={editing !== null}
                     busy={busy}
                     onSave={(load, reps) =>
-                      void run((a) => (editing !== null ? store.updateSet(a, date ?? "", r.id, editing, { load, reps }) : store.appendSet(a, date ?? "", r.id, load, reps)), `${editing !== null ? "Updated" : "Saved"} set ${at + 1}: ${load} × ${reps}`)
+                      void run((a) => (editing !== null ? store.updateSet(a, date ?? "", r.id, editing, { load, reps }) : store.appendSet(a, date ?? "", r.id, load, reps)), `${editing !== null ? "Updated" : "Saved"} set ${at + 1}: ${showLoad(load, units)} × ${reps}`)
                     }
                     onDelete={() => void run((a) => store.updateSet(a, date ?? "", r.id, at, null), `Deleted set ${at + 1}`)}
                     onCancel={() => setEditing(null)}
@@ -299,7 +302,7 @@ export default function Workout({ store, onSaved }: { store: WritableStore; onSa
             )}
           </ol>
           <Rules setCount={session.data.setCount} />
-          <p className={page.foot}>Weights in kg. Cables use the stack value; "Iso" means one arm at a time; an L/R pill means report each arm.</p>
+          <p className={page.foot}>Weights in {weightUnit(units)}. Cables use the stack value; "Iso" means one arm at a time; an L/R pill means report each arm.</p>
           <Credit />
         </div>
       </main>

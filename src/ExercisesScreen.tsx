@@ -10,6 +10,7 @@ import { showToast } from "./toast";
 import Page, { useCards } from "./Page";
 import { Loaded } from "./Screens";
 import { useSettings } from "./settings";
+import { showLoad, weightUnit, fromKg } from "../lib/units";
 
 type Facet = "equipment" | "muscle" | "type";
 const FACETS: { id: Facet; label: string; values: (e: ExerciseDisplay) => string[] }[] = [
@@ -150,6 +151,7 @@ function history(logs: Logs, id: string) {
 }
 
 function Progress({ points }: { points: { date: string; w: number }[] }) {
+  const { units } = useSettings();
   if (points.length < 2) return <p style={{ margin: "4px 0" }}>Not enough history yet. Log this exercise on two days to see a trend.</p>;
   const [W, H, P] = [300, 90, 8];
   const ws = points.map((p) => p.w);
@@ -157,7 +159,7 @@ function Progress({ points }: { points: { date: string; w: number }[] }) {
   const x = (i: number) => P + (i * (W - 2 * P)) / (points.length - 1);
   const y = (w: number) => (hi === lo ? H / 2 : H - P - ((w - lo) * (H - 2 * P)) / (hi - lo));
   return (
-    <svg role="img" aria-label={`Top set weight over time, from ${points[0]?.w} to ${points.at(-1)?.w} kg`} viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", height: "auto" }}>
+    <svg role="img" aria-label={`Top set weight over time, from ${fromKg(points[0]?.w ?? 0, units)} to ${fromKg(points.at(-1)?.w ?? 0, units)} ${weightUnit(units)}`} viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", height: "auto" }}>
       <polyline fill="none" strokeWidth="3" style={{ stroke: "var(--colorBrandBackground, #d7262d)" }} points={points.map((p, i) => `${x(i)},${y(p.w)}`).join(" ")} />
       {points.map((p, i) => <circle key={p.date} cx={x(i)} cy={y(p.w)} r="4" style={{ fill: "var(--colorBrandBackground, #d7262d)" }} />)}
     </svg>
@@ -169,6 +171,7 @@ const label = { margin: "0 0 4px", fontWeight: 700 } as const;
 const usedIn = (logs: Logs, id: string) => Object.values(logs).filter((l) => l.plan.some((p) => p.exercise === id) || l.actual.some((a) => a.exercise === id)).length;
 
 function Detail({ id, e, logs, store, onChanged }: { id: string; e: ExerciseDisplay; logs: Logs; store: WritableStore; onChanged: () => void }) {
+  const { units } = useSettings();
   const c = useCards();
   const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -232,10 +235,10 @@ function Detail({ id, e, logs, store, onChanged }: { id: string; e: ExerciseDisp
         <p style={label}>Your history</p>
         {best ? (
           <>
-            <div>Best set: <strong>{best.top.load} × {best.top.reps}</strong> on {best.date}</div>
-            <div>Recent top weights: {recent.slice(0, 5).map((d) => d.top.load).join(", ")} kg</div>
+            <div>Best set: <strong>{showLoad(best.top.load, units)} × {best.top.reps}</strong> on {best.date}</div>
+            <div>Recent top weights: {recent.slice(0, 5).map((d) => showLoad(d.top.load, units)).join(", ")} {weightUnit(units)}</div>
             <ul style={{ margin: "8px 0 0", paddingLeft: 20 }}>
-              {recent.slice(0, 5).map((d) => <li key={d.date}>{d.date}: {d.sets.map((x) => `${x.load}×${x.reps}`).join(", ")}</li>)}
+              {recent.slice(0, 5).map((d) => <li key={d.date}>{d.date}: {d.sets.map((x) => `${showLoad(x.load, units)}×${x.reps}`).join(", ")}</li>)}
             </ul>
           </>
         ) : <p style={{ margin: 0 }}>Not logged yet.</p>}
