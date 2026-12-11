@@ -23,6 +23,7 @@ Display names for exercises come from the bundled `exercises.json`.
 ## Checks (no phone needed)
 
 ```sh
+fnm use             # reads .nvmrc (Node 24 LTS); `fnm env --use-on-cd` switches per folder
 npm install
 npm run check      # typecheck + 27 tests (parsers, session builder, log-a-set)
 npm run dev        # http://localhost:5173, demo with in-memory sample data (nothing is written to disk)

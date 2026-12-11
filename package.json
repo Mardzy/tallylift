@@ -3,7 +3,7 @@
   "private": true,
   "description": "TallyLift: a training log app (Tauri 2 + React) that reads and writes the coach plugin's markdown data folder.",
   "type": "module",
-  "engines": { "node": ">=22.12" },
+  "engines": { "node": ">=24" },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
