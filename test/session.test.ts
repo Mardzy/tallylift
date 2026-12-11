@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { describe, expect, test } from "vitest";
 import { handleApiRequest, readData, reviewPage, sessionIndex } from "../lib/api.ts";
-import { addSetToLog } from "../lib/log-set.ts";
+import { addSetToLog, updateSetInLog } from "../lib/log-set.ts";
 import { memoryFs } from "../lib/store/memory-fs.ts";
 import { sampleFiles } from "../src/data/sample.ts";
 import { applyAliases, parseAliases, parseLog, parseSets } from "../lib/parse-log.ts";
@@ -228,6 +228,13 @@ describe("logging a set", () => {
     expect(parseLog(addSetToLog("---\nsession: Legs\n---\n## Plan\n- Leg Press: 100 x 8\n", { ...at, load: "BW+10", reps: "8" })).actual[0]?.sets).toEqual([{ load: "BW+10", reps: "8" }]);
     const fresh = parseLog(addSetToLog(null, { ...at, load: "20", reps: "8" }));
     expect(fresh).toMatchObject({ status: "done", actual: [{ exercise: "Cable Curl" }] });
+  });
+  test("changes or deletes the Nth set, keeping notes and other exercises", () => {
+    const md = "## Actual\n- Row: 80x8\n- Cable Curl: 20x9, 15x10 — flat bar\n- Cable Curl: 10x12\n";
+    expect(updateSetInLog(md, "Cable Curl", 1, { load: "17.5", reps: "11" })).toBe("## Actual\n- Row: 80x8\n- Cable Curl: 20x9, 17.5x11 — flat bar\n- Cable Curl: 10x12\n");
+    expect(updateSetInLog(md, "Cable Curl", 2, null)).toBe("## Actual\n- Row: 80x8\n- Cable Curl: 20x9, 15x10 — flat bar\n");
+    expect(updateSetInLog("## Actual\n- Row: 80x8\n", "Row", 0, null)).toBe("## Actual\n");
+    expect(() => updateSetInLog(md, "Cable Curl", 3, null)).toThrow(/no set 4/);
   });
   test("rejects things that are not a set", () => {
     expect(() => addSetToLog(null, { ...at, load: "heavy", reps: "8" })).toThrow();

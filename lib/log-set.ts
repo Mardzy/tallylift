@@ -44,3 +44,39 @@ export function addSetToLog(markdown: string | null, { date, exercise, load, rep
   lines.splice(last + 1, 0, `- ${name}: ${text}`);
   return lines.join("\n") + "\n";
 }
+
+export interface SetChange {
+  load: string;
+  reps: string;
+}
+
+/**
+ * Change or delete (`change` null) the Nth set (0-based, counted across all of an exercise's
+ * lines in `## Actual`). Lines keep their notes; a line left with no sets is removed.
+ */
+export function updateSetInLog(markdown: string, exercise: string, index: number, change: SetChange | null): string {
+  if (change && parseSets(`${change.load.trim()}x${change.reps.trim()}`).length !== 1) throw new Error(`"${change.load}" × "${change.reps}" is not a set`);
+  const lines = markdown.replace(/\r\n?/g, "\n").replace(/\n+$/, "").split("\n");
+  const head = lines.findIndex((l) => /^## Actual\s*$/.test(l));
+  let end = lines.findIndex((l, i) => i > head && /^## /.test(l));
+  if (end === -1) end = lines.length;
+  let seen = 0;
+  for (let i = head + 1; head !== -1 && i < end; i++) {
+    const m = (lines[i] ?? "").match(/^-\s*([^:]+):\s*(.+)$/);
+    if (!m || (m[1] ?? "").trim().toLowerCase() !== exercise.trim().toLowerCase()) continue;
+    const body = m[2] ?? "";
+    const sets = parseSets(body);
+    if (index < seen + sets.length) {
+      const at = body.match(NOTE)?.index;
+      const note = at === undefined ? "" : body.slice(at);
+      const next = sets.map((x) => `${x.load}x${x.reps}`);
+      if (change) next[index - seen] = `${change.load.trim()}x${change.reps.trim()}`;
+      else next.splice(index - seen, 1);
+      if (next.length) lines[i] = `- ${(m[1] ?? "").trim()}: ${next.join(", ")}${note}`;
+      else lines.splice(i, 1);
+      return lines.join("\n") + "\n";
+    }
+    seen += sets.length;
+  }
+  throw new Error(`no set ${index + 1} of "${exercise}" in ## Actual`);
+}

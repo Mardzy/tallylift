@@ -27,6 +27,7 @@ corepack enable      # once: provides the pnpm version pinned in package.json
 fnm use             # reads .nvmrc (Node 24 LTS); `fnm env --use-on-cd` switches per folder
 pnpm install
 pnpm check      # typecheck + 27 tests (parsers, session builder, log-a-set)
+pnpm e2e        # end-to-end tests: real UI in Chromium at phone width (first time: pnpm exec playwright install chromium)
 pnpm dev        # http://localhost:5173, demo with in-memory sample data (nothing is written to disk)
 ```
 
@@ -68,6 +69,17 @@ rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-andro
    adb shell run-as app.tallylift.spike find . -name '2026-12-11.md'
    adb shell run-as app.tallylift.spike cat <path printed above>
    ```
+
+## End-to-end tests
+
+`e2e/` drives the real UI in Chromium at 390×800 (touch) against the browser demo's sample data, and runs in CI on every push.
+It covers: open the session with prefilled targets and number keypads, log sets and stay on the exercise, switch between exercises
+in any order, edit and delete a set, bad-input handling, mark done and reopen, steppers, and persistence (data, tab and selected
+exercise) across a reload; any console error fails a test. The demo keeps its data in the browser's localStorage (clear site data to reset).
+
+**E2E cannot cover** the Tauri shell: the real folder picker, the fs plugin and its scope, Android WebView quirks (safe-area insets,
+keyboard, back button), app-private storage, and the APK itself. Those need a device or emulator pass: log a set, close and reopen the app,
+and check the file with `adb run-as` (see above).
 
 ## Troubleshooting
 

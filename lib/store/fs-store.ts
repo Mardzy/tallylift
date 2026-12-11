@@ -7,7 +7,7 @@
 //
 // Same layout as the coach plugin's data folder, so a folder works in both. The store only talks
 // to `DataFs`, so a cloud folder or GitHub store can be added later without touching the app.
-import { addSetToLog } from "../log-set.ts";
+import { addSetToLog, updateSetInLog, type SetChange } from "../log-set.ts";
 import { applyAliases, parseAliases, parseLog } from "../parse-log.ts";
 import { parseReview } from "../parse-review.ts";
 import type { ExerciseNames, Logs, Reviews } from "../types.ts";
@@ -27,6 +27,8 @@ export interface DataFs {
 export interface WritableStore extends TrainingStore {
   /** Append one set to a day's `## Actual`, creating the day's log if needed. Returns the new file text. */
   appendSet(athlete: string, date: string, exercise: string, load: string, reps: string): Promise<string>;
+  /** Change (or, with `change` null, delete) the Nth logged set of an exercise. Returns the new file text. */
+  updateSet(athlete: string, date: string, exercise: string, index: number, change: SetChange | null): Promise<string>;
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -71,6 +73,14 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
       const before = (await fs.exists(path)) ? await fs.readText(path) : null;
       const after = addSetToLog(before, { date, exercise, load, reps });
       await fs.mkdirp(logDir(athlete));
+      await fs.writeText(path, after);
+      return after;
+    },
+
+    async updateSet(athlete, date, exercise, index, change) {
+      if (!DATE.test(date)) throw new Error(`bad date "${date}"`);
+      const path = `${logDir(athlete)}/${date}.md`;
+      const after = updateSetInLog(await fs.readText(path), exercise, index, change);
       await fs.writeText(path, after);
       return after;
     },

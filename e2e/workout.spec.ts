@@ -1,0 +1,116 @@
+import { expect, test, type Page } from "@playwright/test";
+
+// Sample data: planned day 2026-12-11 with Underhand Lat Pulldown (3 sets) and Cable Curl (2 sets).
+const chip = (page: Page, n: number) => page.locator("nav[aria-label=Exercises] button").nth(n - 1);
+const heading = (page: Page) => page.locator("h3");
+const setRow = (page: Page, n: number) => page.locator("ol > li").nth(n - 1);
+
+let errors: string[] = [];
+
+test.beforeEach(async ({ page }) => {
+  errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  await page.goto("/");
+  await expect(heading(page)).toContainText("Underhand Lat Pulldown");
+});
+
+// No test may leave a console error or uncaught exception behind.
+test.afterEach(() => expect(errors).toEqual([]));
+
+test("opens on today's session with targets prefilled and number keypads", async ({ page }) => {
+  await expect(page.getByText("Pull A")).toBeVisible();
+  await expect(chip(page, 1)).toContainText("0/3");
+  await expect(page.getByLabel("Weight (kg)", { exact: true })).toHaveValue("62.5");
+  await expect(page.getByLabel("Reps", { exact: true })).toHaveValue("8");
+  await expect(page.getByLabel("Weight (kg)", { exact: true })).toHaveAttribute("inputmode", "decimal");
+  await expect(page.getByLabel("Reps", { exact: true })).toHaveAttribute("inputmode", "numeric");
+});
+
+test("logging a set stays on the exercise and advances to its next set", async ({ page }) => {
+  await page.getByRole("button", { name: "Log set 1" }).click();
+  await expect(page.getByRole("status")).toContainText("Saved set 1: 62.5 × 8");
+  await expect(heading(page)).toContainText("Underhand Lat Pulldown");
+  await expect(setRow(page, 1)).toContainText("✓ 62.5 × 8");
+  await expect(page.getByText("Set 2 · target 50 × 10")).toBeVisible();
+  await expect(chip(page, 1)).toContainText("1/3");
+  // Finishing every set still keeps you here, offers "Next", and allows an extra set.
+  await page.getByRole("button", { name: "Log set 2" }).click();
+  await page.getByRole("button", { name: "Log set 3" }).click();
+  await expect(heading(page)).toContainText("Underhand Lat Pulldown");
+  await expect(chip(page, 1)).toContainText("✓");
+  await expect(page.getByRole("button", { name: /Next: Cable Curl/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Log set 4" })).toBeVisible();
+});
+
+test("can switch between exercises freely, in any order", async ({ page }) => {
+  await chip(page, 2).click();
+  await expect(heading(page)).toContainText("Cable Curl");
+  await page.getByRole("button", { name: "Log set 1" }).click();
+  await chip(page, 1).click();
+  await expect(heading(page)).toContainText("Underhand Lat Pulldown");
+  await expect(chip(page, 1)).toContainText("0/3");
+  await expect(chip(page, 2)).toContainText("1/2");
+  await chip(page, 2).click();
+  await expect(setRow(page, 1)).toContainText("✓ 20 × 10");
+});
+
+test("edit, then delete, a logged set", async ({ page }) => {
+  await page.getByRole("button", { name: "Log set 1" }).click();
+  await page.getByRole("button", { name: "Edit set 1" }).click();
+  await expect(page.getByText("Editing set 1")).toBeVisible();
+  await page.getByLabel("Reps", { exact: true }).fill("12");
+  await page.getByRole("button", { name: "Update set 1" }).click();
+  await expect(setRow(page, 1)).toContainText("✓ 62.5 × 12");
+  await page.getByRole("button", { name: "Edit set 1" }).click();
+  await page.getByRole("button", { name: "Delete set" }).click();
+  await expect(page.getByRole("status")).toContainText("Deleted set 1");
+  await expect(chip(page, 1)).toContainText("0/3");
+  await expect(page.getByRole("button", { name: "Log set 1" })).toBeVisible();
+});
+
+test("rejects a bad entry instead of saving it", async ({ page }) => {
+  await page.getByLabel("Reps", { exact: true }).fill("");
+  await expect(page.getByRole("button", { name: "Log set 1" })).toBeDisabled();
+  await page.getByLabel("Weight (kg)", { exact: true }).fill("heavy");
+  await expect(page.getByText("Weight like 62.5")).toBeVisible();
+});
+
+test("mark an exercise done by hand, and reopen it", async ({ page }) => {
+  await page.getByRole("button", { name: "Mark exercise done" }).click();
+  await expect(chip(page, 1)).toContainText("✓");
+  await expect(page.getByRole("button", { name: /Next: Cable Curl/ })).toBeVisible();
+  await page.getByRole("button", { name: "Reopen" }).click();
+  await expect(chip(page, 1)).toContainText("0/3");
+});
+
+test("steppers adjust weight and reps", async ({ page }) => {
+  await page.getByRole("button", { name: "Weight (kg) plus" }).click();
+  await page.getByRole("button", { name: "Reps minus" }).click();
+  await expect(page.getByLabel("Weight (kg)", { exact: true })).toHaveValue("65");
+  await expect(page.getByLabel("Reps", { exact: true })).toHaveValue("7");
+});
+
+test("data, tab and selected exercise survive a reload", async ({ page }) => {
+  await chip(page, 2).click();
+  await page.getByRole("button", { name: "Log set 1" }).click();
+  await page.reload();
+  await expect(heading(page)).toContainText("Cable Curl");
+  await expect(setRow(page, 1)).toContainText("✓ 20 × 10");
+  await page.getByRole("button", { name: "Overview" }).click();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Overview" })).toBeVisible();
+  await expect(page.getByText(/\d\/2 done/)).toBeVisible(); // still on Overview, not Workout
+  await expect(page.locator("h3")).toHaveCount(0);
+});
+
+test("overview shows what was logged; quick add logs on any day", async ({ page }) => {
+  await page.getByRole("button", { name: "Log set 1" }).click();
+  await page.getByRole("button", { name: "Overview" }).click();
+  await expect(page.getByText("62.5×8")).toBeVisible();
+  await page.getByRole("button", { name: "Quick add" }).click();
+  await page.getByLabel("Weight (kg)").fill("20");
+  await page.getByLabel("Reps").fill("9");
+  await page.getByRole("button", { name: "Save set" }).click();
+  await expect(page.getByRole("status")).toContainText("## Actual");
+});

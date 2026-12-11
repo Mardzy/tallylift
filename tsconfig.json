@@ -22,5 +22,5 @@
     "allowJs": true,
     "checkJs": true
   },
-  "include": ["src","lib","test","vite.config.ts"]
+  "include": ["src","lib","test","e2e","vite.config.ts","playwright.config.ts"]
 }
