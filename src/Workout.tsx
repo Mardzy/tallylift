@@ -12,7 +12,7 @@ import { useSession, useSessionIndex } from "./data/hooks";
 import { usePageStyles } from "./pages/pageStyles";
 import { displayFont, sessionTheme } from "./theme";
 import { isComplete, planNext } from "../lib/active";
-import { todayIso } from "../lib/dates";
+import { formatDate, todayIso } from "../lib/dates";
 import { loadStep, showLoad, showSet, storeLoad, weightUnit } from "../lib/units";
 import { DraftCard, FirstHint, ProfileCard, markSetLogged } from "./Onboarding";
 import { NoSplit, RotationCard, useSplitInfo } from "./TodayPlan";
@@ -166,7 +166,8 @@ function Entry({ row, index, editing, busy, onSave, onDelete, onCancel }: {
   );
 }
 
-export default function Workout({ store, onSaved, revision = 0 }: { store: WritableStore; onSaved: () => void; revision?: number }) {
+/** `day`: a past (or any chosen) day opened from History. Without it this is Today: the active workout. */
+export default function Workout({ store, onSaved, revision = 0, day }: { store: WritableStore; onSaved: () => void; revision?: number; day?: string }) {
   useGlobalStyles();
   const s = useStyles();
   const p = usePhone();
@@ -178,7 +179,7 @@ export default function Workout({ store, onSaved, revision = 0 }: { store: Writa
   // Nothing active (no day, or the newest one is finished and older than today): plan the next session of the split.
   const planning = useRef(false);
   useEffect(() => {
-    if (planning.current) return;
+    if (planning.current || day) return;
     planning.current = true;
     void (async () => {
       try {
@@ -193,8 +194,15 @@ export default function Workout({ store, onSaved, revision = 0 }: { store: Writa
     })();
   }, [store, revision]); // eslint-disable-line react-hooks/exhaustive-deps
   const dates = index.data?.dates ?? [];
-  const [pickedDate, setPickedDate] = useState<string | null>(() => read("tallylift.date", null));
-  const date = pickedDate && dates.includes(pickedDate) ? pickedDate : (index.data?.initialDate ?? null);
+  const [pickedDate, setPickedDate] = useState<string | null>(null);
+  useEffect(() => {
+    // The Today tab always means the active workout, even when a day was picked with the day selector.
+    const back = () => setPickedDate(null);
+    addEventListener("tallylift-today", back);
+    return () => removeEventListener("tallylift-today", back);
+  }, []);
+  const date = day ? (dates.includes(day) ? day : null) : pickedDate && dates.includes(pickedDate) ? pickedDate : (index.data?.initialDate ?? null);
+  const activeDay = index.data?.initialDate ?? null;
   const session = useSession(date);
   const rows = session.data?.rows ?? [];
   const [manual, setManual] = useState<string[]>([]);
@@ -226,7 +234,8 @@ export default function Workout({ store, onSaved, revision = 0 }: { store: Writa
   const newestDay = dates.at(-1);
   const newestFinished = !!newestDay && isComplete(split?.logs[newestDay]);
   const splitOff = !!split?.program && split.program.status !== "active" && split.program.sessions.length > 0;
-  if (index.isSuccess && (!date || (splitOff && newestFinished && date === newestDay))) return frame(<NoSplit store={store} info={split} onChanged={() => { localStorage.removeItem("tallylift.date"); setPickedDate(null); onSaved(); }} />);
+  if (day && index.isSuccess && !date) return frame(<main className={page.main}><div className={page.wrap}><p role="alert">There is no workout logged on {formatDate(day)}.</p><Button as="a" href="#/history" size="large" style={{ minHeight: 48 }}>Back to History</Button> <Button as="a" href="#/today" appearance="primary" size="large" style={{ minHeight: 48 }}>Back to today's workout</Button></div></main>);
+  if (!day && index.isSuccess && (!date || (splitOff && newestFinished && date === newestDay))) return frame(<NoSplit store={store} info={split} onChanged={() => { localStorage.removeItem("tallylift.date"); setPickedDate(null); onSaved(); }} />);
   if (!session.data) return frame(<main style={{ padding: 16 }}>Loading…</main>);
 
   // Open the exercise you chose; otherwise the first one not finished.
@@ -266,18 +275,25 @@ export default function Workout({ store, onSaved, revision = 0 }: { store: Writa
 
   return frame(
     <>
-      <Header title={session.data.title} date={session.data.longDate} />
+      <Header title={session.data.title} date={day || (date && activeDay && date !== activeDay) ? `Past workout · ${session.data.longDate}` : session.data.longDate} />
       <main className={page.main}>
         <div className={page.wrap}>
-          <FirstHint />
-          <DraftCard />
-          {split && date && <RotationCard store={store} info={split} date={date} sessionName={session.data.title} onChanged={() => { localStorage.removeItem("tallylift.date"); setPickedDate(null); onSaved(); }} />}
-          <ProfileCard store={store} revision={revision} />
+          {(day || (date && activeDay && date !== activeDay)) && (
+            <section aria-label="Past workout" style={{ margin: "0 0 12px", padding: 12, border: "1px solid rgba(128,128,128,.5)", borderRadius: 8, display: "flex", flexDirection: "column", gap: 8 }}>
+              <strong>Past workout, {date ? formatDate(date) : ""}</strong>
+              <span>You are looking at an earlier day, not the workout you are doing now.</span>
+              <Button as="a" href="#/today" appearance="primary" size="large" style={{ minHeight: 48 }} onClick={() => { setPickedDate(null); }}>Back to today's workout</Button>
+            </section>
+          )}
+          {!day && <FirstHint />}
+          {!day && <DraftCard />}
+          {!day && split && date && <RotationCard store={store} info={split} date={date} sessionName={session.data.title} onChanged={() => { localStorage.removeItem("tallylift.date"); setPickedDate(null); onSaved(); }} />}
+          {!day && <ProfileCard store={store} revision={revision} />}
           <div className={s.intro}>
             <span>
               5 easy warm-up reps · every set to failure
-              {dates.length > 1 && date && (
-                <Select aria-label="Day" size="small" style={{ marginLeft: 8, minWidth: 130 }} value={date} onChange={(_, d) => (setPickedDate(d.value), write("tallylift.date", d.value))}>
+              {!day && dates.length > 1 && date && (
+                <Select aria-label="Day" size="small" style={{ marginLeft: 8, minWidth: 130 }} value={date} onChange={(_, d) => setPickedDate(d.value)}>
                   {dates.map((d) => <option key={d}>{d}</option>)}
                 </Select>
               )}

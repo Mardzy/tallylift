@@ -49,8 +49,7 @@ export function History({ store, revision }: { store: WritableStore; revision: n
                 const l = logs[d];
                 if (!l) return null;
                 const open = () => {
-                  localStorage.setItem("tallylift.date", JSON.stringify(d));
-                  location.hash = "#/today";
+                  location.hash = `#/history/${d}`;
                 };
                 return (
                   <li key={d} className={c.card} style={{ padding: 0 }}>

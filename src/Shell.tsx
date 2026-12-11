@@ -37,7 +37,7 @@ const MENU: [href: string, label: string, hint: string][] = [
   ["#/profile/settings", "Settings", "Theme, units and left-handed mode"],
 ];
 /** Routes that live under More, so its tab stays active on them. */
-const MORE = ["more", "splits", "profile", "exercises"];
+const MORE = ["more", "splits", "profile", "exercises", "build"];
 const BAR = 56;
 
 /** Hash routes (#/today, #/profile/quick-add): deep links and the back button work with no router library. */
@@ -160,6 +160,7 @@ export default function Shell() {
     main === "exercises" && sub && third === "edit" ? <ExerciseFormPage store={store} revision={revision} id={decodeURIComponent(sub)} onChanged={bump} /> :
     main === "exercises" && sub ? <ExerciseDetail store={store} revision={revision} id={decodeURIComponent(sub)} onChanged={bump} /> :
     main === "exercises" ? <Exercises store={store} revision={revision} /> :
+    main === "history" && sub ? <Workout store={store} onSaved={bump} revision={revision} day={sub} /> :
     main === "history" ? <History store={store} revision={revision} /> :
     main === "profile" && sub === "settings" ? <SettingsScreen dir={dir} onChangeFolder={() => (localStorage.removeItem(KEY), setDir(null))} /> :
     main === "profile" && sub === "quick-add" ? (
@@ -190,7 +191,7 @@ export default function Shell() {
       <ToastHost dark={dark} bottom={`calc(${BAR + 12}px + env(safe-area-inset-bottom))`} />
       <nav aria-label="Main" style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 60, display: "flex", flexDirection: leftHanded ? "row-reverse" : "row", background: "#222", paddingBottom: "env(safe-area-inset-bottom)", font: "600 12px Barlow, system-ui, sans-serif" }}>
         {NAV.map(([r, label]) => (
-          <a key={r} href={`#/${r}`} aria-current={main === r ? "page" : undefined} style={{ flex: 1, minHeight: BAR, display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none", color: "#fff", background: main === r ? "#555" : "transparent", borderTop: main === r ? "3px solid #d7262d" : "3px solid transparent" }}>
+          <a key={r} href={`#/${r}`} onClick={() => r === "today" && dispatchEvent(new Event("tallylift-today"))} aria-current={(main === "oneoff" ? "today" : main) === r ? "page" : undefined} style={{ flex: 1, minHeight: BAR, display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none", color: "#fff", background: (main === "oneoff" ? "today" : main) === r ? "#555" : "transparent", borderTop: (main === "oneoff" ? "today" : main) === r ? "3px solid #d7262d" : "3px solid transparent" }}>
             {label}
           </a>
         ))}
