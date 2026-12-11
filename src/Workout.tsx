@@ -2,12 +2,12 @@
 // logging on top: open any exercise, log its sets one by one, edit or delete a set.
 // Logging a set keeps you on the same exercise and moves to its next set.
 import { useEffect, useState } from "react";
-import { Button, FluentProvider, Input, makeStyles, makeStaticStyles, mergeClasses, tokens } from "@fluentui/react-components";
+import { Button, FluentProvider, Input, Select, makeStyles, makeStaticStyles, mergeClasses, tokens } from "@fluentui/react-components";
 import type { WritableStore } from "../lib/store/fs-store";
 import type { SessionRow } from "../lib/types";
 import Credit from "./components/Credit";
 import Header from "./components/Header";
-import { Kit, SetTable, useStyles as usePhone } from "./components/PhoneSession";
+import { Kit, useStyles as usePhone } from "./components/PhoneSession";
 import Rules from "./components/Rules";
 import { useSession, useSessionIndex } from "./data/hooks";
 import { usePageStyles } from "./pages/pageStyles";
@@ -25,6 +25,10 @@ const useStyles = makeStyles({
   intro: { display: "flex", justifyContent: "space-between", gap: "8px", fontSize: "13px", color: tokens.colorNeutralForeground3, margin: "0 2px 10px" },
   list: { display: "flex", flexDirection: "column", gap: "8px", margin: 0, padding: 0, listStyle: "none" },
   rowButton: { backgroundColor: "transparent", border: "none", font: "inherit", color: "inherit", textAlign: "left", boxSizing: "border-box", width: "100%", minHeight: "52px", display: "flex", alignItems: "center", gap: "10px", padding: "10px 14px", cursor: "pointer" },
+  activeRow: { backgroundColor: tokens.colorNeutralBackground2, boxShadow: `inset 3px 0 0 ${tokens.colorBrandBackground}` },
+  logged: { backgroundColor: "transparent", border: "none", padding: 0, minHeight: "44px", font: "inherit", color: tokens.colorPaletteGreenForeground1, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: "8px" },
+  pencil: { fontSize: "13px", fontWeight: 600, color: tokens.colorNeutralForeground3, border: `1px solid ${tokens.colorNeutralStroke1}`, borderRadius: "999px", padding: "2px 10px", fontFamily: "Barlow, system-ui, sans-serif" },
+  doneTag: { display: "block", font: "700 12px/1 Barlow, sans-serif", letterSpacing: ".08em", textTransform: "uppercase", color: tokens.colorPaletteGreenForeground1, marginBottom: "6px" },
   progress: { flex: "none", fontSize: "13px", fontWeight: 600, color: tokens.colorNeutralForeground3 },
   circle: { flex: "none", width: "20px", height: "20px", borderRadius: "50%", border: `2px solid ${tokens.colorNeutralStroke1}` },
   entry: { marginTop: "12px", paddingTop: "10px", borderTop: `1px solid ${tokens.colorNeutralStroke2}` },
@@ -45,6 +49,52 @@ const read = <T,>(key: string, fallback: T): T => {
   }
 };
 const write = (key: string, value: unknown) => localStorage.setItem(key, JSON.stringify(value));
+
+/** One row per set: Set | Last (muted) | Today. A logged set replaces its target in big green type; tap it to edit. */
+function WorkoutTable({ row, active, onEdit }: { row: SessionRow; active: number | null; onEdit: (set: number) => void }) {
+  const p = usePhone();
+  const s = useStyles();
+  const lines = Math.max(row.goals.length, row.did?.length ?? 0);
+  const hasLast = row.previous.length > 0;
+  return (
+    <table className={p.table}>
+      <thead>
+        <tr>
+          <th className={p.th} scope="col">Set</th>
+          {hasLast && <th className={p.th} scope="col">Last {row.previousDate && <span className={p.thDate}>· {row.previousDate}</span>}</th>}
+          <th className={p.th} scope="col">Today</th>
+        </tr>
+      </thead>
+      <tbody>
+        {Array.from({ length: lines }, (_, i) => {
+          const goal = row.goals[i];
+          const did = row.did?.[i];
+          return (
+            <tr key={i} aria-current={active === i ? "step" : undefined} className={active === i ? s.activeRow : undefined}>
+              <td className={mergeClasses(p.td, p.setNo)} style={{ paddingLeft: 8 }}>{i + 1}</td>
+              {hasLast && <td className={mergeClasses(p.td, p.last)}>{row.previous[i] ?? ""}</td>}
+              <td className={mergeClasses(p.td, p.target, p.targetCurrent)}>
+                {did ? (
+                  <>
+                  <button type="button" aria-label={`Edit set ${i + 1}`} className={s.logged} onClick={() => onEdit(i)}>
+                    <span aria-hidden>✓</span> {did} <span aria-hidden className={s.pencil}>✎ Edit</span>
+                  </button>
+                  {goal && <span className={p.note}>target {goal.load} × {goal.reps}</span>}
+                  </>
+                ) : (
+                  <>
+                    {goal && `${goal.load} × ${goal.reps}`}
+                    {goal?.note && <span className={p.note}>{goal.note}</span>}
+                  </>
+                )}
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
 
 const done = (r: SessionRow, manual: string[]) => manual.includes(r.id) || (r.did?.length ?? 0) >= r.goals.length;
 const split = (s: string | undefined): string[] => (s ?? "").split(" × ");
@@ -189,9 +239,9 @@ export default function Workout({ store, onSaved }: { store: WritableStore; onSa
             <span>
               5 easy warm-up reps · every set to failure
               {dates.length > 1 && date && (
-                <select aria-label="Day" value={date} style={{ marginLeft: 8 }} onChange={(e) => (setPickedDate(e.target.value), write("tallylift.date", e.target.value))}>
+                <Select aria-label="Day" size="small" style={{ marginLeft: 8, minWidth: 130 }} value={date} onChange={(_, d) => (setPickedDate(d.value), write("tallylift.date", d.value))}>
                   {dates.map((d) => <option key={d}>{d}</option>)}
-                </select>
+                </Select>
               )}
             </span>
             <span className={p.count}>{doneCount}/{rows.length} done</span>
@@ -208,13 +258,13 @@ export default function Workout({ store, onSaved }: { store: WritableStore; onSa
                 </li>
               ) : (
                 <li key={r.id} className={mergeClasses(p.card, p.current)} aria-current="step">
-                  <span className={p.nowTag}>Now</span>
+                  {done(r, manual) ? <span className={s.doneTag}>✓ Done</span> : <span className={p.nowTag}>Now</span>}
                   <div className={p.titleRow}>
                     <h3 className={mergeClasses(p.name, p.nameCurrent)} style={{ margin: 0 }}>{r.name}</h3>
                     <Kit row={r} />
                     <span className={s.progress}>{done(r, manual) ? "✓" : `${logged.length}/${r.goals.length}`}</span>
                   </div>
-                  <SetTable row={r} current active={editing ?? (done(r, manual) ? undefined : logged.length)} onEdit={setEditing} />
+                  <WorkoutTable row={r} active={editing ?? (done(r, manual) ? null : logged.length)} onEdit={setEditing} />
                   <Entry
                     key={`${r.id}-${at}-${editing !== null}-${logged[at] ?? ""}`}
                     row={r}

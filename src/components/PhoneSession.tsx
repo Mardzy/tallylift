@@ -122,7 +122,7 @@ export function Kit({ row }: { row: SessionRow }) {
   );
 }
 
-export function SetTable({ row, current, onEdit, active }: { row: SessionRow; current: boolean; onEdit?: (set: number) => void; active?: number | undefined }) {
+function SetTable({ row, current }: { row: SessionRow; current: boolean }) {
   const s = useStyles();
   const lines = Math.max(row.goals.length, row.did?.length ?? 0);
   return (
@@ -141,22 +141,14 @@ export function SetTable({ row, current, onEdit, active }: { row: SessionRow; cu
         {Array.from({ length: lines }, (_, i) => {
           const goal = row.goals[i];
           return (
-            <tr key={i} style={active === i ? { background: tokens.colorNeutralBackground2 } : undefined}>
+            <tr key={i}>
               <td className={mergeClasses(s.td, s.setNo)}>{i + 1}</td>
               <td className={mergeClasses(s.td, s.last)}>{row.previous[i] ?? ""}</td>
               <td className={mergeClasses(s.td, s.target, current && s.targetCurrent)}>
                 {goal && `${goal.load} × ${goal.reps}`}
                 {goal?.note && <span className={s.note}>{goal.note}</span>}
               </td>
-              <td className={mergeClasses(s.td, s.did)}>
-                {onEdit && row.did?.[i] ? (
-                  <button type="button" aria-label={`Edit set ${i + 1}`} onClick={() => onEdit(i)} style={{ all: "unset", cursor: "pointer", minHeight: 40, display: "inline-flex", alignItems: "center", gap: 6 }}>
-                    {row.did[i]} ✎
-                  </button>
-                ) : (
-                  (row.did?.[i] ?? "")
-                )}
-              </td>
+              <td className={mergeClasses(s.td, s.did)}>{row.did?.[i] ?? ""}</td>
             </tr>
           );
         })}

@@ -31,10 +31,25 @@ test("looks like the app: session header, condensed headings, Last/Today/Did tab
   expect(band).not.toBe("rgba(0, 0, 0, 0)");
   await expect(heading(page)).toHaveCSS("font-family", /Barlow Condensed/);
   for (const col of ["Set", "Last", "Today"]) await expect(page.getByRole("columnheader", { name: new RegExp(col) })).toBeVisible();
+  await expect(page.locator("table thead th")).toHaveCount(3); // Set | Last | Today, no separate tiny "Did" column
   await expect(page.locator("ol[aria-label=Exercises]").getByText("30 s rest")).toBeVisible();
   await expect(page.getByText("Top set, max effort")).toBeVisible(); // rule cards
   await expect(page.getByText("Inspired by")).toBeVisible();
   await expect(page.getByText(/\d\/2 done/)).toBeVisible();
+});
+
+test("no empty Last column when there is no history; Done tag instead of Now once finished; styled day picker", async ({ page }) => {
+  await page.getByLabel("Day").selectOption("2026-12-04"); // oldest day: nothing before it
+  await expect(page.locator("table thead th")).toHaveCount(2);
+  await expect(page.getByRole("columnheader", { name: /Last/ })).toHaveCount(0);
+  await expect(page.getByText("✓ Done")).toBeVisible(); // 12-04 was fully logged
+  await expect(page.getByText("Now", { exact: true })).toHaveCount(0);
+  await page.getByLabel("Day").selectOption("2026-12-11");
+  await expect(page.getByText("Now", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Mark exercise done" }).click();
+  await expect(page.getByText("✓ Done")).toBeVisible();
+  await expect(page.getByText("Now", { exact: true })).toHaveCount(0);
+  await expect(page.locator("select[aria-label=Day]")).toHaveClass(/./); // Fluent Select, not a bare <select>
 });
 
 test("opens on today's session with targets prefilled and number keypads", async ({ page }) => {
@@ -158,4 +173,25 @@ test("set-entry controls are thumb-sized and well separated (360 px wide)", asyn
   // nothing spills off the screen
   for (const b of [wMinus, wPlus, rMinus, rPlus, log]) expect(b.x + b.width).toBeLessThanOrEqual(360);
   await page.screenshot({ path: "test-results/entry-360.png" });
+});
+
+test("a logged set replaces its target in big type, is clearly marked, and the next set is highlighted", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await expect(setRow(page, 1)).toHaveAttribute("aria-current", "step");
+  await page.getByRole("button", { name: "Log set 1" }).click();
+  await expect(setRow(page, 2)).toHaveAttribute("aria-current", "step");
+  await expect(setRow(page, 1)).not.toHaveAttribute("aria-current", "step");
+  const logged = page.getByRole("button", { name: "Edit set 1" });
+  await expect(logged).toContainText("✓");
+  await expect(logged).toContainText("62.5 × 8");
+  await expect(setRow(page, 1)).toContainText("target 62.5 × 8+"); // the target stays as a muted second line
+  await expect(logged).not.toContainText("8+"); // the big value is what was done
+  const px = (l: import("@playwright/test").Locator) => l.evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
+  expect(await px(logged)).toBeGreaterThanOrEqual(19); // same big type as the target below it
+  expect(await px(logged)).toBe(await px(setRow(page, 2).locator("td").nth(2)));
+  expect((await logged.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  // One tap target to edit, and the table never overflows a 360 px screen.
+  const table = (await page.locator("table").boundingBox())!;
+  expect(table.x + table.width).toBeLessThanOrEqual(360);
+  await page.screenshot({ path: "test-results/table-360.png" });
 });
