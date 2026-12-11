@@ -11,7 +11,7 @@ import App from "./App";
 import Page from "./Page";
 import Setup from "./Setup";
 import Exercises, { ExerciseDetail, ExerciseFormPage } from "./ExercisesScreen";
-import { SessionDetailPage, SessionFormPage, SlotFormPage, Splits } from "./SessionsScreen";
+import { SessionDetailPage, SessionFormPage, SlotFormPage, SplitFormPage, Splits } from "./SessionsScreen";
 import { ToastHost } from "./toast";
 import { About, History, Profile, SettingsScreen } from "./Screens";
 import { useSettings } from "./settings";
@@ -111,11 +111,12 @@ export default function Shell() {
   const screen =
     main === "sessions" ? <App /> :
     main === "more" ? <About /> :
+    main === "splits" && sub === "~edit" ? <SplitFormPage store={store} revision={revision} onChanged={bump} /> :
     main === "splits" && sub === "new" ? <SessionFormPage store={store} revision={revision} session={null} onChanged={bump} /> :
     main === "splits" && sub && third === "edit" ? <SessionFormPage store={store} revision={revision} session={decodeURIComponent(sub)} onChanged={bump} /> :
     main === "splits" && sub && third === "slot" && fourth ? <SlotFormPage store={store} revision={revision} session={decodeURIComponent(sub)} slot={fourth} onChanged={bump} /> :
     main === "splits" && sub ? <SessionDetailPage store={store} revision={revision} session={decodeURIComponent(sub)} onChanged={bump} /> :
-    main === "splits" ? <Splits store={store} revision={revision} /> :
+    main === "splits" ? <Splits store={store} revision={revision} onChanged={bump} /> :
     main === "exercises" && sub === "new" ? <ExerciseFormPage store={store} revision={revision} id={null} onChanged={bump} /> :
     main === "exercises" && sub && third === "edit" ? <ExerciseFormPage store={store} revision={revision} id={decodeURIComponent(sub)} onChanged={bump} /> :
     main === "exercises" && sub ? <ExerciseDetail store={store} revision={revision} id={decodeURIComponent(sub)} onChanged={bump} /> :

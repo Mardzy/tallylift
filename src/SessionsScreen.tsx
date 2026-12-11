@@ -1,7 +1,7 @@
 // Splits and sessions: the sessions of your split, their sections and exercise slots, in program.md.
 import { useEffect, useState, type ReactNode } from "react";
 import { Button, Input, Select, Textarea } from "@fluentui/react-components";
-import { parseProgram, setSession, moveSession, validateSession, validateSlot, type Program, type ProgramSession, type Slot } from "../lib/program";
+import { parseProgram, setRotation, setSplitInfo, setSession, moveSession, validateSession, validateSlot, type Program, type ProgramSession, type Slot } from "../lib/program";
 import type { WritableStore } from "../lib/store/fs-store";
 import type { ExerciseNames } from "../lib/types";
 import ConfirmDialog from "./ConfirmDialog";
@@ -57,25 +57,30 @@ async function change(store: WritableStore, athlete: string, fn: (md: string) =>
 
 // ---------- Splits: the split and its sessions ----------
 
-export function Splits({ store, revision }: { store: WritableStore; revision: number }) {
+export function Splits({ store, revision, onChanged }: { store: WritableStore; revision: number; onChanged: () => void }) {
   const c = useCards();
   return (
     <Page title="Splits" subtitle="Your training split" lead="The sessions that make up your week.">
       <Gate store={store} revision={revision}>
-        {({ program, names }) => (
+        {({ athlete, program, names }) => (
           <>
             <section className={c.card} aria-label="Split" style={block}>
               <p style={label}>{program.title || "Your split"}</p>
               {program.description && <p style={{ margin: "0 0 6px", whiteSpace: "pre-wrap" }}>{program.description}</p>}
               <div>Rotation: {program.rotation.length ? program.rotation.join(" → ") : "not set"}</div>
+              <Button as="a" href="#/splits/~edit" size="large" style={{ minHeight: 48, marginTop: 10 }}>Edit split</Button>
             </section>
             <Button as="a" href="#/splits/new" appearance="primary" size="large" style={{ width: "100%", minHeight: 52, marginBottom: 10 }}>Add session</Button>
             {!program.sessions.length ? (
               <p style={{ margin: "18px 2px" }}>No sessions yet. Add your first session to build the split.</p>
             ) : (
               <ul style={{ display: "flex", flexDirection: "column", gap: 8, listStyle: "none", margin: 0, padding: 0 }}>
-                {program.sessions.map((s) => (
+                {program.sessions.map((s, i) => (
                   <li key={s.name} className={c.card} style={{ padding: 0 }}>
+                    <span style={{ float: "right", display: "flex" }}>
+                      <Button size="large" style={{ minWidth: 48, minHeight: 48 }} aria-label={`Move ${s.name} up`} disabled={i === 0} onClick={() => void change(store, athlete, (md) => moveSession(md, s.name, -1), onChanged)}>Up</Button>
+                      <Button size="large" style={{ minWidth: 48, minHeight: 48 }} aria-label={`Move ${s.name} down`} disabled={i === program.sessions.length - 1} onClick={() => void change(store, athlete, (md) => moveSession(md, s.name, 1), onChanged)}>Down</Button>
+                    </span>
                     <a href={`#/splits/${enc(s.name)}`} aria-label={`Open ${s.name}`} style={{ display: "block", minHeight: 56, padding: "10px 14px", color: "inherit", textDecoration: "none" }}>
                       <div className={c.name}>{s.name}</div>
                       <div style={{ fontSize: 13, opacity: 0.75 }}>{count(slotCount(s), "exercise")}{s.description ? ` · ${s.description.split("\n")[0]}` : ""}</div>
@@ -357,5 +362,72 @@ export function SlotFormPage({ store, revision, session, slot, onChanged }: { st
         );
       }}
     </Gate>
+  );
+}
+
+// ---------- Edit the split: name, description, rotation ----------
+
+function SplitForm({ data, store, onChanged }: { data: Data; store: WritableStore; onChanged: () => void }) {
+  const { program } = data;
+  const [title, setTitle] = useState(program.title);
+  const [description, setDescription] = useState(program.description);
+  const [rotation, setRot] = useState<string[]>(program.rotation);
+  const [pick, setPick] = useState(program.sessions[0]?.name ?? "");
+  const [error, setError] = useState<string | null>(null);
+  const swap = (i: number, d: -1 | 1) => setRot((r) => { const n = [...r]; [n[i], n[i + d]] = [n[i + d]!, n[i]!]; return n; });
+  const save = async () => {
+    if (!title.trim()) return setError("Name is required");
+    if (/[\n|]/.test(title)) return setError("Name can't contain | or line breaks");
+    setError(null);
+    try {
+      await change(store, data.athlete, (md) => setRotation(setSplitInfo(md, title.trim(), description), rotation), onChanged);
+      location.hash = "#/splits";
+      showToast("Split saved");
+    } catch (x) {
+      setError(x instanceof Error ? x.message : String(x));
+    }
+  };
+  return (
+    <form onSubmit={(ev) => (ev.preventDefault(), void save())} noValidate>
+      <label style={field}>Name
+        <Input aria-label="Name" aria-invalid={error === "Name is required"} value={title} onChange={(_, d) => setTitle(d.value)} size="large" style={{ width: "100%", minHeight: 48, marginTop: 4 }} />
+      </label>
+      <label style={field}>Description (optional, markdown)
+        <Textarea aria-label="Description" value={description} onChange={(_, d) => setDescription(d.value)} resize="vertical" rows={4} style={{ width: "100%", marginTop: 4 }} />
+      </label>
+      <p style={{ ...label, textTransform: "uppercase", fontSize: 13, letterSpacing: ".04em" }}>Rotation order</p>
+      {!rotation.length && <p style={{ margin: "0 0 8px" }}>No rotation set. Add sessions in the order you train them.</p>}
+      <ol aria-label="Rotation" style={{ listStyle: "none", margin: "0 0 10px", padding: 0, display: "flex", flexDirection: "column", gap: 6 }}>
+        {rotation.map((r, i) => (
+          <li key={i} style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <span style={{ flex: 1, fontWeight: 600 }}>{i + 1}. {r}</span>
+            <Button type="button" size="large" style={{ minWidth: 48, minHeight: 48 }} aria-label={`Move ${r} up`} disabled={i === 0} onClick={() => swap(i, -1)}>Up</Button>
+            <Button type="button" size="large" style={{ minWidth: 48, minHeight: 48 }} aria-label={`Move ${r} down`} disabled={i === rotation.length - 1} onClick={() => swap(i, 1)}>Down</Button>
+            <Button type="button" size="large" style={{ minWidth: 48, minHeight: 48 }} aria-label={`Remove ${r} from rotation`} onClick={() => setRot((x) => x.filter((_, k) => k !== i))}>Remove</Button>
+          </li>
+        ))}
+      </ol>
+      {program.sessions.length > 0 && (
+        <div style={{ display: "flex", gap: 8, margin: "0 0 14px" }}>
+          <Select aria-label="Session to add" value={pick} onChange={(_, d) => setPick(d.value)} size="large" style={{ flex: 1, minHeight: 48 }}>
+            {program.sessions.map((s) => <option key={s.name} value={s.name}>{s.name}</option>)}
+          </Select>
+          <Button type="button" size="large" style={{ minHeight: 48 }} onClick={() => pick && setRot((r) => [...r, pick])}>Add to rotation</Button>
+        </div>
+      )}
+      {error && <p role="alert" style={{ color: "crimson" }}>{error}</p>}
+      <div style={{ display: "flex", gap: 14 }}>
+        <Button as="a" href="#/splits" size="large" style={{ flex: 1, minHeight: 52 }}>Cancel</Button>
+        <Button type="submit" appearance="primary" size="large" style={{ flex: 2, minHeight: 52 }}>Save split</Button>
+      </div>
+    </form>
+  );
+}
+
+export function SplitFormPage({ store, revision, onChanged }: { store: WritableStore; revision: number; onChanged: () => void }) {
+  return (
+    <Page title="Edit split" subtitle="Name, description and rotation">
+      <Gate store={store} revision={revision}>{(d) => <SplitForm data={d} store={store} onChanged={onChanged} />}</Gate>
+    </Page>
   );
 }

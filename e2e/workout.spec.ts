@@ -687,3 +687,33 @@ test.describe("CRUD: sessions and slots", () => {
     await nav(page).getByRole("link", { name: "Today" }).click();
   });
 });
+
+test.describe("CRUD: split rotation", () => {
+  test.beforeEach(async ({ page }) => { await page.setViewportSize({ width: 360, height: 740 }); });
+
+  test("edit name, description and rotation order; reorder sessions in the split", async ({ page }) => {
+    await more(page, /^Splits/);
+    await page.getByRole("button", { name: "Move Push A up" }).click();
+    await expect(page.getByRole("list").locator("> li").first()).toContainText("Push A");
+    await page.getByRole("link", { name: "Edit split" }).click();
+    await page.getByLabel("Name", { exact: true }).fill("");
+    await page.getByRole("button", { name: "Save split" }).click();
+    await expect(page.getByRole("alert")).toContainText("Name is required");
+    await page.getByLabel("Name", { exact: true }).fill("Sam's two-day split");
+    await page.getByLabel("Description").fill("Pull then push.");
+    const rot = page.getByRole("list", { name: "Rotation" }).locator("li");
+    await page.getByLabel("Session to add").selectOption("Push A");
+    await page.getByRole("button", { name: "Add to rotation" }).click();
+    const n = await rot.count();
+    await rot.last().getByRole("button", { name: /up$/ }).click();
+    await rot.nth(n - 1).getByRole("button", { name: /Remove/ }).click();
+    await expect(rot).toHaveCount(n - 1);
+    for (const b of await rot.first().getByRole("button").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+    await page.getByRole("button", { name: "Save split" }).click();
+    await expect(page.getByRole("region", { name: "Split" })).toContainText("Sam's two-day split");
+    await expect(page.getByRole("region", { name: "Split" })).toContainText("Pull then push.");
+    await page.reload();
+    await expect(page.getByRole("region", { name: "Split" })).toContainText("Sam's two-day split");
+  });
+});
