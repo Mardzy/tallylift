@@ -1,9 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 
 // Sample data: planned day 2026-12-11 with Underhand Lat Pulldown (3 sets) and Cable Curl (2 sets).
-const chip = (page: Page, n: number) => page.locator("nav[aria-label=Exercises] button").nth(n - 1);
+const chip = (page: Page, n: number) => page.locator("ol[aria-label=Exercises] > li").nth(n - 1);
+const openEx = (page: Page, n: number) => chip(page, n).getByRole("button").first().click();
 const heading = (page: Page) => page.locator("h3");
-const setRow = (page: Page, n: number) => page.locator("ol > li").nth(n - 1);
+const setRow = (page: Page, n: number) => page.locator("table tbody tr").nth(n - 1);
 
 let errors: string[] = [];
 
@@ -18,6 +19,24 @@ test.beforeEach(async ({ page }) => {
 // No test may leave a console error or uncaught exception behind.
 test.afterEach(() => expect(errors).toEqual([]));
 
+test("looks like the app: session header, condensed headings, Last/Today/Did table, rules, credit", async ({ page }) => {
+  const band = await page.locator("header").evaluate((e) => getComputedStyle(e).backgroundColor);
+  const overview = await (async () => {
+    await page.getByRole("button", { name: "Overview" }).click();
+    const c = await page.locator("header").evaluate((e) => getComputedStyle(e).backgroundColor);
+    await page.getByRole("button", { name: "Workout" }).click();
+    return c;
+  })();
+  expect(band).toBe(overview); // same session colour as the Overview page
+  expect(band).not.toBe("rgba(0, 0, 0, 0)");
+  await expect(heading(page)).toHaveCSS("font-family", /Barlow Condensed/);
+  for (const col of ["Set", "Last", "Today"]) await expect(page.getByRole("columnheader", { name: new RegExp(col) })).toBeVisible();
+  await expect(page.locator("ol[aria-label=Exercises]").getByText("30 s rest")).toBeVisible();
+  await expect(page.getByText("Top set, max effort")).toBeVisible(); // rule cards
+  await expect(page.getByText("Inspired by")).toBeVisible();
+  await expect(page.getByText(/\d\/2 done/)).toBeVisible();
+});
+
 test("opens on today's session with targets prefilled and number keypads", async ({ page }) => {
   await expect(page.getByText("Pull A")).toBeVisible();
   await expect(chip(page, 1)).toContainText("0/3");
@@ -31,7 +50,7 @@ test("logging a set stays on the exercise and advances to its next set", async (
   await page.getByRole("button", { name: "Log set 1" }).click();
   await expect(page.getByRole("status")).toContainText("Saved set 1: 62.5 × 8");
   await expect(heading(page)).toContainText("Underhand Lat Pulldown");
-  await expect(setRow(page, 1)).toContainText("✓ 62.5 × 8");
+  await expect(setRow(page, 1)).toContainText("62.5 × 8");
   await expect(page.getByText("Set 2 · target 50 × 10")).toBeVisible();
   await expect(chip(page, 1)).toContainText("1/3");
   // Finishing every set still keeps you here, offers "Next", and allows an extra set.
@@ -44,15 +63,15 @@ test("logging a set stays on the exercise and advances to its next set", async (
 });
 
 test("can switch between exercises freely, in any order", async ({ page }) => {
-  await chip(page, 2).click();
+  await openEx(page, 2);
   await expect(heading(page)).toContainText("Cable Curl");
   await page.getByRole("button", { name: "Log set 1" }).click();
-  await chip(page, 1).click();
+  await openEx(page, 1);
   await expect(heading(page)).toContainText("Underhand Lat Pulldown");
   await expect(chip(page, 1)).toContainText("0/3");
   await expect(chip(page, 2)).toContainText("1/2");
-  await chip(page, 2).click();
-  await expect(setRow(page, 1)).toContainText("✓ 20 × 10");
+  await openEx(page, 2);
+  await expect(setRow(page, 1)).toContainText("20 × 10");
 });
 
 test("edit, then delete, a logged set", async ({ page }) => {
@@ -61,7 +80,7 @@ test("edit, then delete, a logged set", async ({ page }) => {
   await expect(page.getByText("Editing set 1")).toBeVisible();
   await page.getByLabel("Reps", { exact: true }).fill("12");
   await page.getByRole("button", { name: "Update set 1" }).click();
-  await expect(setRow(page, 1)).toContainText("✓ 62.5 × 12");
+  await expect(setRow(page, 1)).toContainText("62.5 × 12");
   await page.getByRole("button", { name: "Edit set 1" }).click();
   await page.getByRole("button", { name: "Delete set" }).click();
   await expect(page.getByRole("status")).toContainText("Deleted set 1");
@@ -92,11 +111,11 @@ test("steppers adjust weight and reps", async ({ page }) => {
 });
 
 test("data, tab and selected exercise survive a reload", async ({ page }) => {
-  await chip(page, 2).click();
+  await openEx(page, 2);
   await page.getByRole("button", { name: "Log set 1" }).click();
   await page.reload();
   await expect(heading(page)).toContainText("Cable Curl");
-  await expect(setRow(page, 1)).toContainText("✓ 20 × 10");
+  await expect(setRow(page, 1)).toContainText("20 × 10");
   await page.getByRole("button", { name: "Overview" }).click();
   await page.reload();
   await expect(page.getByRole("button", { name: "Overview" })).toBeVisible();

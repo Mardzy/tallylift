@@ -9,7 +9,7 @@ import type { SessionRow } from "../../lib/types";
 // - the current exercise (the first not reported) is open and outlined in the session colour;
 // - the ones still to come stay open but quieter.
 // Each exercise is a small table, one line per set: last time, today's target, what was done.
-const useStyles = makeStyles({
+export const useStyles = makeStyles({
   root: { display: "none", [PHONE]: { display: "block" } },
   intro: {
     display: "flex",
@@ -111,7 +111,7 @@ const useStyles = makeStyles({
 
 const shortSet = (s: string | undefined): string => (s ?? "").replace(/ × /g, "×");
 
-function Kit({ row }: { row: SessionRow }) {
+export function Kit({ row }: { row: SessionRow }) {
   const s = useStyles();
   if (!row.kit && !row.side) return null;
   return (
@@ -122,7 +122,7 @@ function Kit({ row }: { row: SessionRow }) {
   );
 }
 
-function SetTable({ row, current }: { row: SessionRow; current: boolean }) {
+export function SetTable({ row, current, onEdit, active }: { row: SessionRow; current: boolean; onEdit?: (set: number) => void; active?: number | undefined }) {
   const s = useStyles();
   const lines = Math.max(row.goals.length, row.did?.length ?? 0);
   return (
@@ -141,14 +141,22 @@ function SetTable({ row, current }: { row: SessionRow; current: boolean }) {
         {Array.from({ length: lines }, (_, i) => {
           const goal = row.goals[i];
           return (
-            <tr key={i}>
+            <tr key={i} style={active === i ? { background: tokens.colorNeutralBackground2 } : undefined}>
               <td className={mergeClasses(s.td, s.setNo)}>{i + 1}</td>
               <td className={mergeClasses(s.td, s.last)}>{row.previous[i] ?? ""}</td>
               <td className={mergeClasses(s.td, s.target, current && s.targetCurrent)}>
                 {goal && `${goal.load} × ${goal.reps}`}
                 {goal?.note && <span className={s.note}>{goal.note}</span>}
               </td>
-              <td className={mergeClasses(s.td, s.did)}>{row.did?.[i] ?? ""}</td>
+              <td className={mergeClasses(s.td, s.did)}>
+                {onEdit && row.did?.[i] ? (
+                  <button type="button" aria-label={`Edit set ${i + 1}`} onClick={() => onEdit(i)} style={{ all: "unset", cursor: "pointer", minHeight: 40, display: "inline-flex", alignItems: "center", gap: 6 }}>
+                    {row.did[i]} ✎
+                  </button>
+                ) : (
+                  (row.did?.[i] ?? "")
+                )}
+              </td>
             </tr>
           );
         })}
