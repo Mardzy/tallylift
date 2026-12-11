@@ -28,11 +28,11 @@ const useStyles = makeStyles({
   progress: { flex: "none", fontSize: "13px", fontWeight: 600, color: tokens.colorNeutralForeground3 },
   circle: { flex: "none", width: "20px", height: "20px", borderRadius: "50%", border: `2px solid ${tokens.colorNeutralStroke1}` },
   entry: { marginTop: "12px", paddingTop: "10px", borderTop: `1px solid ${tokens.colorNeutralStroke2}` },
-  fields: { display: "flex", gap: "10px", margin: "8px 0 10px" },
-  field: { flex: 1, fontSize: "12px", fontWeight: 600, textTransform: "uppercase", letterSpacing: ".04em", color: tokens.colorNeutralForeground3 },
-  stepper: { display: "flex", gap: "4px", marginTop: "4px" },
+  fields: { display: "flex", flexDirection: "column", gap: "18px", margin: "10px 0 22px" },
+  field: { display: "block", fontSize: "12px", fontWeight: 600, textTransform: "uppercase", letterSpacing: ".04em", color: tokens.colorNeutralForeground3 },
+  stepper: { display: "flex", gap: "14px", marginTop: "6px", alignItems: "stretch" },
   input: { flex: 1 },
-  actions: { display: "flex", gap: "8px", marginTop: "10px" },
+  actions: { display: "flex", gap: "14px", marginTop: "22px" },
   error: { color: tokens.colorPaletteRedForeground1 },
   toast: { position: "fixed", left: "12px", right: "12px", bottom: "calc(16px + env(safe-area-inset-bottom))", background: tokens.colorNeutralBackground6, color: tokens.colorNeutralForeground1, border: `1px solid ${tokens.colorNeutralStroke1}`, padding: "14px", borderRadius: "10px", textAlign: "center", fontWeight: 600, zIndex: 20 },
 });
@@ -67,9 +67,9 @@ function Stepper({ label, value, onChange, step, mode }: { label: string; value:
     <label className={s.field}>
       {label}
       <div className={s.stepper}>
-        <Button size="large" style={{ minWidth: 44, padding: 0 }} aria-label={`${label} minus`} onClick={() => bump(-step)}>−</Button>
-        <Input className={s.input} style={{ minWidth: 0, flex: 1 }} input={{ style: { fontSize: 22, textAlign: "center", fontFamily: displayFont, fontWeight: 700 } }} size="large" inputMode={mode} value={value} onChange={(_, d) => onChange(d.value)} aria-label={label} />
-        <Button size="large" style={{ minWidth: 44, padding: 0 }} aria-label={`${label} plus`} onClick={() => bump(step)}>+</Button>
+        <Button size="large" style={{ minWidth: 56, width: 56, height: 56, padding: 0, fontSize: 24 }} aria-label={`${label} minus`} onClick={() => bump(-step)}>−</Button>
+        <Input className={s.input} style={{ minWidth: 0, flex: 1, height: 56 }} input={{ style: { fontSize: 22, textAlign: "center", fontFamily: displayFont, fontWeight: 700 } }} size="large" inputMode={mode} value={value} onChange={(_, d) => onChange(d.value)} aria-label={label} />
+        <Button size="large" style={{ minWidth: 56, width: 56, height: 56, padding: 0, fontSize: 24 }} aria-label={`${label} plus`} onClick={() => bump(step)}>+</Button>
       </div>
     </label>
   );
@@ -92,7 +92,7 @@ function Entry({ row, index, editing, busy, onSave, onDelete, onCancel }: {
         <Stepper label="Weight (kg)" value={load} onChange={setLoad} step={2.5} mode="decimal" />
         <Stepper label="Reps" value={reps} onChange={setReps} step={1} mode="numeric" />
       </div>
-      <Button appearance="primary" size="large" style={{ width: "100%", minHeight: 52 }} disabled={!ok || busy} onClick={() => onSave(load.trim(), reps.trim())}>
+      <Button appearance="primary" size="large" style={{ width: "100%", minHeight: 60, fontSize: 18 }} disabled={!ok || busy} onClick={() => onSave(load.trim(), reps.trim())}>
         {busy ? "Saving…" : editing ? `Update set ${index + 1}` : `Log set ${index + 1}`}
       </Button>
       {!ok && <small>Weight like 62.5 (or BW+10) and whole reps.</small>}

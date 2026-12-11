@@ -133,3 +133,29 @@ test("overview shows what was logged; quick add logs on any day", async ({ page 
   await page.getByRole("button", { name: "Save set" }).click();
   await expect(page.getByRole("status")).toContainText("## Actual");
 });
+
+test("set-entry controls are thumb-sized and well separated (360 px wide)", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  const box = async (name: string | RegExp) => (await page.getByRole("button", { name }).first().boundingBox())!;
+  const wMinus = await box("Weight (kg) minus");
+  const wPlus = await box("Weight (kg) plus");
+  const rMinus = await box("Reps minus");
+  const rPlus = await box("Reps plus");
+  const log = await box("Log set 1");
+  for (const b of [wMinus, wPlus, rMinus, rPlus]) {
+    expect(b.width).toBeGreaterThanOrEqual(48);
+    expect(b.height).toBeGreaterThanOrEqual(48);
+  }
+  expect(log.height).toBeGreaterThanOrEqual(56);
+  // − and + sit at opposite ends of the input, with the value between them
+  const input = (await page.getByLabel("Weight (kg)", { exact: true }).boundingBox())!;
+  expect(input.x - (wMinus.x + wMinus.width)).toBeGreaterThanOrEqual(8);
+  expect(wPlus.x - (input.x + input.width)).toBeGreaterThanOrEqual(8);
+  expect(input.width).toBeGreaterThanOrEqual(100);
+  // weight and reps are separate full-width rows, 12+ px apart; Save is clear of the steppers
+  expect(rMinus.y - (wMinus.y + wMinus.height)).toBeGreaterThanOrEqual(12);
+  expect(log.y - (rMinus.y + rMinus.height)).toBeGreaterThanOrEqual(16);
+  // nothing spills off the screen
+  for (const b of [wMinus, wPlus, rMinus, rPlus, log]) expect(b.x + b.width).toBeLessThanOrEqual(360);
+  await page.screenshot({ path: "test-results/entry-360.png" });
+});
