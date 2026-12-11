@@ -473,5 +473,315 @@
       "seated row",
       "cable row"
     ]
+  },
+  "Barbell Back Squat": {
+    "name": "Barbell Back Squat",
+    "kit": "",
+    "side": "",
+    "primaryMuscles": [
+      "quadriceps"
+    ],
+    "equipment": "barbell",
+    "level": "intermediate",
+    "mechanic": "compound",
+    "category": "strength",
+    "aliases": [
+      "squat",
+      "back squat"
+    ]
+  },
+  "Goblet Squat": {
+    "name": "Goblet Squat",
+    "kit": "",
+    "side": "",
+    "primaryMuscles": [
+      "quadriceps"
+    ],
+    "equipment": "dumbbell",
+    "level": "beginner",
+    "mechanic": "compound",
+    "category": "strength",
+    "aliases": [
+      "goblet"
+    ]
+  },
+  "Walking Lunge": {
+    "name": "Walking Lunge",
+    "kit": "",
+    "side": "",
+    "primaryMuscles": [
+      "quadriceps"
+    ],
+    "equipment": "dumbbell",
+    "level": "beginner",
+    "mechanic": "compound",
+    "category": "strength",
+    "aliases": [
+      "lunge",
+      "lunges"
+    ]
+  },
+  "Romanian Deadlift": {
+    "name": "Romanian Deadlift",
+    "kit": "",
+    "side": "",
+    "primaryMuscles": [
+      "hamstrings"
+    ],
+    "equipment": "barbell",
+    "level": "intermediate",
+    "mechanic": "compound",
+    "category": "strength",
+    "aliases": [
+      "rdl",
+      "stiff leg deadlift"
+    ]
+  },
+  "Deadlift": {
+    "name": "Deadlift",
+    "kit": "",
+    "side": "",
+    "primaryMuscles": [
+      "lower back"
+    ],
+    "equipment": "barbell",
+    "level": "intermediate",
+    "mechanic": "compound",
+    "category": "strength",
+    "aliases": [
+      "conventional deadlift"
+    ]
+  },
+  "Hip Thrust": {
+    "name": "Hip Thrust",
+    "kit": "",
+    "side": "",
+    "primaryMuscles": [
+      "glutes"
+    ],
+    "equipment": "barbell",
+    "level": "intermediate",
+    "mechanic": "compound",
+    "category": "strength",
+    "aliases": [
+      "barbell hip thrust"
+    ]
+  },
+  "Standing Calf Raise": {
+    "name": "Standing Calf Raise",
+    "kit": "",
+    "side": "",
+    "primaryMuscles": [
+      "calves"
+    ],
+    "equipment": "machine",
+    "level": "beginner",
+    "mechanic": "isolation",
+    "category": "strength",
+    "aliases": [
+      "calf raise"
+    ]
+  },
+  "Barbell Bench Press": {
+    "name": "Barbell Bench Press",
+    "kit": "",
+    "side": "",
+    "primaryMuscles": [
+      "chest"
+    ],
+    "equipment": "barbell",
+    "level": "intermediate",
+    "mechanic": "compound",
+    "category": "strength",
+    "aliases": [
+      "bench",
+      "bench press"
+    ]
+  },
+  "Dumbbell Bench Press": {
+    "name": "Dumbbell Bench Press",
+    "kit": "",
+    "side": "",
+    "primaryMuscles": [
+      "chest"
+    ],
+    "equipment": "dumbbell",
+    "level": "beginner",
+    "mechanic": "compound",
+    "category": "strength",
+    "aliases": [
+      "db bench"
+    ]
+  },
+  "Incline Dumbbell Press": {
+    "name": "Incline Dumbbell Press",
+    "kit": "",
+    "side": "",
+    "primaryMuscles": [
+      "chest"
+    ],
+    "equipment": "dumbbell",
+    "level": "beginner",
+    "mechanic": "compound",
+    "category": "strength",
+    "aliases": [
+      "incline db press"
+    ]
+  },
+  "Push-Up": {
+    "name": "Push-Up",
+    "kit": "",
+    "side": "",
+    "primaryMuscles": [
+      "chest"
+    ],
+    "equipment": "body only",
+    "level": "beginner",
+    "mechanic": "compound",
+    "category": "strength",
+    "aliases": [
+      "pushup",
+      "press up"
+    ]
+  },
+  "Overhead Press": {
+    "name": "Overhead Press",
+    "kit": "",
+    "side": "",
+    "primaryMuscles": [
+      "shoulders"
+    ],
+    "equipment": "barbell",
+    "level": "intermediate",
+    "mechanic": "compound",
+    "category": "strength",
+    "aliases": [
+      "ohp",
+      "military press"
+    ]
+  },
+  "Dumbbell Shoulder Press": {
+    "name": "Dumbbell Shoulder Press",
+    "kit": "",
+    "side": "",
+    "primaryMuscles": [
+      "shoulders"
+    ],
+    "equipment": "dumbbell",
+    "level": "beginner",
+    "mechanic": "compound",
+    "category": "strength",
+    "aliases": [
+      "db shoulder press"
+    ]
+  },
+  "Dumbbell Lateral Raise": {
+    "name": "Dumbbell Lateral Raise",
+    "kit": "",
+    "side": "",
+    "primaryMuscles": [
+      "shoulders"
+    ],
+    "equipment": "dumbbell",
+    "level": "beginner",
+    "mechanic": "isolation",
+    "category": "strength",
+    "aliases": [
+      "side raise",
+      "db lateral raise"
+    ]
+  },
+  "Barbell Row": {
+    "name": "Barbell Row",
+    "kit": "",
+    "side": "",
+    "primaryMuscles": [
+      "middle back"
+    ],
+    "equipment": "barbell",
+    "level": "intermediate",
+    "mechanic": "compound",
+    "category": "strength",
+    "aliases": [
+      "bent over row"
+    ]
+  },
+  "Dumbbell Row": {
+    "name": "Dumbbell Row",
+    "kit": "",
+    "side": "",
+    "primaryMuscles": [
+      "middle back"
+    ],
+    "equipment": "dumbbell",
+    "level": "beginner",
+    "mechanic": "compound",
+    "category": "strength",
+    "aliases": [
+      "db row",
+      "one arm row"
+    ]
+  },
+  "Pull-Up": {
+    "name": "Pull-Up",
+    "kit": "",
+    "side": "",
+    "primaryMuscles": [
+      "lats"
+    ],
+    "equipment": "body only",
+    "level": "intermediate",
+    "mechanic": "compound",
+    "category": "strength",
+    "aliases": [
+      "pullup",
+      "chin up"
+    ]
+  },
+  "Dumbbell Curl": {
+    "name": "Dumbbell Curl",
+    "kit": "",
+    "side": "",
+    "primaryMuscles": [
+      "biceps"
+    ],
+    "equipment": "dumbbell",
+    "level": "beginner",
+    "mechanic": "isolation",
+    "category": "strength",
+    "aliases": [
+      "db curl",
+      "bicep curl"
+    ]
+  },
+  "Hammer Curl": {
+    "name": "Hammer Curl",
+    "kit": "",
+    "side": "",
+    "primaryMuscles": [
+      "biceps"
+    ],
+    "equipment": "dumbbell",
+    "level": "beginner",
+    "mechanic": "isolation",
+    "category": "strength",
+    "aliases": [
+      "db hammer curl"
+    ]
+  },
+  "Cable Crunch": {
+    "name": "Cable Crunch",
+    "kit": "",
+    "side": "",
+    "primaryMuscles": [
+      "abdominals"
+    ],
+    "equipment": "cable",
+    "level": "beginner",
+    "mechanic": "isolation",
+    "category": "strength",
+    "aliases": [
+      "kneeling crunch"
+    ]
   }
 }

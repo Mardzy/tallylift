@@ -44,7 +44,7 @@ export interface Program {
 export const NEW_PROGRAM = "# Program: My split\n\n## Meta\n- rotation: \n\n## Sessions\n";
 
 const CHAIN = /^(\s*)([^→,.;()]+(?:\s*→\s*[^→,.;()]+)*)/;
-const ROTATION_LINE = /^(\s*[-*]\s*rotation:\s*)(.*)$/im;
+const ROTATION_LINE = /^([ \t]*[-*][ \t]*rotation:[ \t]*)(.*)$/im;
 
 const lines = (md: string) => md.replace(/\r\n?/g, "\n").split("\n");
 const isRow = (l: string) => l.trim().startsWith("|");

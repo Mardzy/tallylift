@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 import { handleApiRequest, readData, reviewPage, sessionIndex } from "../lib/api.ts";
 import { removeExerciseRow, upsertExerciseRow, validateExercise } from "../lib/exercise-edit.ts";
 import { moveSession, parseProgram, setRotation, setSession, setSplitInfo, validateSession, validateSlot } from "../lib/program.ts";
+import { TEMPLATES, buildPlan, coverageNotes, planToLog, planToProgram, suggestTemplate, weeklySets } from "../lib/templates.ts";
 import { ageOn, dmyToIso, isoToDmy } from "../lib/dates.ts";
 import { showLoad, storeLoad, showSet } from "../lib/units.ts";
 import { parseProfile, setProfile, validateProfileFields, validateWeight } from "../lib/profile.ts";
@@ -397,5 +398,56 @@ describe("profile block", () => {
     expect(isoToDmy("1990-06-05")).toBe("05/06/1990");
     expect(ageOn("1990-06-15", "2026-06-14")).toBe(35);
     expect(ageOn("1990-06-15", "2026-06-15")).toBe(36);
+  });
+});
+
+describe("sample splits and the wizard", () => {
+  const lib = realNames as unknown as import("../lib/types.ts").ExerciseNames;
+  const base = { goal: "muscle", days: 4, minutes: 60, experience: "intermediate" } as const;
+  test("every template exercise is in the library; every session has a sensible size", () => {
+    for (const t of TEMPLATES) {
+      expect(t.rotation.length).toBe(t.sessions.length);
+      for (const sess of t.sessions) {
+        expect(sess.slots.length).toBeGreaterThanOrEqual(4);
+        for (const k of sess.slots) expect(lib[k.ex], `${t.id}: ${k.ex}`).toBeTruthy();
+      }
+    }
+    expect(TEMPLATES.map((t) => t.id)).toEqual(expect.arrayContaining(["full-body-3", "upper-lower-4", "ppl", "body-part-5"]));
+  });
+  test("suggestions by days and experience", () => {
+    expect(suggestTemplate({ days: 3, experience: "beginner" }).id).toBe("full-body-3");
+    expect(suggestTemplate({ days: 3, experience: "intermediate" }).id).toBe("ppl");
+    expect(suggestTemplate({ days: 4, experience: "advanced" }).id).toBe("upper-lower-4");
+    expect(suggestTemplate({ days: 6, experience: "advanced" }).id).toBe("ppl");
+  });
+  test("goal, length and experience shape the plan; weights are moderate and rounded", () => {
+    const t = TEMPLATES.find((x) => x.id === "upper-lower-4")!;
+    const short = buildPlan(t, { ...base, minutes: 30 });
+    expect(short.sessions.every((x) => x.slots.length === 4)).toBe(true);
+    const strong = buildPlan(t, { ...base, goal: "strength" });
+    expect(strong.sessions[0]!.slots[0]!.reps).toEqual([3, 5]);
+    const novice = buildPlan(t, { ...base, experience: "beginner" });
+    const squatKg = (p: typeof novice) => p.sessions[1]!.slots[0]!.kg;
+    expect(squatKg(novice)).toBeLessThan(squatKg(buildPlan(t, base)));
+    for (const k of buildPlan(t, base).sessions.flatMap((x) => x.slots)) expect(k.kg % 2.5).toBe(0);
+  });
+  test("weekly sets and the notes", () => {
+    const plan = buildPlan(TEMPLATES.find((x) => x.id === "upper-lower-4")!, base);
+    const sets = weeklySets(plan, lib);
+    expect(sets["chest"]).toBeGreaterThan(0);
+    expect(coverageNotes({ ...sets, hamstrings: 0 })).toContain("No direct hamstrings work");
+    const arms = buildPlan(TEMPLATES.find((x) => x.id === "full-body-2")!, base);
+    expect(coverageNotes(weeklySets(arms, lib)).join("|")).toMatch(/hamstrings|glutes|triceps/);
+  });
+  test("writes a real program and a planned log the app reads back", () => {
+    const plan = buildPlan(TEMPLATES.find((x) => x.id === "ppl")!, { ...base, days: 3 });
+    const program = parseProgram(planToProgram(plan));
+    expect(program.rotation).toEqual(["Push", "Pull", "Legs"]);
+    expect(program.sessions.map((x) => x.name)).toEqual(["Push", "Pull", "Legs"]);
+    expect(program.sessions[0]!.sections[0]!.slots[0]).toMatchObject({ exercise: "Barbell Bench Press", sets: "3 x 5–8" });
+    const log = parseLog(planToLog(plan, "2026-12-14"));
+    expect(log.plan[0]?.exercise).toBe("Barbell Bench Press");
+    expect(log.plan[0]?.sets).toHaveLength(3);
+    expect(planToLog(plan, "2026-12-14")).toMatch(/Barbell Bench Press: 40 x 5-8, 40 x 5-8, 40 x 5-8/);
   });
 });
