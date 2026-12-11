@@ -1,5 +1,6 @@
 import { makeStyles, tokens } from "@fluentui/react-components";
 import { displayFont } from "../theme";
+import { useSettings } from "../settings";
 import { PHONE } from "./sheetStyles";
 
 // The coloured band at the top: page title, date line and reminder chips.
@@ -41,20 +42,24 @@ const SESSION_CHIPS = ["5 easy warm-up reps first", "Every set to technical fail
 export interface HeaderProps {
   title: string;
   /** "Tuesday 8 December" */
-  date: string;
+  date?: string;
+  /** A control at the end of the title row, such as the round + button (mirrored left in left-handed mode). */
+  action?: React.ReactNode;
   /** Defaults to the session reminders. */
   chips?: string[];
 }
 
-export default function Header({ title, date, chips = SESSION_CHIPS }: HeaderProps) {
+export default function Header({ title, date, action, chips = SESSION_CHIPS }: HeaderProps) {
   const s = useStyles();
+  const { leftHanded } = useSettings();
   return (
     <header className={s.band}>
       <div className={s.row}>
         <div className={s.titleBlock}>
           <h1 className={s.title}>{title}</h1>
-          <div className={s.date}>{date}</div>
+          {date && <div className={s.date}>{date}</div>}
         </div>
+        {action && <div style={{ flex: "none", alignSelf: "center", order: leftHanded ? -1 : 0 }}>{action}</div>}
         <div className={s.chips}>
           {chips.map((c) => <span key={c} className={s.chip}>{c}</span>)}
         </div>

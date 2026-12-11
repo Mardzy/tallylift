@@ -38,10 +38,11 @@ pnpm install
 pnpm desktop
 ```
 
-First launch shows a setup screen: **Choose folder** (a folder holding `.coach.json` and `athletes/`; to try it,
-copy `sample-data/` somewhere) or **Use app storage with sample data**. The choice is remembered. Then: Sessions tab shows
-the planned day; **Log a set** → pick exercise, weight, reps → Save. The file path and the updated `## Actual` are shown,
-and the Sessions tab now shows the exercise ticked. Open the `.md` file to confirm.
+First launch shows a welcome screen, then **Build my split** (a five-step wizard that writes `program.md` and today's
+planned session), **Start empty**, or **Try with sample data**. On the desktop app, **Use an existing data folder** picks a
+folder holding `.coach.json` and `athletes/`; to try it, copy `sample-data/` somewhere. The choice is remembered, and
+Settings > Data folder returns to the welcome screen. Today shows the active workout: log a set and it is written to the
+day's `## Actual`; open the `.md` file to confirm.
 
 ## Run on an Android phone (USB debugging)
 
@@ -72,9 +73,11 @@ rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-andro
 
 ## Screens
 
-Bottom navigation (hash routes, so deep links and Back work): **Today** (`#/today`, log sets), **Sessions** (read-only session pages),
-**Splits**, **Exercises**, **History** (read-only lists for now; editors and a calendar come later) and **Profile** (data folder,
-change folder, and Quick add at `#/profile/quick-add`).
+Bottom navigation (hash routes, so deep links and Back work): **Today** (`#/today`, the active workout: one in progress,
+else today's planned session, else the next session of the split's rotation; the day picker opens any other day),
+**Exercises**, **History**, and a hamburger menu with **Profile** (details, bodyweight, body measurements), **Quick add**,
+**Splits** (sessions, exercises and rotation), **About and credits** and **Settings** (theme, units, left-handed mode, data
+folder). The old `#/sessions` link redirects to Today.
 
 ## Short commands
 

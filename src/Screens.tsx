@@ -37,7 +37,7 @@ export function Loaded({ store, revision, children }: { store: WritableStore; re
 export function History({ store, revision }: { store: WritableStore; revision: number }) {
   const c = useCards();
   return (
-    <Page title="History" subtitle="Past and planned days" lead="Every day in your log, newest first. A calendar view comes later.">
+    <Page title="History" lead="Every day in your log, newest first. A calendar view comes later.">
       <Loaded store={store} revision={revision}>
         {({ logs }) => {
           const days = Object.keys(logs).sort().reverse();
@@ -68,18 +68,13 @@ export function History({ store, revision }: { store: WritableStore; revision: n
   );
 }
 
-export function Profile({ dir, onChangeFolder, store, revision, onChanged }: { dir: string; onChangeFolder: () => void; store: WritableStore; revision: number; onChanged: () => void }) {
+export function Profile({ store, revision, onChanged }: { store: WritableStore; revision: number; onChanged: () => void }) {
   const link = { display: "flex", alignItems: "center", minHeight: 52, padding: "0 14px", textDecoration: "none", color: "inherit" } as const;
   const c = useCards();
   return (
-    <Page title="Profile" subtitle="You and your data" lead="Your details, goals and bodyweight, plus settings and tools.">
+    <Page title="Profile">
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <ProfileDetails store={store} revision={revision} onChanged={onChanged} />
-        <section className={c.card} aria-label="Data folder">
-          <strong>Data folder</strong>
-          <div style={{ wordBreak: "break-all", fontSize: 14, margin: "4px 0 10px" }}>{dir}</div>
-          <Button size="large" style={{ minHeight: 48 }} onClick={onChangeFolder}>Change data folder</Button>
-        </section>
         <section className={c.card} style={{ padding: 0 }} aria-label="Tools">
           <a href="#/profile/settings" style={link}>Settings: theme and left-handed mode</a>
           <a href="#/profile/quick-add" style={link}>Quick add: log a set on any day</a>
@@ -91,11 +86,11 @@ export function Profile({ dir, onChangeFolder, store, revision, onChanged }: { d
 
 const THEMES: [ThemeSetting, string][] = [["light", "Light"], ["dark", "Dark"], ["system", "System"]];
 
-export function SettingsScreen() {
+export function SettingsScreen({ dir, onChangeFolder }: { dir: string; onChangeFolder: () => void }) {
   const c = useCards();
   const { theme, leftHanded, units } = useSettings();
   return (
-    <Page title="Settings" subtitle="Look and feel" lead="Saved on this device.">
+    <Page title="Settings">
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <section className={c.card} aria-label="Units">
           <strong>Units</strong>
@@ -120,6 +115,12 @@ export function SettingsScreen() {
           <Switch checked={leftHanded} onChange={(_, d) => setSettings({ leftHanded: d.checked })} label="Left-handed mode" style={{ minHeight: 48 }} />
           <div style={{ fontSize: 14, opacity: 0.8 }}>Mirrors the bottom bar, the −/+ steppers and the action buttons for your left thumb.</div>
         </section>
+        <section className={c.card} aria-label="Data folder">
+          <strong>Data folder</strong>
+          <div style={{ wordBreak: "break-all", fontSize: 14, margin: "4px 0 6px" }}>{dir}</div>
+          <small style={{ display: "block", marginBottom: 10 }}>Opens the welcome screen again, to pick a folder, build a new split or try the sample data. Your current files are not deleted.</small>
+          <Button size="large" style={{ minHeight: 48 }} onClick={onChangeFolder}>Change data folder</Button>
+        </section>
       </div>
     </Page>
   );
@@ -128,7 +129,7 @@ export function SettingsScreen() {
 export function About() {
   const c = useCards();
   return (
-    <Page title="About" subtitle="Credits">
+    <Page title="About">
       <a href="#/profile" style={{ display: "inline-flex", alignItems: "center", minHeight: 48, color: "inherit", fontWeight: 600 }}>Back to Profile</a>
       <section className={c.card} aria-label="Credits">
         <strong>TallyLift</strong>

@@ -3,10 +3,11 @@ import { describe, expect, test } from "vitest";
 import { handleApiRequest, readData, reviewPage, sessionIndex } from "../lib/api.ts";
 import { removeExerciseRow, upsertExerciseRow, validateExercise } from "../lib/exercise-edit.ts";
 import { moveSession, parseProgram, setRotation, setSession, setSplitInfo, validateSession, validateSlot } from "../lib/program.ts";
+import { planNext } from "../lib/active.ts";
 import { TEMPLATES, buildPlan, coverageNotes, planToLog, planToProgram, suggestTemplate, weeklySets } from "../lib/templates.ts";
 import { ageOn, dmyToIso, isoToDmy } from "../lib/dates.ts";
-import { showLoad, storeLoad, showSet } from "../lib/units.ts";
-import { parseProfile, setProfile, validateProfileFields, validateWeight } from "../lib/profile.ts";
+import { formatHeight, parseImperialHeight, fromKg, splitInches, toKg, showLoad, storeLoad, showSet } from "../lib/units.ts";
+import { validateMeasurement, parseProfile, setProfile, validateProfileFields, validateWeight } from "../lib/profile.ts";
 import { readFileSync } from "node:fs";
 import { addSetToLog, updateSetInLog } from "../lib/log-set.ts";
 import { memoryFs } from "../lib/store/memory-fs.ts";
@@ -366,10 +367,10 @@ describe("program.md (split, sessions, slots)", () => {
 describe("profile block", () => {
   const coach = "# Sam\n\n## Injuries\n\nNone.\n";
   test("writes only its own block and round-trips", () => {
-    const p = { age: null, birthDate: "1990-06-15", heightCm: 180, goals: ["Pull-up x 10"], weights: [{ date: "2026-12-01", kg: 80 }, { date: "2026-12-08", kg: 79.5 }] };
+    const p = { age: null, birthDate: "1990-06-15", heightCm: 180, goals: ["Pull-up x 10"], weights: [{ date: "2026-12-01", kg: 80 }, { date: "2026-12-08", kg: 79.5 }], measurements: [{ date: "2026-12-01", waist: 84, calf: 38.5 }, { date: "2026-12-08", neck: 38, armLeft: 35.5, armRight: 36, thighRight: 60 }] };
     const out = setProfile(coach, p);
     expect(out.startsWith(coach.trimEnd())).toBe(true);
-    expect(parseProfile(out)).toEqual({ ...p, weights: [{ date: "2026-12-08", kg: 79.5 }, { date: "2026-12-01", kg: 80 }] });
+    expect(parseProfile(out)).toEqual({ ...p, weights: [{ date: "2026-12-08", kg: 79.5 }, { date: "2026-12-01", kg: 80 }], measurements: [p.measurements[1], p.measurements[0]] });
     const again = setProfile(out, { ...p, goals: ["x"] });
     expect(again.startsWith(coach.trimEnd())).toBe(true);
     expect(again.match(/tallylift:profile -->/g)).toHaveLength(2); // start and end markers, once
@@ -379,10 +380,17 @@ describe("profile block", () => {
   test("validation and unit conversion", () => {
     expect(validateProfileFields({ birthDate: "01/01/2090", height: "", goals: "" }, "metric").errors.birthDate).toBeTruthy();
     expect(validateProfileFields({ birthDate: "15/06/1990", height: "70", goals: "a\n\nb" }, "imperial").value).toMatchObject({ birthDate: "1990-06-15", heightCm: 177.8, goals: ["a", "b"] });
-    expect(validateWeight("01/12/2026", "180", "imperial", []).kg).toBe(81.6);
+    expect(validateWeight("01/12/2026", "180", "imperial", []).kg).toBe(81.65);
     expect(validateWeight("01/12/2026", "80", "metric", ["2026-12-01"]).error).toMatch(/already/);
     expect(validateWeight("", "80", "metric", []).error).toBeTruthy();
     expect(validateWeight("31/02/2026", "80", "metric", []).error).toMatch(/real date/);
+  });
+  test("measurements: any single field, cm stored, units and range validated", () => {
+    expect(validateMeasurement("01/12/2026", { waist: "82" }, "metric", []).value).toEqual({ date: "2026-12-01", waist: 82 });
+    expect(validateMeasurement("01/12/2026", { waist: "32" }, "imperial", []).value).toEqual({ date: "2026-12-01", waist: 81.28 });
+    expect(validateMeasurement("01/12/2026", {}, "metric", []).errors["form"]).toMatch(/at least one/);
+    expect(validateMeasurement("01/12/2026", { neck: "5" }, "metric", []).errors["neck"]).toMatch(/Neck must be 10 to 250 cm/);
+    expect(validateMeasurement("01/12/2026", { waist: "80" }, "metric", ["2026-12-01"]).errors["date"]).toMatch(/already/);
   });
   test("units convert for display and typing only", () => {
     expect(showLoad("45.36", "imperial")).toBe("100");
@@ -391,6 +399,17 @@ describe("profile block", () => {
     expect(storeLoad("62.5", "metric")).toBe("62.5");
     expect(showSet("62.5 × 8", "metric")).toBe("62.5 × 8");
     expect(showSet("45.36 × 8", "imperial")).toBe("100 × 8");
+  });
+  test("height in feet and inches round-trips", () => {
+    expect(splitInches(180.34)).toEqual({ ft: 5, inch: 11 });
+    expect(formatHeight(180.34, "imperial")).toBe(`5'11"`);
+    expect(formatHeight(172.72, "imperial")).toBe(`5'8"`);
+    for (const t of [`5'8"`, "5 8", "5ft 8in", "5-8", "5’8”", "68", "5.0 8"]) expect(parseImperialHeight(t), t).toBe(t === "5.0 8" ? "NaN" : "68");
+    expect(parseImperialHeight("")).toBe("");
+    expect(parseImperialHeight("tall")).toBe("NaN");
+    expect(parseImperialHeight("5")).toBe("60");
+    expect(formatHeight(180, "metric")).toBe("180 cm");
+    expect(fromKg(toKg(175, "imperial"), "imperial")).toBe(175);
   });
   test("dates", () => {
     expect(dmyToIso("5/6/1990")).toBe("1990-06-05");
@@ -449,5 +468,30 @@ describe("sample splits and the wizard", () => {
     expect(log.plan[0]?.exercise).toBe("Barbell Bench Press");
     expect(log.plan[0]?.sets).toHaveLength(3);
     expect(planToLog(plan, "2026-12-14")).toMatch(/Barbell Bench Press: 40 x 5-8, 40 x 5-8, 40 x 5-8/);
+  });
+});
+
+describe("what Today shows", () => {
+  const prog = "# Program: X\n\n## Meta\n- rotation: Push → Pull\n\n## Sessions\n\n### Push\n\n| Exercise | Sets x Reps | Target RPE | Notes |\n|---|---|---|---|\n| Barbell Bench Press | 3 x 5–8 | | |\n\n### Pull\n\n| Exercise | Sets x Reps | Target RPE | Notes |\n|---|---|---|---|\n| Pull-Up | 2 x 6–10 | | |\n";
+  const day = (session: string, done: boolean) => parseLog(`---\ndate: 2026-12-01\nsession: ${session}\nstatus: planned\n---\n\n## Plan\n- Barbell Bench Press: 40 x 5-8, 40 x 5-8${done ? "\n\n## Actual\n- Barbell Bench Press: 42.5x8, 42.5x7" : ""}\n`);
+  test("a finished day from before today leads to the next session in the rotation, with last weights", () => {
+    const next = planNext({ "2026-12-01": day("Push", true) }, prog, "2026-12-02");
+    expect(next?.date).toBe("2026-12-02");
+    expect(next?.text).toContain("session: Pull");
+    expect(next?.text).toContain("Pull-Up: BW x 6-10, BW x 6-10");
+  });
+  test("it wraps round and reuses the last weight for the same exercise", () => {
+    const pull = parseLog("---\ndate: 2026-12-02\nsession: Pull\nstatus: planned\n---\n\n## Plan\n- Pull-Up: BW x 6-10\n\n## Actual\n- Pull-Up: BW+5x8\n");
+    const next = planNext({ "2026-12-01": day("Push", true), "2026-12-02": pull }, prog, "2026-12-03");
+    expect(next?.text).toContain("session: Push");
+    expect(next?.text).toContain("Barbell Bench Press: 42.5 x 5-8, 42.5 x 5-8, 42.5 x 5-8");
+  });
+  test("nothing is created while a day is in progress, finished today, or planned for today", () => {
+    expect(planNext({ "2026-12-01": day("Push", false) }, prog, "2026-12-02")).toBeNull();
+    expect(planNext({ "2026-12-01": day("Push", true) }, prog, "2026-12-01")).toBeNull();
+    expect(planNext({}, null, "2026-12-01")).toBeNull();
+  });
+  test("with no day yet, the first session of the rotation is planned", () => {
+    expect(planNext({}, prog, "2026-12-01")?.text).toContain("session: Push");
   });
 });

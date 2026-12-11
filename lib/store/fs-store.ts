@@ -31,6 +31,8 @@ export interface WritableStore extends TrainingStore {
   appendSet(athlete: string, date: string, exercise: string, load: string, reps: string): Promise<string>;
   /** Change (or, with `change` null, delete) the Nth logged set of an exercise. Returns the new file text. */
   updateSet(athlete: string, date: string, exercise: string, index: number, change: SetChange | null): Promise<string>;
+  /** Create a planned day's log unless that day already has one. Returns whether it was created. */
+  createDay(athlete: string, date: string, text: string): Promise<boolean>;
   /** Create or replace an exercise (id = the name used in logs). Writes exercises.app.json and the coach exercises.md row. */
   saveExercise(id: string, exercise: ExerciseDisplay): Promise<void>;
   /** The athlete's program.md text, or null when there is none yet. */
@@ -90,6 +92,14 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
       await fs.writeText(SIDECAR, JSON.stringify(all, null, 2) + "\n");
       const md = (await fs.exists("exercises.md")) ? await fs.readText("exercises.md") : null;
       await fs.writeText("exercises.md", upsertExerciseRow(md, id, exercise));
+    },
+
+    async createDay(athlete, date, text) {
+      const path = `${logDir(athlete)}/${date}.md`;
+      if (await fs.exists(path)) return false;
+      await fs.mkdirp(logDir(athlete));
+      await fs.writeText(path, text);
+      return true;
     },
 
     async readProgramMd(athlete) {

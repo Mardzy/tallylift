@@ -32,15 +32,6 @@ test.afterEach(() => expect(errors).toEqual([]));
 
 test("looks like the app: session header, condensed headings, Last/Today/Did table, rules, credit", async ({ page }) => {
   const band = await page.locator("header").evaluate((e) => getComputedStyle(e).backgroundColor);
-  const overview = await (async () => {
-    await page.getByRole("link", { name: "Sessions" }).click();
-    await expect(page.locator("h3")).toHaveCount(0); // Overview has rendered
-    const c = await page.locator("header").evaluate((e) => getComputedStyle(e).backgroundColor);
-    await page.getByRole("link", { name: "Today" }).click();
-    await expect(heading(page)).toBeVisible();
-    return c;
-  })();
-  expect(band).toBe(overview); // same session colour as the Overview page
   expect(band).not.toBe("rgba(0, 0, 0, 0)");
   await expect(heading(page)).toHaveCSS("font-family", /Barlow Condensed/);
   for (const col of ["Set", "Last", "Today"]) await expect(page.getByRole("columnheader", { name: new RegExp(col) })).toBeVisible();
@@ -152,18 +143,16 @@ test("data, tab and selected exercise survive a reload", async ({ page }) => {
   await page.reload();
   await expect(heading(page)).toContainText("Cable Curl");
   await expect(setRow(page, 1)).toContainText("20 × 10");
-  await page.getByRole("link", { name: "Sessions" }).click();
+  await page.getByRole("link", { name: "Exercises" }).click();
   await page.reload();
-  await expect(page.getByRole("link", { name: "Sessions" })).toHaveAttribute("aria-current", "page");
-  await expect(page.getByText(/\d\/2 done/)).toBeVisible(); // still on Overview, not Workout
-  await expect(page.locator("h3")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Exercises" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByLabel("Search exercises")).toBeVisible(); // the tab survives a reload
 });
 
-test("overview shows what was logged; quick add logs on any day", async ({ page }) => {
+test("quick add logs on any day", async ({ page }) => {
   await page.getByRole("button", { name: "Log set 1" }).click();
-  await page.getByRole("link", { name: "Sessions" }).click();
-  await expect(page.getByText("62.5×8")).toBeVisible();
   await more(page, /Quick add/);
+  await expect(page.locator("header")).toContainText("Quick add");
   await page.getByLabel("Weight (kg)").fill("20");
   await page.getByLabel("Reps").fill("9");
   await page.getByRole("button", { name: "Save set" }).click();
@@ -238,7 +227,7 @@ test.describe("app shell and navigation", () => {
   test("bottom navigation reaches every screen, with 48 px targets at 360 px, and the back button works", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     const nav = page.getByRole("navigation", { name: "Main" });
-    for (const name of ["Today", "Sessions", "Exercises", "History"]) {
+    for (const name of ["Today", "Exercises", "History"]) {
       const link = nav.getByRole("link", { name });
       const box = (await link.boundingBox())!;
       expect(box.height).toBeGreaterThanOrEqual(48);
@@ -254,7 +243,10 @@ test.describe("app shell and navigation", () => {
     await page.getByRole("button", { name: "Open 2026-12-08" }).click(); // jumps to Today on that day
     await expect(page.locator("header")).toContainText("Tuesday 8 December");
     await more(page, /^Profile/);
+    await expect(page.getByRole("region", { name: "Measurements" })).toBeVisible();
+    await more(page, /^Settings/);
     await expect(page.getByRole("region", { name: "Data folder" })).toBeVisible();
+    await page.goBack();
     await page.goBack();
     await expect(nav.getByRole("link", { name: "Today" })).toHaveAttribute("aria-current", "page");
   });
@@ -271,8 +263,10 @@ test.describe("app shell and navigation", () => {
     expect(toast.y + toast.height).toBeLessThanOrEqual(nav.y);
   });
 
-  test("change data folder returns to setup", async ({ page }) => {
+  test("change data folder (in Settings, not Profile) returns to setup", async ({ page }) => {
     await more(page, /^Profile/);
+    await expect(page.getByRole("button", { name: "Change data folder" })).toHaveCount(0);
+    await more(page, /^Settings/);
     await page.getByRole("button", { name: "Change data folder" }).click();
     await page.getByRole("button", { name: "Get started" }).click();
     await expect(page.getByRole("button", { name: "Try with sample data" })).toBeVisible();
@@ -373,7 +367,7 @@ test.describe("settings: theme and left-handed mode", () => {
   });
 
   test("nothing navigational sits at the top: the header is a plain title band", async ({ page }) => {
-    for (const name of ["Today", "Sessions", "Exercises", "History"]) {
+    for (const name of ["Today", "Exercises", "History"]) {
       await page.getByRole("link", { name }).click();
       await expect(page.getByRole("link", { name })).toHaveAttribute("aria-current", "page"); // the screen has switched
       const links = await page.locator("a, header button, header select").evaluateAll((els) => els.filter((e) => !(e.getAttribute("aria-label") ?? "").startsWith("Add ")).map((e) => ({ y: e.getBoundingClientRect().y, h: e.getBoundingClientRect().height })));
@@ -479,7 +473,7 @@ test.describe("More menu (hamburger)", () => {
   test("a hamburger button at the bottom right opens a submenu with the less-used items", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     const button = nav(page).getByRole("button", { name: "More" });
-    await expect(nav(page).getByRole("link")).toHaveCount(4);
+    await expect(nav(page).getByRole("link")).toHaveCount(3);
         await expect(button).not.toContainText("More"); // icon only; the accessible name stays "More"
     await expect(button.locator("svg")).toBeVisible();
     const b = (await button.boundingBox())!;
@@ -752,30 +746,30 @@ test.describe("CRUD: profile", () => {
 
     await page.getByRole("link", { name: "Add bodyweight" }).click();
     await page.getByLabel("Date", { exact: true }).fill("01/12/2026");
-    await page.getByLabel("Weight", { exact: true }).fill("5");
+    await page.getByLabel("Weight (kg)").fill("5");
     await page.getByRole("button", { name: "Add entry" }).click();
     await expect(page.getByRole("alert")).toContainText("Weight must be");
-    await page.getByLabel("Weight", { exact: true }).fill("80");
+    await page.getByLabel("Weight (kg)").fill("80");
     await page.getByRole("button", { name: "Add entry" }).click();
     const bw = page.getByRole("region", { name: "Bodyweight" });
     await expect(bw).toContainText("01/12/2026: 80 kg");
     await page.getByRole("link", { name: "Add bodyweight" }).click();
     await page.getByLabel("Date", { exact: true }).fill("01/12/2026"); // duplicate date
-    await page.getByLabel("Weight", { exact: true }).fill("81");
+    await page.getByLabel("Weight (kg)").fill("81");
     await page.getByRole("button", { name: "Add entry" }).click();
     await expect(page.getByRole("alert")).toContainText("already");
     await page.getByLabel("Date", { exact: true }).fill("08/12/2026");
     await page.getByRole("button", { name: "Add entry" }).click();
     await expect(bw.locator("li").first()).toContainText("08/12/2026"); // newest first
     await bw.getByRole("link", { name: "Edit 08/12/2026" }).click();
-    await page.getByLabel("Weight", { exact: true }).fill("79.5");
+    await page.getByLabel("Weight (kg)").fill("79.5");
     await page.getByRole("button", { name: "Save changes" }).click();
     await expect(bw).toContainText("79.5 kg");
 
     await page.goto("/#/profile/settings"); // units live in Settings and apply everywhere
     await page.getByRole("radio", { name: /Imperial/ }).click();
     await page.goto("/#/profile");
-    await expect(about).toContainText("70.9 in");
+    await expect(about).toContainText(`5'10.9"`);
     await expect(bw).toContainText("175.3 lb");
 
     await bw.getByRole("button", { name: "Delete 08/12/2026" }).click();
@@ -948,7 +942,8 @@ test.describe("after the wizard", () => {
     await wizard(page);
     await page.getByRole("button", { name: /^Log set 1/ }).click();
     await page.getByRole("link", { name: "Add bodyweight" }).click();
-    await page.getByLabel("Weight", { exact: true }).fill("80");
+    await expect(page.locator("header")).toContainText("Add bodyweight");
+    await page.getByLabel("Weight (kg)").fill("80");
     await page.getByRole("button", { name: "Add entry" }).click();
     await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Today" }).click();
     await expect(page.getByRole("region", { name: "About you" })).toHaveCount(0);
@@ -982,5 +977,164 @@ test.describe("after the wizard", () => {
       await expect(page.getByText(new RegExp(`Weights in ${text}`))).toBeVisible();
       await page.close();
     }
+  });
+});
+
+test.describe("CRUD: body measurements", () => {
+  test.beforeEach(async ({ page }) => { await page.setViewportSize({ width: 360, height: 740 }); await page.goto("/#/profile"); });
+
+  test("log just a waist, then more fields; edit, delete with Undo; units follow Settings", async ({ page }) => {
+    const card = page.getByRole("region", { name: "Measurements" });
+    await expect(card).toContainText("No entries yet");
+    await page.getByRole("link", { name: "Add measurements" }).click();
+    await page.getByRole("button", { name: "Add entry" }).click();
+    await expect(page.getByRole("alert")).toContainText("at least one");
+    await page.getByLabel("Neck (cm)").fill("5");
+    await page.getByRole("button", { name: "Add entry" }).click();
+    await expect(page.getByRole("alert")).toContainText("Neck must be 10 to 250 cm");
+    await page.getByLabel("Neck (cm)").fill("");
+    await page.getByLabel("Date", { exact: true }).fill("01/12/2026");
+    await page.getByLabel("Waist (cm)").fill("84.5");
+    await page.getByRole("button", { name: "Add entry" }).click();
+    await expect(card).toContainText("01/12/2026");
+    await expect(card).toContainText("Waist 84.5 cm");
+    await expect(card).not.toContainText("Neck");
+    // a second, fuller day: newest first
+    await page.getByRole("link", { name: "Add measurements" }).click();
+    await page.getByLabel("Date", { exact: true }).fill("08/12/2026");
+    await page.getByLabel("Date", { exact: true }).fill("01/12/2026"); // duplicate date is refused
+    await page.getByLabel("Waist (cm)").fill("83");
+    await page.getByRole("button", { name: "Add entry" }).click();
+    await expect(page.getByRole("alert")).toContainText("already");
+    await page.getByLabel("Date", { exact: true }).fill("08/12/2026");
+    for (const [f, v] of ([["Neck", "38"], ["Shoulders", "118"], ["Chest", "100"], ["Waist", "83"], ["Hips", "99"], ["Upper arm, left", "35.5"], ["Upper arm, right", "36"], ["Thigh, left", "59"], ["Thigh, right", "60"], ["Calf", "38"]] as [string, string][])) await page.getByLabel(`${f} (cm)`).fill(v);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+    await page.getByRole("button", { name: "Add entry" }).click();
+    await expect(card.locator("li").first()).toContainText("08/12/2026");
+    await expect(card.locator("li").first()).toContainText("Upper arm, right 36 cm");
+    await expect(card.locator("li").first()).toContainText("Calf 38 cm");
+    for (const b of await card.locator("li").first().getByRole("button").or(card.locator("li").first().getByRole("link")).all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    await card.getByRole("link", { name: "Edit measurements 08/12/2026" }).click();
+    await page.getByLabel("Waist (cm)").fill("82");
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(card.locator("li").first()).toContainText("Waist 82 cm");
+    await page.goto("/#/profile/settings");
+    await page.getByRole("radio", { name: /Imperial/ }).click();
+    await page.goto("/#/profile");
+    await expect(card).toContainText("Waist 32.3 in");
+    await card.getByRole("button", { name: "Delete measurements 08/12/2026" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+    await expect(card).not.toContainText("08/12/2026");
+    await page.getByRole("status", { name: "Notification" }).getByRole("button", { name: "Undo" }).click();
+    await expect(card).toContainText("08/12/2026");
+    await page.reload();
+    await expect(card).toContainText("Calf 15 in");
+  });
+
+  test("works in dark and left-handed mode", async ({ page }) => {
+    await page.evaluate(() => localStorage.setItem("tallylift.settings", JSON.stringify({ theme: "dark", leftHanded: true })));
+    await page.reload();
+    const add = page.getByRole("link", { name: "Add measurements" });
+    expect((await add.boundingBox())!.x).toBeLessThan(80); // mirrored to the left
+    await add.click();
+    await page.getByLabel("Waist (cm)").fill("80");
+    await page.getByRole("button", { name: "Add entry" }).click();
+    await expect(page.getByRole("region", { name: "Measurements" })).toContainText("Waist 80 cm");
+  });
+});
+
+test.describe("Imperial entry, display and edit", () => {
+  test.beforeEach(async ({ page }) => { await page.setViewportSize({ width: 360, height: 740 }); await page.goto("/#/profile/settings"); await page.getByRole("radio", { name: /Imperial/ }).click(); });
+
+  test("bodyweight, height (ft and in) and measurements all follow the setting and round-trip exactly", async ({ page }) => {
+    await page.goto("/#/profile/weight/new");
+    await expect(page.getByLabel("Weight (lb)")).toBeVisible();
+    await expect(page.getByLabel("Weight (kg)")).toHaveCount(0);
+    await page.getByLabel("Date", { exact: true }).fill("01/12/2026");
+    await page.getByLabel("Weight (lb)").fill("175");
+    await page.getByRole("button", { name: "Add entry" }).click();
+    const bw = page.getByRole("region", { name: "Bodyweight" });
+    await expect(bw).toContainText("01/12/2026: 175 lb");
+    await bw.getByRole("link", { name: "Edit 01/12/2026" }).click();
+    await expect(page.getByLabel("Weight (lb)")).toHaveValue("175"); // not 79.4 or 175.1
+    await page.getByLabel("Weight (lb)").fill("172.5");
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(bw).toContainText("172.5 lb");
+    expect(await page.evaluate(() => Object.values(JSON.parse(localStorage.getItem("tallylift.demoFiles") ?? "{}") as Record<string, string>).join("\n"))).toContain("| 2026-12-01 | 78.24 |");
+
+    await page.goto("/#/profile/edit");
+    await expect(page.getByLabel("Height (cm)")).toHaveCount(0);
+    const about = page.getByRole("region", { name: "About you" });
+    for (const [typed, shown] of [["5'8\"", "5'8\""], ["5 11", "5'11\""], ["5ft 9in", "5'9\""], ["6", "6'0\""]] as [string, string][]) {
+      await page.getByLabel("Height (ft and in)").fill(typed);
+      await page.getByRole("button", { name: "Save changes" }).click();
+      await expect(about).toContainText(`Height${shown}`.replace("Height", ""));
+      await expect(about).not.toContainText(" in\n"); // never inches alone
+      await page.goto("/#/profile/edit");
+      await expect(page.getByLabel("Height (ft and in)")).toHaveValue(shown); // edit form shows the same format
+    }
+    await page.getByLabel("Height (ft and in)").fill("5 12"); // 12 inches is not a valid remainder
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(page.getByRole("alert")).toContainText("Height must be");
+    await page.getByLabel("Height (ft and in)").fill("5'11\"");
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(about).toContainText("5'11\"");
+    expect(await page.evaluate(() => Object.values(JSON.parse(localStorage.getItem("tallylift.demoFiles") ?? "{}") as Record<string, string>).join("\n"))).toContain("height_cm: 180.34");
+
+    await page.goto("/#/profile/measurements/new");
+    await expect(page.getByLabel("Waist (in)")).toBeVisible();
+    await page.getByLabel("Waist (in)").fill("32");
+    await page.getByRole("button", { name: "Add entry" }).click();
+    await expect(page.getByRole("region", { name: "Measurements" })).toContainText("Waist 32 in");
+    // switching back to metric shows the same data in kg and cm
+    await page.goto("/#/profile/settings");
+    await page.getByRole("radio", { name: /Metric/ }).click();
+    await page.goto("/#/profile");
+    await expect(bw).toContainText("78.2 kg");
+    await expect(about).toContainText("180.3 cm");
+  });
+});
+
+test.describe("Today is the one place for the active workout", () => {
+  test.beforeEach(async ({ page }) => { await page.setViewportSize({ width: 360, height: 740 }); });
+
+  test("the bar is Today, Exercises, History and the menu; the old Sessions link lands on Today", async ({ page }) => {
+    const nav = page.getByRole("navigation", { name: "Main" });
+    await expect(nav.getByRole("link")).toHaveText(["Today", "Exercises", "History"]);
+    await expect(nav.getByRole("link", { name: "Sessions" })).toHaveCount(0);
+    await page.goto("/#/exercises");
+    await page.goto("/#/sessions");
+    await expect(page).toHaveURL(/#\/today$/);
+    await expect(heading(page)).toContainText("Underhand Lat Pulldown");
+    await expect(page.getByText("Weights in kg")).toBeVisible(); // the rules and notes under the list are still there
+  });
+
+  test("the day after a finished session, Today opens the next one in the rotation", async ({ page }) => {
+    await page.evaluate(() => localStorage.clear());
+    await page.goto("/");
+    await page.getByRole("button", { name: "Get started" }).click();
+    await page.getByRole("button", { name: "Build my split" }).click();
+    for (let i = 0; i < 4; i++) await page.getByRole("button", { name: "Next" }).click();
+    await page.getByRole("button", { name: "Build my split" }).click();
+    await expect(page.locator("header")).toContainText("Upper A");
+    // pretend that session was finished yesterday
+    await page.evaluate(() => {
+      const files = JSON.parse(localStorage.getItem("tallylift.demoFiles")!) as Record<string, string>;
+      const [path, text] = Object.entries(files).find(([k]) => /\/log\/\d{4}-\d{2}-\d{2}\.md$/.test(k))!;
+      const d = new Date(Date.now() - 864e5);
+      const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      const actual = text.split("\n").filter((l) => l.startsWith("- ")).map((l) => l.replace(/ x (\d+)(-\d+)?/g, "x$1")).join("\n");
+      delete files[path];
+      files[`athletes/me/log/${iso}.md`] = text.replace(/date: .*/, `date: ${iso}`) + `\n## Actual\n${actual}\n`;
+      localStorage.setItem("tallylift.demoFiles", JSON.stringify(files));
+      localStorage.removeItem("tallylift.date");
+    });
+    await page.reload();
+    await expect(page.locator("header")).toContainText("Lower A");
+    await expect(heading(page)).toContainText("Barbell Back Squat");
+    const day = page.getByLabel("Day");
+    await expect(day.locator("option")).toHaveCount(2); // the day picker still reaches the earlier day
+    await day.selectOption({ index: 0 });
+    await expect(page.locator("header")).toContainText("Upper A");
   });
 });

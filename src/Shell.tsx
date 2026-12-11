@@ -7,12 +7,11 @@ import exercises from "../exercises.json";
 import { createFsStore, type DataFs } from "../lib/store/fs-store";
 import { memoryFs } from "../lib/store/memory-fs";
 import type { ExerciseNames } from "../lib/types";
-import App from "./App";
 import Page from "./Page";
 import FirstRun from "./FirstRun";
 import { FIRST } from "./Onboarding";
 import Exercises, { ExerciseDetail, ExerciseFormPage } from "./ExercisesScreen";
-import { ProfileEditPage } from "./ProfileScreen";
+import { MeasurementsEditPage, ProfileEditPage } from "./ProfileScreen";
 import { SessionDetailPage, SessionFormPage, SlotFormPage, SplitFormPage, Splits } from "./SessionsScreen";
 import { ToastHost } from "./toast";
 import { About, History, Profile, SettingsScreen } from "./Screens";
@@ -26,7 +25,7 @@ import { storeSource } from "./data/source";
 import { tauriFs } from "./data/tauri-fs";
 
 const KEY = "tallylift.dataDir";
-const NAV: [route: string, label: string][] = [["today", "Today"], ["sessions", "Sessions"], ["exercises", "Exercises"], ["history", "History"]];
+const NAV: [route: string, label: string][] = [["today", "Today"], ["exercises", "Exercises"], ["history", "History"]];
 const MENU: [href: string, label: string, hint: string][] = [
   ["#/profile", "Profile", "You, your bodyweight and data folder"],
   ["#/profile/quick-add", "Quick add", "Log a set on any day"],
@@ -40,7 +39,14 @@ const BAR = 56;
 
 /** Hash routes (#/today, #/profile/quick-add): deep links and the back button work with no router library. */
 function useRoute(): string {
-  const get = () => location.hash.replace(/^#\/?/, "") || "today";
+  const get = () => {
+    const r = location.hash.replace(/^#\/?/, "") || "today";
+    if (r === "sessions" || r.startsWith("sessions/")) {
+      history.replaceState(null, "", "#/today"); // the old Sessions tab: Today shows the active workout now
+      return "today";
+    }
+    return r;
+  };
   const [route, setRoute] = useState(get);
   useEffect(() => {
     const on = () => setRoute(get());
@@ -131,7 +137,6 @@ export default function Shell() {
   const bump = () => setRevision((r) => r + 1);
   const [main = "today", sub, third, fourth] = route.split("/");
   const screen =
-    main === "sessions" ? <App /> :
     main === "more" ? <About /> :
     main === "splits" && sub === "~edit" ? <SplitFormPage store={store} revision={revision} onChanged={bump} /> :
     main === "splits" && sub === "new" ? <SessionFormPage store={store} revision={revision} session={null} onChanged={bump} /> :
@@ -144,13 +149,14 @@ export default function Shell() {
     main === "exercises" && sub ? <ExerciseDetail store={store} revision={revision} id={decodeURIComponent(sub)} onChanged={bump} /> :
     main === "exercises" ? <Exercises store={store} revision={revision} /> :
     main === "history" ? <History store={store} revision={revision} /> :
-    main === "profile" && sub === "settings" ? <SettingsScreen /> :
+    main === "profile" && sub === "settings" ? <SettingsScreen dir={dir} onChangeFolder={() => (localStorage.removeItem(KEY), setDir(null))} /> :
     main === "profile" && sub === "quick-add" ? (
-      <Page title="Quick add" subtitle="Log a set on any day"><LogSet store={store} dir={dir} onSaved={bump} /></Page>
+      <Page title="Quick add"><LogSet store={store} dir={dir} onSaved={bump} /></Page>
     ) :
     main === "profile" && sub === "edit" ? <ProfileEditPage store={store} revision={revision} weight={undefined} onChanged={bump} /> :
+    main === "profile" && sub === "measurements" && third ? <MeasurementsEditPage store={store} revision={revision} date={third === "new" ? null : third} onChanged={bump} /> :
     main === "profile" && sub === "weight" && third ? <ProfileEditPage store={store} revision={revision} weight={third === "new" ? null : third} onChanged={bump} /> :
-    main === "profile" ? <Profile dir={dir} onChangeFolder={() => (localStorage.removeItem(KEY), setDir(null))} store={store} revision={revision} onChanged={bump} /> :
+    main === "profile" ? <Profile store={store} revision={revision} onChanged={bump} /> :
     <Workout store={store} onSaved={bump} revision={revision} />;
 
   return (

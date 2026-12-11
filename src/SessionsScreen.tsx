@@ -60,7 +60,7 @@ async function change(store: WritableStore, athlete: string, fn: (md: string) =>
 export function Splits({ store, revision, onChanged }: { store: WritableStore; revision: number; onChanged: () => void }) {
   const c = useCards();
   return (
-    <Page title="Splits" subtitle="Your training split" lead="The sessions that make up your week." add={{ href: "#/splits/new", label: "Add session" }}>
+    <Page title="Splits" add={{ href: "#/splits/new", label: "Add session" }}>
       <Gate store={store} revision={revision}>
         {({ athlete, program, names }) => (
           <>
@@ -137,7 +137,7 @@ function SessionForm({ data, store, existing, onChanged }: { data: Data; store: 
 
 export function SessionFormPage({ store, revision, session, onChanged }: { store: WritableStore; revision: number; session: string | null; onChanged: () => void }) {
   return (
-    <Page title={session ? "Edit session" : "Add session"} subtitle={session ?? "New session"}>
+    <Page title={session ? "Edit session" : "Add session"}>
       <Gate store={store} revision={revision}>
         {(d) => {
           const existing = session ? (d.program.sessions.find((s) => s.name === session) ?? null) : null;
@@ -390,7 +390,7 @@ function SplitForm({ data, store, onChanged }: { data: Data; store: WritableStor
 
 export function SplitFormPage({ store, revision, onChanged }: { store: WritableStore; revision: number; onChanged: () => void }) {
   return (
-    <Page title="Edit split" subtitle="Name, description and rotation">
+    <Page title="Edit split">
       <Gate store={store} revision={revision}>{(d) => <SplitForm data={d} store={store} onChanged={onChanged} />}</Gate>
     </Page>
   );

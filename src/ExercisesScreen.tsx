@@ -127,7 +127,7 @@ function List({ logged, names }: { logged: (id: string) => number; names: Exerci
 
 export default function Exercises({ store, revision }: { store: WritableStore; revision: number }) {
   return (
-    <Page title="Exercises" subtitle="Your exercise list" lead="Search by name, alias, equipment or muscle." add={{ href: "#/exercises/new", label: "Add exercise" }}>
+    <Page title="Exercises" add={{ href: "#/exercises/new", label: "Add exercise" }}>
       <Loaded store={store} revision={revision}>
         {({ logs, names }) => <List names={names} logged={(id) => Object.values(logs).filter((l) => l.actual.some((a) => a.exercise === id)).length} />}
       </Loaded>
@@ -340,7 +340,7 @@ function FormFields({ initial, taken, submit, cancelHref, verb }: { initial: Exe
 /** `id` null: a new exercise. */
 export function ExerciseFormPage({ store, revision, id, onChanged }: { store: WritableStore; revision: number; id: string | null; onChanged: () => void }) {
   return (
-    <Page title={id ? "Edit exercise" : "Add exercise"} subtitle={id ?? "Custom exercise"}>
+    <Page title={id ? "Edit exercise" : "Add exercise"}>
       <Loaded store={store} revision={revision}>
         {({ names }) => {
           const existing = id ? names[id] : undefined;

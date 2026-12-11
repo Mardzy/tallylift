@@ -1,7 +1,7 @@
 // The workout screen, in the app's own look (session header, cards, Last/Today/Did table) with
 // logging on top: open any exercise, log its sets one by one, edit or delete a set.
 // Logging a set keeps you on the same exercise and moves to its next set.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button, FluentProvider, Input, Select, makeStyles, makeStaticStyles, mergeClasses, tokens } from "@fluentui/react-components";
 import type { WritableStore } from "../lib/store/fs-store";
 import type { SessionRow } from "../lib/types";
@@ -11,6 +11,8 @@ import Rules from "./components/Rules";
 import { useSession, useSessionIndex } from "./data/hooks";
 import { usePageStyles } from "./pages/pageStyles";
 import { displayFont, sessionTheme } from "./theme";
+import { planNext } from "../lib/active";
+import { todayIso } from "../lib/dates";
 import { loadStep, showLoad, showSet, storeLoad, weightUnit } from "../lib/units";
 import { FirstHint, ProfileCard, markSetLogged } from "./Onboarding";
 import { useSettings } from "./settings";
@@ -171,6 +173,23 @@ export default function Workout({ store, onSaved, revision = 0 }: { store: Writa
   const dark = useDarkMode();
   const { leftHanded, units } = useSettings();
   const index = useSessionIndex();
+  // Nothing active (no day, or the newest one is finished and older than today): plan the next session of the split.
+  const planning = useRef(false);
+  useEffect(() => {
+    if (planning.current) return;
+    planning.current = true;
+    void (async () => {
+      try {
+        const athlete = await store.defaultAthlete();
+        const next = planNext(await store.readLogs(athlete), await store.readProgramMd(athlete), todayIso());
+        if (next && (await store.createDay(athlete, next.date, next.text))) {
+          localStorage.removeItem("tallylift.date");
+          setPickedDate(null);
+          onSaved();
+        }
+      } catch { /* the screen below reports read errors */ } finally { planning.current = false; }
+    })();
+  }, [store, revision]); // eslint-disable-line react-hooks/exhaustive-deps
   const dates = index.data?.dates ?? [];
   const [pickedDate, setPickedDate] = useState<string | null>(() => read("tallylift.date", null));
   const date = pickedDate && dates.includes(pickedDate) ? pickedDate : (index.data?.initialDate ?? null);

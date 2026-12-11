@@ -68,6 +68,12 @@ export const TEMPLATES: Template[] = [
   },
 ];
 
+/** The placeholder starting weight (kg) a template uses for an exercise; 0 is bodyweight, null is unknown. */
+export function defaultKg(exercise: string): number | null {
+  for (const t of TEMPLATES) for (const sess of t.sessions) for (const k of sess.slots) if (k.ex === exercise) return k.kg;
+  return null;
+}
+
 // ---------- Wizard logic ----------
 
 export function suggestTemplate(a: Pick<Answers, "days" | "experience">): Template {
