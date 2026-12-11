@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { Button } from "@fluentui/react-components";
 import { parseProfile } from "../lib/profile";
 import type { WritableStore } from "../lib/store/fs-store";
+import { clearDraft, useDraftStep } from "./draft";
+import ConfirmDialog from "./ConfirmDialog";
 import { useCards } from "./Page";
 
 /** "wizard" or "empty", set by the first-run flow. Never set for sample data. */
@@ -61,6 +63,25 @@ export function ProfileCard({ store, revision }: { store: WritableStore; revisio
         <Button as="a" href="#/profile/weight/new" size="large" style={{ minHeight: 48 }}>Add bodyweight</Button>
         <Button size="large" style={{ minHeight: 48 }} onClick={() => set(CARD_OFF, "1")}>Not now</Button>
       </div>
+    </section>
+  );
+}
+
+/** Shown on Today and Splits while a split is half set up: pick it up where it was left, or throw it away. */
+export function DraftCard() {
+  const c = useCards();
+  const step = useDraftStep();
+  const [confirm, setConfirm] = useState(false);
+  if (step === null) return null;
+  return (
+    <section className={c.card} aria-label="Unfinished split" style={{ margin: "0 0 12px" }}>
+      <strong>Continue setting up your split</strong>
+      <p style={{ margin: "4px 0 10px" }}>You stopped at step {step + 1} of 6. Everything you chose is saved.</p>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <Button as="a" href="#/build" appearance="primary" size="large" style={{ minHeight: 48 }}>Continue</Button>
+        <Button size="large" style={{ minHeight: 48 }} onClick={() => setConfirm(true)}>Discard draft</Button>
+      </div>
+      {confirm && <ConfirmDialog title="Discard this draft?" text="The split you were building is thrown away. Your data is not changed." confirm="Discard" danger onCancel={() => setConfirm(false)} onConfirm={() => (setConfirm(false), clearDraft())} />}
     </section>
   );
 }

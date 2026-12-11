@@ -11,10 +11,11 @@ import Rules from "./components/Rules";
 import { useSession, useSessionIndex } from "./data/hooks";
 import { usePageStyles } from "./pages/pageStyles";
 import { displayFont, sessionTheme } from "./theme";
-import { planNext } from "../lib/active";
+import { isComplete, planNext } from "../lib/active";
 import { todayIso } from "../lib/dates";
 import { loadStep, showLoad, showSet, storeLoad, weightUnit } from "../lib/units";
 import { FirstHint, ProfileCard, markSetLogged } from "./Onboarding";
+import { NoSplit, RotationCard, useSplitInfo } from "./TodayPlan";
 import { useSettings } from "./settings";
 import useDarkMode from "./useDarkMode";
 
@@ -173,6 +174,7 @@ export default function Workout({ store, onSaved, revision = 0 }: { store: Writa
   const dark = useDarkMode();
   const { leftHanded, units } = useSettings();
   const index = useSessionIndex();
+  const split = useSplitInfo(store, revision);
   // Nothing active (no day, or the newest one is finished and older than today): plan the next session of the split.
   const planning = useRef(false);
   useEffect(() => {
@@ -220,13 +222,11 @@ export default function Workout({ store, onSaved, revision = 0 }: { store: Writa
 
   const frame = (body: React.ReactNode) => <FluentProvider theme={theme} className={s.page}>{body}</FluentProvider>;
   if (index.error || session.error) return frame(<main style={{ padding: 16 }}><p role="alert">Couldn't read your data: {(index.error ?? session.error)?.message}</p></main>);
-  if (index.isSuccess && !date) return frame(<main style={{ padding: 16, display: "flex", flexDirection: "column", gap: 10 }}>
-    <h2 style={{ margin: 0 }}>Nothing planned yet</h2>
-    <p style={{ margin: 0 }}>Build a split with your sessions and exercises, or log a set on the spot.</p>
-    <Button as="a" href="#/splits/new" appearance="primary" size="large" style={{ minHeight: 52 }}>Add your first session</Button>
-    <Button as="a" href="#/profile/quick-add" size="large" style={{ minHeight: 52 }}>Log your first set</Button>
-    <ProfileCard store={store} revision={revision} />
-  </main>);
+  // Nothing to follow: no days yet, or the split is paused/ended and the newest day is finished.
+  const newestDay = dates.at(-1);
+  const newestFinished = !!newestDay && isComplete(split?.logs[newestDay]);
+  const splitOff = !!split?.program && split.program.status !== "active" && split.program.sessions.length > 0;
+  if (index.isSuccess && (!date || (splitOff && newestFinished && date === newestDay))) return frame(<NoSplit store={store} info={split} onChanged={() => { localStorage.removeItem("tallylift.date"); setPickedDate(null); onSaved(); }} />);
   if (!session.data) return frame(<main style={{ padding: 16 }}>Loading…</main>);
 
   // Open the exercise you chose; otherwise the first one not finished.
@@ -270,6 +270,7 @@ export default function Workout({ store, onSaved, revision = 0 }: { store: Writa
       <main className={page.main}>
         <div className={page.wrap}>
           <FirstHint />
+          {split && date && <RotationCard store={store} info={split} date={date} sessionName={session.data.title} onChanged={() => { localStorage.removeItem("tallylift.date"); setPickedDate(null); onSaved(); }} />}
           <ProfileCard store={store} revision={revision} />
           <div className={s.intro}>
             <span>

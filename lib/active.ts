@@ -10,14 +10,39 @@ export function isComplete(log: Logs[string] | undefined): boolean {
   return log.plan.every((p) => (log.actual.find((a) => a.exercise === p.exercise)?.sets.length ?? 0) >= p.sets.length);
 }
 
-/** The session after the last one done, following the rotation (or the session order when there is none). */
-export function nextSession(program: Program, lastName: string | null): ProgramSession | null {
-  if (!program.sessions.length) return null;
+/** The sessions in the order they come round: the rotation (a session may appear more than once), else the session order. */
+export function rotationList(program: Program): ProgramSession[] {
   const find = (entry: string) => program.sessions.find((s) => s.name.toLowerCase() === entry.trim().toLowerCase()) ?? program.sessions.find((s) => entry.trim().toLowerCase().startsWith(s.name.toLowerCase()));
-  const order = (program.rotation.map(find).filter(Boolean) as ProgramSession[]);
-  const list = order.length ? order : program.sessions;
-  const i = lastName ? list.findIndex((s) => s.name.toLowerCase() === lastName.toLowerCase()) : -1;
-  return list[(i + 1) % list.length] ?? null;
+  const order = program.rotation.map(find).filter(Boolean) as ProgramSession[];
+  return order.length ? order : program.sessions;
+}
+
+/** Sessions of the days that were actually started (at least one set logged), oldest first. */
+export function startedHistory(logs: Logs): string[] {
+  return Object.keys(logs).sort().filter((d) => (logs[d]?.actual.some((a) => a.sets.length) ?? false)).map((d) => logs[d]!.session);
+}
+
+/**
+ * Where you are in the rotation. Each session done moves the pointer to that session's next place in the
+ * rotation (looking forward and wrapping round), so doing a session out of order, repeating one or stepping
+ * back simply puts the pointer at that session. A session that is not in the rotation (a one-off) is ignored.
+ */
+export function pointer(list: ProgramSession[], history: string[]): number {
+  let p = -1;
+  for (const h of history) {
+    for (let k = 1; k <= list.length; k++) {
+      const i = (p + k + list.length) % list.length;
+      if (list[i]!.name.toLowerCase() === h.trim().toLowerCase()) { p = i; break; }
+    }
+  }
+  return p;
+}
+
+/** The session that is up next, after the history and any sessions still to be counted (today's planned one). */
+export function nextUp(program: Program, logs: Logs, counting: string[] = []): ProgramSession | null {
+  const list = rotationList(program);
+  if (!list.length) return null;
+  return list[(pointer(list, [...startedHistory(logs), ...counting]) + 1) % list.length] ?? null;
 }
 
 const SETS = /(\d+)\s*[x×]\s*(\d+)(?:\s*[–-]\s*(\d+))?/i;
@@ -46,11 +71,11 @@ export function planText(session: ProgramSession, logs: Logs, date: string): str
  */
 export function planNext(logs: Logs, programMd: string | null, today: string): { date: string; text: string } | null {
   if (!programMd || logs[today]) return null;
-  const days = plannedDates(logs);
-  const newest = days.at(-1);
-  if (newest && !isComplete(logs[newest]) ) return null;
+  const newest = plannedDates(logs).at(-1);
+  if (newest && !isComplete(logs[newest])) return null;
   const program = parseProgram(programMd);
-  const next = nextSession(program, newest ? (logs[newest]?.session ?? null) : null);
+  if (program.status !== "active") return null; // paused or ended: Today does not plan from it
+  const next = nextUp(program, logs);
   if (!next || !next.sections.some((s) => s.slots.length)) return null;
   return { date: today, text: planText(next, logs, today) };
 }

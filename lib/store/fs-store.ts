@@ -10,7 +10,7 @@
 import { addSetToLog, updateSetInLog, type SetChange } from "../log-set.ts";
 import { applyAliases, parseAliases, parseLog } from "../parse-log.ts";
 import { parseReview } from "../parse-review.ts";
-import { NEW_PROGRAM } from "../program.ts";
+import { NEW_PROGRAM, parseProgram, setMetaLine, setSplitInfo, type SplitStatus } from "../program.ts";
 import { removeExerciseRow, upsertExerciseRow } from "../exercise-edit.ts";
 import type { ExerciseDisplay, ExerciseNames, Logs, Reviews } from "../types.ts";
 import type { TrainingStore } from "./types.ts";
@@ -24,6 +24,8 @@ export interface DataFs {
   exists(path: string): Promise<boolean>;
   /** Create a folder and its parents. */
   mkdirp(dir: string): Promise<void>;
+  /** Delete a file (no error when it is already gone). */
+  remove(path: string): Promise<void>;
 }
 
 export interface WritableStore extends TrainingStore {
@@ -33,12 +35,28 @@ export interface WritableStore extends TrainingStore {
   updateSet(athlete: string, date: string, exercise: string, index: number, change: SetChange | null): Promise<string>;
   /** Create a planned day's log unless that day already has one. Returns whether it was created. */
   createDay(athlete: string, date: string, text: string): Promise<boolean>;
+  /** Swap a day's planned log for another, as long as no set has been logged on it. Returns whether it was written. */
+  replaceDay(athlete: string, date: string, text: string): Promise<boolean>;
   /** Create or replace an exercise (id = the name used in logs). Writes exercises.app.json and the coach exercises.md row. */
   saveExercise(id: string, exercise: ExerciseDisplay): Promise<void>;
   /** The athlete's program.md text, or null when there is none yet. */
   readProgramMd(athlete: string): Promise<string | null>;
   /** Change program.md with a pure text function (see lib/program.ts); creates it when missing. Returns the new text. */
   updateProgram(athlete: string, change: (markdown: string) => string): Promise<string>;
+  /** Other splits kept next to the active one (athletes/<id>/splits/*.md), each as program.md text. */
+  listSplits(athlete: string): Promise<{ file: string; text: string }[]>;
+  /** Mark the current program.md active, paused or ended. History is never touched. */
+  setSplitStatus(athlete: string, status: SplitStatus): Promise<void>;
+  /** Make `programMd` the active split. The current one is kept in the saved splits, never deleted. */
+  startSplit(athlete: string, programMd: string): Promise<void>;
+  /** Make a saved split active; the current one takes its place in the saved list. */
+  activateSplit(athlete: string, file: string): Promise<void>;
+  /** Copy a saved split. Returns the new file name. */
+  duplicateSplit(athlete: string, file: string): Promise<string>;
+  /** Remove a saved split; returns its text so it can be put back. */
+  deleteSplit(athlete: string, file: string): Promise<string>;
+  /** Put a deleted saved split back. */
+  restoreSplit(athlete: string, file: string, text: string): Promise<void>;
   /** The athlete's profile.md text, or null when there is none. */
   readProfileMd(athlete: string): Promise<string | null>;
   /** Change profile.md with a pure text function (see lib/profile.ts); creates it when missing. */
@@ -53,6 +71,26 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableStore {
   const logDir = (athlete: string) => `athletes/${athlete}/log`;
+  const programPath = (athlete: string) => `athletes/${athlete}/program.md`;
+  const splitsDir = (athlete: string) => `athletes/${athlete}/splits`;
+  /** Write a split into the saved list under a free file name; returns the name. */
+  const saveSplit = async (athlete: string, text: string): Promise<string> => {
+    const base = (parseProgram(text).title || "split").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "split";
+    let file = `${base}.md`;
+    for (let i = 2; await fs.exists(`${splitsDir(athlete)}/${file}`); i++) file = `${base}-${i}.md`;
+    await fs.mkdirp(splitsDir(athlete));
+    await fs.writeText(`${splitsDir(athlete)}/${file}`, text);
+    return file;
+  };
+  /** Before another split takes program.md's place: save the current one (an active split becomes paused). */
+  const keepCurrent = async (athlete: string): Promise<void> => {
+    const path = programPath(athlete);
+    if (!(await fs.exists(path))) return;
+    const text = await fs.readText(path);
+    const p = parseProgram(text);
+    if (!p.sessions.length) return;
+    await saveSplit(athlete, setMetaLine(text, "status", p.status === "active" ? "paused" : p.status));
+  };
   const readSidecar = async (): Promise<ExerciseNames> => ((await fs.exists(SIDECAR)) ? (JSON.parse(await fs.readText(SIDECAR)) as ExerciseNames) : {});
   return {
     async defaultAthlete() {
@@ -92,6 +130,60 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
       await fs.writeText(SIDECAR, JSON.stringify(all, null, 2) + "\n");
       const md = (await fs.exists("exercises.md")) ? await fs.readText("exercises.md") : null;
       await fs.writeText("exercises.md", upsertExerciseRow(md, id, exercise));
+    },
+
+    async replaceDay(athlete, date, text) {
+      const path = `${logDir(athlete)}/${date}.md`;
+      if (await fs.exists(path) && parseLog(await fs.readText(path)).actual.some((a) => a.sets.length)) return false;
+      await fs.mkdirp(logDir(athlete));
+      await fs.writeText(path, text);
+      return true;
+    },
+
+    async listSplits(athlete) {
+      const dir = splitsDir(athlete);
+      const out: { file: string; text: string }[] = [];
+      for (const file of (await fs.list(dir)).filter((f) => f.endsWith(".md")).sort()) out.push({ file, text: await fs.readText(`${dir}/${file}`) });
+      return out;
+    },
+
+    async setSplitStatus(athlete, status) {
+      const path = programPath(athlete);
+      if (!(await fs.exists(path))) return;
+      await fs.writeText(path, setMetaLine(await fs.readText(path), "status", status === "active" ? null : status));
+    },
+
+    async startSplit(athlete, programMd) {
+      await keepCurrent(athlete);
+      await fs.mkdirp(`athletes/${athlete}`);
+      await fs.writeText(programPath(athlete), programMd);
+    },
+
+    async activateSplit(athlete, file) {
+      const from = `${splitsDir(athlete)}/${file}`;
+      const text = await fs.readText(from);
+      await keepCurrent(athlete);
+      await fs.writeText(programPath(athlete), setMetaLine(text, "status", null));
+      await fs.remove(from);
+    },
+
+    async duplicateSplit(athlete, file) {
+      const text = await fs.readText(`${splitsDir(athlete)}/${file}`);
+      const title = parseProgram(text).title || "Split";
+      const out = await saveSplit(athlete, setMetaLine(setSplitInfo(text, `${title} copy`, parseProgram(text).description), "status", "paused"));
+      return out;
+    },
+
+    async deleteSplit(athlete, file) {
+      const path = `${splitsDir(athlete)}/${file}`;
+      const text = await fs.readText(path);
+      await fs.remove(path);
+      return text;
+    },
+
+    async restoreSplit(athlete, file, text) {
+      await fs.mkdirp(splitsDir(athlete));
+      await fs.writeText(`${splitsDir(athlete)}/${file}`, text);
     },
 
     async createDay(athlete, date, text) {

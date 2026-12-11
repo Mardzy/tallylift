@@ -34,8 +34,11 @@ export interface ProgramSession {
   /** Text after the tables, kept as it was. */
   extra: string;
 }
+export type SplitStatus = "active" | "paused" | "ended";
 export interface Program {
   title: string;
+  /** `- status:` in Meta. A split with no status line is active. */
+  status: SplitStatus;
   description: string;
   rotation: string[];
   sessions: ProgramSession[];
@@ -123,7 +126,8 @@ export function parseProgram(markdown: string): Program {
     }
     flush();
   }
-  return { title, description, rotation, sessions };
+  const st = markdown.match(/^[ \t]*[-*][ \t]*status:[ \t]*(\w+)/im)?.[1]?.toLowerCase();
+  return { title, status: st === "paused" || st === "ended" ? st : "active", description, rotation, sessions };
 }
 
 const clean = (s: string) => s.replace(/\|/g, "/").replace(/\n/g, " ").trim();
@@ -225,4 +229,23 @@ export function validateSlot(k: Slot): string | null {
   if (!k.sets.trim()) return "Sets x reps is required, e.g. 3 x 6–10";
   if (k.sets.length > 200 || k.notes.length > 400) return "Text is too long";
   return null;
+}
+
+/** Set (or, with null, remove) one `- key: value` line in Meta. Everything else stays as it was. */
+export function setMetaLine(markdown: string, key: string, value: string | null): string {
+  const ls = lines(markdown.replace(/\n+$/, ""));
+  const re = new RegExp(`^[ \\t]*[-*][ \\t]*${key}:`, "i");
+  const at = ls.findIndex((l) => re.test(l));
+  if (at >= 0) {
+    if (value === null) ls.splice(at, 1);
+    else ls[at] = `- ${key}: ${value}`;
+  } else if (value !== null) {
+    const meta = range(ls, "Meta");
+    if (meta) ls.splice(meta[0] + 1, 0, `- ${key}: ${value}`);
+    else {
+      const first = ls.findIndex((l) => /^##\s/.test(l));
+      ls.splice(first < 0 ? ls.length : first, 0, "## Meta", `- ${key}: ${value}`, "");
+    }
+  }
+  return ls.join("\n") + "\n";
 }

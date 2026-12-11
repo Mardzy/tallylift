@@ -6,6 +6,7 @@ import type { WritableStore } from "../lib/store/fs-store";
 import type { ExerciseNames } from "../lib/types";
 import ConfirmDialog from "./ConfirmDialog";
 import Page, { useCards } from "./Page";
+import { DraftCard } from "./Onboarding";
 import { showToast } from "./toast";
 
 interface Data {
@@ -55,42 +56,122 @@ async function change(store: WritableStore, athlete: string, fn: (md: string) =>
   onChanged();
 }
 
-// ---------- Splits: the split and its sessions ----------
+// ---------- Splits: the active split, other splits, and the sessions ----------
+
+const STATUS_LABEL = { active: "Active", paused: "Paused", ended: "Ended" } as const;
+
+function SavedSplits({ store, athlete, revision, onChanged }: { store: WritableStore; athlete: string; revision: number; onChanged: () => void }) {
+  const c = useCards();
+  const [list, setList] = useState<{ file: string; text: string }[]>([]);
+  const [confirm, setConfirm] = useState<string | null>(null);
+  const [swap, setSwap] = useState<string | null>(null);
+  useEffect(() => { void store.listSplits(athlete).then(setList); }, [store, athlete, revision]);
+  if (!list.length) return null;
+  const doDelete = async (file: string) => {
+    const text = await store.deleteSplit(athlete, file);
+    onChanged();
+    showToast("Deleted a saved split", { label: "Undo", run: async () => { await store.restoreSplit(athlete, file, text); onChanged(); } });
+  };
+  return (
+    <section aria-label="Saved splits" style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 14 }}>
+      <h2 style={{ margin: "6px 2px 0", fontSize: 22 }}>Saved splits</h2>
+      {list.map(({ file, text }) => {
+        const p = parseProgram(text);
+        return (
+          <article key={file} className={c.card} aria-label={`Saved split ${p.title || file}`}>
+            <div className={c.name}>{p.title || file}</div>
+            <div style={{ fontSize: 13, opacity: 0.8 }}>{STATUS_LABEL[p.status]} · {count(p.sessions.length, "session")}{p.rotation.length ? ` · ${p.rotation.join(" → ")}` : ""}</div>
+            <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
+              <Button appearance="primary" size="large" style={{ flex: 2, minWidth: 0, minHeight: 48 }} aria-label={`Use ${p.title || file}`} onClick={() => setSwap(file)}>Use this split</Button>
+              <Button size="large" style={{ flex: 1, minWidth: 0, minHeight: 48, padding: 0 }} aria-label={`Duplicate ${p.title || file}`} onClick={() => void store.duplicateSplit(athlete, file).then(() => { onChanged(); showToast("Split duplicated"); })}>Duplicate</Button>
+              <Button size="large" style={{ flex: 1, minWidth: 0, minHeight: 48, padding: 0 }} aria-label={`Delete ${p.title || file}`} onClick={() => setConfirm(file)}>Delete</Button>
+            </div>
+          </article>
+        );
+      })}
+      {swap && <ConfirmDialog title="Use this split?" text="It becomes your active split. The current one moves to Saved splits, with all its history." confirm="Use this split" onCancel={() => setSwap(null)} onConfirm={() => { const f = swap; setSwap(null); void store.activateSplit(athlete, f).then(() => { localStorage.removeItem("tallylift.date"); onChanged(); showToast("Split switched"); }); }} />}
+      {confirm && <ConfirmDialog title="Delete this saved split?" text="Its sessions are removed. Your logged history is not touched. You can undo this right after." confirm="Delete" danger onCancel={() => setConfirm(null)} onConfirm={() => { const f = confirm; setConfirm(null); void doDelete(f); }} />}
+    </section>
+  );
+}
 
 export function Splits({ store, revision, onChanged }: { store: WritableStore; revision: number; onChanged: () => void }) {
   const c = useCards();
+  const [startOpen, setStartOpen] = useState(false);
+  const [stopOpen, setStopOpen] = useState(false);
   return (
     <Page title="Splits" add={{ href: "#/splits/new", label: "Add session" }}>
       <Gate store={store} revision={revision}>
-        {({ athlete, program, names }) => (
-          <>
-            <section className={c.card} aria-label="Split" style={block}>
-              <p style={label}>{program.title || "Your split"}</p>
-              {program.description && <p style={{ margin: "0 0 6px", whiteSpace: "pre-wrap" }}>{program.description}</p>}
-              <div>Rotation: {program.rotation.length ? program.rotation.join(" → ") : "not set"}</div>
-              <Button as="a" href="#/splits/~edit" size="large" style={{ minHeight: 48, marginTop: 10 }}>Edit split</Button>
-            </section>
-            {!program.sessions.length ? (
-              <p style={{ margin: "18px 2px" }}>No sessions yet. Tap the + button to add your first session.</p>
-            ) : (
-              <ul style={{ display: "flex", flexDirection: "column", gap: 8, listStyle: "none", margin: 0, padding: 0 }}>
-                {program.sessions.map((s, i) => (
-                  <li key={s.name} className={c.card} style={{ padding: 0 }}>
-                    <span style={{ float: "right", display: "flex" }}>
-                      <Button size="large" style={{ minWidth: 48, minHeight: 48 }} aria-label={`Move ${s.name} up`} disabled={i === 0} onClick={() => void change(store, athlete, (md) => moveSession(md, s.name, -1), onChanged)}>Up</Button>
-                      <Button size="large" style={{ minWidth: 48, minHeight: 48 }} aria-label={`Move ${s.name} down`} disabled={i === program.sessions.length - 1} onClick={() => void change(store, athlete, (md) => moveSession(md, s.name, 1), onChanged)}>Down</Button>
-                    </span>
-                    <a href={`#/splits/${enc(s.name)}`} aria-label={`Open ${s.name}`} style={{ display: "block", minHeight: 56, padding: "10px 14px", color: "inherit", textDecoration: "none" }}>
-                      <div className={c.name}>{s.name}</div>
-                      <div style={{ fontSize: 13, opacity: 0.75 }}>{count(slotCount(s), "exercise")}{s.description ? ` · ${s.description.split("\n")[0]}` : ""}</div>
-                      <div style={{ fontSize: 14, marginTop: 4 }}>{s.sections.flatMap((x) => x.slots).map((k) => names[k.exercise]?.name ?? k.exercise).join(" · ")}</div>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </>
-        )}
+        {({ athlete, program, names }) => {
+          const inactive = program.status !== "active";
+          const setStatus = async (status: "active" | "paused" | "ended") => {
+            await store.setSplitStatus(athlete, status);
+            localStorage.removeItem("tallylift.date");
+            onChanged();
+            showToast(status === "active" ? "Split resumed" : status === "paused" ? "Split paused" : "Split ended");
+          };
+          return (
+            <>
+              <DraftCard />
+              <section className={c.card} aria-label="Split" style={block}>
+                <p style={label}>{inactive ? "No active split" : "Active split"}</p>
+                <p style={{ margin: "0 0 4px", fontSize: 20, fontWeight: 700 }}>{program.title || "Your split"}{inactive ? ` (${STATUS_LABEL[program.status].toLowerCase()})` : ""}</p>
+                {program.description && <p style={{ margin: "0 0 6px", whiteSpace: "pre-wrap" }}>{program.description}</p>}
+                <div>Rotation: {program.rotation.length ? program.rotation.join(" → ") : "not set"}</div>
+                {inactive && <p style={{ margin: "8px 0 0" }}>Today is not following this split. Your history is kept.</p>}
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
+                  {inactive ? (
+                    <Button appearance="primary" size="large" style={{ minHeight: 48 }} onClick={() => void setStatus("active")}>Resume this split</Button>
+                  ) : (
+                    <Button size="large" style={{ minHeight: 48 }} onClick={() => setStopOpen(true)}>Pause or end this split</Button>
+                  )}
+                  <Button as="a" href="#/splits/~edit" size="large" style={{ minHeight: 48 }}>Edit split</Button>
+                </div>
+              </section>
+              <Button appearance={inactive ? "primary" : "secondary"} size="large" aria-expanded={startOpen} style={{ width: "100%", minHeight: 52, margin: "0 0 8px" }} onClick={() => setStartOpen((o) => !o)}>Start a new split</Button>
+              {startOpen && (
+                <section aria-label="Start a new split" className={c.card} style={block}>
+                  <p style={{ margin: "0 0 10px" }}>{inactive ? "Your current split stays in Saved splits." : "Your current split moves to Saved splits. Nothing is deleted."}</p>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                    <Button as="a" href="#/build" appearance="primary" size="large" style={{ minHeight: 52 }}>Build from a template</Button>
+                    <Button as="a" href="#/build/blank" size="large" style={{ minHeight: 52 }}>Start from a blank split</Button>
+                  </div>
+                </section>
+              )}
+              <h2 style={{ margin: "14px 2px 6px", fontSize: 22 }}>Sessions</h2>
+              {!program.sessions.length ? (
+                <p style={{ margin: "8px 2px" }}>No sessions yet. Tap the + button to add your first session.</p>
+              ) : (
+                <ul style={{ display: "flex", flexDirection: "column", gap: 8, listStyle: "none", margin: 0, padding: 0 }}>
+                  {program.sessions.map((s, i) => (
+                    <li key={s.name} className={c.card} style={{ padding: 0 }}>
+                      <span style={{ float: "right", display: "flex" }}>
+                        <Button size="large" style={{ minWidth: 48, minHeight: 48 }} aria-label={`Move ${s.name} up`} disabled={i === 0} onClick={() => void change(store, athlete, (md) => moveSession(md, s.name, -1), onChanged)}>Up</Button>
+                        <Button size="large" style={{ minWidth: 48, minHeight: 48 }} aria-label={`Move ${s.name} down`} disabled={i === program.sessions.length - 1} onClick={() => void change(store, athlete, (md) => moveSession(md, s.name, 1), onChanged)}>Down</Button>
+                      </span>
+                      <a href={`#/splits/${enc(s.name)}`} aria-label={`Open ${s.name}`} style={{ display: "block", minHeight: 56, padding: "10px 14px", color: "inherit", textDecoration: "none" }}>
+                        <div className={c.name}>{s.name}</div>
+                        <div style={{ fontSize: 13, opacity: 0.75 }}>{count(slotCount(s), "exercise")}{s.description ? ` · ${s.description.split("\n")[0]}` : ""}</div>
+                        <div style={{ fontSize: 14, marginTop: 4 }}>{s.sections.flatMap((x) => x.slots).map((k) => names[k.exercise]?.name ?? k.exercise).join(" · ")}</div>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <SavedSplits store={store} athlete={athlete} revision={revision} onChanged={onChanged} />
+              {stopOpen && (
+                <ConfirmDialog
+                  title="Pause or end this split?"
+                  text="Your history and sessions are kept. Today stops planning from it. Then start a new split, or resume this one any time."
+                  confirm="Pause split"
+                  alt={{ label: "End split", run: () => (setStopOpen(false), void setStatus("ended")) }}
+                  onCancel={() => setStopOpen(false)}
+                  onConfirm={() => (setStopOpen(false), void setStatus("paused"))}
+                />
+              )}
+            </>
+          );
+        }}
       </Gate>
     </Page>
   );

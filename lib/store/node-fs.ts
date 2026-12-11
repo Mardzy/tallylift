@@ -1,6 +1,6 @@
 // DataFs over a folder on disk with node:fs (tests, scripts).
 import { existsSync } from "node:fs";
-import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import type { DataFs } from "./fs-store.ts";
 
@@ -11,6 +11,7 @@ export function nodeFs(root: string): DataFs {
     writeText: (p, text) => writeFile(abs(p), text, "utf8"),
     list: async (dir) => (existsSync(abs(dir)) ? readdir(abs(dir)) : []),
     exists: async (p) => existsSync(abs(p)),
+    remove: async (p) => void (await rm(abs(p), { force: true })),
     mkdirp: async (dir) => void (await mkdir(abs(dir), { recursive: true })),
   };
 }

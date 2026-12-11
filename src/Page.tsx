@@ -38,7 +38,7 @@ export function AddButton({ href, label, onBand = false }: { href: string; label
   );
 }
 
-export default function Page({ title, subtitle, lead, add, children }: { title: string; subtitle?: string; lead?: string; add?: { href: string; label: string }; children: ReactNode }) {
+export default function Page({ title, subtitle, lead, add, headerAction, children }: { title: string; subtitle?: string; lead?: string; add?: { href: string; label: string }; headerAction?: ReactNode; children: ReactNode }) {
   const { leftHanded } = useSettings();
   useGlobalStyles();
   const s = useStyles();
@@ -49,7 +49,7 @@ export default function Page({ title, subtitle, lead, add, children }: { title: 
   }, [theme]);
   return (
     <FluentProvider theme={theme} className={s.page}>
-      <Header title={title} {...(subtitle ? { date: subtitle } : {})} {...(add ? { action: <AddButton {...add} onBand /> } : {})} />
+      <Header title={title} {...(subtitle ? { date: subtitle } : {})} {...(add ? { action: <AddButton {...add} onBand /> } : headerAction ? { action: headerAction } : {})} />
       <main className={page.main}>
         <div className={page.wrap}>
           {lead && (

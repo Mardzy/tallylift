@@ -9,6 +9,8 @@ import { memoryFs } from "../lib/store/memory-fs";
 import type { ExerciseNames } from "../lib/types";
 import Page from "./Page";
 import FirstRun from "./FirstRun";
+import OneOff from "./OneOff";
+import Wizard from "./Wizard";
 import { FIRST } from "./Onboarding";
 import Exercises, { ExerciseDetail, ExerciseFormPage } from "./ExercisesScreen";
 import { MeasurementsEditPage, ProfileEditPage } from "./ProfileScreen";
@@ -67,6 +69,11 @@ function demoFs(): DataFs {
     await write(p, text);
     localStorage.setItem(DEMO, JSON.stringify(fs.files));
   };
+  const remove = fs.remove;
+  fs.remove = async (p) => {
+    await remove(p);
+    localStorage.setItem(DEMO, JSON.stringify(fs.files));
+  };
   return fs;
 }
 
@@ -100,12 +107,13 @@ export default function Shell() {
     return (
       <FirstRun
         canPickFolder={isTauri()}
-        library={exercises as ExerciseNames}
         onStart={async (files, kind) => {
           localStorage.setItem(FIRST, kind);
           if (!isTauri()) {
             localStorage.setItem(DEMO, JSON.stringify(files));
-            return setDir(BROWSER);
+            setDir(BROWSER);
+            if (kind === "wizard") location.hash = "#/build";
+            return;
           }
           const target = await appDataDir();
           const out = tauriFs(target);
@@ -115,6 +123,7 @@ export default function Shell() {
             await out.writeText(path, text);
           }
           setDir(target);
+          if (kind === "wizard") location.hash = "#/build";
         }}
         onSample={async () => {
           localStorage.removeItem(FIRST);
@@ -144,6 +153,8 @@ export default function Shell() {
     main === "splits" && sub && third === "slot" && fourth ? <SlotFormPage store={store} revision={revision} session={decodeURIComponent(sub)} slot={fourth} onChanged={bump} /> :
     main === "splits" && sub ? <SessionDetailPage store={store} revision={revision} session={decodeURIComponent(sub)} onChanged={bump} /> :
     main === "splits" ? <Splits store={store} revision={revision} onChanged={bump} /> :
+    main === "oneoff" ? <OneOff store={store} library={exercises as ExerciseNames} onChanged={bump} /> :
+    main === "build" ? <Wizard key={sub ?? "draft"} store={store} library={exercises as ExerciseNames} revision={revision} blank={sub === "blank"} onChanged={bump} /> :
     main === "exercises" && sub === "new" ? <ExerciseFormPage store={store} revision={revision} id={null} onChanged={bump} /> :
     main === "exercises" && sub && third === "edit" ? <ExerciseFormPage store={store} revision={revision} id={decodeURIComponent(sub)} onChanged={bump} /> :
     main === "exercises" && sub ? <ExerciseDetail store={store} revision={revision} id={decodeURIComponent(sub)} onChanged={bump} /> :

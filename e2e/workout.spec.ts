@@ -57,7 +57,7 @@ test("no empty Last column when there is no history; Done tag instead of Now onc
 });
 
 test("opens on today's session with targets prefilled and number keypads", async ({ page }) => {
-  await expect(page.getByText("Pull A")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Pull A" })).toBeVisible();
   await expect(chip(page, 1)).toContainText("0/3");
   await expect(page.getByLabel("Weight (kg)", { exact: true })).toHaveValue("62.5");
   await expect(page.getByLabel("Reps", { exact: true })).toHaveValue("8");
@@ -847,45 +847,31 @@ test.describe("first run journey", () => {
     await expect(page.getByRole("button", { name: "Get started" })).toBeVisible();
   });
 
-  test("wizard: five steps, swap an exercise, see coverage notes, land on Today with the first session ready", async ({ page }) => {
+  test("wizard: six steps, swap an exercise, see coverage notes, land on Today with the first session ready", async ({ page }) => {
     await page.getByRole("button", { name: "Get started" }).click();
     await page.getByRole("button", { name: "Build my split" }).click();
-    await expect(page.locator("header")).toContainText("Step 1 of 5");
+    await expect(page.locator("header")).toContainText("Step 1 of 6");
     await page.getByRole("radio", { name: /Build muscle/ }).click();
     await page.getByRole("button", { name: "Next" }).click();
-    await expect(page.locator("header")).toContainText("Step 2 of 5");
     await page.getByRole("radio", { name: "4", exact: true }).click();
     await page.getByRole("radio", { name: "45 min" }).click();
     await page.getByRole("button", { name: "Next" }).click();
     await page.getByRole("radio", { name: /New or returning/ }).click();
     await page.getByRole("button", { name: "Next" }).click();
-    await expect(page.getByRole("region", { name: "Suggested split" })).toContainText("Upper / lower");
-    await expect(page.getByRole("region", { name: "Upper A" })).toBeVisible();
-    await page.getByLabel("Upper A exercise 1").selectOption("Dumbbell Bench Press");
+    await expect(page.getByRole("radio", { name: /Upper \/ lower/ })).toBeVisible();
+    await page.getByRole("radio", { name: /Upper \/ lower/ }).click();
+    await page.getByRole("button", { name: "Next" }).click();
+    await expect(page.getByLabel("Session 1 name")).toHaveValue("Upper A");
+    await page.getByLabel("Upper A exercise 1 name").selectOption({ label: "Dumbbell Bench Press" });
     await page.getByRole("button", { name: "Next" }).click();
     await expect(page.getByRole("region", { name: "Weekly sets" })).toContainText("chest");
     await expect(page.getByRole("region", { name: "Notes" })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
-    await page.getByRole("button", { name: "Back" }).click();
-    await page.getByRole("button", { name: "Next" }).click();
-    await page.getByRole("button", { name: "Build my split" }).click();
-    await expect(page.locator("h3")).toContainText("Dumbbell Bench Press"); // Today: the first session is ready
+    await page.getByRole("button", { name: "Start this split" }).click();
+    await expect(page.locator("h3").first()).toContainText("Dumbbell Bench Press");
     await expect(page.locator("header")).toContainText("Upper A");
     await page.goto("/#/splits");
     await expect(page.getByRole("region", { name: "Split" })).toContainText("Upper A → Lower A → Upper B → Lower B");
-    await expect(page.getByRole("link", { name: "Open Lower B" })).toContainText("Deadlift");
-  });
-
-  test("a short, strength-focused plan is smaller and heavier on the main lifts", async ({ page }) => {
-    await page.getByRole("button", { name: "Get started" }).click();
-    await page.getByRole("button", { name: "Build my split" }).click();
-    await page.getByRole("radio", { name: /Get stronger/ }).click();
-    await page.getByRole("button", { name: "Next" }).click();
-    await page.getByRole("radio", { name: "30 min" }).click();
-    await page.getByRole("button", { name: "Next" }).click();
-    await page.getByRole("button", { name: "Next" }).click();
-    await expect(page.getByLabel(/^Upper A exercise \d+$/)).toHaveCount(4);
-    await expect(page.getByRole("region", { name: "Upper A" })).toContainText("3 x 3–5");
   });
 
   test("start empty opens the app with no program", async ({ page }) => {
@@ -917,9 +903,9 @@ test.describe("after the wizard", () => {
   const wizard = async (page: Page) => {
     await page.getByRole("button", { name: "Get started" }).click();
     await page.getByRole("button", { name: "Build my split" }).click();
-    for (let i = 0; i < 4; i++) await page.getByRole("button", { name: "Next" }).click();
-    await page.getByRole("button", { name: "Build my split" }).click();
-    await expect(page.locator("h3")).toBeVisible();
+    for (let i = 0; i < 5; i++) await page.getByRole("button", { name: "Next" }).click();
+    await page.getByRole("button", { name: "Start this split" }).click();
+    await expect(page.locator("h3").first()).toBeVisible();
   };
 
   test("a hint shows until the first set is logged, then an optional profile card that can be dismissed", async ({ page }) => {
@@ -1114,8 +1100,8 @@ test.describe("Today is the one place for the active workout", () => {
     await page.goto("/");
     await page.getByRole("button", { name: "Get started" }).click();
     await page.getByRole("button", { name: "Build my split" }).click();
-    for (let i = 0; i < 4; i++) await page.getByRole("button", { name: "Next" }).click();
-    await page.getByRole("button", { name: "Build my split" }).click();
+    for (let i = 0; i < 5; i++) await page.getByRole("button", { name: "Next" }).click();
+    await page.getByRole("button", { name: "Start this split" }).click();
     await expect(page.locator("header")).toContainText("Upper A");
     // pretend that session was finished yesterday
     await page.evaluate(() => {

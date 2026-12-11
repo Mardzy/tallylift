@@ -168,6 +168,9 @@ export function validatePlan(plan: Plan): string[] {
     if (!sess.slots.length) out.push(`${name || "A session"} has no exercises yet`);
     for (const k of sess.slots) if (!Number.isInteger(k.sets) || k.sets < 1 || k.sets > 10) out.push(`${name}: sets must be 1 to 10`);
   }
+  if (!plan.rotation.length) out.push("The rotation is empty: add at least one session to it");
+  const names = new Set(plan.sessions.map((x) => x.name.trim().toLowerCase()));
+  if (plan.rotation.some((r) => !names.has(r.trim().toLowerCase()))) out.push("The rotation names a session that does not exist");
   return [...new Set(out)];
 }
 
