@@ -1,6 +1,7 @@
 // Placeholder screens with the cheap read-only data: Splits, Exercises, History, Profile.
 import { useEffect, useState, type ReactNode } from "react";
-import { Button } from "@fluentui/react-components";
+import { Button, Switch } from "@fluentui/react-components";
+import { setSettings, useSettings, type ThemeSetting } from "./settings";
 import exercises from "../exercises.json";
 import type { WritableStore } from "../lib/store/fs-store";
 import type { ExerciseNames, Logs } from "../lib/types";
@@ -134,7 +135,35 @@ export function Profile({ dir, onChangeFolder }: { dir: string; onChangeFolder: 
           <Button size="large" style={{ minHeight: 48 }} onClick={onChangeFolder}>Change data folder</Button>
         </section>
         <section className={c.card} style={{ padding: 0 }} aria-label="Tools">
+          <a href="#/profile/settings" style={link}>Settings: theme and left-handed mode</a>
           <a href="#/profile/quick-add" style={link}>Quick add: log a set on any day</a>
+        </section>
+      </div>
+    </Page>
+  );
+}
+
+const THEMES: [ThemeSetting, string][] = [["light", "Light"], ["dark", "Dark"], ["system", "System"]];
+
+export function SettingsScreen() {
+  const c = useCards();
+  const { theme, leftHanded } = useSettings();
+  return (
+    <Page title="Settings" subtitle="Look and feel" lead="Saved on this device.">
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <section className={c.card} aria-label="Theme">
+          <strong>Theme</strong>
+          <div role="radiogroup" aria-label="Theme" style={{ display: "flex", gap: 8, marginTop: 10 }}>
+            {THEMES.map(([value, label]) => (
+              <Button key={value} role="radio" aria-checked={theme === value} appearance={theme === value ? "primary" : "secondary"} size="large" style={{ flex: 1, minHeight: 48, minWidth: 0, padding: "0 4px" }} onClick={() => setSettings({ theme: value })}>
+                {label}
+              </Button>
+            ))}
+          </div>
+        </section>
+        <section className={c.card} aria-label="Hand">
+          <Switch checked={leftHanded} onChange={(_, d) => setSettings({ leftHanded: d.checked })} label="Left-handed mode" style={{ minHeight: 48 }} />
+          <div style={{ fontSize: 14, opacity: 0.8 }}>Mirrors the bottom bar, the −/+ steppers and the action buttons for your left thumb.</div>
         </section>
       </div>
     </Page>

@@ -12,6 +12,7 @@ import Rules from "./components/Rules";
 import { useSession, useSessionIndex } from "./data/hooks";
 import { usePageStyles } from "./pages/pageStyles";
 import { displayFont, sessionTheme } from "./theme";
+import { useSettings } from "./settings";
 import useDarkMode from "./useDarkMode";
 
 const useGlobalStyles = makeStaticStyles({
@@ -112,11 +113,12 @@ function prefill(row: SessionRow, i: number): { load: string; reps: string } {
 
 function Stepper({ label, value, onChange, step, mode }: { label: string; value: string; onChange: (v: string) => void; step: number; mode: "decimal" | "numeric" }) {
   const s = useStyles();
+  const { leftHanded } = useSettings();
   const bump = (d: number) => onChange(String(Math.max(0, Math.round(((parseFloat(value) || 0) + d) * 100) / 100)));
   return (
     <label className={s.field}>
       {label}
-      <div className={s.stepper}>
+      <div className={s.stepper} style={leftHanded ? { flexDirection: "row-reverse" } : undefined}>
         <Button size="large" style={{ minWidth: 56, width: 56, height: 56, padding: 0, fontSize: 24 }} aria-label={`${label} minus`} onClick={() => bump(-step)}>−</Button>
         <Input className={s.input} style={{ minWidth: 0, flex: 1, height: 56 }} input={{ style: { fontSize: 22, textAlign: "center", fontFamily: displayFont, fontWeight: 700 } }} size="large" inputMode={mode} value={value} onChange={(_, d) => onChange(d.value)} aria-label={label} />
         <Button size="large" style={{ minWidth: 56, width: 56, height: 56, padding: 0, fontSize: 24 }} aria-label={`${label} plus`} onClick={() => bump(step)}>+</Button>
@@ -130,6 +132,8 @@ function Entry({ row, index, editing, busy, onSave, onDelete, onCancel }: {
   onSave: (load: string, reps: string) => void; onDelete: () => void; onCancel: () => void;
 }) {
   const s = useStyles();
+  const { leftHanded } = useSettings();
+  const actionsStyle = leftHanded ? { flexDirection: "row-reverse" as const } : undefined;
   const start = prefill(row, index);
   const [load, setLoad] = useState(start.load);
   const [reps, setReps] = useState(start.reps);
@@ -147,7 +151,7 @@ function Entry({ row, index, editing, busy, onSave, onDelete, onCancel }: {
       </Button>
       {!ok && <small>Weight like 62.5 (or BW+10) and whole reps.</small>}
       {editing && (
-        <div className={s.actions}>
+        <div className={s.actions} style={actionsStyle}>
           <Button size="large" style={{ flex: 1 }} onClick={onCancel}>Cancel</Button>
           <Button size="large" style={{ flex: 1 }} disabled={busy} onClick={onDelete}>Delete set</Button>
         </div>
@@ -162,6 +166,7 @@ export default function Workout({ store, onSaved }: { store: WritableStore; onSa
   const p = usePhone();
   const page = usePageStyles();
   const dark = useDarkMode();
+  const { leftHanded } = useSettings();
   const index = useSessionIndex();
   const dates = index.data?.dates ?? [];
   const [pickedDate, setPickedDate] = useState<string | null>(() => read("tallylift.date", null));
@@ -278,7 +283,7 @@ export default function Workout({ store, onSaved }: { store: WritableStore; onSa
                     onCancel={() => setEditing(null)}
                   />
                   {error && <p role="alert" className={s.error}>Not saved: {error}</p>}
-                  <div className={s.actions}>
+                  <div className={s.actions} style={leftHanded ? { flexDirection: "row-reverse" } : undefined}>
                     {done(r, manual) ? (
                       <>
                         {manual.includes(r.id) && <Button size="large" style={{ flex: 1 }} onClick={() => setManualDone(manual.filter((x) => x !== r.id))}>Reopen</Button>}

@@ -264,3 +264,108 @@ test.describe("app shell and navigation", () => {
     await expect(page.getByRole("button", { name: "Use sample data" })).toBeVisible();
   });
 });
+
+test.describe("settings: theme and left-handed mode", () => {
+  const rgb = (c: string) => (c.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+  const lum = ([r, g, b]: number[]) => {
+    const f = (v: number) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * f(r!) + 0.7152 * f(g!) + 0.0722 * f(b!);
+  };
+  const contrast = (a: string, b: string) => {
+    const [x, y] = [lum(rgb(a)), lum(rgb(b))];
+    return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+  };
+  const open = async (page: Page) => {
+    await page.getByRole("link", { name: "Profile" }).click();
+    await page.getByRole("link", { name: /Settings/ }).click();
+  };
+
+  test("dark theme keeps the red/condensed design legible, and persists across reload", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await open(page);
+    await page.getByRole("radio", { name: "Dark" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await page.getByRole("link", { name: "Today" }).click();
+    await expect(heading(page)).toBeVisible();
+    const card = heading(page).locator("xpath=ancestor::li[1]");
+    const bg = await card.evaluate((e) => getComputedStyle(e).backgroundColor);
+    const fg = await heading(page).evaluate((e) => getComputedStyle(e).color);
+    expect(lum(rgb(bg))).toBeLessThan(0.2); // actually dark
+    expect(contrast(fg, bg)).toBeGreaterThanOrEqual(7);
+    const band = await page.locator("header").evaluate((e) => getComputedStyle(e).backgroundColor);
+    expect(band).toBe("rgb(215, 38, 45)"); // the red header stays
+    expect(contrast("rgb(255, 255, 255)", band)).toBeGreaterThanOrEqual(4.5);
+    await expect(heading(page)).toHaveCSS("font-family", /Barlow Condensed/);
+    const logged = page.getByRole("button", { name: "Log set 1" });
+    await logged.click();
+    const green = await page.getByRole("button", { name: "Edit set 1" }).evaluate((e) => getComputedStyle(e).color);
+    expect(contrast(green, bg)).toBeGreaterThanOrEqual(4.5);
+    await page.screenshot({ path: "test-results/dark-360.png" });
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await expect(page.locator("main").first()).toBeVisible();
+    await open(page);
+    await expect(page.getByRole("radio", { name: "Dark" })).toHaveAttribute("aria-checked", "true");
+    await page.getByRole("radio", { name: "Light" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  });
+
+  test("saved settings are applied before the app loads (no flash)", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("tallylift.settings", JSON.stringify({ theme: "dark", leftHanded: true })));
+    await page.route("**/src/main.tsx*", (r) => r.abort()); // the app never starts: only index.html's inline script runs
+    await page.goto("/");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await expect(page.locator("html")).toHaveAttribute("data-hand", "left");
+    expect(await page.evaluate(() => document.documentElement.style.colorScheme)).toBe("dark");
+    errors = []; // the aborted app script is expected here
+  });
+
+  test("light is the default, even when the device prefers dark; System is opt-in", async ({ browser }) => {
+    const page = await (await browser.newContext({ colorScheme: "dark", viewport: { width: 360, height: 740 } })).newPage();
+    await page.goto("/");
+    await page.getByRole("button", { name: "Use sample data" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    const bg = await page.locator("html").evaluate((e) => getComputedStyle(e).backgroundColor);
+    expect(lum(rgb(bg))).toBeGreaterThan(0.8);
+    await page.getByRole("link", { name: "Profile" }).click();
+    await page.getByRole("link", { name: /Settings/ }).click();
+    await expect(page.getByRole("radio", { name: "Light" })).toHaveAttribute("aria-checked", "true");
+    await page.getByRole("radio", { name: "System" }).click();
+    expect(lum(rgb(await page.locator("html").evaluate((e) => getComputedStyle(e).backgroundColor)))).toBeLessThan(0.2);
+  });
+
+  test("left-handed mode mirrors the bottom bar, steppers and action buttons, and persists", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    const x = async (name: string) => (await page.getByRole("link", { name, exact: true }).boundingBox())!.x;
+    const nav = page.getByRole("navigation", { name: "Main" });
+    expect(await x("Today")).toBeLessThan(await x("Profile"));
+    const minusX = async () => (await page.getByRole("button", { name: "Weight (kg) minus" }).boundingBox())!.x;
+    const plusX = async () => (await page.getByRole("button", { name: "Weight (kg) plus" }).boundingBox())!.x;
+    expect(await minusX()).toBeLessThan(await plusX());
+    await nav.getByRole("link", { name: "Profile" }).click();
+    await page.getByRole("link", { name: /Settings/ }).click();
+    await page.getByRole("switch", { name: "Left-handed mode" }).check();
+    expect(await x("Today")).toBeGreaterThan(await x("Profile")); // bar mirrored
+    await nav.getByRole("link", { name: "Today" }).click();
+    await expect(heading(page)).toBeVisible();
+    expect(await minusX()).toBeGreaterThan(await plusX()); // steppers mirrored
+    for (const name of ["Weight (kg) minus", "Weight (kg) plus", "Log set 1"]) {
+      const b = (await page.getByRole("button", { name }).boundingBox())!;
+      expect(b.x).toBeGreaterThanOrEqual(0);
+      expect(b.x + b.width).toBeLessThanOrEqual(360);
+    }
+    await page.getByRole("button", { name: "Mark exercise done" }).click();
+    await page.reload();
+    await expect(heading(page)).toBeVisible();
+    expect(await x("Today")).toBeGreaterThan(await x("Profile")); // persisted
+    await page.screenshot({ path: "test-results/left-360.png" });
+  });
+
+  test("nothing navigational sits at the top: the header is a plain title band", async ({ page }) => {
+    for (const name of ["Today", "Sessions", "Splits", "Exercises", "History", "Profile"]) {
+      await page.getByRole("link", { name }).click();
+      const links = await page.locator("a, header button, header select").evaluateAll((els) => els.map((e) => ({ y: e.getBoundingClientRect().y, h: e.getBoundingClientRect().height })));
+      expect(links.filter((l) => l.y + l.h < 150), name).toEqual([]);
+    }
+  });
+});
