@@ -103,7 +103,7 @@ describe("reviews", () => {
   const review = parseReview(
     "---\nfrom: 2026-11-16\nto: 2026-12-06\n---\n## Analysis\nPulldown is **up**.\n\n- Grew: pulldown\n- Flat: curl\n\n" +
       "## Proposals\n1. [point] Curl: set 2 at 10.2\n   - Why: under 6 reps\n   - Decision: applied 2026-12-06\n" +
-      "2. [structural] New block\n   - Why: stalled\n3. Keep rows\n\n## Report\n```text\nPaul, since 2026-11-16\n  PRs: none\n```\n",
+      "2. [structural] New block\n   - Why: stalled\n3. Keep rows\n\n## Report\n```text\nSam, since 2026-11-16\n  PRs: none\n```\n",
   );
   const logs = {
     "2026-11-17": log("Pull A", "## Actual\n- Underhand Lat Pulldown: 80x8, 70x9\n- Hand-Height Bayesian Curl: 12.5x9\n"),
@@ -115,7 +115,7 @@ describe("reviews", () => {
   };
 
   test("parse a review file", () => {
-    expect(review).toMatchObject({ from: "2026-11-16", to: "2026-12-06", mock: false, report: "Paul, since 2026-11-16\n  PRs: none" });
+    expect(review).toMatchObject({ from: "2026-11-16", to: "2026-12-06", mock: false, report: "Sam, since 2026-11-16\n  PRs: none" });
     expect(review.analysis).toEqual([
       { text: "Pulldown is up.", bullet: false },
       { text: "Grew: pulldown", bullet: true },
