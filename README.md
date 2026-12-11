@@ -28,14 +28,14 @@ fnm use             # reads .nvmrc (Node 24 LTS); `fnm env --use-on-cd` switches
 pnpm install
 pnpm check      # typecheck + 27 tests (parsers, session builder, log-a-set)
 pnpm e2e        # end-to-end tests: real UI in Chromium at phone width (first time: pnpm exec playwright install chromium)
-pnpm dev        # http://localhost:5173, demo with in-memory sample data (nothing is written to disk)
+pnpm web        # http://localhost:5173, demo with in-memory sample data (nothing is written to disk)
 ```
 
 ## Run on desktop (Mac, Apple Silicon)
 
 ```sh
 pnpm install
-pnpm tauri dev
+pnpm desktop
 ```
 
 First launch asks for a data folder: **Choose data folder…** (a folder holding `.coach.json` and `athletes/`; to try it,
@@ -55,13 +55,13 @@ rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-andro
 2. One time, generate the Android project (creates `src-tauri/gen/android`; commit it if it works):
    ```sh
    pnpm install
-   pnpm tauri android init
+   pnpm android:init
    ```
 3. Run it on the phone (Tauri serves the UI to the phone over your network):
    ```sh
-   pnpm tauri android dev
+   pnpm android
    ```
-   or build and install a debug APK: `pnpm tauri android build --debug --apk` then
+   or build and install a debug APK: `pnpm android:build` then
    `adb install -r src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk`.
 4. In the app tap **Use app storage with sample data**, open **Log a set**, save a set.
 5. Check the file on the phone (debug builds allow `run-as`):
@@ -69,6 +69,21 @@ rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-andro
    adb shell run-as app.tallylift.spike find . -name '2026-12-11.md'
    adb shell run-as app.tallylift.spike cat <path printed above>
    ```
+
+## Short commands
+
+| Command | What |
+|---|---|
+| `pnpm web` | Browser demo (sample data kept in localStorage) |
+| `pnpm desktop` | Desktop app (Tauri) |
+| `pnpm android:init` | One-time: generate the Android project |
+| `pnpm android` | Run on the connected phone/emulator with live reload |
+| `pnpm android:build` | Debug APK |
+| `pnpm check` / `pnpm e2e` | Typecheck + unit tests / end-to-end tests |
+
+The desktop and Android commands go through `scripts/with-cargo.sh`: if `~/.cargo/config.toml` redirects crates.io to a mirror,
+it uses a separate `CARGO_HOME` (`~/.cache/tallylift/cargo`) for the run and leaves your global config alone
+(`TALLYLIFT_USE_GLOBAL_CARGO=1` opts out). The first run downloads crates again.
 
 ## End-to-end tests
 
@@ -87,8 +102,8 @@ and check the file with `adb run-as` (see above).
   scope globs skip by default, and Android's app dir is not under `$APPDATA`. Fixed by `plugins.fs.requireLiteralLeadingDot: false` in
   `src-tauri/tauri.conf.json` and the explicit app-dir entries in `src-tauri/capabilities/default.json`. A folder picked with the
   dialog is added to the scope at runtime, so the same dotfile setting applies on desktop.
-- **Cargo can't fetch crates (company mirror)**: if `~/.cargo/config.toml` points crates.io at a private mirror, move it aside
-  (`mv ~/.cargo/config.toml ~/.cargo/config.toml.bak`) while building this project, and restore it afterwards.
+- **Cargo can't fetch crates (company mirror)**: the short commands handle this automatically (see above). If you run `tauri` directly,
+  prefix it with `sh scripts/with-cargo.sh`.
 - **`tauri: command not found`**: `pnpm install` failed first; fix that and re-run (see the pnpm and Node notes above).
 
 ## Status: what worked, what didn't, risks

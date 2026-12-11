@@ -14,7 +14,12 @@
     "test": "vitest run",
     "check": "pnpm typecheck && pnpm test",
     "tauri": "tauri",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "web": "vite",
+    "desktop": "sh scripts/with-cargo.sh tauri dev",
+    "android": "sh scripts/with-cargo.sh tauri android dev",
+    "android:init": "sh scripts/with-cargo.sh tauri android init",
+    "android:build": "sh scripts/with-cargo.sh tauri android build --debug --apk"
   },
   "dependencies": {
     "@fluentui/react-components": "^9.75.3",
