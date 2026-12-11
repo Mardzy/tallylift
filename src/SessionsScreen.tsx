@@ -1,4 +1,5 @@
 // Splits and sessions: the sessions of your split, their exercise slots, in program.md.
+import IconButton from "./components/IconButton";
 import { useEffect, useState, type ReactNode } from "react";
 import { Button, Input, Select, Textarea } from "@fluentui/react-components";
 import { parseProgram, setRotation, setSplitInfo, setSession, moveSession, validateSession, validateSlot, type Program, type ProgramSession, type Slot } from "../lib/program";
@@ -84,7 +85,7 @@ function SavedSplits({ store, athlete, revision, onChanged }: { store: WritableS
             <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
               <Button appearance="primary" size="large" style={{ flex: 2, minWidth: 0, minHeight: 48 }} aria-label={`Use ${p.title || file}`} onClick={() => setSwap(file)}>Use this split</Button>
               <Button size="large" style={{ flex: 1, minWidth: 0, minHeight: 48, padding: 0 }} aria-label={`Duplicate ${p.title || file}`} onClick={() => void store.duplicateSplit(athlete, file).then(() => { onChanged(); showToast("Split duplicated"); })}>Duplicate</Button>
-              <Button size="large" style={{ flex: 1, minWidth: 0, minHeight: 48, padding: 0 }} aria-label={`Delete ${p.title || file}`} onClick={() => setConfirm(file)}>Delete</Button>
+              <IconButton kind="trash" label={`Delete ${p.title || file}`} onClick={() => setConfirm(file)} />
             </div>
           </article>
         );
@@ -125,7 +126,7 @@ export function Splits({ store, revision, onChanged }: { store: WritableStore; r
                   ) : (
                     <Button size="large" style={{ minHeight: 48 }} onClick={() => setStopOpen(true)}>Pause or end this split</Button>
                   )}
-                  <Button as="a" href="#/splits/~edit" size="large" style={{ minHeight: 48 }}>Edit split</Button>
+                  <IconButton kind="pencil" label="Edit split" href="#/splits/~edit" />
                 </div>
               </section>
               <Button appearance={inactive ? "primary" : "secondary"} size="large" aria-expanded={startOpen} style={{ width: "100%", minHeight: 52, margin: "0 0 8px" }} onClick={() => setStartOpen((o) => !o)}>Start a new split</Button>
@@ -297,9 +298,9 @@ function SessionDetail({ data, store, session, onChanged }: { data: Data; store:
       {back("#/splits", "All sessions")}
       <section className={c.card} aria-label="Actions" style={block}>
         <div style={{ display: "flex", gap: 10 }}>
-          <Button as="a" href={`#/splits/${enc(session.name)}/edit`} size="large" style={{ flex: 1, minHeight: 48 }}>Edit</Button>
+          <IconButton kind="pencil" label="Edit session" href={`#/splits/${enc(session.name)}/edit`} />
           <Button size="large" style={{ flex: 1, minHeight: 48 }} onClick={() => void duplicate()}>Duplicate</Button>
-          <Button size="large" style={{ flex: 1, minHeight: 48 }} onClick={() => setConfirm(true)}>Delete</Button>
+          <IconButton kind="trash" label="Delete session" onClick={() => setConfirm(true)} />
         </div>
         {error && <p role="alert" style={{ color: "crimson", margin: "8px 0 0" }}>{error}</p>}
       </section>
@@ -309,14 +310,13 @@ function SessionDetail({ data, store, session, onChanged }: { data: Data; store:
         const nm = names[k.exercise]?.name ?? k.exercise;
         return (
           <article key={n} className={c.card} aria-label={nm}>
-            <div className={c.name} style={{ fontSize: 19 }}>{nm}</div>
+            <div style={{ display: "flex", alignItems: "center", gap: 2 }}><a href={`#/splits/${enc(session.name)}/slot/${si}-${ki}`} className={c.name} style={{ fontSize: 19, color: "inherit", textDecoration: "none" }}>{nm}</a><IconButton kind="pencil" label={`Edit ${nm}`} href={`#/splits/${enc(session.name)}/slot/${si}-${ki}`} /></div>
             <div style={{ fontSize: 15 }}>{[k.sets, k.rpe && `RPE ${k.rpe}`].filter(Boolean).join(" · ")}</div>
             {k.notes && <div style={{ fontSize: 13, opacity: 0.8 }}>{k.notes}</div>}
             <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
               <Button size="large" style={{ flex: 1, minWidth: 0, minHeight: 48, padding: 0 }} aria-label={`Move ${nm} up`} disabled={n === 0} onClick={() => void move(n, -1)}>Up</Button>
               <Button size="large" style={{ flex: 1, minWidth: 0, minHeight: 48, padding: 0 }} aria-label={`Move ${nm} down`} disabled={n === flat.length - 1} onClick={() => void move(n, 1)}>Down</Button>
-              <Button as="a" href={`#/splits/${enc(session.name)}/slot/${si}-${ki}`} size="large" style={{ flex: 1, minWidth: 0, minHeight: 48, padding: 0 }} aria-label={`Edit ${nm}`}>Edit</Button>
-              <Button size="large" style={{ flex: 1, minWidth: 0, minHeight: 48, padding: 0 }} aria-label={`Remove ${nm}`} onClick={() => void removeSlot(si, ki)}>Remove</Button>
+              <IconButton kind="trash" label={`Remove ${nm}`} onClick={() => void removeSlot(si, ki)} />
             </div>
           </article>
         );

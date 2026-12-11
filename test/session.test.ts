@@ -81,7 +81,7 @@ describe("buildSession", () => {
     const [pulldown, curl] = s.rows;
     expect(pulldown).toMatchObject({
       previous: ["85 × 8", "70 × 9"],
-      previousDate: "21 Nov",
+      previousDate: "Nov. 21 '26",
       did: ["85 × 9", "70 × 10", "70 × 6"],
     });
     expect(pulldown?.goals[2]).toEqual({ load: "70", reps: "max", note: "30 s rest" });

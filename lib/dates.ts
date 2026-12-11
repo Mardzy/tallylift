@@ -22,3 +22,13 @@ export function ageOn(birth: string, on: string = todayIso()): number {
   const [y, m, d] = on.split("-").map(Number) as [number, number, number];
   return y - by - (m < bm || (m === bm && d < bd) ? 1 : 0);
 }
+
+/** Month names live here only, so a later translation changes one place. */
+export const MONTHS = ["Jan.", "Feb.", "Mar.", "Apr.", "May", "Jun.", "Jul.", "Aug.", "Sep.", "Oct.", "Nov.", "Dec."] as const;
+
+/** "Dec. 11 '26" for people (an ISO date in, text out). Anything that is not an ISO date is returned unchanged. */
+export function formatDate(iso: string): string {
+  const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return iso;
+  return `${MONTHS[Number(m[2]) - 1] ?? m[2]} ${Number(m[3])} '${m[1]!.slice(2)}`;
+}

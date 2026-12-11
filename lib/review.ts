@@ -1,7 +1,7 @@
 // Turn a parsed review and the logs into the data one review page shows.
 // Pure functions, like session.ts. The numbers come from the logs; the words
 // (analysis, proposals, decisions) come from the review file.
-import { SPLIT_ORDER, finishedSets, fmt, shortDate } from "./session.ts";
+import { SPLIT_ORDER, finishedSets, fmt, rangeDate, shortDate } from "./session.ts";
 import type { ExerciseNames, LogSet, Logs, ParsedReview, ReviewData, ReviewLift, Trend } from "./types.ts";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -85,7 +85,7 @@ export function buildReview(logs: Logs, names: ExerciseNames, id: string, review
   return {
     id,
     title: review.mock ? "Mock review" : "Review",
-    period: `${shortDate(from)}${year(from) !== year(to) ? ` ${year(from)}` : ""} – ${shortDate(to)} ${year(to)}`,
+    period: `${rangeDate(from)}${year(from) !== year(to) ? ` ${year(from)}` : ""} – ${rangeDate(to)} ${year(to)}`,
     mock: review.mock,
     weeks: weeks(days, from, to),
     lifts,

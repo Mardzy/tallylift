@@ -1,5 +1,7 @@
 // Exercises: search (names, aliases, equipment, muscles) and multi-select filters in bottom sheets.
 // Facets use the free-exercise-db vocabulary; the full library import comes later.
+import IconButton from "./components/IconButton";
+import { formatDate } from "../lib/dates";
 import { useMemo, useState } from "react";
 import { Button, Checkbox, Input, Select, Textarea } from "@fluentui/react-components";
 import type { WritableStore } from "../lib/store/fs-store";
@@ -203,9 +205,9 @@ function Detail({ id, e, logs, store, onChanged }: { id: string; e: ExerciseDisp
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
       <section className={c.card} aria-label="Actions" style={block}>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-          <Button as="a" href={`#/exercises/${encodeURIComponent(id)}/edit`} size="large" style={{ minHeight: 48, flex: 1 }}>Edit</Button>
+          <IconButton kind="pencil" label="Edit exercise" href={`#/exercises/${encodeURIComponent(id)}/edit`} />
           <Button size="large" style={{ minHeight: 48, flex: 1 }} onClick={() => void archive(!e.archived)}>{e.archived ? "Restore" : "Archive"}</Button>
-          <Button size="large" style={{ minHeight: 48, flex: 1 }} disabled={!e.custom || used > 0} onClick={() => setConfirm(true)}>Delete</Button>
+          <IconButton kind="trash" label="Delete exercise" disabled={!e.custom || used > 0} onClick={() => setConfirm(true)} />
         </div>
         <p style={{ margin: "8px 0 0", fontSize: 13, opacity: 0.8 }}>
           {!e.custom ? "Built-in exercises can be archived but not deleted." : used > 0 ? `Used on ${used} ${used === 1 ? "day" : "days"}, so it can only be archived.` : "Not used anywhere, so it can be deleted."}
@@ -235,10 +237,10 @@ function Detail({ id, e, logs, store, onChanged }: { id: string; e: ExerciseDisp
         <p style={label}>Your history</p>
         {best ? (
           <>
-            <div>Best set: <strong>{showLoad(best.top.load, units)} × {best.top.reps}</strong> on {best.date}</div>
+            <div>Best set: <strong>{showLoad(best.top.load, units)} × {best.top.reps}</strong> on {formatDate(best.date)}</div>
             <div>Recent top weights: {recent.slice(0, 5).map((d) => showLoad(d.top.load, units)).join(", ")} {weightUnit(units)}</div>
             <ul style={{ margin: "8px 0 0", paddingLeft: 20 }}>
-              {recent.slice(0, 5).map((d) => <li key={d.date}>{d.date}: {d.sets.map((x) => `${showLoad(x.load, units)}×${x.reps}`).join(", ")}</li>)}
+              {recent.slice(0, 5).map((d) => <li key={d.date}>{formatDate(d.date)}: {d.sets.map((x) => `${showLoad(x.load, units)}×${x.reps}`).join(", ")}</li>)}
             </ul>
           </>
         ) : <p style={{ margin: 0 }}>Not logged yet.</p>}

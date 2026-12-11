@@ -1,4 +1,5 @@
 // Placeholder screens with the cheap read-only data: Splits, Exercises, History, Profile.
+import { formatDate } from "../lib/dates";
 import { useEffect, useState, type ReactNode } from "react";
 import { Button, Switch } from "@fluentui/react-components";
 import { setSettings, useSettings, type ThemeSetting } from "./settings";
@@ -54,7 +55,7 @@ export function History({ store, revision }: { store: WritableStore; revision: n
                 return (
                   <li key={d} className={c.card} style={{ padding: 0 }}>
                     <button type="button" onClick={open} style={{ all: "unset", boxSizing: "border-box", width: "100%", minHeight: 56, padding: "10px 14px", cursor: "pointer", display: "flex", justifyContent: "space-between", alignItems: "center" }} aria-label={`Open ${d}`}>
-                      <span><strong>{d}</strong> · {l.session}</span>
+                      <span><strong>{formatDate(d)}</strong> · {l.session}</span>
                       <span style={{ fontSize: 13, opacity: 0.75 }}>{l.status ?? "done"} · {l.actual.length}/{l.plan.length || l.actual.length}</span>
                     </button>
                   </li>

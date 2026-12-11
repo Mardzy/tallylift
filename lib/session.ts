@@ -1,3 +1,4 @@
+import { formatDate } from "./dates.ts";
 // Turn parsed logs into the data one session page shows.
 // Pure functions: no file or network access. Data comes from a TrainingStore (lib/store/).
 import type { ExerciseLine, ExerciseNames, LogSet, Logs, SessionData, SessionRow, SetGoal } from "./types.ts";
@@ -7,7 +8,9 @@ export const SPLIT_ORDER = ["push a", "pull a", "push b", "pull b", "legs"];
 
 export const fmt = ({ load, reps }: LogSet): string => `${load} × ${reps}`;
 const noon = (d: string): Date => new Date(`${d}T12:00:00`);
-export const shortDate = (d: string): string => noon(d).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+export const shortDate = (d: string): string => formatDate(d);
+/** "16 Nov": the compact form inside a review period range. */
+export const rangeDate = (d: string): string => noon(d).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 const longDate = (d: string): string => noon(d).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
 
 /** All sets of an exercise in one section, across every line it appears on. */

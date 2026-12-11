@@ -1,3 +1,4 @@
+import { formatDate } from "../../lib/dates";
 import { Badge, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, makeStyles, mergeClasses, tokens } from "@fluentui/react-components";
 import { displayFont, sessionColour } from "../theme";
 import { PHONE, useSheetStyles } from "./sheetStyles";
@@ -68,10 +69,10 @@ function LiftRow({ lift }: { lift: ReviewLift }) {
       </TableCell>
       <TableCell className={mergeClasses(sheet.td, sheet.prev)} data-l="Sessions">{times}</TableCell>
       <TableCell className={mergeClasses(sheet.td, sheet.prev)} data-l={once ? "" : "First"}>
-        {!once && <div><b className={s.set}>{first.set}</b><small className={sheet.prevDate}>{first.date}</small></div>}
+        {!once && <div><b className={s.set}>{first.set}</b><small className={sheet.prevDate}>{formatDate(first.date)}</small></div>}
       </TableCell>
       <TableCell className={mergeClasses(sheet.td, sheet.prev)} data-l="Latest">
-        <div><b className={s.set}>{latest.set}</b><small className={sheet.prevDate}>{latest.date}</small></div>
+        <div><b className={s.set}>{latest.set}</b><small className={sheet.prevDate}>{formatDate(latest.date)}</small></div>
       </TableCell>
       <TableCell className={mergeClasses(sheet.td, sheet.prev)} data-l={once ? "" : "Trend"}>
         {!once && <Badge appearance="tint" color={TREND[trend].color}>{TREND[trend].label}</Badge>}
