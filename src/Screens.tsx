@@ -4,6 +4,7 @@ import { Button, Switch } from "@fluentui/react-components";
 import { setSettings, useSettings, type ThemeSetting } from "./settings";
 import type { WritableStore } from "../lib/store/fs-store";
 import type { ExerciseNames, Logs } from "../lib/types";
+import Credit from "./components/Credit";
 import { ProfileDetails } from "./ProfileScreen";
 import Page, { useCards } from "./Page";
 
@@ -133,6 +134,7 @@ export function About() {
         <strong>TallyLift</strong>
         <p style={{ margin: "6px 0 0" }}>A training log that keeps your data in plain files. Credits for the exercise data sources will be listed here once the exercise library is imported.</p>
       </section>
+      <Credit />
     </Page>
   );
 }

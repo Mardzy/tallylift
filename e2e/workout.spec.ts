@@ -41,7 +41,7 @@ test("looks like the app: session header, condensed headings, Last/Today/Did tab
   await expect(page.locator("table thead th")).toHaveCount(3); // Set | Last | Today, no separate tiny "Did" column
   await expect(page.locator("ol[aria-label=Exercises]").getByText("30 s rest")).toBeVisible();
   await expect(page.getByText("Top set, max effort")).toBeVisible(); // rule cards
-  await expect(page.getByText("Inspired by")).toBeVisible();
+  await expect(page.getByText("Inspired by")).toHaveCount(0); // the credit lives in About and credits
   await expect(page.getByText(/\d\/2 done/)).toBeVisible();
 });
 
@@ -471,13 +471,14 @@ test.describe("More menu (hamburger)", () => {
     await page.setViewportSize({ width: 360, height: 740 });
     const button = nav(page).getByRole("button", { name: "More" });
     await expect(nav(page).getByRole("link")).toHaveCount(4);
-    await expect(button.locator("svg")).toBeVisible(); // hamburger icon plus label
-    await expect(button).toContainText("More");
+        await expect(button).not.toContainText("More"); // icon only; the accessible name stays "More"
+    await expect(button.locator("svg")).toBeVisible();
     const b = (await button.boundingBox())!;
     expect(b.x + b.width).toBeGreaterThan(360 - 90); // bottom right
     expect(b.height).toBeGreaterThanOrEqual(48);
     await button.click();
     const menu = page.getByRole("dialog", { name: "More" });
+    await expect(menu.getByRole("link")).toHaveText([/^Profile/, /^Quick add/, /^Splits/, /^About and credits/, /^Settings/]); // Profile first, Settings last
     for (const name of [/^Splits/, /^Profile/, /^Settings/, /^Quick add/, /^About and credits/]) {
       expect((await menu.getByRole("link", { name }).boundingBox())!.height).toBeGreaterThanOrEqual(48);
     }
@@ -493,6 +494,7 @@ test.describe("More menu (hamburger)", () => {
     await menu.getByRole("link", { name: /^About and credits/ }).click();
     await expect(menu).toBeHidden(); // closes on navigation
     await expect(page.getByRole("region", { name: "Credits" })).toBeVisible();
+    await expect(page.getByText("Inspired by")).toBeVisible(); // the credit and its link live here
     await expect(button).toHaveAttribute("aria-current", "page");
     await page.goBack();
     await expect(heading(page)).toBeVisible();

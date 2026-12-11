@@ -27,11 +27,11 @@ import { tauriFs } from "./data/tauri-fs";
 const KEY = "tallylift.dataDir";
 const NAV: [route: string, label: string][] = [["today", "Today"], ["sessions", "Sessions"], ["exercises", "Exercises"], ["history", "History"]];
 const MENU: [href: string, label: string, hint: string][] = [
-  ["#/splits", "Splits", "Your sessions and their exercises"],
-  ["#/profile", "Profile", "Data folder and tools"],
-  ["#/profile/settings", "Settings", "Theme and left-handed mode"],
+  ["#/profile", "Profile", "You, your bodyweight and data folder"],
   ["#/profile/quick-add", "Quick add", "Log a set on any day"],
+  ["#/splits", "Splits", "Your sessions and their exercises"],
   ["#/more/about", "About and credits", "Data sources and thanks"],
+  ["#/profile/settings", "Settings", "Theme, units and left-handed mode"],
 ];
 /** Routes that live under More, so its tab stays active on them. */
 const MORE = ["more", "splits", "profile"];
@@ -157,7 +157,6 @@ export default function Shell() {
         ))}
         <button type="button" aria-haspopup="dialog" aria-expanded={menu} aria-label="More" aria-current={MORE.includes(main) ? "page" : undefined} onClick={() => setMenu((m) => !m)} style={{ flex: 1, minHeight: BAR, display: "flex", flexDirection: "column", gap: 4, alignItems: "center", justifyContent: "center", border: "none", borderTop: MORE.includes(main) || menu ? "3px solid #d7262d" : "3px solid transparent", color: "#fff", font: "inherit", background: MORE.includes(main) || menu ? "#555" : "transparent", cursor: "pointer" }}>
           <svg width="22" height="16" viewBox="0 0 22 16" aria-hidden="true"><path d="M1 2h20M1 8h20M1 14h20" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" /></svg>
-          <span>More</span>
         </button>
       </nav>
     </DataProvider>

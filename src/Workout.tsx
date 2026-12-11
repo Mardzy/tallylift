@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import { Button, FluentProvider, Input, Select, makeStyles, makeStaticStyles, mergeClasses, tokens } from "@fluentui/react-components";
 import type { WritableStore } from "../lib/store/fs-store";
 import type { SessionRow } from "../lib/types";
-import Credit from "./components/Credit";
 import Header from "./components/Header";
 import { Kit, useStyles as usePhone } from "./components/PhoneSession";
 import Rules from "./components/Rules";
@@ -303,7 +302,6 @@ export default function Workout({ store, onSaved }: { store: WritableStore; onSa
           </ol>
           <Rules setCount={session.data.setCount} />
           <p className={page.foot}>Weights in {weightUnit(units)}. Cables use the stack value; "Iso" means one arm at a time; an L/R pill means report each arm.</p>
-          <Credit />
         </div>
       </main>
       {msg && <div role="status" className={s.toast}>{msg}</div>}
