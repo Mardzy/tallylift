@@ -1,0 +1,15 @@
+// DataFs over a real folder, through Tauri's fs plugin (desktop and Android app storage).
+import { join } from "@tauri-apps/api/path";
+import { exists, mkdir, readDir, readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
+import type { DataFs } from "../../lib/store/fs-store";
+
+export function tauriFs(root: string): DataFs {
+  const abs = (rel: string) => join(root, ...rel.split("/").filter(Boolean));
+  return {
+    readText: async (p) => readTextFile(await abs(p)),
+    writeText: async (p, text) => writeTextFile(await abs(p), text),
+    list: async (dir) => ((await exists(await abs(dir))) ? (await readDir(await abs(dir))).filter((e) => e.isFile).map((e) => e.name) : []),
+    exists: async (p) => exists(await abs(p)),
+    mkdirp: async (dir) => mkdir(await abs(dir), { recursive: true }),
+  };
+}
