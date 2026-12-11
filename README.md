@@ -23,17 +23,18 @@ Display names for exercises come from the bundled `exercises.json`.
 ## Checks (no phone needed)
 
 ```sh
+corepack enable      # once: provides the pnpm version pinned in package.json
 fnm use             # reads .nvmrc (Node 24 LTS); `fnm env --use-on-cd` switches per folder
-npm install
-npm run check      # typecheck + 27 tests (parsers, session builder, log-a-set)
-npm run dev        # http://localhost:5173, demo with in-memory sample data (nothing is written to disk)
+pnpm install
+pnpm check      # typecheck + 27 tests (parsers, session builder, log-a-set)
+pnpm dev        # http://localhost:5173, demo with in-memory sample data (nothing is written to disk)
 ```
 
 ## Run on desktop (Mac, Apple Silicon)
 
 ```sh
-npm install
-npm run tauri dev
+pnpm install
+pnpm tauri dev
 ```
 
 First launch asks for a data folder: **Choose data folder…** (a folder holding `.coach.json` and `athletes/`; to try it,
@@ -52,14 +53,14 @@ rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-andro
 1. Phone: enable Developer options and USB debugging, plug in, accept the prompt. `adb devices` must list it.
 2. One time, generate the Android project (creates `src-tauri/gen/android`; commit it if it works):
    ```sh
-   npm install
-   npm run tauri android init
+   pnpm install
+   pnpm tauri android init
    ```
 3. Run it on the phone (Tauri serves the UI to the phone over your network):
    ```sh
-   npm run tauri android dev
+   pnpm tauri android dev
    ```
-   or build and install a debug APK: `npm run tauri android build -- --debug --apk` then
+   or build and install a debug APK: `pnpm tauri android build --debug --apk` then
    `adb install -r src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk`.
 4. In the app tap **Use app storage with sample data**, open **Log a set**, save a set.
 5. Check the file on the phone (debug builds allow `run-as`):
@@ -71,7 +72,7 @@ rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-andro
 ## Status: what worked, what didn't, risks
 
 **Verified here (Linux container, no phone, no Android SDK):**
-- `npm run check` passes (typecheck + 27 tests); `npm run build` produces `dist/`.
+- `pnpm check` passes (typecheck + 27 tests); `pnpm build` produces `dist/`.
 - The whole loop works in a browser against the in-memory store (screenshot-checked at phone width): sessions render
   from runtime data, a logged set is written in log format and the exercise shows as done.
 - `cargo check` passes for `src-tauri` on Linux (Tauri 2.13), which also validates the capability/permission config.
