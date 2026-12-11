@@ -1,4 +1,4 @@
-// Splits and sessions: the sessions of your split, their sections and exercise slots, in program.md.
+// Splits and sessions: the sessions of your split, their exercise slots, in program.md.
 import { useEffect, useState, type ReactNode } from "react";
 import { Button, Input, Select, Textarea } from "@fluentui/react-components";
 import { parseProgram, setRotation, setSplitInfo, setSession, moveSession, validateSession, validateSlot, type Program, type ProgramSession, type Slot } from "../lib/program";
@@ -150,23 +150,11 @@ export function SessionFormPage({ store, revision, session, onChanged }: { store
   );
 }
 
-// ---------- Session detail: sections and slots ----------
-
-function SectionAdd({ onAdd }: { onAdd: (name: string) => void }) {
-  const [open, setOpen] = useState(false);
-  const [name, setName] = useState("");
-  if (!open) return <Button size="large" style={{ minHeight: 48, width: "100%" }} onClick={() => setOpen(true)}>Add section</Button>;
-  return (
-    <div style={{ display: "flex", gap: 10 }}>
-      <Input aria-label="Section name" value={name} onChange={(_, d) => setName(d.value)} size="large" style={{ flex: 1, minHeight: 48 }} placeholder="Section name" />
-      <Button appearance="primary" size="large" style={{ minHeight: 48 }} disabled={!name.trim() || /[|#\n]/.test(name)} onClick={() => (onAdd(name.trim()), setName(""), setOpen(false))}>Add</Button>
-    </div>
-  );
-}
+// ---------- Session detail: the ordered exercise slots ----------
 
 function SessionDetail({ data, store, session, onChanged }: { data: Data; store: WritableStore; session: ProgramSession; onChanged: () => void }) {
   const c = useCards();
-  const [confirm, setConfirm] = useState<"session" | number | null>(null);
+  const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const names = data.names;
   const apply = async (next: ProgramSession, then?: () => void) => {
@@ -179,7 +167,12 @@ function SessionDetail({ data, store, session, onChanged }: { data: Data; store:
     }
   };
   const withSections = (fn: (s: ProgramSession["sections"]) => ProgramSession["sections"]): ProgramSession => ({ ...session, sections: fn(session.sections.map((x) => ({ ...x, slots: [...x.slots] }))) });
-  const move = (si: number, ki: number, d: -1 | 1) => apply(withSections((secs) => { const l = secs[si]!.slots; [l[ki], l[ki + d]] = [l[ki + d]!, l[ki]!]; return secs; }));
+  // A session is one ordered list. Headings already in the file are kept, but not shown.
+  const flat = session.sections.flatMap((x, si) => x.slots.map((slot, ki) => ({ si, ki, slot })));
+  const move = (n: number, d: -1 | 1) => {
+    const a = flat[n]!, b = flat[n + d]!;
+    return apply(withSections((secs) => { secs[a.si]!.slots[a.ki] = b.slot; secs[b.si]!.slots[b.ki] = a.slot; return secs; }));
+  };
   const removeSlot = (si: number, ki: number) => {
     const slot = session.sections[si]!.slots[ki]!;
     return apply(withSections((secs) => (secs[si]!.slots.splice(ki, 1), secs)), () =>
@@ -219,10 +212,6 @@ function SessionDetail({ data, store, session, onChanged }: { data: Data; store:
       setError(x instanceof Error ? x.message : String(x));
     }
   };
-  const renameSection = (si: number) => {
-    const next = prompt("Section name", session.sections[si]?.name ?? "")?.trim();
-    if (next && !/[|#\n]/.test(next)) void apply(withSections((secs) => ((secs[si]!.name = next), secs)));
-  };
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
       {back("#/splits", "All sessions")}
@@ -230,46 +219,30 @@ function SessionDetail({ data, store, session, onChanged }: { data: Data; store:
         <div style={{ display: "flex", gap: 10 }}>
           <Button as="a" href={`#/splits/${enc(session.name)}/edit`} size="large" style={{ flex: 1, minHeight: 48 }}>Edit</Button>
           <Button size="large" style={{ flex: 1, minHeight: 48 }} onClick={() => void duplicate()}>Duplicate</Button>
-          <Button size="large" style={{ flex: 1, minHeight: 48 }} onClick={() => setConfirm("session")}>Delete</Button>
+          <Button size="large" style={{ flex: 1, minHeight: 48 }} onClick={() => setConfirm(true)}>Delete</Button>
         </div>
         {error && <p role="alert" style={{ color: "crimson", margin: "8px 0 0" }}>{error}</p>}
       </section>
       {session.description && <section className={c.card} aria-label="Description" style={block}><p style={{ margin: 0, whiteSpace: "pre-wrap" }}>{session.description}</p></section>}
-      {!session.sections.length && <p style={{ margin: "10px 2px" }}>No exercises yet.</p>}
-      {session.sections.map((sec, si) => (
-        <section key={si} aria-label={sec.name || "Exercises"} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          {sec.name && (
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-              <h3 style={{ margin: 0, fontSize: 20 }}>{sec.name}</h3>
-              <span style={{ display: "flex", gap: 6 }}>
-                <Button size="large" style={{ minHeight: 48 }} aria-label={`Rename section ${sec.name}`} onClick={() => renameSection(si)}>Rename</Button>
-                <Button size="large" style={{ minHeight: 48 }} aria-label={`Delete section ${sec.name}`} onClick={() => setConfirm(si)}>Delete</Button>
-              </span>
+      {!flat.length && <p style={{ margin: "10px 2px" }}>No exercises yet.</p>}
+      {flat.map(({ si, ki, slot: k }, n) => {
+        const nm = names[k.exercise]?.name ?? k.exercise;
+        return (
+          <article key={n} className={c.card} aria-label={nm}>
+            <div className={c.name} style={{ fontSize: 19 }}>{nm}</div>
+            <div style={{ fontSize: 15 }}>{[k.sets, k.rpe && `RPE ${k.rpe}`].filter(Boolean).join(" · ")}</div>
+            {k.notes && <div style={{ fontSize: 13, opacity: 0.8 }}>{k.notes}</div>}
+            <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
+              <Button size="large" style={{ flex: 1, minWidth: 0, minHeight: 48, padding: 0 }} aria-label={`Move ${nm} up`} disabled={n === 0} onClick={() => void move(n, -1)}>Up</Button>
+              <Button size="large" style={{ flex: 1, minWidth: 0, minHeight: 48, padding: 0 }} aria-label={`Move ${nm} down`} disabled={n === flat.length - 1} onClick={() => void move(n, 1)}>Down</Button>
+              <Button as="a" href={`#/splits/${enc(session.name)}/slot/${si}-${ki}`} size="large" style={{ flex: 1, minWidth: 0, minHeight: 48, padding: 0 }} aria-label={`Edit ${nm}`}>Edit</Button>
+              <Button size="large" style={{ flex: 1, minWidth: 0, minHeight: 48, padding: 0 }} aria-label={`Remove ${nm}`} onClick={() => void removeSlot(si, ki)}>Remove</Button>
             </div>
-          )}
-          {sec.slots.map((k, ki) => {
-            const nm = names[k.exercise]?.name ?? k.exercise;
-            return (
-              <article key={ki} className={c.card} aria-label={nm}>
-                <div className={c.name} style={{ fontSize: 19 }}>{nm}</div>
-                <div style={{ fontSize: 15 }}>{[k.sets, k.rpe && `RPE ${k.rpe}`].filter(Boolean).join(" · ")}</div>
-                {k.notes && <div style={{ fontSize: 13, opacity: 0.8 }}>{k.notes}</div>}
-                <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
-                  <Button size="large" style={{ flex: 1, minWidth: 0, minHeight: 48, padding: 0 }} aria-label={`Move ${nm} up`} disabled={ki === 0} onClick={() => void move(si, ki, -1)}>Up</Button>
-                  <Button size="large" style={{ flex: 1, minWidth: 0, minHeight: 48, padding: 0 }} aria-label={`Move ${nm} down`} disabled={ki === sec.slots.length - 1} onClick={() => void move(si, ki, 1)}>Down</Button>
-                  <Button as="a" href={`#/splits/${enc(session.name)}/slot/${si}-${ki}`} size="large" style={{ flex: 1, minWidth: 0, minHeight: 48, padding: 0 }} aria-label={`Edit ${nm}`}>Edit</Button>
-                  <Button size="large" style={{ flex: 1, minWidth: 0, minHeight: 48, padding: 0 }} aria-label={`Remove ${nm}`} onClick={() => void removeSlot(si, ki)}>Remove</Button>
-                </div>
-              </article>
-            );
-          })}
-          <Button as="a" href={`#/splits/${enc(session.name)}/slot/new-${si}`} size="large" style={{ minHeight: 48 }}>{sec.name ? `Add exercise to ${sec.name}` : "Add exercise"}</Button>
-        </section>
-      ))}
-      {!session.sections.length && <Button as="a" href={`#/splits/${enc(session.name)}/slot/new-0`} appearance="primary" size="large" style={{ minHeight: 52 }}>Add exercise</Button>}
-      <SectionAdd onAdd={(n) => void apply({ ...session, sections: [...session.sections, { name: n, slots: [] }] })} />
-      {confirm === "session" && <ConfirmDialog title={`Delete ${session.name}?`} text="The session and its exercises are removed from your split. You can undo this right after." confirm="Delete" danger onCancel={() => setConfirm(null)} onConfirm={() => (setConfirm(null), void deleteSession())} />}
-      {typeof confirm === "number" && <ConfirmDialog title={`Delete section ${session.sections[confirm]?.name}?`} text={`Its ${count(session.sections[confirm]?.slots.length ?? 0, "exercise")} will be removed from this session.`} confirm="Delete" danger onCancel={() => setConfirm(null)} onConfirm={() => { const si = confirm; setConfirm(null); void apply(withSections((secs) => (secs.splice(si, 1), secs))); }} />}
+          </article>
+        );
+      })}
+      <Button as="a" href={`#/splits/${enc(session.name)}/slot/new-${Math.max(0, session.sections.length - 1)}`} appearance={flat.length ? "secondary" : "primary"} size="large" style={{ minHeight: 52 }}>Add exercise</Button>
+      {confirm && <ConfirmDialog title={`Delete ${session.name}?`} text="The session and its exercises are removed from your split. You can undo this right after." confirm="Delete" danger onCancel={() => setConfirm(false)} onConfirm={() => (setConfirm(false), void deleteSession())} />}
     </div>
   );
 }
@@ -295,7 +268,7 @@ function SlotForm({ data, store, session, at, onChanged }: { data: Data; store: 
   const existing = at.ki === null ? null : (session.sections[at.si]?.slots[at.ki] ?? null);
   const choices = Object.entries(data.names).filter(([id, e]) => !e.archived || id === existing?.exercise).map(([id, e]) => [id, e.name] as const).sort((a, b) => a[1].localeCompare(b[1]));
   const [slot, setSlot] = useState<Slot>(existing ?? { exercise: choices[0]?.[0] ?? "", sets: "", rpe: "", notes: "" });
-  const [si, setSi] = useState(at.si);
+  const si = at.si;
   const [error, setError] = useState<string | null>(null);
   const set = (k: keyof Slot) => (v: string) => setSlot((s) => ({ ...s, [k]: v }));
   const save = async () => {
@@ -330,13 +303,6 @@ function SlotForm({ data, store, session, at, onChanged }: { data: Data; store: 
       <label style={field}>Notes (optional)
         <Textarea aria-label="Notes" value={slot.notes} onChange={(_, d) => set("notes")(d.value)} resize="vertical" rows={3} style={{ width: "100%", marginTop: 4 }} />
       </label>
-      {session.sections.some((x) => x.name) && (
-        <label style={field}>Section
-          <Select aria-label="Section" value={String(si)} onChange={(_, d) => setSi(Number(d.value))} size="large" style={{ width: "100%", minHeight: 48, marginTop: 4 }}>
-            {session.sections.map((x, i) => <option key={i} value={i}>{x.name || "No section"}</option>)}
-          </Select>
-        </label>
-      )}
       {error && <p role="alert" style={{ color: "crimson" }}>{error}</p>}
       <div style={{ display: "flex", gap: 14 }}>
         <Button as="a" href={`#/splits/${enc(session.name)}`} size="large" style={{ flex: 1, minHeight: 52 }}>Cancel</Button>
