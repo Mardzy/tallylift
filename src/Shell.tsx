@@ -27,16 +27,17 @@ import { storeSource } from "./data/source";
 import { tauriFs } from "./data/tauri-fs";
 
 const KEY = "tallylift.dataDir";
-const NAV: [route: string, label: string][] = [["today", "Today"], ["exercises", "Exercises"], ["history", "History"]];
+const NAV: [route: string, label: string][] = [["today", "Today"], ["history", "History"]];
 const MENU: [href: string, label: string, hint: string][] = [
   ["#/profile", "Profile", "You, your bodyweight and data folder"],
   ["#/profile/quick-add", "Quick add", "Log a set on any day"],
   ["#/splits", "Splits", "Your sessions and their exercises"],
+  ["#/exercises", "Exercises", "Search and edit the library"],
   ["#/more/about", "About and credits", "Data sources and thanks"],
   ["#/profile/settings", "Settings", "Theme, units and left-handed mode"],
 ];
 /** Routes that live under More, so its tab stays active on them. */
-const MORE = ["more", "splits", "profile"];
+const MORE = ["more", "splits", "profile", "exercises"];
 const BAR = 56;
 
 /** Hash routes (#/today, #/profile/quick-add): deep links and the back button work with no router library. */

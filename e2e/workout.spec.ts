@@ -143,9 +143,9 @@ test("data, tab and selected exercise survive a reload", async ({ page }) => {
   await page.reload();
   await expect(heading(page)).toContainText("Cable Curl");
   await expect(setRow(page, 1)).toContainText("20 × 10");
-  await page.getByRole("link", { name: "Exercises" }).click();
+  await more(page, /^Exercises/);
   await page.reload();
-  await expect(page.getByRole("link", { name: "Exercises" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("button", { name: "More" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByLabel("Search exercises")).toBeVisible(); // the tab survives a reload
 });
 
@@ -227,7 +227,7 @@ test.describe("app shell and navigation", () => {
   test("bottom navigation reaches every screen, with 48 px targets at 360 px, and the back button works", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     const nav = page.getByRole("navigation", { name: "Main" });
-    for (const name of ["Today", "Exercises", "History"]) {
+    for (const name of ["Today", "History"]) {
       const link = nav.getByRole("link", { name });
       const box = (await link.boundingBox())!;
       expect(box.height).toBeGreaterThanOrEqual(48);
@@ -236,7 +236,7 @@ test.describe("app shell and navigation", () => {
     await more(page, /^Splits/);
     await expect(nav.getByRole("button", { name: "More" })).toHaveAttribute("aria-current", "page"); // More stays active on its child routes
     await expect(page.getByRole("link", { name: "Open Pull A" })).toContainText("Cable Curl");
-    await nav.getByRole("link", { name: "Exercises" }).click();
+    await more(page, /^Exercises/);
     await expect(page.getByText("Underhand Lat Pulldown").first()).toBeVisible();
     await nav.getByRole("link", { name: "History" }).click();
     await expect(page.getByRole("button", { name: "Open 2026-12-08" })).toBeVisible();
@@ -367,7 +367,7 @@ test.describe("settings: theme and left-handed mode", () => {
   });
 
   test("nothing navigational sits at the top: the header is a plain title band", async ({ page }) => {
-    for (const name of ["Today", "Exercises", "History"]) {
+    for (const name of ["Today", "History"]) {
       await page.getByRole("link", { name }).click();
       await expect(page.getByRole("link", { name })).toHaveAttribute("aria-current", "page"); // the screen has switched
       const links = await page.locator("a, header button, header select").evaluateAll((els) => els.filter((e) => !(e.getAttribute("aria-label") ?? "").startsWith("Add ")).map((e) => ({ y: e.getBoundingClientRect().y, h: e.getBoundingClientRect().height })));
@@ -381,7 +381,7 @@ test.describe("exercises: search, filters, detail", () => {
   const count = (page: Page, text: string) => expect(page.getByRole("status").filter({ hasText: "exercises" })).toHaveText(text);
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
-    await nav(page).getByRole("link", { name: "Exercises" }).click();
+    await more(page, /^Exercises/);
     await count(page, "50 of 50 exercises");
   });
 
@@ -449,7 +449,7 @@ test.describe("exercises: search, filters, detail", () => {
     await expect(page.getByRole("region", { name: "Your history" })).toContainText("Best set: 20 × 9 on 2026-12-08");
     await expect(page.getByRole("img", { name: /Top set weight over time/ })).toBeVisible();
     await expect(nav(page)).toBeVisible();
-    await expect(nav(page).getByRole("link", { name: "Exercises" })).toHaveAttribute("aria-current", "page");
+    await expect(nav(page).getByRole("button", { name: "More" })).toHaveAttribute("aria-current", "page");
     await page.goBack();
     await expect(page.getByLabel("Search exercises")).toBeVisible();
   });
@@ -473,16 +473,16 @@ test.describe("More menu (hamburger)", () => {
   test("a hamburger button at the bottom right opens a submenu with the less-used items", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     const button = nav(page).getByRole("button", { name: "More" });
-    await expect(nav(page).getByRole("link")).toHaveCount(3);
-        await expect(button).not.toContainText("More"); // icon only; the accessible name stays "More"
+    await expect(nav(page).getByRole("link")).toHaveCount(2);
+    await expect(button).not.toContainText("More"); // icon only; the accessible name stays "More"
     await expect(button.locator("svg")).toBeVisible();
     const b = (await button.boundingBox())!;
     expect(b.x + b.width).toBeGreaterThan(360 - 90); // bottom right
     expect(b.height).toBeGreaterThanOrEqual(48);
     await button.click();
     const menu = page.getByRole("dialog", { name: "More" });
-    await expect(menu.getByRole("link")).toHaveText([/^Profile/, /^Quick add/, /^Splits/, /^About and credits/, /^Settings/]); // Profile first, Settings last
-    for (const name of [/^Splits/, /^Profile/, /^Settings/, /^Quick add/, /^About and credits/]) {
+    await expect(menu.getByRole("link")).toHaveText([/^Profile/, /^Quick add/, /^Splits/, /^Exercises/, /^About and credits/, /^Settings/]); // Profile first, Settings last
+    for (const name of [/^Splits/, /^Exercises/, /^Profile/, /^Settings/, /^Quick add/, /^About and credits/]) {
       expect((await menu.getByRole("link", { name }).boundingBox())!.height).toBeGreaterThanOrEqual(48);
     }
     // the sheet sits above the bar, so the hamburger stays visible and tappable
@@ -504,7 +504,7 @@ test.describe("More menu (hamburger)", () => {
   });
 
   test("deep links to the menu's screens still work and keep More active", async ({ page }) => {
-    for (const [hash, text] of [["splits", "Splits"], ["profile", "Profile"], ["profile/settings", "Settings"], ["profile/quick-add", "Quick add"]]) {
+    for (const [hash, text] of [["splits", "Splits"], ["exercises", "Exercises"], ["profile", "Profile"], ["profile/settings", "Settings"], ["profile/quick-add", "Quick add"]]) {
       await page.goto(`/#/${hash}`);
       await expect(page.locator("header")).toContainText(text!);
       await expect(nav(page).getByRole("button", { name: "More" })).toHaveAttribute("aria-current", "page");
@@ -527,7 +527,7 @@ test.describe("More menu (hamburger)", () => {
 test.describe("CRUD: exercises", () => {
   const nav = (page: Page) => page.getByRole("navigation", { name: "Main" });
   const add = async (page: Page, name: string, extra: Record<string, string> = {}) => {
-    await nav(page).getByRole("link", { name: "Exercises" }).click();
+    await more(page, /^Exercises/);
     await page.getByRole("link", { name: "Add exercise" }).click();
     await page.getByLabel("Name", { exact: true }).fill(name);
     for (const [label, value] of Object.entries(extra)) await page.getByLabel(label, { exact: true }).fill(value);
@@ -550,7 +550,7 @@ test.describe("CRUD: exercises", () => {
   });
 
   test("validation: name required, duplicate names and bad links are rejected with clear messages", async ({ page }) => {
-    await nav(page).getByRole("link", { name: "Exercises" }).click();
+    await more(page, /^Exercises/);
     await page.getByRole("link", { name: "Add exercise" }).click();
     await page.getByRole("button", { name: "Add exercise" }).click();
     await expect(page.getByText("Name is required")).toBeVisible();
@@ -1086,7 +1086,7 @@ test.describe("Today is the one place for the active workout", () => {
 
   test("the bar is Today, Exercises, History and the menu; the old Sessions link lands on Today", async ({ page }) => {
     const nav = page.getByRole("navigation", { name: "Main" });
-    await expect(nav.getByRole("link")).toHaveText(["Today", "Exercises", "History"]);
+    await expect(nav.getByRole("link")).toHaveText(["Today", "History"]);
     await expect(nav.getByRole("link", { name: "Sessions" })).toHaveCount(0);
     await page.goto("/#/exercises");
     await page.goto("/#/sessions");
