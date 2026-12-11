@@ -1124,3 +1124,106 @@ test.describe("Today is the one place for the active workout", () => {
     await expect(page.locator("header")).toContainText("Upper A");
   });
 });
+
+test.describe("flexible splits, split management and one-offs", () => {
+  test.beforeEach(async ({ page }) => { await page.setViewportSize({ width: 360, height: 740 }); });
+  const next = (page: Page, n = 1) => (async () => { for (let i = 0; i < n; i++) await page.getByRole("button", { name: "Next" }).click(); })();
+
+  test("wizard keeps the bottom bar, autosaves, saves and exits, and resumes from Today and Splits", async ({ page }) => {
+    await page.goto("/#/build");
+    const nav = page.getByRole("navigation", { name: "Main" });
+    await expect(nav).toBeVisible();
+    await page.getByRole("radio", { name: /Build muscle/ }).click();
+    await next(page);
+    await page.getByRole("radio", { name: "5", exact: true }).click();
+    await page.getByRole("link", { name: "Save and exit" }).click();
+    await expect(page).toHaveURL(/#\/today$/);
+    const card = page.getByRole("region", { name: "Unfinished split" });
+    await expect(card).toContainText("step 2 of 6");
+    await page.reload();
+    await card.getByRole("link", { name: "Continue" }).click();
+    await expect(page.locator("header")).toContainText("Step 2 of 6");
+    await expect(page.getByRole("radio", { name: "5", exact: true })).toHaveAttribute("aria-checked", "true");
+    await page.goto("/#/splits");
+    await expect(page.getByRole("region", { name: "Unfinished split" })).toBeVisible();
+    await page.getByRole("region", { name: "Unfinished split" }).getByRole("button", { name: "Discard draft" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Discard" }).click();
+    await expect(page.getByRole("region", { name: "Unfinished split" })).toHaveCount(0);
+  });
+
+  test("PPL over 4 days with 3 exercises per session; edit sessions; the rotation can repeat sessions", async ({ page }) => {
+    await page.goto("/#/build");
+    await next(page, 3);
+    await page.getByRole("radio", { name: /Push \/ pull \/ legs/i }).click();
+    for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Fewer exercises per session" }).click();
+    await next(page);
+    await expect(page.getByLabel("Session 1 name")).toHaveValue("Push");
+    await expect(page.getByRole("group", { name: /^Push exercise \d+$/ })).toHaveCount(3);
+    await page.getByRole("button", { name: "Remove Push exercise 1" }).click();
+    await expect(page.getByRole("group", { name: /^Push exercise \d+$/ })).toHaveCount(2);
+    await page.getByLabel("Push exercise 1 sets").fill("5");
+    await expect(page.getByRole("region", { name: "Rotation" })).toBeVisible();
+    await page.getByLabel("Session to add to the rotation").selectOption({ index: 0 });
+    await page.getByRole("button", { name: "Add to rotation" }).click();
+    await next(page);
+    await page.getByRole("button", { name: "Start this split" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Start new split" }).click();
+    await expect(page).toHaveURL(/#\/today$/);
+    await expect(page.locator("header")).toContainText("Push");
+    await expect(heading(page)).toBeVisible();
+  });
+
+  test("Do a different session, then the rotation continues from it", async ({ page }) => {
+    await page.goto("/#/today");
+    const rot = page.getByRole("region", { name: "Rotation" });
+    await expect(rot).toContainText("Next up");
+    await rot.getByRole("button", { name: "Do a different session" }).click();
+    const dlg = page.getByRole("dialog", { name: "Do a different session" });
+    await expect(dlg).toBeVisible();
+    await dlg.getByRole("button", { name: /Push A/ }).click();
+    await expect(page.locator("header")).toContainText("Push A");
+  });
+
+  test("a one-off workout: build it, log it, it shows in History, the split stays as it was", async ({ page }) => {
+    await page.goto("/#/today");
+    await page.getByRole("button", { name: "Do a different session" }).waitFor();
+    await page.getByRole("link", { name: "Start a one-off workout" }).click();
+    await expect(page).toHaveURL(/#\/oneoff$/);
+    await page.getByLabel("Workout name").fill("Legs with a friend");
+    await page.getByLabel("Add an exercise").selectOption({ index: 1 });
+    await page.getByLabel("Exercise 1 sets").fill("2");
+    await page.getByRole("button", { name: "Start workout" }).click();
+    await expect(page.locator("header")).toContainText("Legs with a friend");
+    await page.getByRole("button", { name: /^Log set 1/ }).click();
+    await page.goto("/#/splits");
+    await expect(page.getByRole("region", { name: "Split" })).not.toContainText("Legs with a friend");
+    await page.goto("/#/history");
+    await expect(page.getByRole("button", { name: /^Open \d{4}-\d{2}-\d{2}$/ }).first()).toContainText("Legs with a friend");
+  });
+
+  test("pause the split, see the no-active-split Today, resume it", async ({ page }) => {
+    await page.goto("/#/splits");
+    await page.getByRole("button", { name: "Pause or end this split" }).click();
+    await page.getByRole("button", { name: "Pause split" }).click();
+    await expect(page.getByRole("region", { name: "Split" })).toContainText("paused");
+    await page.getByRole("button", { name: "Resume this split" }).click();
+    await expect(page.getByRole("button", { name: "Pause or end this split" })).toBeVisible();
+  });
+
+  test("starting a second split keeps the first in Saved splits, and it can be switched back", async ({ page }) => {
+    await page.goto("/#/splits");
+    await page.getByRole("button", { name: /Start a new split/ }).first().click();
+    await page.getByRole("link", { name: "Start from a blank split" }).click();
+    await expect(page.getByLabel("Session 1 name")).toBeVisible();
+    await next(page);
+    await page.getByLabel("Split name").fill("Hockey season");
+    for (const n of await page.locator("[aria-label^='Exercise to add to']").all()) await n.selectOption({ index: 1 });
+    await next(page);
+    await page.getByRole("button", { name: "Start this split" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Start new split" }).click();
+    await expect(page).toHaveURL(/#\/today$/);
+    await page.goto("/#/splits");
+    await expect(page.getByRole("region", { name: "Split", exact: true })).toContainText("Hockey season");
+    await expect(page.getByRole("region", { name: "Saved splits" }).getByRole("article")).toHaveCount(1);
+  });
+});

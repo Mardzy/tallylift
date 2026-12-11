@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest";
 import { handleApiRequest, readData, reviewPage, sessionIndex } from "../lib/api.ts";
 import { removeExerciseRow, upsertExerciseRow, validateExercise } from "../lib/exercise-edit.ts";
 import { moveSession, parseProgram, setRotation, setSession, setSplitInfo, validateSession, validateSlot } from "../lib/program.ts";
-import { planNext } from "../lib/active.ts";
+import { planNext, pointer, rotationList } from "../lib/active.ts";
 import { TEMPLATES, buildPlan, coverageNotes, customPlan, formatReps, parseReps, applyPlanToProgram, planToLog, planToProgram, suggestTemplate, templateFor, validatePlan, weeklySets } from "../lib/templates.ts";
 import { ageOn, dmyToIso, isoToDmy } from "../lib/dates.ts";
 import { formatHeight, parseImperialHeight, fromKg, splitInches, toKg, showLoad, storeLoad, showSet } from "../lib/units.ts";
@@ -565,5 +565,30 @@ describe("replacing a split keeps the program's other notes", () => {
     expect(p.rotation).toEqual(["Push", "Pull"]);
     expect(out).toContain("Add weight at the top of the range.");
     expect(out).toContain("## Deload rules");
+  });
+});
+
+describe("the rotation pointer", () => {
+  const prog = (rot: string[], names: string[]) => parseProgram(`# Program: T\n\n## Meta\n- rotation: ${rot.join(" → ")}\n\n## Sessions\n${names.map((n) => `### ${n}\n| Exercise | Sets x Reps | Target RPE | Notes |\n|---|---|---|---|\n| Squat | 3 x 5 | | |\n`).join("\n")}`);
+  const ppl = prog(["Push A", "Pull A", "Legs", "Push B", "Pull B"], ["Push A", "Pull A", "Legs", "Push B", "Pull B"]);
+  const next = (h: string[]) => { const l = rotationList(ppl); return l[(pointer(l, h) + 1) % l.length]!.name; };
+  test("starts at the first session and follows the order, wrapping round", () => {
+    expect(next([])).toBe("Push A");
+    expect(next(["Push A", "Pull A", "Legs", "Push B", "Pull B"])).toBe("Push A");
+  });
+  test("after hockey replaced a session, the rotation carries on from the one done", () => {
+    expect(next(["Push A", "Pull A", "Legs", "Push B"])).toBe("Pull B");
+    expect(next(["Push A", "Pull A", "Legs", "Push B", "Pull B", "Push A", "Pull A"])).toBe("Legs");
+    expect(next(["Push A", "Pull A", "Legs", "Pull A"])).toBe("Legs"); // stepping back
+    expect(next(["Push A", "Push A"])).toBe("Pull A"); // repeating
+  });
+  test("a session outside the rotation does not move the pointer", () => {
+    expect(next(["Push A", "Legs with a friend", "Pull A"])).toBe("Legs");
+  });
+  test("a full body rotation of four named sessions", () => {
+    const f = prog(["Full body A", "Full body B", "Full body C", "Full body D"], ["Full body A", "Full body B", "Full body C", "Full body D"]);
+    const l = rotationList(f);
+    expect(l.map((x) => x.name)).toEqual(["Full body A", "Full body B", "Full body C", "Full body D"]);
+    expect(l[(pointer(l, ["Full body C"]) + 1) % 4]!.name).toBe("Full body D");
   });
 });

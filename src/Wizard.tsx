@@ -124,7 +124,7 @@ export default function Wizard({ store, library, revision, blank = false, onChan
         const e = library[k.exercise];
         if (e) await store.saveExercise(k.exercise, e);
       }
-      await store.createDay(athlete, todayIso(), planToLog(plan, todayIso()));
+      await store.replaceDay(athlete, todayIso(), planToLog(plan, todayIso()));
       clearDraft();
       localStorage.removeItem("tallylift.date");
       onChanged();

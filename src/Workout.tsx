@@ -14,7 +14,7 @@ import { displayFont, sessionTheme } from "./theme";
 import { isComplete, planNext } from "../lib/active";
 import { todayIso } from "../lib/dates";
 import { loadStep, showLoad, showSet, storeLoad, weightUnit } from "../lib/units";
-import { FirstHint, ProfileCard, markSetLogged } from "./Onboarding";
+import { DraftCard, FirstHint, ProfileCard, markSetLogged } from "./Onboarding";
 import { NoSplit, RotationCard, useSplitInfo } from "./TodayPlan";
 import { useSettings } from "./settings";
 import useDarkMode from "./useDarkMode";
@@ -270,6 +270,7 @@ export default function Workout({ store, onSaved, revision = 0 }: { store: Writa
       <main className={page.main}>
         <div className={page.wrap}>
           <FirstHint />
+          <DraftCard />
           {split && date && <RotationCard store={store} info={split} date={date} sessionName={session.data.title} onChanged={() => { localStorage.removeItem("tallylift.date"); setPickedDate(null); onSaved(); }} />}
           <ProfileCard store={store} revision={revision} />
           <div className={s.intro}>
