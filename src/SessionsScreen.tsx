@@ -71,7 +71,7 @@ export function Splits({ store, revision, onChanged }: { store: WritableStore; r
               <Button as="a" href="#/splits/~edit" size="large" style={{ minHeight: 48, marginTop: 10 }}>Edit split</Button>
             </section>
             {!program.sessions.length ? (
-              <p style={{ margin: "18px 2px" }}>No sessions yet. Add your first session to build the split.</p>
+              <p style={{ margin: "18px 2px" }}>No sessions yet. Tap the + button to add your first session.</p>
             ) : (
               <ul style={{ display: "flex", flexDirection: "column", gap: 8, listStyle: "none", margin: 0, padding: 0 }}>
                 {program.sessions.map((s, i) => (
@@ -223,7 +223,7 @@ function SessionDetail({ data, store, session, onChanged }: { data: Data; store:
         {error && <p role="alert" style={{ color: "crimson", margin: "8px 0 0" }}>{error}</p>}
       </section>
       {session.description && <section className={c.card} aria-label="Description" style={block}><p style={{ margin: 0, whiteSpace: "pre-wrap" }}>{session.description}</p></section>}
-      {!flat.length && <p style={{ margin: "10px 2px" }}>No exercises yet.</p>}
+      {!flat.length && <p style={{ margin: "10px 2px" }}>No exercises yet. Tap the + button to add your first exercise.</p>}
       {flat.map(({ si, ki, slot: k }, n) => {
         const nm = names[k.exercise]?.name ?? k.exercise;
         return (

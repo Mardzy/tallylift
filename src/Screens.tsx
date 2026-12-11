@@ -41,7 +41,7 @@ export function History({ store, revision }: { store: WritableStore; revision: n
       <Loaded store={store} revision={revision}>
         {({ logs }) => {
           const days = Object.keys(logs).sort().reverse();
-          if (!days.length) return <Empty>Nothing logged yet.</Empty>;
+          if (!days.length) return <Empty>Nothing logged yet. <a href="#/profile/quick-add" style={{ color: "inherit", fontWeight: 600 }}>Log your first set</a>.</Empty>;
           return (
             <ul style={{ display: "flex", flexDirection: "column", gap: 8, listStyle: "none", margin: 0, padding: 0 }}>
               {days.map((d) => {

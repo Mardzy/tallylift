@@ -10,6 +10,7 @@ import type { ExerciseNames } from "../lib/types";
 import App from "./App";
 import Page from "./Page";
 import FirstRun from "./FirstRun";
+import { FIRST } from "./Onboarding";
 import Exercises, { ExerciseDetail, ExerciseFormPage } from "./ExercisesScreen";
 import { ProfileEditPage } from "./ProfileScreen";
 import { SessionDetailPage, SessionFormPage, SlotFormPage, SplitFormPage, Splits } from "./SessionsScreen";
@@ -51,8 +52,6 @@ function useRoute(): string {
 const BROWSER = "(browser demo, in memory)";
 
 const DEMO = "tallylift.demoFiles";
-/** Set by "Build my split" / "Start empty": drives the first-run hints on Today. */
-export const FIRST = "tallylift.firstRun";
 
 /** Browser demo: sample data kept in localStorage, so it survives a reload (clear site data to reset). */
 function demoFs(): DataFs {
@@ -152,7 +151,7 @@ export default function Shell() {
     main === "profile" && sub === "edit" ? <ProfileEditPage store={store} revision={revision} weight={undefined} onChanged={bump} /> :
     main === "profile" && sub === "weight" && third ? <ProfileEditPage store={store} revision={revision} weight={third === "new" ? null : third} onChanged={bump} /> :
     main === "profile" ? <Profile dir={dir} onChangeFolder={() => (localStorage.removeItem(KEY), setDir(null))} store={store} revision={revision} onChanged={bump} /> :
-    <Workout store={store} onSaved={bump} />;
+    <Workout store={store} onSaved={bump} revision={revision} />;
 
   return (
     <DataProvider source={source} revision={revision}>

@@ -12,6 +12,7 @@ import { useSession, useSessionIndex } from "./data/hooks";
 import { usePageStyles } from "./pages/pageStyles";
 import { displayFont, sessionTheme } from "./theme";
 import { loadStep, showLoad, showSet, storeLoad, weightUnit } from "../lib/units";
+import { FirstHint, ProfileCard, markSetLogged } from "./Onboarding";
 import { useSettings } from "./settings";
 import useDarkMode from "./useDarkMode";
 
@@ -162,7 +163,7 @@ function Entry({ row, index, editing, busy, onSave, onDelete, onCancel }: {
   );
 }
 
-export default function Workout({ store, onSaved }: { store: WritableStore; onSaved: () => void }) {
+export default function Workout({ store, onSaved, revision = 0 }: { store: WritableStore; onSaved: () => void; revision?: number }) {
   useGlobalStyles();
   const s = useStyles();
   const p = usePhone();
@@ -200,7 +201,13 @@ export default function Workout({ store, onSaved }: { store: WritableStore; onSa
 
   const frame = (body: React.ReactNode) => <FluentProvider theme={theme} className={s.page}>{body}</FluentProvider>;
   if (index.error || session.error) return frame(<main style={{ padding: 16 }}><p role="alert">Couldn't read your data: {(index.error ?? session.error)?.message}</p></main>);
-  if (index.isSuccess && !date) return frame(<main style={{ padding: 16 }}><h2>No planned sessions</h2><p>Add a log with a <code>## Plan</code> to the data folder, or use Quick add to log a set on any day.</p></main>);
+  if (index.isSuccess && !date) return frame(<main style={{ padding: 16, display: "flex", flexDirection: "column", gap: 10 }}>
+    <h2 style={{ margin: 0 }}>Nothing planned yet</h2>
+    <p style={{ margin: 0 }}>Build a split with your sessions and exercises, or log a set on the spot.</p>
+    <Button as="a" href="#/splits/new" appearance="primary" size="large" style={{ minHeight: 52 }}>Add your first session</Button>
+    <Button as="a" href="#/profile/quick-add" size="large" style={{ minHeight: 52 }}>Log your first set</Button>
+    <ProfileCard store={store} revision={revision} />
+  </main>);
   if (!session.data) return frame(<main style={{ padding: 16 }}>Loading…</main>);
 
   // Open the exercise you chose; otherwise the first one not finished.
@@ -229,6 +236,7 @@ export default function Workout({ store, onSaved }: { store: WritableStore; onSa
       await job(await store.defaultAthlete());
       setMsg(ok);
       setEditing(null);
+      markSetLogged();
       onSaved();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -242,6 +250,8 @@ export default function Workout({ store, onSaved }: { store: WritableStore; onSa
       <Header title={session.data.title} date={session.data.longDate} />
       <main className={page.main}>
         <div className={page.wrap}>
+          <FirstHint />
+          <ProfileCard store={store} revision={revision} />
           <div className={s.intro}>
             <span>
               5 easy warm-up reps · every set to failure

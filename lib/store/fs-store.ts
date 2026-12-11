@@ -61,7 +61,7 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
 
     async readLogs(athlete) {
       const dir = logDir(athlete);
-      if (!(await fs.exists(dir))) throw new Error(`no log folder for athlete "${athlete}" (looked in ${dir})`);
+      if (!(await fs.exists(dir))) return {}; // a new athlete has no log folder yet
       const aliases = (await fs.exists("exercises.md")) ? parseAliases(await fs.readText("exercises.md")) : new Map<string, string>();
       const logs: Logs = {};
       for (const file of (await fs.list(dir)).sort()) {

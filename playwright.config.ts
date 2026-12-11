@@ -7,6 +7,6 @@ export default defineConfig({
   fullyParallel: true,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? "github" : "list",
-  use: { baseURL: "http://localhost:5173", viewport: { width: 390, height: 800 }, hasTouch: true, trace: "off" },
+  use: { baseURL: "http://localhost:5173", viewport: { width: 390, height: 800 }, hasTouch: true, locale: "en-GB", trace: "off" },
   webServer: { command: "pnpm dev", url: "http://localhost:5173", reuseExistingServer: !process.env.CI },
 });

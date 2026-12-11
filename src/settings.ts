@@ -12,12 +12,17 @@ export interface Settings {
 }
 
 const KEY = "tallylift.settings";
-const DEFAULTS: Settings = { theme: "light", leftHanded: false, units: "metric" };
+/** Imperial where the device region uses pounds (US, Liberia, Myanmar); metric everywhere else. */
+function regionUnits(): "metric" | "imperial" {
+  const region = (navigator.language || "").split("-")[1]?.toUpperCase();
+  return region === "US" || region === "LR" || region === "MM" ? "imperial" : "metric";
+}
+const DEFAULTS: Settings = { theme: "light", leftHanded: false, units: regionUnits() };
 
 function load(): Settings {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<Settings>;
-    return { theme: s.theme === "dark" || s.theme === "system" ? s.theme : "light", leftHanded: s.leftHanded === true, units: s.units === "imperial" ? "imperial" : "metric" };
+    return { theme: s.theme === "dark" || s.theme === "system" ? s.theme : "light", leftHanded: s.leftHanded === true, units: s.units === "imperial" || s.units === "metric" ? s.units : regionUnits() };
   } catch {
     return DEFAULTS;
   }
