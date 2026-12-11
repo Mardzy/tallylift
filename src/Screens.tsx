@@ -32,39 +32,6 @@ export function Loaded({ store, revision, children }: { store: WritableStore; re
   return <>{children(s)}</>;
 }
 
-const shown = (names: ExerciseNames, id: string) => names[id]?.name ?? id;
-
-export function Splits({ store, revision }: { store: WritableStore; revision: number }) {
-  const c = useCards();
-  return (
-    <Page title="Splits" subtitle="Your training split" lead="The sessions that make up your week. Editing the split comes later.">
-      <Loaded store={store} revision={revision}>
-        {({ logs, names }) => {
-          const by = new Map<string, { days: number; plan: string[] }>();
-          for (const d of Object.keys(logs).sort()) {
-            const l = logs[d];
-            if (!l || !l.plan.length) continue;
-            const cur = by.get(l.session);
-            by.set(l.session, { days: (cur?.days ?? 0) + 1, plan: l.plan.map((p) => shown(names, p.exercise)) });
-          }
-          if (!by.size) return <Empty>No sessions yet. Add a log with a Plan to your data folder.</Empty>;
-          return (
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              {[...by].map(([name, v]) => (
-                <section key={name} className={c.card} aria-label={name}>
-                  <div className={c.name}>{name}</div>
-                  <div style={{ fontSize: 13, opacity: 0.75, margin: "2px 0 6px" }}>{v.days} planned {v.days === 1 ? "day" : "days"} · {v.plan.length} exercises</div>
-                  <ol style={{ margin: 0, paddingLeft: 20 }}>{v.plan.map((e, i) => <li key={i}>{e}</li>)}</ol>
-                </section>
-              ))}
-            </div>
-          );
-        }}
-      </Loaded>
-    </Page>
-  );
-}
-
 export function History({ store, revision }: { store: WritableStore; revision: number }) {
   const c = useCards();
   return (

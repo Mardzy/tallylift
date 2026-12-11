@@ -238,7 +238,7 @@ test.describe("app shell and navigation", () => {
     }
     await more(page, /^Splits/);
     await expect(nav.getByRole("button", { name: "More" })).toHaveAttribute("aria-current", "page"); // More stays active on its child routes
-    await expect(page.getByRole("region", { name: "Pull A" })).toContainText("Cable Curl");
+    await expect(page.getByRole("link", { name: "Open Pull A" })).toContainText("Cable Curl");
     await nav.getByRole("link", { name: "Exercises" }).click();
     await expect(page.getByText("Underhand Lat Pulldown").first()).toBeVisible();
     await nav.getByRole("link", { name: "History" }).click();
@@ -611,5 +611,79 @@ test.describe("CRUD: exercises", () => {
     await page.goto("/#/exercises");
     await page.getByLabel("Search exercises").fill("persist");
     await expect(page.getByRole("link", { name: "Open Persist Me" })).toBeVisible();
+  });
+});
+
+test.describe("CRUD: sessions and slots", () => {
+  const nav = (page: Page) => page.getByRole("navigation", { name: "Main" });
+  const open = async (page: Page, name: string) => {
+    await more(page, /^Splits/);
+    await page.getByRole("link", { name: `Open ${name}` }).click();
+  };
+  test.beforeEach(async ({ page }) => { await page.setViewportSize({ width: 360, height: 740 }); });
+
+  test("split shows its sessions; add, edit and delete a session with validation and Undo", async ({ page }) => {
+    await more(page, /^Splits/);
+    await expect(page.getByRole("region", { name: "Split" })).toContainText("Pull A → Push A");
+    await page.getByRole("link", { name: "Add session" }).click();
+    await page.getByRole("button", { name: "Add session" }).click();
+    await expect(page.getByRole("alert")).toBeVisible();
+    await page.getByLabel("Name", { exact: true }).fill("pull a"); // duplicate, case-insensitive
+    await page.getByRole("button", { name: "Add session" }).click();
+    await expect(page.getByRole("alert")).toContainText(/already/i);
+    await page.getByLabel("Name", { exact: true }).fill("Legs A");
+    await page.getByLabel("Description").fill("Quads first");
+    await page.getByRole("button", { name: "Add session" }).click();
+    await expect(page.locator("header")).toContainText("Legs A");
+    await page.getByRole("link", { name: "Edit", exact: true }).click();
+    await page.getByLabel("Name", { exact: true }).fill("Legs B");
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(page.locator("header")).toContainText("Legs B");
+    await page.getByRole("button", { name: "Delete" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+    await expect(page.getByRole("link", { name: "Open Legs B" })).toHaveCount(0);
+    await page.getByRole("status", { name: "Notification" }).getByRole("button", { name: "Undo" }).click();
+    await expect(page.getByRole("link", { name: "Open Legs B" })).toBeVisible();
+  });
+
+  test("slots: add, edit, reorder, remove with Undo; target buttons are 48px", async ({ page }) => {
+    await more(page, /^Splits/);
+    await page.getByRole("link", { name: "Open Pull A" }).click();
+    await page.getByRole("link", { name: "Add exercise" }).click();
+    await page.getByLabel("Exercise", { exact: true }).selectOption({ label: "Cable Curl" });
+    await page.getByLabel("Sets x reps").fill("");
+    await page.getByRole("button", { name: "Add exercise" }).click();
+    await expect(page.getByRole("alert")).toBeVisible();
+    await page.getByLabel("Sets x reps").fill("3 x 12");
+    await page.getByLabel("Notes").fill("slow negatives");
+    await page.getByRole("button", { name: "Add exercise" }).click();
+    const cards = page.locator("article");
+    await expect(cards).toHaveCount(3);
+    await expect(cards.last()).toContainText("3 x 12");
+    for (const b of await cards.last().getByRole("button").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    await cards.last().getByRole("button", { name: /^Move .* up/ }).click();
+    await expect(cards.nth(1)).toContainText("3 x 12");
+    await cards.nth(1).getByRole("link", { name: /^Edit/ }).click();
+    await page.getByLabel("Sets x reps").fill("4 x 10");
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(cards.nth(1)).toContainText("4 x 10");
+    await cards.nth(1).getByRole("button", { name: /^Remove/ }).click();
+    await expect(cards).toHaveCount(2);
+    await page.getByRole("status", { name: "Notification" }).getByRole("button", { name: "Undo" }).click();
+    await expect(cards).toHaveCount(3);
+    await expect(cards.nth(1)).toContainText("4 x 10");
+  });
+
+  test("changes persist, reach the Today plan route and work in dark and left-handed mode", async ({ page }) => {
+    await page.goto("/#/profile/settings");
+    await page.getByRole("radio", { name: /Dark/ }).check().catch(() => page.getByText("Dark", { exact: true }).click());
+    await page.getByText(/Left-handed/).first().click();
+    await open(page, "Push A");
+    await page.getByRole("link", { name: "Duplicate" }).or(page.getByRole("button", { name: "Duplicate" })).click();
+    await expect(page.locator("header")).toContainText("Push A copy");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+    await page.reload();
+    await expect(page.locator("header")).toContainText("Push A copy");
+    await nav(page).getByRole("link", { name: "Today" }).click();
   });
 });

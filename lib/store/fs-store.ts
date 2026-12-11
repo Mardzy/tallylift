@@ -10,6 +10,7 @@
 import { addSetToLog, updateSetInLog, type SetChange } from "../log-set.ts";
 import { applyAliases, parseAliases, parseLog } from "../parse-log.ts";
 import { parseReview } from "../parse-review.ts";
+import { NEW_PROGRAM } from "../program.ts";
 import { removeExerciseRow, upsertExerciseRow } from "../exercise-edit.ts";
 import type { ExerciseDisplay, ExerciseNames, Logs, Reviews } from "../types.ts";
 import type { TrainingStore } from "./types.ts";
@@ -32,6 +33,10 @@ export interface WritableStore extends TrainingStore {
   updateSet(athlete: string, date: string, exercise: string, index: number, change: SetChange | null): Promise<string>;
   /** Create or replace an exercise (id = the name used in logs). Writes exercises.app.json and the coach exercises.md row. */
   saveExercise(id: string, exercise: ExerciseDisplay): Promise<void>;
+  /** The athlete's program.md text, or null when there is none yet. */
+  readProgramMd(athlete: string): Promise<string | null>;
+  /** Change program.md with a pure text function (see lib/program.ts); creates it when missing. Returns the new text. */
+  updateProgram(athlete: string, change: (markdown: string) => string): Promise<string>;
   /** Remove an app-side exercise entry (a custom exercise disappears; a bundled one reverts to its defaults). */
   removeExercise(id: string): Promise<void>;
 }
@@ -81,6 +86,20 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
       await fs.writeText(SIDECAR, JSON.stringify(all, null, 2) + "\n");
       const md = (await fs.exists("exercises.md")) ? await fs.readText("exercises.md") : null;
       await fs.writeText("exercises.md", upsertExerciseRow(md, id, exercise));
+    },
+
+    async readProgramMd(athlete) {
+      const path = `athletes/${athlete}/program.md`;
+      return (await fs.exists(path)) ? fs.readText(path) : null;
+    },
+
+    async updateProgram(athlete, change) {
+      const path = `athletes/${athlete}/program.md`;
+      const before = (await fs.exists(path)) ? await fs.readText(path) : NEW_PROGRAM;
+      const after = change(before);
+      await fs.mkdirp(`athletes/${athlete}`);
+      await fs.writeText(path, after);
+      return after;
     },
 
     async removeExercise(id) {

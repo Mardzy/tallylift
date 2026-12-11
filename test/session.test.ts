@@ -2,6 +2,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, test } from "vitest";
 import { handleApiRequest, readData, reviewPage, sessionIndex } from "../lib/api.ts";
 import { removeExerciseRow, upsertExerciseRow, validateExercise } from "../lib/exercise-edit.ts";
+import { moveSession, parseProgram, setRotation, setSession, setSplitInfo, validateSession, validateSlot } from "../lib/program.ts";
+import { readFileSync } from "node:fs";
 import { addSetToLog, updateSetInLog } from "../lib/log-set.ts";
 import { memoryFs } from "../lib/store/memory-fs.ts";
 import { sampleFiles } from "../src/data/sample.ts";
@@ -297,5 +299,62 @@ describe("exercise editing", () => {
     await store.removeExercise("Face Pull");
     expect((await store.readExerciseNames())["Face Pull"]).toBeUndefined();
     expect(fs.files["exercises.md"]).not.toContain("Face Pull");
+  });
+});
+
+describe("program.md (split, sessions, slots)", () => {
+  const md = readFileSync(fileURLToPath(new URL("../sample-data/athletes/sam/program.md", import.meta.url)), "utf8");
+  test("parses the title, rotation, sessions, slots and keeps notes", () => {
+    const p = parseProgram(md);
+    expect(p.title).toBe("Sam's pull and push split");
+    expect(p.description).toBe("A small demo split with fake data.");
+    expect(p.rotation).toEqual(["Pull A", "Push A"]);
+    expect(p.sessions.map((s) => s.name)).toEqual(["Pull A", "Push A"]);
+    expect(p.sessions[0]?.sections[0]?.slots[1]).toEqual({ exercise: "Cable Curl", sets: "2 x 8–10", rpe: "9", notes: "Flat bar" });
+  });
+  test("editing one session leaves every other line of the file untouched", () => {
+    const p = parseProgram(md);
+    const pull = p.sessions[0]!;
+    pull.sections[0]!.slots.push({ exercise: "Seated Cable Row", sets: "2 x 8–10", rpe: "9", notes: "" });
+    const out = setSession(md, "Pull A", pull);
+    expect(out).toContain("| Seated Cable Row | 2 x 8–10 | 9 |  |");
+    expect(out).toContain("## Progression rules\n- 10 clean reps on a set moves it up next session.");
+    expect(out).toContain("### Push A");
+    expect(out).toContain("## Deload rules\n- Reactive, never scheduled.");
+    expect(out.replace(/\| Seated Cable Row.*\n/, "")).toBe(md.replace(/\n{2,}(?=### Push A)/, "\n\n"));
+    expect(parseProgram(out).sessions[0]?.sections[0]?.slots).toHaveLength(3);
+  });
+  test("add, rename, delete, duplicate and reorder sessions; sections", () => {
+    const added = setSession(md, null, { name: "Legs", description: "Quads first.", sections: [{ name: "Main", slots: [{ exercise: "Leg Press", sets: "3 x 8", rpe: "", notes: "" }] }, { name: "Finisher", slots: [{ exercise: "Seated Calf Raise", sets: "2 x 12", rpe: "", notes: "" }] }], extra: "" });
+    const p = parseProgram(added);
+    expect(p.sessions.map((s) => s.name)).toEqual(["Pull A", "Push A", "Legs"]);
+    expect(p.sessions[2]).toMatchObject({ description: "Quads first.", sections: [{ name: "Main" }, { name: "Finisher" }] });
+    expect(added).toContain("## Deload rules"); // the later section is still there, after the new session
+    expect(added.indexOf("### Legs")).toBeLessThan(added.indexOf("## Deload rules"));
+    const renamed = setSession(added, "Legs", { ...p.sessions[2]!, name: "Leg Day" });
+    expect(parseProgram(renamed).sessions.map((s) => s.name)).toEqual(["Pull A", "Push A", "Leg Day"]);
+    expect(parseProgram(setSession(renamed, "Leg Day", null)).sessions.map((s) => s.name)).toEqual(["Pull A", "Push A"]);
+    expect(parseProgram(moveSession(added, "Legs", -1)).sessions.map((s) => s.name)).toEqual(["Pull A", "Legs", "Push A"]);
+    expect(moveSession(added, "Pull A", -1)).toBe(added);
+    expect(() => setSession(md, "Nope", null)).toThrow(/no session/);
+    expect(parseProgram(setSession("# Program: X\n", null, { name: "A", description: "", sections: [], extra: "" })).sessions[0]?.name).toBe("A");
+  });
+  test("rotation and split info edits keep the rest of the line and file", () => {
+    const rot = setRotation(md, ["Push A", "Pull A", "Legs"]);
+    expect(rot).toContain("- rotation: Push A → Pull A → Legs, with Legs fitted in flexibly");
+    expect(parseProgram(rot).rotation).toEqual(["Push A", "Pull A", "Legs"]);
+    expect(setRotation("# P\n\n## Sessions\n", ["A"])).toContain("## Meta\n- rotation: A");
+    const info = setSplitInfo(md, "Renamed", "New text.");
+    expect(info.startsWith("# Program: Renamed\n\nNew text.\n\n## Meta")).toBe(true);
+    expect(info).toContain("### Pull A");
+  });
+  test("validates names and slots", () => {
+    expect(validateSession("", [])).toMatch(/required/);
+    expect(validateSession("pull a", ["Pull A"])).toMatch(/already exists/);
+    expect(validateSession("A|B", [])).toBeTruthy();
+    expect(validateSession("Legs", ["Pull A"])).toBeNull();
+    expect(validateSlot({ exercise: "", sets: "3 x 8", rpe: "", notes: "" })).toBeTruthy();
+    expect(validateSlot({ exercise: "X", sets: "", rpe: "", notes: "" })).toMatch(/required/);
+    expect(validateSlot({ exercise: "X", sets: "3 x 8", rpe: "", notes: "" })).toBeNull();
   });
 });
