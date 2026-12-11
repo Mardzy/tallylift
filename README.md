@@ -38,7 +38,7 @@ pnpm install
 pnpm desktop
 ```
 
-First launch asks for a data folder: **Choose data folder…** (a folder holding `.coach.json` and `athletes/`; to try it,
+First launch shows a setup screen: **Choose folder** (a folder holding `.coach.json` and `athletes/`; to try it,
 copy `sample-data/` somewhere) or **Use app storage with sample data**. The choice is remembered. Then: Sessions tab shows
 the planned day; **Log a set** → pick exercise, weight, reps → Save. The file path and the updated `## Actual` are shown,
 and the Sessions tab now shows the exercise ticked. Open the `.md` file to confirm.
@@ -69,6 +69,12 @@ rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-andro
    adb shell run-as app.tallylift.spike find . -name '2026-12-11.md'
    adb shell run-as app.tallylift.spike cat <path printed above>
    ```
+
+## Screens
+
+Bottom navigation (hash routes, so deep links and Back work): **Today** (`#/today`, log sets), **Sessions** (read-only session pages),
+**Splits**, **Exercises**, **History** (read-only lists for now; editors and a calendar come later) and **Profile** (data folder,
+change folder, and Quick add at `#/profile/quick-add`).
 
 ## Short commands
 

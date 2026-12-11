@@ -38,7 +38,7 @@ const useStyles = makeStyles({
   input: { flex: 1 },
   actions: { display: "flex", gap: "14px", marginTop: "22px" },
   error: { color: tokens.colorPaletteRedForeground1 },
-  toast: { position: "fixed", left: "12px", right: "12px", bottom: "calc(16px + env(safe-area-inset-bottom))", background: tokens.colorNeutralBackground6, color: tokens.colorNeutralForeground1, border: `1px solid ${tokens.colorNeutralStroke1}`, padding: "14px", borderRadius: "10px", textAlign: "center", fontWeight: 600, zIndex: 20 },
+  toast: { position: "fixed", left: "12px", right: "12px", bottom: "calc(76px + env(safe-area-inset-bottom))", background: tokens.colorNeutralBackground6, color: tokens.colorNeutralForeground1, border: `1px solid ${tokens.colorNeutralStroke1}`, padding: "14px", borderRadius: "10px", textAlign: "center", fontWeight: 600, zIndex: 20 },
 });
 
 const read = <T,>(key: string, fallback: T): T => {

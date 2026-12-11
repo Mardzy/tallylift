@@ -13,6 +13,7 @@ test.beforeEach(async ({ page }) => {
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   await page.goto("/");
+  await page.getByRole("button", { name: "Use sample data" }).click();
   await expect(heading(page)).toContainText("Underhand Lat Pulldown");
 });
 
@@ -22,9 +23,11 @@ test.afterEach(() => expect(errors).toEqual([]));
 test("looks like the app: session header, condensed headings, Last/Today/Did table, rules, credit", async ({ page }) => {
   const band = await page.locator("header").evaluate((e) => getComputedStyle(e).backgroundColor);
   const overview = await (async () => {
-    await page.getByRole("button", { name: "Overview" }).click();
+    await page.getByRole("link", { name: "Sessions" }).click();
+    await expect(page.locator("h3")).toHaveCount(0); // Overview has rendered
     const c = await page.locator("header").evaluate((e) => getComputedStyle(e).backgroundColor);
-    await page.getByRole("button", { name: "Workout" }).click();
+    await page.getByRole("link", { name: "Today" }).click();
+    await expect(heading(page)).toBeVisible();
     return c;
   })();
   expect(band).toBe(overview); // same session colour as the Overview page
@@ -139,18 +142,19 @@ test("data, tab and selected exercise survive a reload", async ({ page }) => {
   await page.reload();
   await expect(heading(page)).toContainText("Cable Curl");
   await expect(setRow(page, 1)).toContainText("20 × 10");
-  await page.getByRole("button", { name: "Overview" }).click();
+  await page.getByRole("link", { name: "Sessions" }).click();
   await page.reload();
-  await expect(page.getByRole("button", { name: "Overview" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Sessions" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByText(/\d\/2 done/)).toBeVisible(); // still on Overview, not Workout
   await expect(page.locator("h3")).toHaveCount(0);
 });
 
 test("overview shows what was logged; quick add logs on any day", async ({ page }) => {
   await page.getByRole("button", { name: "Log set 1" }).click();
-  await page.getByRole("button", { name: "Overview" }).click();
+  await page.getByRole("link", { name: "Sessions" }).click();
   await expect(page.getByText("62.5×8")).toBeVisible();
-  await page.getByRole("button", { name: "Quick add" }).click();
+  await page.getByRole("link", { name: "Profile" }).click();
+  await page.getByRole("link", { name: /Quick add/ }).click();
   await page.getByLabel("Weight (kg)").fill("20");
   await page.getByLabel("Reps").fill("9");
   await page.getByRole("button", { name: "Save set" }).click();
@@ -202,4 +206,61 @@ test("a logged set replaces its target in big type, is clearly marked, and the n
   const table = (await page.locator("table").boundingBox())!;
   expect(table.x + table.width).toBeLessThanOrEqual(360);
   await page.screenshot({ path: "test-results/table-360.png" });
+});
+
+test.describe("app shell and navigation", () => {
+  test("first run: designed setup screen with clear options; sample data opens Today", async ({ browser }) => {
+    const page = await (await browser.newContext({ viewport: { width: 360, height: 740 } })).newPage();
+    await page.goto("/");
+    await expect(page.locator("header")).toContainText("TallyLift");
+    await expect(page.getByRole("button", { name: "Use sample data" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Choose folder" })).toHaveCount(0); // folder access is app-only
+    expect((await page.getByRole("button", { name: "Use sample data" }).boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    expect(await page.locator("body").innerText()).not.toMatch(/\p{Extended_Pictographic}/u);
+    await page.getByRole("button", { name: "Use sample data" }).click();
+    await expect(page.locator("h3")).toContainText("Underhand Lat Pulldown");
+    await expect(page).toHaveURL(/#\/today$|\/$/);
+  });
+
+  test("bottom navigation reaches every screen, with 48 px targets at 360 px, and the back button works", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    const nav = page.getByRole("navigation", { name: "Main" });
+    for (const name of ["Today", "Sessions", "Splits", "Exercises", "History", "Profile"]) {
+      const link = nav.getByRole("link", { name });
+      const box = (await link.boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(48);
+      expect(box.x + box.width).toBeLessThanOrEqual(360);
+    }
+    await nav.getByRole("link", { name: "Splits" }).click();
+    await expect(page.getByRole("region", { name: "Pull A" })).toContainText("Cable Curl");
+    await nav.getByRole("link", { name: "Exercises" }).click();
+    await expect(page.getByText("Underhand Lat Pulldown").first()).toBeVisible();
+    await nav.getByRole("link", { name: "History" }).click();
+    await expect(page.getByRole("button", { name: "Open 2026-12-08" })).toBeVisible();
+    await page.getByRole("button", { name: "Open 2026-12-08" }).click(); // jumps to Today on that day
+    await expect(page.locator("header")).toContainText("Tuesday 8 December");
+    await nav.getByRole("link", { name: "Profile" }).click();
+    await expect(page.getByRole("region", { name: "Data folder" })).toBeVisible();
+    await page.goBack();
+    await expect(nav.getByRole("link", { name: "Today" })).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("link", { name: "Today" })).toHaveAttribute("aria-current", "page");
+  });
+
+  test("deep links open the right screen, and the toast clears the bottom bar", async ({ page }) => {
+    await page.goto("/#/splits");
+    await expect(page.locator("header")).toContainText("Splits");
+    await page.goto("/#/profile/quick-add");
+    await expect(page.getByRole("button", { name: "Save set" })).toBeVisible();
+    await page.goto("/#/today");
+    await page.getByRole("button", { name: "Log set 1" }).click();
+    const toast = (await page.getByRole("status").boundingBox())!;
+    const nav = (await page.getByRole("navigation", { name: "Main" }).boundingBox())!;
+    expect(toast.y + toast.height).toBeLessThanOrEqual(nav.y);
+  });
+
+  test("change data folder returns to setup", async ({ page }) => {
+    await page.getByRole("link", { name: "Profile" }).click();
+    await page.getByRole("button", { name: "Change data folder" }).click();
+    await expect(page.getByRole("button", { name: "Use sample data" })).toBeVisible();
+  });
 });

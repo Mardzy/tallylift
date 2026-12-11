@@ -41,7 +41,7 @@ export default function LogSet({ store, dir, onSaved }: { store: WritableStore; 
   };
 
   return (
-    <main style={{ padding: 16, font: "16px system-ui, sans-serif", maxWidth: 560, margin: "0 auto" }}>
+    <div style={{ font: "16px system-ui, sans-serif" }}>
       <h2>Log a set</h2>
       <label>Date<input style={field} type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
       <label>Exercise
@@ -59,6 +59,6 @@ export default function LogSet({ store, dir, onSaved }: { store: WritableStore; 
           <pre style={{ whiteSpace: "pre-wrap" }}>{saved.actual}</pre>
         </div>
       )}
-    </main>
+    </div>
   );
 }
