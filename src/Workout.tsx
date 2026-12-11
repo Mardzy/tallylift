@@ -282,7 +282,7 @@ export default function Workout({ store, onSaved }: { store: WritableStore; onSa
                     {done(r, manual) ? (
                       <>
                         {manual.includes(r.id) && <Button size="large" style={{ flex: 1 }} onClick={() => setManualDone(manual.filter((x) => x !== r.id))}>Reopen</Button>}
-                        {next ? <Button appearance="primary" size="large" style={{ flex: 2 }} onClick={() => open(next.id)}>Next: {next.name} →</Button> : <strong>All exercises done 🎉</strong>}
+                        {next ? <Button appearance="primary" size="large" style={{ flex: 2 }} onClick={() => open(next.id)}>Next: {next.name} →</Button> : <strong>Session complete</strong>}
                       </>
                     ) : (
                       <Button size="large" style={{ flex: 1 }} onClick={() => (open(r.id), setManualDone([...manual, r.id]))}>Mark exercise done</Button>

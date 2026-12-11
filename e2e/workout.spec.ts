@@ -77,6 +77,14 @@ test("logging a set stays on the exercise and advances to its next set", async (
   await expect(page.getByRole("button", { name: "Log set 4" })).toBeVisible();
 });
 
+test("finishing the last exercise shows a quiet 'Session complete', no emoji", async ({ page }) => {
+  await page.getByRole("button", { name: "Mark exercise done" }).click();
+  await openEx(page, 2);
+  await page.getByRole("button", { name: "Mark exercise done" }).click();
+  await expect(page.getByText("Session complete")).toBeVisible();
+  expect(await page.locator("main").innerText()).not.toMatch(/\p{Extended_Pictographic}(?<![✓✎⚙])/u);
+});
+
 test("can switch between exercises freely, in any order", async ({ page }) => {
   await openEx(page, 2);
   await expect(heading(page)).toContainText("Cable Curl");
