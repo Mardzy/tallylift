@@ -1,7 +1,8 @@
 // Placeholder screens with the cheap read-only data: Splits, Exercises, History, Profile.
 import { formatDate } from "../lib/dates";
 import { useEffect, useState, type ReactNode } from "react";
-import { Button, Switch } from "@fluentui/react-components";
+import { Button, Input, Switch } from "@fluentui/react-components";
+import { maskKey, setApiKey, useApiKey } from "./apiKey";
 import { setSettings, useSettings, type ThemeSetting } from "./settings";
 import type { WritableStore } from "../lib/store/fs-store";
 import type { ExerciseNames, Logs } from "../lib/types";
@@ -115,6 +116,7 @@ export function SettingsScreen({ dir, onChangeFolder }: { dir: string; onChangeF
           <Switch checked={leftHanded} onChange={(_, d) => setSettings({ leftHanded: d.checked })} label="Left-handed mode" style={{ minHeight: 48 }} />
           <div style={{ fontSize: 14, opacity: 0.8 }}>Mirrors the bottom bar, the −/+ steppers and the action buttons for your left thumb.</div>
         </section>
+        <ApiKeySection />
         <section className={c.card} aria-label="Data folder">
           <strong>Data folder</strong>
           <div style={{ wordBreak: "break-all", fontSize: 14, margin: "4px 0 6px" }}>{dir}</div>
@@ -123,6 +125,24 @@ export function SettingsScreen({ dir, onChangeFolder }: { dir: string; onChangeF
         </section>
       </div>
     </Page>
+  );
+}
+
+function ApiKeySection() {
+  const c = useCards();
+  const key = useApiKey();
+  const [draft, setDraft] = useState("");
+  return (
+    <section className={c.card} aria-label="Claude API key">
+      <strong>Claude API key</strong>
+      <div style={{ fontSize: 14, margin: "4px 0 6px" }}>{maskKey(key)}</div>
+      <small style={{ display: "block", marginBottom: 10 }}>Used for logging food from text or a photo. Kept on this device only, never in your data folder. Photos are sent to Claude once and not saved.</small>
+      <div style={{ display: "flex", gap: 8 }}>
+        <Input type="password" aria-label="API key" placeholder="sk-ant-…" value={draft} onChange={(_, d) => setDraft(d.value)} style={{ flex: 1, minHeight: 48 }} />
+        <Button size="large" appearance="primary" style={{ minHeight: 48 }} disabled={!draft.trim()} onClick={() => (setApiKey(draft), setDraft(""))}>Save</Button>
+      </div>
+      {key && <Button size="large" style={{ minHeight: 48, marginTop: 8 }} onClick={() => setApiKey("")}>Remove key</Button>}
+    </section>
   );
 }
 
