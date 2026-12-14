@@ -16,7 +16,11 @@ jobs:
   update:
     if: github.event.label.name == 'update-screenshots' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
-    container: mcr.microsoft.com/playwright:v1.63.0-noble
+    # --init: the first run's Vite dev server is left as a zombie when it exits, and without an init to reap it
+    # Vite's lock still sees that PID, so the second run refuses to start ("Found another Vite dev process").
+    container:
+      image: mcr.microsoft.com/playwright:v1.63.0-noble
+      options: --init
     steps:
       - uses: actions/checkout@v4
         with:
