@@ -1,6 +1,8 @@
 name: check
 # Every PR and every push to main. Each check is its own job so they run in parallel and a failure names what broke.
 # Run any of them locally with the command in .github/README.md.
+# On a PR, the `changes` job picks the jobs its files need (scripts/ci-affected.ts): a docs-only PR runs lint only,
+# a silo's PR runs that silo's e2e job. Pushes to main and manual runs always run everything.
 on:
   pull_request:
   push:
@@ -14,6 +16,48 @@ concurrency:
 permissions:
   contents: read
 jobs:
+  changes:
+    name: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      app: ${{ steps.pick.outputs.app }}
+      e2e: ${{ steps.pick.outputs.e2e }}
+      visual: ${{ steps.pick.outputs.visual }}
+      cargo: ${{ steps.pick.outputs.cargo }}
+    steps:
+      # The PR's merge commit: its first parent is the base, so the diff is exactly what the PR changes.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Pick the jobs
+        id: pick
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          # The script comes from the base branch, so a change to it takes effect only after it merges. This guards
+          # against mistakes, not a hostile PR: on pull_request this workflow file itself comes from the PR.
+          if [ "$EVENT" = pull_request ] && git show HEAD^1:scripts/ci-affected.ts > "$RUNNER_TEMP/ci-affected.ts" 2>/dev/null; then
+            git diff --name-only --no-renames HEAD^1 HEAD > changed.txt   # a rename lists both paths
+          else
+            cp scripts/ci-affected.ts "$RUNNER_TEMP/ci-affected.ts"
+            echo package.json > changed.txt   # not a PR, or the base has no script yet: run everything
+          fi
+          node "$RUNNER_TEMP/ci-affected.ts" < changed.txt > affected.json
+          node -e '
+            const a = require("./affected.json");
+            const out = ["app", "visual", "cargo"].map((k) => `${k}=${a[k]}`);
+            out.push(`e2e=${JSON.stringify(a.e2e)}`);
+            require("fs").appendFileSync(process.env.GITHUB_OUTPUT, out.join("\n") + "\n");
+            const summary = ["### Jobs this PR runs", "", `- typecheck, unit, build: ${a.app}`, `- e2e: ${a.e2e.join(", ") || "none"}`,
+              `- visual: ${a.visual}`, `- cargo check: ${a.cargo}`, "", "<details><summary>Why</summary>", "", ...a.reasons.map((r) => `- ${r}`), "", "</details>"];
+            require("fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary.join("\n") + "\n");
+            console.log(JSON.stringify(a, null, 2));
+          '
+
   lint:
     name: lint
     runs-on: ubuntu-latest
@@ -26,6 +70,8 @@ jobs:
 
   typecheck:
     name: typecheck
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -35,6 +81,8 @@ jobs:
 
   unit:
     name: unit
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -44,6 +92,8 @@ jobs:
 
   build:
     name: build
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -52,11 +102,14 @@ jobs:
       - run: pnpm build
 
   # One job per silo tag, so a red job names the silo. "untagged" runs any spec without one of these tags,
-  # so a new spec is never skipped (tag it to give it its own job).
+  # so a new spec is never skipped (tag it to give it its own job). The tags to run come from the changes job;
+  # SILO_TAGS in scripts/ci-affected.ts must match SILOS here.
   # Runs in the Playwright image, which ships Chromium and its system libraries: no browser download and no apt,
   # which on the hosted runners sometimes stalls for many minutes.
   e2e:
     name: e2e (${{ matrix.silo }})
+    needs: changes
+    if: needs.changes.outputs.e2e != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     container:
@@ -65,7 +118,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        silo: ["@train", "@shell", "@profile", "@library", "@splits", "@first-run", "@results", "untagged"]
+        silo: ${{ fromJSON(needs.changes.outputs.e2e) }}
     env:
       SILOS: "@train|@shell|@profile|@library|@splits|@first-run|@results"
     steps:
@@ -95,6 +148,8 @@ jobs:
   # (see screenshots.yml), so fonts and rendering match exactly.
   visual:
     name: visual
+    needs: changes
+    if: needs.changes.outputs.visual == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     container:
@@ -117,6 +172,8 @@ jobs:
   # tauri.yml (path-filtered) adds the Android check.
   cargo:
     name: cargo check
+    needs: changes
+    if: needs.changes.outputs.cargo == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -138,17 +195,22 @@ jobs:
       - working-directory: src-tauri
         run: cargo check --locked
 
-  # One check to require in branch protection: green only when every job above passed.
+  # One check to require in branch protection: green only when the changes job ran and every job it picked passed.
+  # A job the PR doesn't need is skipped, which counts as passed.
   passed:
     name: all checks passed
     if: always()
-    needs: [lint, typecheck, unit, build, e2e, visual, cargo]
+    needs: [changes, lint, typecheck, unit, build, e2e, visual, cargo]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - name: Every job passed
+      - name: Every job passed or was not needed
         env:
+          CHANGES: ${{ needs.changes.result }}
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
           echo "Job results: $RESULTS"
-          for r in $RESULTS; do [ "$r" = success ] || { echo "::error::A required job did not pass ($r)"; exit 1; }; done
+          [ "$CHANGES" = success ] || { echo "::error::The changes job did not pass ($CHANGES)"; exit 1; }
+          for r in $RESULTS; do
+            case "$r" in success|skipped) ;; *) echo "::error::A job did not pass ($r)"; exit 1 ;; esac
+          done

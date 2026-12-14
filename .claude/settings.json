@@ -1,0 +1,10 @@
+{
+  "extraKnownMarketplaces": {
+    "workbench": {
+      "source": { "source": "github", "repo": "PaulGMardling/workbench" }
+    }
+  },
+  "enabledPlugins": {
+    "workbench@workbench": true
+  }
+}
