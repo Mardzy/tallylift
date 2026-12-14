@@ -86,6 +86,7 @@ export function githubApi(ref: RepoRef, token: string, fetchFn: typeof fetch = (
 
   return {
     async checkAccess() {
+      if (/^ghp_/.test(token)) throw new Error("That's a classic token, which can reach every repository you own. Make a fine-grained token (it starts with github_pat_) for this one repository instead.");
       let repo: { permissions?: { push?: boolean } };
       try {
         repo = await call("GET", "");
@@ -95,11 +96,19 @@ export function githubApi(ref: RepoRef, token: string, fetchFn: typeof fetch = (
         if (isOffline(e)) throw new Error("Can't reach GitHub. Check your connection and try again.");
         throw e;
       }
-      if (repo.permissions && repo.permissions.push === false) throw new Error("That token can read the repository but not write to it. Give it Contents: Read and write.");
+      if (repo.permissions && repo.permissions.push === false) throw new Error("Your GitHub account can't write to that repository.");
       try {
         await call("GET", `/branches/${branch}`);
       } catch (e) {
         if (e instanceof GitHubError && e.status === 404) throw new Error(`The repository has no branch called "${ref.branch}".`);
+        throw e;
+      }
+      // `permissions` above is the account's role, not the token's. Prove the token can write: an empty blob needs
+      // Contents: write and changes nothing (it is not referenced by any commit).
+      try {
+        await call("POST", "/git/blobs", { content: "", encoding: "utf-8" });
+      } catch (e) {
+        if (e instanceof GitHubError && (e.status === 403 || e.status === 404)) throw new Error("That token can read the repository but not write to it. Give it Contents: Read and write.");
         throw e;
       }
     },
@@ -136,7 +145,7 @@ export function githubApi(ref: RepoRef, token: string, fetchFn: typeof fetch = (
         await call("PATCH", `/git/refs/heads/${branch}`, { sha: commit, force: false });
         return true;
       } catch (e) {
-        if (e instanceof GitHubError && (e.status === 422 || e.status === 409)) return false; // not a fast-forward
+        if (e instanceof GitHubError && e.status === 422 && /fast.?forward/i.test(e.message)) return false; // the branch moved on
         throw e;
       }
     },

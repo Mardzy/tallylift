@@ -1,5 +1,6 @@
 // A line-based three-way merge, for when GitHub's copy of a file changed while this device had unsynced edits.
-// Changes on different lines are combined; changes to the same lines are a conflict (null), never a guess.
+// Changes on different lines are combined, and lines both sides added at the same place are both kept (GitHub's first).
+// Changes to the same existing lines are a conflict (null), never a guess.
 
 interface Hunk {
   /** Base lines [start, end) are replaced by `lines`. start === end is a pure insertion. */
@@ -91,8 +92,11 @@ export function merge3(base: string, mine: string, theirs: string): string | nul
     else if (!mineHunks.length) out.push(...applyRange(b, theirHunks, start, end));
     else {
       const theirText = applyRange(b, theirHunks, start, end);
-      if (mineText.join("\n") !== theirText.join("\n")) return null;
-      out.push(...mineText);
+      if (mineText.join("\n") === theirText.join("\n")) out.push(...mineText);
+      else if (group.every((g) => g.h.start === start && g.h.end === start)) {
+        // Both only added lines at the same place (a set logged here, a line added by a coach chat): keep both, GitHub's first.
+        out.push(...theirHunks.flatMap((h) => h.lines), ...mineHunks.flatMap((h) => h.lines));
+      } else return null;
     }
     pos = end;
   }

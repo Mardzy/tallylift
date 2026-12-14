@@ -19,18 +19,42 @@ TallyLift can keep its data in a GitHub repository, the same one the coach plugi
 ## Conflicts
 
 If GitHub's copy of a pending file changed since this device read it (a stale sha), TallyLift merges line by line
-(`lib/store/merge3.ts`): a set logged on the phone and a plan line changed by a coach chat are both kept. If both sides
-changed the same lines, the file is held back, not pushed and not overwritten, and Settings shows it with
-**Keep mine** and **Keep GitHub's**. If someone pushes between TallyLift's commit and its branch update, the update is
-refused (not a fast-forward) and TallyLift retries from the new head, up to three times.
+(`lib/store/merge3.ts`): a set logged on the phone and a plan line changed by a coach chat are both kept, and lines both
+sides only *added* at the same place are both kept, GitHub's first. If both sides changed the same existing lines, or the
+file was created on both sides, or deleted on one and changed on the other, the file is held back, not pushed and not
+overwritten, and Settings shows it with **Keep mine** and **Keep GitHub's**. "Keep GitHub's" sets this device's copy
+aside in `.tallylift/conflicts/` (local only, never synced) and Settings lists it with **Put back** and **Delete**.
+"Keep mine" needs no copy: GitHub's version stays in the repo's history.
 
+If someone pushes between TallyLift's commit and its branch update, GitHub refuses the update (not a fast-forward) and
+TallyLift retries from the new head, up to three times. Any other error from that call is reported as it is.
+
+## Nothing is overwritten that the sync can't account for
+
+- Every local write bumps a per-file generation, and the app's writes and the sync's own overwrites of a file run one
+  at a time. The sync notes a file's generation before a network call and only overwrites the file, or takes it off the
+  queue, if nothing was written to it meanwhile. A set logged during a pull or a push stays queued and is merged next time.
+- Queue and conflict changes are applied to the current state, never to a snapshot taken before a network call.
+- A pull only overwrites a local file whose content is exactly the GitHub version it last synced. A local file that
+  differs and isn't in the queue (for example after the sync state was lost) becomes a conflict.
+- The local copy and queue are kept per repository and branch. **Disconnect** removes only the token; connecting the
+  same repository again picks up the queue and pushes it.
+
+Known limit: the store reads a file and then writes it (`appendSet`). If a pull replaces the file in the instant between
+the two, the write is based on the older text and GitHub's newer change to that file is replaced on the next push. It
+stays in the repo's history. The data silo's re-read before write (PR #17) keeps that window to one read.
 ## Token
 
 A fine-grained personal access token for the one repository, with **Contents: Read and write**
-(<https://github.com/settings/personal-access-tokens/new>). On connect, TallyLift checks the repository exists, the
-token can push, and the branch exists. The token is kept in the app's own storage on the device (localStorage in the
+(<https://github.com/settings/personal-access-tokens/new>). Classic tokens (`ghp_…`, which reach every repository the
+account owns) are refused. On connect, TallyLift checks the repository and branch exist and proves the token can write
+by creating an empty blob (`POST /git/blobs`; it needs Contents: write and isn't referenced by any commit), since the
+repo's `permissions` field describes the account, not the token. The token is kept in the app's own storage on the device (localStorage in the
 WebView, which is app-private on Android), never in the data folder. Moving it to the OS keystore (Android Keystore,
-macOS Keychain) is a follow-up.
+macOS Keychain) is a follow-up. In the browser build, localStorage is readable by any script on the page's origin.
+
+On Android, a sync started when the app goes to the background may be suspended before the commit lands; it then
+runs again on the next start. Checked by step 4 of the device test in #16.
 
 ## Files
 

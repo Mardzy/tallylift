@@ -1,6 +1,7 @@
 // GitHub sync in the app: where the token and repo are kept, the local copy, and when to sync.
 //
-// The token and repo live in this device's storage only (never in the data folder, which is what syncs).
+// The token and repo live in this device's storage only (never in the data folder, which is what syncs). In the
+// browser build that is localStorage, readable by any script on the page's origin; on Android it is app-private.
 // The local copy is app storage in Tauri (Android, desktop) and localStorage in the browser.
 // Sync runs on start, when the app goes to the background, 10 minutes after the last change, and on "Sync now".
 import { isTauri } from "@tauri-apps/api/core";
@@ -17,8 +18,10 @@ export interface GitHubConfig extends RepoRef {
 }
 
 const CONFIG = "tallylift.github";
-const STATE = "tallylift.githubSync";
-const FILES = "tallylift.githubFiles";
+/** Per repo and branch, so a disconnect keeps the queue and local copy, and another repo never mixes with them. */
+const repoId = (c: RepoRef) => `${c.owner}/${c.repo}@${c.branch}`;
+const STATE = (c: RepoRef) => `tallylift.githubSync:${repoId(c)}`;
+const FILES = (c: RepoRef) => `tallylift.githubFiles:${repoId(c)}`;
 /** The data-folder value in Shell for a synced store: "github:owner/repo@branch". */
 export const dirFor = (c: RepoRef): string => `github:${c.owner}/${c.repo}@${c.branch}`;
 export const isGitHubDir = (dir: string): boolean => dir.startsWith("github:");
@@ -37,14 +40,14 @@ export function getConfig(): GitHubConfig | null {
 export async function connect(config: GitHubConfig): Promise<void> {
   await githubApi(config, config.token).checkAccess();
   localStorage.setItem(CONFIG, JSON.stringify(config));
-  localStorage.removeItem(STATE); // a new repo starts from a fresh pull
-  localStorage.removeItem(FILES);
 }
 
-/** Forget the token and the sync queue. The local copy on this device is left alone. */
+/**
+ * Forget the token. The local copy and the queue for this repo stay on the device: connecting the same repo again
+ * syncs them, and a file the sync can't account for is shown as a conflict, never overwritten.
+ */
 export function disconnect(): void {
   localStorage.removeItem(CONFIG);
-  localStorage.removeItem(STATE);
   active?.stop();
   active = null;
 }
@@ -61,10 +64,10 @@ function lazyFs(make: Promise<DataFs>): DataFs {
   };
 }
 
-function localCopy(): DataFs {
-  if (isTauri()) return lazyFs(appDataDir().then(async (d) => tauriFs(await join(d, "github"))));
-  const fs = memoryFs((JSON.parse(localStorage.getItem(FILES) ?? "null") as Record<string, string> | null) ?? {});
-  const keep = () => localStorage.setItem(FILES, JSON.stringify(fs.files));
+function localCopy(c: RepoRef): DataFs {
+  if (isTauri()) return lazyFs(appDataDir().then(async (d) => tauriFs(await join(d, "github", c.owner, c.repo, encodeURIComponent(c.branch)))));
+  const fs = memoryFs((JSON.parse(localStorage.getItem(FILES(c)) ?? "null") as Record<string, string> | null) ?? {});
+  const keep = () => localStorage.setItem(FILES(c), JSON.stringify(fs.files));
   const write = fs.writeText;
   const remove = fs.remove;
   fs.writeText = async (p, t) => (await write(p, t), keep());
@@ -87,11 +90,11 @@ export function githubFs(onPulled: () => void): (DataFs & Sync) | null {
   if (!config) return null;
   if (active) return active.fs;
   const fs = syncedFs(
-    localCopy(),
+    localCopy(config),
     githubApi(config, config.token),
     {
-      load: () => JSON.parse(localStorage.getItem(STATE) ?? "null") as SyncState | null,
-      save: (s) => localStorage.setItem(STATE, JSON.stringify(s)),
+      load: () => JSON.parse(localStorage.getItem(STATE(config)) ?? "null") as SyncState | null,
+      save: (s) => localStorage.setItem(STATE(config), JSON.stringify(s)),
     },
     { device: device() },
   );

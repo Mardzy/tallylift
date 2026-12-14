@@ -30,7 +30,11 @@ describe("merge3", () => {
     expect(merge3(base, base.replace("80x5, 80x5", "80x5, 80x4"), base.replace("80x5, 80x5", "80x5, 80x3"))).toBeNull();
   });
 
-  it("returns null when both sides insert different lines at the same place", () => {
-    expect(merge3(base, base + "- Row: 60x8\n", base + "- Curl: 12x10\n")).toBeNull();
+  it("keeps both when both sides only added lines at the same place, GitHub's first", () => {
+    expect(merge3(base, base + "- Row: 60x8\n", base + "- Curl: 12x10\n")).toBe(base + "- Curl: 12x10\n- Row: 60x8\n");
+  });
+
+  it("returns null when one side edits a line and the other adds next to it", () => {
+    expect(merge3(base, base.replace("80x5, 80x5\n", "80x5, 80x5, 80x4\n"), base.replace("80x5, 80x5\n", "80x5, 80x3\n- Curl: 12x10\n"))).toBeNull();
   });
 });

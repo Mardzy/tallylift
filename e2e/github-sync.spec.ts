@@ -39,6 +39,7 @@ function fakeGitHub(files: Record<string, string>) {
       m = /^\/git\/blobs\/(\w+)$/.exec(path);
       if (m) return json({ encoding: "base64", content: Buffer.from(blobs.get(m[1]!)!).toString("base64") });
       const body = req.postDataJSON() as Record<string, unknown>;
+      if (path === "/git/blobs" && req.method() === "POST") return json({ sha: put((body["content"] as string) ?? "") }, 201); // the write probe
       if (path === "/git/trees" && req.method() === "POST") {
         const t = new Map(trees.get(body["base_tree"] as string));
         for (const e of body["tree"] as { path: string; content?: string; sha?: null }[]) {
@@ -107,7 +108,7 @@ test("connect a repo, log a set offline-first, then sync it as one commit", asyn
   expect(gh.commits.size).toBe(2); // two sets, one commit
   expect([...gh.commits.values()][1]!.message).toBe(`Log ${today()} (TallyLift, browser)`);
   expect(gh.file(`athletes/me/log/${today()}.md`)).toMatch(/: 80x5, 80x5/);
-  expect(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("tallylift.githubFiles") ?? "{}")))).not.toContain("coach-ui/render.mjs");
+  expect(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("tallylift.githubFiles:me/training@main") ?? "{}")))).not.toContain("coach-ui/render.mjs");
 });
 
 test("a bad token is refused with a clear message and nothing is saved", async ({ page }) => {
@@ -117,13 +118,35 @@ test("a bad token is refused with a clear message and nothing is saved", async (
   expect(await page.evaluate(() => localStorage.getItem("tallylift.github"))).toBeNull();
 });
 
-test("disconnect returns to the welcome screen and forgets the token", async ({ page }) => {
-  const gh = fakeGitHub({ ".coach.json": '{ "default_athlete": "me" }\n' });
+test("disconnect forgets the token but keeps unsynced sets; reconnecting pushes them", async ({ page }) => {
+  const gh = fakeGitHub({ ".coach.json": '{ "default_athlete": "me" }\n', "exercises.md": "| Exercise | Aliases |\n|---|---|\n| Bench Press | bench |\n" });
   await page.route("https://api.github.com/**", (r) => gh.handle(r));
   await connect(page);
+  await page.goto("/#/profile/quick-add");
+  await page.getByLabel(/Weight/).fill("80");
+  await page.getByLabel("Reps").fill("5");
+  await page.getByRole("button", { name: "Save set" }).click();
+  await expect(page.getByRole("status")).toContainText("80x5");
   await page.goto("/#/profile/settings");
   await page.getByRole("button", { name: "Disconnect" }).click();
+  await expect(page.getByText(/stay on this device and sync when you connect this repository again/)).toBeVisible();
   await page.getByRole("button", { name: "Disconnect" }).last().click();
   await expect(page.getByRole("button", { name: "Get started" })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("tallylift.github"))).toBeNull();
+  expect(gh.commits.size).toBe(1);
+  await connect(page); // same repo: the queue is still there, and the first sync pushes it
+  await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
+  await expect.poll(() => gh.commits.size).toBe(2);
+  expect(gh.file(`athletes/me/log/${today()}.md`)).toMatch(/: 80x5/);
+});
+
+test("a read-only or classic token is refused before anything is saved", async ({ page }) => {
+  const gh = fakeGitHub({ ".coach.json": "{}\n" });
+  await page.route("https://api.github.com/**", (r) => (r.request().method() === "POST" ? r.fulfill({ status: 403, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: '{"message":"Resource not accessible by personal access token"}' }) : gh.handle(r)));
+  await connect(page);
+  await expect(page.getByRole("alert")).toContainText("can read the repository but not write");
+  await page.getByLabel("Token").fill("ghp_classic");
+  await page.getByRole("button", { name: "Connect" }).click();
+  await expect(page.getByRole("alert")).toContainText("classic token");
   expect(await page.evaluate(() => localStorage.getItem("tallylift.github"))).toBeNull();
 });

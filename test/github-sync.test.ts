@@ -14,6 +14,9 @@ class FakeGitHub implements RepoApi {
   offline = false;
   /** Before the next moveBranch, someone else pushes these changes. */
   raceWith: Record<string, string | null> | null = null;
+  /** Run once inside the next commit / blob download (to write from "the app" while the network call is in flight). */
+  onCommit: (() => Promise<void>) | null = null;
+  onBlob: (() => Promise<void>) | null = null;
   private n = 0;
 
   constructor(files: Record<string, string>) {
@@ -61,12 +64,18 @@ class FakeGitHub implements RepoApi {
   }
   async blob(sha: string) {
     this.check();
+    const hook = this.onBlob;
+    this.onBlob = null;
+    if (hook) await hook();
     const b = this.blobs.get(sha);
     if (b === undefined) throw new Error(`no blob ${sha}`);
     return b;
   }
   async commit(parent: Head, changes: FileChange[], message: string) {
     this.check();
+    const hook = this.onCommit;
+    this.onCommit = null;
+    if (hook) await hook();
     return this.make(parent.commit, Object.fromEntries(changes.map((c) => [c.path, c.text])), message);
   }
   async moveBranch(commit: string) {
@@ -86,11 +95,9 @@ vi.mock("../lib/store/git-sha.ts", async (orig) => ({ ...(await orig<typeof impo
 
 const COACH = '{"default_athlete":"me"}\n';
 const DAY = "athletes/me/log/2026-12-14.md";
-const LOG = "# 2026-12-14 — Push\n\n## Plan\n- Bench: 80x5, 80x5\n- Row: 60x8, 60x8\n\n## Actual\n";
+const LOG = "---\ndate: 2026-12-14\nsession: Push\nstatus: planned\n---\n\n## Plan\n- Bench: 80 x 5, 80 x 5\n- Row: 60 x 8, 60 x 8\n\n## Actual\n";
 
-function setup(files: Record<string, string> = { ".coach.json": COACH, [DAY]: LOG, "README.md": "code, not data\n" }) {
-  const gh = new FakeGitHub(files);
-  const local = memoryFs();
+function setup(files: Record<string, string> = { ".coach.json": COACH, [DAY]: LOG, "README.md": "code, not data\n" }, gh = new FakeGitHub(files), local = memoryFs()) {
   let saved: SyncState | null = null;
   const fs = syncedFs(local, gh, { load: () => saved, save: (s) => void (saved = structuredClone(s)) }, { now: () => new Date("2026-12-14T12:00:00Z") });
   const store = createFsStore(fs, {});
@@ -154,22 +161,25 @@ describe("GitHub sync", () => {
     const { gh, fs, store } = setup();
     await fs.sync();
     await store.appendSet("me", "2026-12-14", "Bench", "80", "5");
-    gh.external({ [DAY]: LOG.replace("- Row: 60x8, 60x8", "- Row: 62.5x8, 62.5x8") }); // the coach changed the plan
+    gh.external({ [DAY]: LOG.replace("- Row: 60 x 8, 60 x 8", "- Row: 62.5 x 8, 62.5 x 8") }); // the coach changed the plan
     expect(await fs.sync()).toMatchObject({ ok: true, pushed: 1, conflicts: [] });
     const text = gh.file(DAY)!;
-    expect(text).toContain("- Row: 62.5x8, 62.5x8");
+    expect(text).toContain("- Row: 62.5 x 8, 62.5 x 8");
     expect(text).toContain("## Actual\n- Bench: 80x5");
     expect(await fs.readText(DAY)).toBe(text);
     expect(fs.state().pending).toEqual({});
   });
 
-  it("holds a real conflict and resolves it either way", async () => {
+  it("holds a real conflict and resolves it either way; keeping GitHub's sets this device's copy aside", async () => {
     const { gh, fs, store } = setup();
     await fs.sync();
-    const theirs = LOG + "- Bench: 80x3\n";
+    await store.appendSet("me", "2026-12-14", "Bench", "80", "5");
+    await fs.sync();
+    const synced = gh.file(DAY)!;
     for (const keep of ["mine", "theirs"] as const) {
-      await store.appendSet("me", "2026-12-14", "Bench", "80", "5");
+      await store.appendSet("me", "2026-12-14", "Bench", "80", "5"); // "- Bench: 80x5, 80x5"
       const mine = await fs.readText(DAY);
+      const theirs = synced.replace("## Actual\n- Bench: 80x5", "## Actual\n- Bench: 80x3"); // the same line, changed elsewhere
       gh.external({ [DAY]: theirs });
       const r = await fs.sync();
       expect(r).toMatchObject({ ok: true, pushed: 0, conflicts: [DAY] });
@@ -180,9 +190,70 @@ describe("GitHub sync", () => {
       await fs.sync();
       expect(gh.file(DAY)).toBe(keep === "mine" ? mine : theirs);
       expect(await fs.readText(DAY)).toBe(keep === "mine" ? mine : theirs);
-      gh.external({ [DAY]: LOG }); // reset for the second round
+      if (keep === "theirs") {
+        const [copy, ...rest] = await fs.copies();
+        expect(rest).toHaveLength(0);
+        expect(copy).toMatchObject({ path: DAY, at: "2026-12-14T12:00:00.000Z" });
+        await fs.restoreCopy(copy!.file); // one wrong tap is undone
+        expect(await fs.copies()).toEqual([]);
+        await fs.sync();
+        expect(gh.file(DAY)).toBe(mine);
+      }
+      gh.external({ [DAY]: synced }); // reset for the next round
       await fs.sync();
     }
+  });
+
+  it("a file written during a push stays queued and is not overwritten later (R1)", async () => {
+    const { gh, fs, store } = setup({ ".coach.json": COACH, [DAY]: LOG, "athletes/me/profile.md": "# Profile\n\nHeight: 180\n" });
+    await fs.sync();
+    await store.appendSet("me", "2026-12-14", "Bench", "80", "5");
+    gh.onCommit = () => fs.writeText("athletes/me/profile.md", "# Profile\n\nHeight: 181\n"); // edited while the push runs
+    await fs.sync();
+    expect(Object.keys(fs.state().pending)).toEqual(["athletes/me/profile.md"]);
+    gh.external({ "athletes/me/profile.md": "# Profile A\n\nHeight: 180\n" }); // the laptop changes another line
+    await fs.sync();
+    expect(gh.file("athletes/me/profile.md")).toBe("# Profile A\n\nHeight: 181\n");
+    expect(await fs.readText("athletes/me/profile.md")).toBe("# Profile A\n\nHeight: 181\n");
+  });
+
+  it("a set logged while a pull downloads that day is kept (R2)", async () => {
+    const { gh, fs, store } = setup();
+    await fs.sync();
+    gh.external({ [DAY]: LOG.replace("- Row: 60 x 8, 60 x 8", "- Row: 62.5 x 8, 62.5 x 8") });
+    gh.onBlob = async () => void (await store.appendSet("me", "2026-12-14", "Bench", "80", "5"));
+    await fs.sync();
+    expect(await fs.readText(DAY)).toContain("- Bench: 80x5");
+    await fs.sync();
+    const text = gh.file(DAY)!;
+    expect(text).toContain("- Bench: 80x5");
+    expect(text).toContain("- Row: 62.5 x 8, 62.5 x 8");
+    expect(await fs.readText(DAY)).toBe(text);
+  });
+
+  it("a reconnect without the old queue never overwrites unsynced local edits (R3)", async () => {
+    const first = setup();
+    await first.fs.sync();
+    first.gh.offline = true;
+    await first.store.appendSet("me", "2026-12-14", "Bench", "80", "5");
+    const mine = await first.fs.readText(DAY);
+    first.gh.offline = false;
+    first.gh.external({ [DAY]: LOG + "- Curl: 12x10\n" });
+    const again = setup(undefined, first.gh, first.local); // same local copy, fresh sync state
+    const r = await again.fs.sync();
+    expect(r).toMatchObject({ ok: true, conflicts: [DAY] });
+    expect(await again.fs.readText(DAY)).toBe(mine);
+    await again.fs.resolve(DAY, "theirs");
+    expect((await again.fs.copies())[0]).toMatchObject({ path: DAY });
+  });
+
+  it("a file deleted on GitHub but changed here is a conflict, not a delete", async () => {
+    const { gh, fs, local } = setup({ ".coach.json": COACH, [DAY]: LOG, "athletes/me/program.md": "# P\n" });
+    await fs.sync();
+    await local.writeText("athletes/me/program.md", "# P changed outside the app\n");
+    gh.external({ "athletes/me/program.md": null });
+    expect(await fs.sync()).toMatchObject({ ok: true, conflicts: ["athletes/me/program.md"] });
+    expect(await fs.readText("athletes/me/program.md")).toBe("# P changed outside the app\n");
   });
 
   it("retries when someone pushes between the commit and the branch update", async () => {
@@ -204,6 +275,16 @@ describe("GitHub sync", () => {
     const again = syncedFs(local, gh, { load: saved, save: () => {} });
     gh.offline = false;
     expect(await again.sync()).toMatchObject({ ok: true, pushed: 1 });
+  });
+
+  it("a file created here and on GitHub is a conflict, not a doubled file", async () => {
+    const { gh, fs } = setup();
+    gh.offline = true;
+    await fs.sync();
+    await fs.writeText(DAY, LOG + "- Bench: 80x5\n"); // before the first pull
+    gh.offline = false;
+    expect(await fs.sync()).toMatchObject({ ok: true, conflicts: [DAY] });
+    expect(gh.file(DAY)).toBe(LOG);
   });
 
   it("a delete is pushed as a delete", async () => {
@@ -247,10 +328,25 @@ describe("GitHub REST client", () => {
     expect(calls[2]!.body).toEqual({ sha: "c2", force: false });
   });
 
-  it("reports a non-fast-forward as false and a bad token clearly", async () => {
-    const status = (s: number) => (async () => new Response(JSON.stringify({ message: "nope" }), { status: s })) as unknown as typeof fetch;
-    expect(await githubApi({ owner: "o", repo: "r", branch: "main" }, "t", status(422)).moveBranch("c")).toBe(false);
-    await expect(githubApi({ owner: "o", repo: "r", branch: "main" }, "t", status(401)).checkAccess()).rejects.toThrow(/didn't accept that token/);
+  const R = { owner: "o", repo: "r", branch: "main" };
+  const status = (s: number, message = "nope") => (async () => new Response(JSON.stringify({ message }), { status: s })) as unknown as typeof fetch;
+
+  it("treats only a non-fast-forward 422 as 'the branch moved'", async () => {
+    expect(await githubApi(R, "t", status(422, "Update is not a fast forward")).moveBranch("c")).toBe(false);
+    await expect(githubApi(R, "t", status(422, "Object does not exist")).moveBranch("c")).rejects.toThrow(/Object does not exist/);
+  });
+
+  it("explains a bad token, refuses classic tokens, and proves the token can write", async () => {
+    await expect(githubApi(R, "github_pat_x", status(401)).checkAccess()).rejects.toThrow(/didn't accept that token/);
+    await expect(githubApi(R, "ghp_abc", status(200)).checkAccess()).rejects.toThrow(/classic token/);
+    const calls: string[] = [];
+    const readOnly = (async (url: string, init: RequestInit) => {
+      calls.push(`${init.method} ${url.replace("https://api.github.com/repos/o/r", "")}`);
+      if (init.method === "POST") return new Response('{"message":"Resource not accessible by personal access token"}', { status: 403 });
+      return new Response(JSON.stringify({ permissions: { push: true } }), { status: 200 }); // the account can push; the token can't
+    }) as typeof fetch;
+    await expect(githubApi(R, "github_pat_x", readOnly).checkAccess()).rejects.toThrow(/can read the repository but not write/);
+    expect(calls).toEqual(["GET ", "GET /branches/main", "POST /git/blobs"]);
   });
 });
 

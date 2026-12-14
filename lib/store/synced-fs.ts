@@ -36,9 +36,31 @@ export interface Sync {
   state(): SyncState;
   /** Called after any change: a local write, a pull that changed files, a status change. */
   subscribe(listener: () => void): () => void;
-  /** Settle a conflict: keep this device's text (pushed next sync) or take GitHub's. */
+  /** Settle a conflict: keep this device's text (pushed next sync) or take GitHub's (this device's copy is kept in `copies()`). */
   resolve(path: string, keep: "mine" | "theirs"): Promise<void>;
+  /** This device's versions set aside by "keep GitHub's" or a conflict on a file the sync didn't know, newest first. Local only. */
+  copies(): Promise<SavedCopy[]>;
+  /** Put a set-aside copy back in place of the current file (it then syncs like any edit) and drop the copy. */
+  restoreCopy(file: string): Promise<void>;
+  deleteCopy(file: string): Promise<void>;
 }
+
+export interface SavedCopy {
+  /** Name inside COPIES. */
+  file: string;
+  /** The data file it is a version of. */
+  path: string;
+  /** When it was set aside (ISO). */
+  at: string;
+}
+
+/** Local-only folder for set-aside copies; outside the data scope, so it never syncs and the app never reads it as data. */
+export const COPIES = ".tallylift/conflicts";
+const copyName = (path: string, at: string) => `${at.replace(/:/g, "-")}__${path.replace(/\//g, "~")}`;
+const parseCopy = (file: string): SavedCopy | null => {
+  const m = /^(\d{4}-\d{2}-\d{2}T\d{2})-(\d{2})-(\d{2}(?:\.\d+)?Z)__(.+)$/.exec(file);
+  return m ? { file, at: `${m[1]}:${m[2]}:${m[3]}`, path: m[4]!.replace(/~/g, "/") } : null;
+};
 
 /** The files the coach plugin keeps; the rest of the repo (code, docs, the coach UI) is left alone. */
 export const inDataScope = (path: string): boolean =>
@@ -70,9 +92,31 @@ export function syncedFs(local: DataFs, api: RepoApi, store: StateStore, options
     store.save(state);
     listeners.forEach((l) => l());
   };
+  /** Changes to the queue and conflicts are applied to the CURRENT state, never to a snapshot from before a network call. */
+  const editState = (f: (s: { pending: SyncState["pending"]; conflicts: SyncState["conflicts"]; manifest: SyncState["manifest"] }) => void) => {
+    const next = { pending: { ...state.pending }, conflicts: { ...state.conflicts }, manifest: { ...state.manifest } };
+    f(next);
+    save(next);
+  };
+
+  // Every local change to a file bumps its generation, and the app's writes and the sync's own overwrites of one file
+  // run one at a time. The sync notes a file's generation before a network call and only overwrites the file, or takes
+  // it off the queue, if nothing was written to it meanwhile.
+  const gens = new Map<string, number>();
+  const gen = (path: string) => gens.get(path) ?? 0;
+  const bump = (path: string) => gens.set(path, gen(path) + 1);
+  const locks = new Map<string, Promise<unknown>>();
+  const withPath = <T>(path: string, f: () => Promise<T>): Promise<T> => {
+    const run = (locks.get(path) ?? Promise.resolve()).then(f, f);
+    const tail = run.catch(() => undefined);
+    locks.set(path, tail);
+    void tail.then(() => locks.get(path) === tail && locks.delete(path));
+    return run;
+  };
+
   const markPending = (path: string) => {
     if (!inScope(path) || path in state.pending || path in state.conflicts) return void listeners.forEach((l) => l());
-    save({ pending: { ...state.pending, [path]: state.manifest[path] ?? null } });
+    editState((s) => void (s.pending[path] = s.manifest[path] ?? null));
   };
   const readLocal = async (path: string) => ((await local.exists(path)) ? local.readText(path) : null);
   const writeLocal = async (path: string, text: string) => {
@@ -81,27 +125,55 @@ export function syncedFs(local: DataFs, api: RepoApi, store: StateStore, options
     await local.writeText(path, text);
   };
   const shaOf = async (text: string | null) => (text === null ? null : gitBlobSha(text));
+  /** Keep this device's version of a file before it is replaced. */
+  const setAside = async (path: string, text: string) => {
+    await local.mkdirp(COPIES);
+    await local.writeText(`${COPIES}/${copyName(path, now().toISOString())}`, text);
+  };
 
   async function pull(head: Head): Promise<number> {
     if (head.commit === state.head) return 0;
     const remote = await api.tree(head.tree);
-    const manifest = { ...state.manifest };
     let pulled = 0;
+    const busy = (path: string) => path in state.pending || path in state.conflicts;
     for (const [path, sha] of remote) {
-      if (!inScope(path) || path in state.pending || path in state.conflicts || manifest[path] === sha) continue;
-      if ((await shaOf(await readLocal(path))) !== sha) {
-        await writeLocal(path, await api.blob(sha));
-        pulled++;
+      if (!inScope(path) || busy(path) || state.manifest[path] === sha) continue;
+      const g = gen(path);
+      const mineSha = await shaOf(await readLocal(path));
+      if (mineSha === sha) {
+        editState((s) => void (s.manifest[path] = sha));
+        continue;
       }
-      manifest[path] = sha;
+      if (mineSha !== null && mineSha !== (state.manifest[path] ?? null)) {
+        // The local file changed in a way the sync has no record of (say, after a reconnect): never overwrite it.
+        if (!busy(path)) editState((s) => void (s.conflicts[path] = sha));
+        continue;
+      }
+      const text = await api.blob(sha);
+      await withPath(path, async () => {
+        if (gen(path) !== g || busy(path)) return; // written while downloading: the local edit wins, push merges later
+        await writeLocal(path, text);
+        editState((s) => void (s.manifest[path] = sha));
+        pulled++;
+      });
     }
-    for (const path of Object.keys(manifest)) {
-      if (remote.has(path) || path in state.pending || path in state.conflicts) continue;
-      await local.remove(path); // deleted on GitHub
-      delete manifest[path];
-      pulled++;
+    for (const path of Object.keys(state.manifest)) {
+      if (remote.has(path) || busy(path)) continue;
+      await withPath(path, async () => {
+        if (busy(path)) return;
+        const mine = await readLocal(path);
+        if (mine !== null && (await gitBlobSha(mine)) !== state.manifest[path]) {
+          editState((s) => void (s.conflicts[path] = null)); // deleted on GitHub, changed here
+          return;
+        }
+        if (mine !== null) {
+          await local.remove(path); // deleted on GitHub
+          pulled++;
+        }
+        editState((s) => void delete s.manifest[path]);
+      });
     }
-    save({ manifest, head: head.commit });
+    save({ head: head.commit });
     return pulled;
   }
 
@@ -109,58 +181,76 @@ export function syncedFs(local: DataFs, api: RepoApi, store: StateStore, options
   async function pushOnce(head: Head): Promise<{ pushed: number; conflicts: string[] } | null> {
     const remote = await api.tree(head.tree);
     const changes: FileChange[] = [];
-    const settled: Record<string, string | null> = {}; // path → GitHub sha once this push lands
-    const pending = { ...state.pending };
-    const conflicts = { ...state.conflicts };
-    const found: string[] = [];
+    const settled: { path: string; sha: string | null; gen: number }[] = []; // GitHub's sha once this push lands
+    const rebased: Record<string, string | null> = {}; // merged files: GitHub's sha is their new base
+    const found: Record<string, string | null> = {};
     for (const [path, base] of Object.entries(state.pending)) {
+      const g = gen(path);
       const mine = await readLocal(path);
       const mineSha = await shaOf(mine);
       const theirSha = remote.get(path) ?? null;
       if (mineSha === theirSha) {
-        settled[path] = theirSha; // already the same on GitHub
+        settled.push({ path, sha: theirSha, gen: g }); // already the same on GitHub
         continue;
       }
       if (theirSha === base) {
         changes.push({ path, text: mine });
-        settled[path] = mineSha;
+        settled.push({ path, sha: mineSha, gen: g });
         continue;
       }
       // GitHub's copy changed since this device read it.
       const theirs = theirSha === null ? null : await api.blob(theirSha);
-      const merged = mine !== null && theirs !== null ? merge3(base === null ? "" : await api.blob(base), mine, theirs) : null;
+      // No common base (created on both sides) or deleted on one side: nothing to merge against.
+      const merged = mine !== null && theirs !== null && base !== null ? merge3(await api.blob(base), mine, theirs) : null;
       if (merged === null) {
-        conflicts[path] = theirSha;
-        delete pending[path];
-        found.push(path);
+        found[path] = theirSha;
         continue;
       }
-      await writeLocal(path, merged);
-      pending[path] = theirSha; // the merge already holds GitHub's change: it is the new base
+      const wrote = await withPath(path, async () => {
+        if (gen(path) !== g) return false; // written while merging: try again next round
+        await writeLocal(path, merged);
+        return true;
+      });
+      if (!wrote) continue;
+      rebased[path] = theirSha;
       const mergedSha = await gitBlobSha(merged);
       if (mergedSha !== theirSha) changes.push({ path, text: merged });
-      settled[path] = mergedSha;
+      settled.push({ path, sha: mergedSha, gen: g });
     }
+    const apply = (landed: boolean) =>
+      editState((s) => {
+        for (const [path, sha] of Object.entries(rebased)) if (path in s.pending) s.pending[path] = sha;
+        for (const [path, sha] of Object.entries(found)) {
+          s.conflicts[path] = sha;
+          delete s.pending[path];
+        }
+        if (!landed) return;
+        for (const { path, sha, gen: g } of settled) {
+          if (sha === null) delete s.manifest[path];
+          else s.manifest[path] = sha;
+          if (gen(path) === g) delete s.pending[path];
+          else s.pending[path] = sha; // written again during the push: stays queued, on top of what just landed
+        }
+      });
     if (changes.length) {
       const commit = await api.commit(head, changes, commitMessage(changes.map((c) => c.path), options.device));
       if (!(await api.moveBranch(commit))) {
-        save({ pending, conflicts });
+        apply(false);
         return null;
       }
     }
-    // Done: drop each file from the queue unless it was written again while this push ran.
-    const manifest = { ...state.manifest };
-    for (const [path, sha] of Object.entries(settled)) {
-      if (sha === null) delete manifest[path];
-      else manifest[path] = sha;
-      if ((await shaOf(await readLocal(path))) === sha) delete pending[path];
-      else pending[path] = sha;
-    }
-    save({ manifest, pending, conflicts });
-    return { pushed: changes.length, conflicts: found };
+    apply(true);
+    return { pushed: changes.length, conflicts: Object.keys(found) };
   }
 
-  let running: Promise<SyncResult> | null = null;
+  // One sync (or conflict action) at a time; a call during a sync waits for it and then runs, so nothing written meanwhile is missed.
+  let queue: Promise<unknown> = Promise.resolve();
+  const exclusive = <T>(f: () => Promise<T>): Promise<T> => {
+    const run = queue.then(f, f);
+    queue = run.catch(() => undefined);
+    return run;
+  };
+
   async function runSync(): Promise<SyncResult> {
     try {
       let pushed = 0;
@@ -175,8 +265,9 @@ export function syncedFs(local: DataFs, api: RepoApi, store: StateStore, options
         }
       }
       const pulled = await pull(await api.head());
+      const held = Object.keys(state.conflicts).filter((p) => !conflicts.includes(p));
       save({ lastSync: now().toISOString(), lastError: null });
-      return { ok: true, pushed, pulled, conflicts };
+      return { ok: true, pushed, pulled, conflicts: [...conflicts, ...held] };
     } catch (e) {
       const offline = isOffline(e);
       const error = offline ? "Offline: changes are kept on this device and sync later." : e instanceof Error ? e.message : String(e);
@@ -185,53 +276,73 @@ export function syncedFs(local: DataFs, api: RepoApi, store: StateStore, options
     }
   }
 
-  return {
+  const fs: DataFs & Sync = {
     readText: (p) => local.readText(p),
     list: (d) => local.list(d),
     exists: (p) => local.exists(p),
     mkdirp: (d) => local.mkdirp(d),
-    async writeText(path, text) {
-      await local.writeText(path, text);
-      markPending(path);
-    },
-    async remove(path) {
-      const had = await local.exists(path);
-      await local.remove(path);
-      if (had || path in state.manifest) markPending(path);
-    },
+    writeText: (path, text) =>
+      withPath(path, async () => {
+        bump(path);
+        await local.writeText(path, text);
+        bump(path);
+        markPending(path);
+      }),
+    remove: (path) =>
+      withPath(path, async () => {
+        const had = await local.exists(path);
+        bump(path);
+        await local.remove(path);
+        bump(path);
+        if (had || path in state.manifest) markPending(path);
+      }),
 
-    sync() {
-      // One sync at a time; a call during a sync waits for it and then runs again, so nothing written meanwhile is missed.
-      const next = (running ?? Promise.resolve()).then(() => runSync());
-      const mine = next.finally(() => {
-        if (running === mine) running = null;
-      });
-      running = mine;
-      return mine;
-    },
+    sync: () => exclusive(runSync),
     state: () => state,
     subscribe(listener) {
       listeners.add(listener);
       return () => void listeners.delete(listener);
     },
-    async resolve(path, keep) {
-      if (!(path in state.conflicts)) return;
-      const theirSha = state.conflicts[path] ?? null;
-      const conflicts = { ...state.conflicts };
-      delete conflicts[path];
-      if (keep === "mine") {
-        save({ conflicts, pending: { ...state.pending, [path]: theirSha } });
-        return;
-      }
-      const manifest = { ...state.manifest };
-      if (theirSha === null) {
-        await local.remove(path);
-        delete manifest[path];
-      } else {
-        await writeLocal(path, await api.blob(theirSha));
-        manifest[path] = theirSha;
-      }
-      save({ conflicts, manifest });
+    resolve: (path, keep) =>
+      exclusive(async () => {
+        if (!(path in state.conflicts)) return;
+        const theirSha = state.conflicts[path] ?? null;
+        if (keep === "mine") {
+          editState((s) => {
+            delete s.conflicts[path];
+            s.pending[path] = theirSha;
+          });
+          return;
+        }
+        const theirs = theirSha === null ? null : await api.blob(theirSha);
+        await withPath(path, async () => {
+          const mine = await readLocal(path);
+          if (mine !== null && mine !== theirs) await setAside(path, mine);
+          if (theirs === null) await local.remove(path);
+          else await writeLocal(path, theirs);
+          editState((s) => {
+            delete s.conflicts[path];
+            if (theirSha === null) delete s.manifest[path];
+            else s.manifest[path] = theirSha;
+          });
+        });
+      }),
+    async copies() {
+      return (await local.list(COPIES))
+        .map(parseCopy)
+        .filter((c): c is SavedCopy => !!c)
+        .sort((a, b) => b.at.localeCompare(a.at));
+    },
+    async restoreCopy(file) {
+      const c = parseCopy(file);
+      if (!c) return;
+      await fs.writeText(c.path, await local.readText(`${COPIES}/${file}`));
+      await local.remove(`${COPIES}/${file}`);
+    },
+    async deleteCopy(file) {
+      await local.remove(`${COPIES}/${file}`);
+      listeners.forEach((l) => l());
     },
   };
+  return fs;
 }
