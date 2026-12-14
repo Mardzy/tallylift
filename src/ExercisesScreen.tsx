@@ -10,7 +10,7 @@ import type { ExerciseDisplay, ExerciseNames, Logs } from "../lib/types";
 import ConfirmDialog from "./ConfirmDialog";
 import { showToast } from "./toast";
 import Page, { useCards } from "./Page";
-import { Loaded } from "./Screens";
+import { Loaded } from "./Loaded";
 import { useSettings } from "./settings";
 import { showLoad, weightUnit, fromKg } from "../lib/units";
 

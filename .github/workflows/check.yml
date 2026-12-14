@@ -25,3 +25,21 @@ jobs:
         with:
           name: e2e-results
           path: test-results/
+
+  # Screenshots are compared inside the same Playwright image that makes the baselines
+  # (see screenshots.yml), so fonts and rendering match exactly.
+  visual:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.63.0-noble
+    steps:
+      - uses: actions/checkout@v4
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm visual
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: visual-report
+          path: |
+            playwright-report/
+            test-results/

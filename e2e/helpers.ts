@@ -1,0 +1,35 @@
+// Shared helpers for the e2e specs. Each spec covers one silo (see the tag in its describe).
+import { expect, test, type Page } from "@playwright/test";
+
+// Sample data: planned day 2026-12-11 with Underhand Lat Pulldown (3 sets) and Cable Curl (2 sets).
+export const chip = (page: Page, n: number) => page.locator("ol[aria-label=Exercises] > li").nth(n - 1);
+export const more = async (page: Page, link: string | RegExp) => {
+  await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "More" }).click();
+  await page.getByRole("dialog", { name: "More" }).getByRole("link", { name: link }).click();
+};
+export const openEx = (page: Page, n: number) => chip(page, n).getByRole("button").first().click();
+export const heading = (page: Page) => page.locator("h3");
+export const setRow = (page: Page, n: number) => page.locator("table tbody tr").nth(n - 1);
+
+/** Welcome, Get started, then the sample data. */
+export const startSample = async (page: Page) => {
+  await page.getByRole("button", { name: "Get started" }).click();
+  await page.getByRole("button", { name: "Try with sample data" }).click();
+};
+
+let errors: string[] = [];
+/** For a test that expects a console error (e.g. it aborts the app script on purpose). */
+export const clearErrors = () => { errors = []; };
+
+/** Call once at the top of a spec: every test starts on the sample data, and none may leave a console error behind. */
+export function appHooks() {
+  test.beforeEach(async ({ page }) => {
+    errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+    await page.goto("/");
+    await startSample(page);
+    await expect(heading(page)).toContainText("Underhand Lat Pulldown");
+  });
+  test.afterEach(() => expect(errors).toEqual([]));
+}
