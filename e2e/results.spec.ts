@@ -57,4 +57,51 @@ test.describe("Results and past days", { tag: "@results" }, () => {
       await expect(page.locator("header")).toContainText("Friday 11 December");
     });
   });
+
+  test.describe("the list and the review", () => {
+    test.beforeEach(async ({ page }) => { await page.setViewportSize({ width: 360, height: 740 }); });
+
+    test("Results lists the reviews, then every day newest first", async ({ page }) => {
+      await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Results" }).click();
+      await expect(page).toHaveURL(/#\/history$/);
+      await expect(page.locator("header")).toContainText("Results");
+      await expect(page.getByRole("region", { name: "Reviews" }).getByRole("link")).toHaveText(["Week 50, 2026 · Coach review›"]);
+      const days = page.getByRole("region", { name: "Days" }).getByRole("button");
+      await expect(days).toHaveCount(3);
+      await expect(days.nth(0)).toHaveAccessibleName("Open 2026-12-11");
+      await expect(days.nth(2)).toHaveAccessibleName("Open 2026-12-04");
+      await expect(days.nth(1)).toContainText("done · 2/2");
+    });
+
+    test("a review opens from Results, shows the period, lifts and decisions, and goes back", async ({ page }) => {
+      await page.goto("/#/history");
+      await page.getByRole("link", { name: "Open review 2026-W50" }).click();
+      await expect(page).toHaveURL(/#\/history\/review\/2026-W50$/);
+      await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Results" })).toHaveAttribute("aria-current", "page");
+      const header = page.locator("header");
+      await expect(header).toContainText("Review");
+      await expect(header).toContainText("2 sessions");
+      await expect(header).toContainText("2 exercises");
+      await expect(page.getByText(/^Grew:/)).toBeVisible();
+      const lifts = page.getByRole("region", { name: "Lifts" });
+      await expect(lifts).toBeVisible(); // on a phone too: the session page swaps its sheet for cards, the review keeps it
+      await expect(lifts).toContainText("Underhand Lat Pulldown");
+      await expect(lifts).toContainText("60 × 10");
+      await expect(lifts.getByText("Up")).toHaveCount(2);
+      await expect(page.getByText("applied 2026-12-10")).toBeVisible();
+      await expect(page.getByText("undecided")).toBeVisible();
+      await page.getByText("Full stats report").click();
+      await expect(page.getByText("e1RM 80.0 kg")).toBeVisible();
+      await page.getByRole("link", { name: "Back to Results" }).click();
+      await expect(page).toHaveURL(/#\/history$/);
+      await expect(page.getByRole("region", { name: "Days" })).toBeVisible();
+    });
+
+    test("a review that does not exist says so and offers the way back", async ({ page }) => {
+      await page.goto("/#/history/review/1999-W01");
+      await expect(page.getByRole("alert")).toContainText('no review "1999-W01"');
+      await page.getByRole("link", { name: "Back to Results" }).click();
+      await expect(page).toHaveURL(/#\/history$/);
+    });
+  });
 });

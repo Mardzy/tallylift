@@ -17,7 +17,7 @@ import { MeasurementsEditPage, Profile, ProfileEditPage } from "./ProfileScreen"
 import { SessionDetailPage, SessionFormPage, SlotFormPage, SplitFormPage, Splits } from "./SessionsScreen";
 import { ToastHost } from "./toast";
 import About from "./AboutScreen";
-import History from "./HistoryScreen";
+import History, { ReviewScreen } from "./HistoryScreen";
 import SettingsScreen from "./SettingsScreen";
 import { useSettings } from "./settings";
 import useDarkMode from "./useDarkMode";
@@ -164,6 +164,7 @@ export default function Shell() {
     main === "exercises" && sub && third === "edit" ? <ExerciseFormPage store={store} revision={revision} id={decodeURIComponent(sub)} onChanged={bump} /> :
     main === "exercises" && sub ? <ExerciseDetail store={store} revision={revision} id={decodeURIComponent(sub)} onChanged={bump} /> :
     main === "exercises" ? <Exercises store={store} revision={revision} /> :
+    main === "history" && sub === "review" && third ? <ReviewScreen id={decodeURIComponent(third)} /> :
     main === "history" && sub ? <Workout store={store} onSaved={bump} revision={revision} day={sub} /> :
     main === "history" ? <History store={store} revision={revision} /> :
     main === "profile" && sub === "settings" ? <SettingsScreen dir={dir} onChangeFolder={() => (localStorage.removeItem(KEY), setDir(null))} /> :

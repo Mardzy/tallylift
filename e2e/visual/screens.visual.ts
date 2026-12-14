@@ -47,6 +47,7 @@ const SHOTS: Shot[] = [
   // Silo 4: Results
   { name: "results", tag: "@results", open: go("history") },
   { name: "results-past-day", tag: "@results", open: go("history/2026-12-08"), full: true },
+  { name: "results-review", tag: "@results", open: go("history/review/2026-W50"), full: true },
   // Silo 5: library, splits, first run
   { name: "exercises", tag: "@library", open: go("exercises") },
   {
