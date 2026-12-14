@@ -2,10 +2,33 @@ import { expect, test } from "@playwright/test";
 import { chip, more, openEx, heading, setRow, appHooks } from "./helpers";
 
 // Silo: Train: log a workout. Run alone with `pnpm e2e --grep @train`.
+//
+// "Working as expected" checklist for a real gym session (draft from current behaviour, for Paul to edit).
+// Each test name starts with its checklist number, so `--grep "T7 "` runs one item.
+//  T1  Train opens on today's session at the first unfinished exercise, targets prefilled, number keypads
+//  T2  It looks like the app: session header, Last/Today table, rules, "x/y done"; no empty Last column
+//  T3  Log set saves, says so, stays on the exercise and moves to its next set
+//  T4  The set is written to the day's log file under "## Actual", in kg
+//  T5  − and + adjust weight (2.5 kg) and reps (1)
+//  T6  A bad entry can't be saved; bodyweight loads like BW or BW+10 can
+//  T7  A quick double tap on Log set logs one set, not two
+//  T8  After the planned sets you can log an extra set, prefilled from the set before
+//  T9  Tap a logged set to edit it, cancel the edit, or delete it
+//  T10 If a save fails, you see "Not saved" and what you typed is kept
+//  T11 Switch exercises freely, in any order
+//  T12 Mark an exercise done by hand, and reopen it; "Next: <exercise>" takes you on
+//  T13 Logging every set, or marking every exercise done, ends on a quiet "Session complete"
+//  T14 Sets, the open exercise and the tab survive closing and reopening the app
+//  T15 The "Saved" message goes away on its own
+//  T16 Controls are thumb-sized at 360 px; left-handed mirrors the actions
+//  T17 An earlier day from the Day picker is clearly a past workout, with a way back
+//  T18 The day after a finished session, Train opens the next one in the rotation
+//  T19 Once sets are logged today, the session can't be swapped or replaced by a one-off
+//  T20 Quick add logs a set on any day
 appHooks();
 
 test.describe("Train: log a workout", { tag: "@train" }, () => {
-  test("looks like the app: session header, condensed headings, Last/Today/Did table, rules, credit", async ({ page }) => {
+  test("T2 looks like the app: session header, condensed headings, Last/Today/Did table, rules, credit", async ({ page }) => {
     const band = await page.locator("header").evaluate((e) => getComputedStyle(e).backgroundColor);
     expect(band).not.toBe("rgba(0, 0, 0, 0)");
     await expect(heading(page)).toHaveCSS("font-family", /Barlow Condensed/);
@@ -17,7 +40,7 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
     await expect(page.getByText(/\d\/2 done/)).toBeVisible();
   });
 
-  test("no empty Last column when there is no history; Done tag instead of Now once finished; styled day picker", async ({ page }) => {
+  test("T2 no empty Last column when there is no history; Done tag instead of Now once finished; styled day picker", async ({ page }) => {
     await page.getByLabel("Day").selectOption("2026-12-04"); // oldest day: nothing before it
     await expect(page.locator("table thead th")).toHaveCount(2);
     await expect(page.getByRole("columnheader", { name: /Last/ })).toHaveCount(0);
@@ -31,7 +54,7 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
     await expect(page.locator("select[aria-label=Day]")).toHaveClass(/./); // Fluent Select, not a bare <select>
   });
 
-  test("opens on today's session with targets prefilled and number keypads", async ({ page }) => {
+  test("T1 opens on today's session with targets prefilled and number keypads", async ({ page }) => {
     await expect(page.getByRole("heading", { name: "Pull A" })).toBeVisible();
     await expect(chip(page, 1)).toContainText("0/3");
     await expect(page.getByLabel("Weight (kg)", { exact: true })).toHaveValue("62.5");
@@ -40,7 +63,7 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
     await expect(page.getByLabel("Reps", { exact: true })).toHaveAttribute("inputmode", "numeric");
   });
 
-  test("logging a set stays on the exercise and advances to its next set", async ({ page }) => {
+  test("T3 logging a set stays on the exercise and advances to its next set", async ({ page }) => {
     await page.getByRole("button", { name: "Log set 1" }).click();
     await expect(page.getByRole("status")).toContainText("Saved set 1: 62.5 × 8");
     await expect(heading(page)).toContainText("Underhand Lat Pulldown");
@@ -56,7 +79,7 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
     await expect(page.getByRole("button", { name: "Log set 4" })).toBeVisible();
   });
 
-  test("finishing the last exercise shows a quiet 'Session complete', no emoji", async ({ page }) => {
+  test("T13 finishing the last exercise shows a quiet 'Session complete', no emoji", async ({ page }) => {
     await page.getByRole("button", { name: "Mark exercise done" }).click();
     await openEx(page, 2);
     await page.getByRole("button", { name: "Mark exercise done" }).click();
@@ -64,7 +87,7 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
     expect(await page.locator("main").innerText()).not.toMatch(/\p{Extended_Pictographic}(?<![✓✎⚙])/u);
   });
 
-  test("can switch between exercises freely, in any order", async ({ page }) => {
+  test("T11 can switch between exercises freely, in any order", async ({ page }) => {
     await openEx(page, 2);
     await expect(heading(page)).toContainText("Cable Curl");
     await page.getByRole("button", { name: "Log set 1" }).click();
@@ -76,7 +99,7 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
     await expect(setRow(page, 1)).toContainText("20 × 10");
   });
 
-  test("edit, then delete, a logged set", async ({ page }) => {
+  test("T9 edit, then delete, a logged set", async ({ page }) => {
     await page.getByRole("button", { name: "Log set 1" }).click();
     await page.getByRole("button", { name: "Edit set 1" }).click();
     await expect(page.getByText("Editing set 1")).toBeVisible();
@@ -90,14 +113,14 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
     await expect(page.getByRole("button", { name: "Log set 1" })).toBeVisible();
   });
 
-  test("rejects a bad entry instead of saving it", async ({ page }) => {
+  test("T6 rejects a bad entry instead of saving it", async ({ page }) => {
     await page.getByLabel("Reps", { exact: true }).fill("");
     await expect(page.getByRole("button", { name: "Log set 1" })).toBeDisabled();
     await page.getByLabel("Weight (kg)", { exact: true }).fill("heavy");
     await expect(page.getByText("Weight like 62.5")).toBeVisible();
   });
 
-  test("mark an exercise done by hand, and reopen it", async ({ page }) => {
+  test("T12 mark an exercise done by hand, and reopen it", async ({ page }) => {
     await page.getByRole("button", { name: "Mark exercise done" }).click();
     await expect(chip(page, 1)).toContainText("✓");
     await expect(page.getByRole("button", { name: /Next: Cable Curl/ })).toBeVisible();
@@ -105,14 +128,14 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
     await expect(chip(page, 1)).toContainText("0/3");
   });
 
-  test("steppers adjust weight and reps", async ({ page }) => {
+  test("T5 steppers adjust weight and reps", async ({ page }) => {
     await page.getByRole("button", { name: "Weight (kg) plus" }).click();
     await page.getByRole("button", { name: "Reps minus" }).click();
     await expect(page.getByLabel("Weight (kg)", { exact: true })).toHaveValue("65");
     await expect(page.getByLabel("Reps", { exact: true })).toHaveValue("7");
   });
 
-  test("data, tab and selected exercise survive a reload", async ({ page }) => {
+  test("T14 data, tab and selected exercise survive a reload", async ({ page }) => {
     await openEx(page, 2);
     await page.getByRole("button", { name: "Log set 1" }).click();
     await page.reload();
@@ -124,7 +147,7 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
     await expect(page.getByLabel("Search exercises")).toBeVisible(); // the tab survives a reload
   });
 
-  test("quick add logs on any day", async ({ page }) => {
+  test("T20 quick add logs on any day", async ({ page }) => {
     await page.getByRole("button", { name: "Log set 1" }).click();
     await more(page, /Quick add/);
     await expect(page.locator("header")).toContainText("Quick add");
@@ -134,7 +157,7 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
     await expect(page.getByRole("status")).toContainText("## Actual");
   });
 
-  test("set-entry controls are thumb-sized and well separated (360 px wide)", async ({ page }) => {
+  test("T16 set-entry controls are thumb-sized and well separated (360 px wide)", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await expect(async () => {
       const box = async (name: string | RegExp) => (await page.getByRole("button", { name }).first().boundingBox())!;
@@ -162,7 +185,7 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
     await page.screenshot({ path: "test-results/entry-360.png" });
   });
 
-  test("a logged set replaces its target in big type, is clearly marked, and the next set is highlighted", async ({ page }) => {
+  test("T3 a logged set replaces its target in big type, is clearly marked, and the next set is highlighted", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await expect(setRow(page, 1)).toHaveAttribute("aria-current", "step");
     await page.getByRole("button", { name: "Log set 1" }).click();
@@ -183,10 +206,118 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
     await page.screenshot({ path: "test-results/table-360.png" });
   });
 
+  test("T4 a logged set is written to the day's log file under ## Actual", async ({ page }) => {
+    await page.getByRole("button", { name: "Log set 1" }).click();
+    await expect(setRow(page, 1)).toContainText("62.5 × 8");
+    const file = await page.evaluate(() => {
+      const files = JSON.parse(localStorage.getItem("tallylift.demoFiles")!) as Record<string, string>;
+      return Object.entries(files).find(([k]) => k.endsWith("/log/2026-12-11.md"))?.[1] ?? "";
+    });
+    const actual = file.split("## Actual")[1] ?? "";
+    expect(actual).toMatch(/Underhand Lat Pulldown: 62\.5 ?x ?8\b/);
+    expect(actual).not.toContain("Cable Curl"); // nothing logged there yet
+  });
+
+  test("T6 bodyweight loads are accepted", async ({ page }) => {
+    for (const load of ["BW", "BW+10", "bw - 5"]) {
+      await page.getByLabel("Weight (kg)", { exact: true }).fill(load);
+      await expect(page.getByText("Weight like 62.5")).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Log set 1" })).toBeEnabled();
+    }
+    await page.getByRole("button", { name: "Log set 1" }).click();
+    await expect(setRow(page, 1)).toContainText("BW-5 × 8"); // written in the log's own form
+  });
+
+  test("T7 a quick double tap on Log set logs one set, not two", async ({ page }) => {
+    await page.getByRole("button", { name: "Log set 1" }).dblclick();
+    await expect(setRow(page, 1)).toContainText("62.5 × 8");
+    await expect(page.getByText("Set 2 · target 50 × 10")).toBeVisible();
+    await expect(chip(page, 1)).toContainText("1/3");
+    await expect(page.getByRole("button", { name: "Edit set 2" })).toHaveCount(0);
+  });
+
+  test("T8 an extra set after the plan, prefilled from the set before", async ({ page }) => {
+    for (const n of [1, 2, 3]) await page.getByRole("button", { name: `Log set ${n}` }).click();
+    await expect(page.getByText("Set 4 · extra set")).toBeVisible();
+    await expect(page.getByLabel("Weight (kg)", { exact: true })).toHaveValue("50");
+    await expect(page.getByLabel("Reps", { exact: true })).toHaveValue("10");
+    await page.getByLabel("Reps", { exact: true }).fill("7");
+    await page.getByRole("button", { name: "Log set 4" }).click();
+    await expect(setRow(page, 4)).toContainText("50 × 7");
+    await expect(page.getByRole("button", { name: "Log set 5" })).toBeVisible();
+  });
+
+  test("T9 cancel an edit leaves the set as it was", async ({ page }) => {
+    await page.getByRole("button", { name: "Log set 1" }).click();
+    await page.getByRole("button", { name: "Edit set 1" }).click();
+    await page.getByLabel("Reps", { exact: true }).fill("3");
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await expect(page.getByText("Editing set 1")).toHaveCount(0);
+    await expect(setRow(page, 1)).toContainText("62.5 × 8");
+    await expect(page.getByText("Set 2 · target 50 × 10")).toBeVisible();
+  });
+
+  test("T10 a failed save says 'Not saved' and keeps what you typed", async ({ page }) => {
+    await page.evaluate(() => {
+      const set = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (k: string, v: string) {
+        if (k === "tallylift.demoFiles") throw new Error("disk full");
+        return set.call(this, k, v);
+      };
+    });
+    await page.getByLabel("Reps", { exact: true }).fill("9");
+    await page.getByRole("button", { name: "Log set 1" }).click();
+    await expect(page.getByRole("alert")).toContainText("Not saved: disk full");
+    await expect(page.getByLabel("Reps", { exact: true })).toHaveValue("9");
+    await expect(page.getByRole("button", { name: "Log set 1" })).toBeEnabled();
+  });
+
+  test("T13 logging every set of every exercise ends on 'Session complete'", async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2026-12-11T18:00:00")); // the sample session's own day
+    await page.reload();
+    for (const n of [1, 2, 3]) await page.getByRole("button", { name: `Log set ${n}` }).click();
+    await page.getByRole("button", { name: /Next: Cable Curl/ }).click();
+    await expect(heading(page)).toContainText("Cable Curl");
+    for (const n of [1, 2]) await page.getByRole("button", { name: `Log set ${n}` }).click();
+    await expect(page.getByText("Session complete")).toBeVisible();
+    await expect(page.getByText("2/2 done")).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Next:/ })).toHaveCount(0);
+  });
+
+  test("T15 the 'Saved' message goes away on its own", async ({ page }) => {
+    await page.getByRole("button", { name: "Log set 1" }).click();
+    const toast = page.getByRole("status").filter({ hasText: "Saved set 1" });
+    await expect(toast).toBeVisible();
+    await expect(toast).toHaveCount(0, { timeout: 5000 });
+  });
+
+  test("T16 left-handed mirrors Reopen and Next", async ({ page }) => {
+    const order = async () => {
+      await page.getByRole("button", { name: "Mark exercise done" }).click();
+      const reopen = (await page.getByRole("button", { name: "Reopen" }).boundingBox())!;
+      const next = (await page.getByRole("button", { name: /Next: Cable Curl/ }).boundingBox())!;
+      await page.getByRole("button", { name: "Reopen" }).click();
+      return reopen.x < next.x ? "reopen first" : "next first";
+    };
+    expect(await order()).toBe("reopen first");
+    await page.evaluate(() => localStorage.setItem("tallylift.settings", JSON.stringify({ leftHanded: true })));
+    await page.reload();
+    expect(await order()).toBe("next first");
+  });
+
+  test("T17 an earlier day from the Day picker is a past workout, with a way back", async ({ page }) => {
+    await page.getByLabel("Day").selectOption("2026-12-08");
+    await expect(page.locator("header")).toContainText("Past workout");
+    await expect(page.getByRole("region", { name: "Past workout" })).toBeVisible();
+    await page.getByRole("region", { name: "Past workout" }).getByRole("link", { name: "Back to today's workout" }).click();
+    await expect(page.getByRole("region", { name: "Past workout" })).toHaveCount(0);
+    await expect(heading(page)).toContainText("Underhand Lat Pulldown");
+  });
+
   test.describe("Today is the one place for the active workout", () => {
     test.beforeEach(async ({ page }) => { await page.setViewportSize({ width: 360, height: 740 }); });
 
-    test("the bar is Train, Results and the menu; the old Sessions link lands on Train", async ({ page }) => {
+    test("T1 the bar is Train, Results and the menu; the old Sessions link lands on Train", async ({ page }) => {
       const nav = page.getByRole("navigation", { name: "Main" });
       await expect(nav.getByRole("link")).toHaveText(["Train", "Results"]);
       await expect(nav.getByRole("link", { name: "Sessions" })).toHaveCount(0);
@@ -197,7 +328,7 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
       await expect(page.getByText("Weights in kg")).toBeVisible(); // the rules and notes under the list are still there
     });
 
-    test("the day after a finished session, Today opens the next one in the rotation", async ({ page }) => {
+    test("T18 the day after a finished session, Today opens the next one in the rotation", async ({ page }) => {
       await page.evaluate(() => localStorage.clear());
       await page.goto("/");
       await page.getByRole("button", { name: "Get started" }).click();
@@ -224,6 +355,29 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
       await expect(day.locator("option")).toHaveCount(2); // the day picker still reaches the earlier day
       await day.selectOption({ index: 0 });
       await expect(page.locator("header")).toContainText("Upper A");
+    });
+
+    test("T19 once sets are logged today, the session can't be swapped or replaced by a one-off", async ({ page }) => {
+      await page.evaluate(() => localStorage.clear());
+      await page.goto("/");
+      await page.getByRole("button", { name: "Get started" }).click();
+      await page.getByRole("button", { name: "Build my split" }).click();
+      for (let i = 0; i < 5; i++) await page.getByRole("button", { name: "Next" }).click();
+      await page.getByRole("button", { name: "Start this split" }).click();
+      await expect(page.locator("header")).toContainText("Upper A");
+      await page.getByRole("button", { name: /^Log set 1/ }).click();
+      await expect(page.getByRole("button", { name: "Edit set 1" })).toBeVisible();
+      await page.getByRole("region", { name: "Rotation" }).getByRole("button", { name: "Do a different session" }).click();
+      const dlg = page.getByRole("dialog", { name: "Do a different session" });
+      await expect(dlg).toContainText("can't be swapped");
+      await expect(dlg.getByRole("button", { name: /Lower A/ })).toHaveCount(0);
+      await dlg.getByRole("button", { name: "Close" }).click();
+      await page.getByRole("link", { name: "Start a one-off workout" }).click();
+      await expect(page.getByRole("alert")).toContainText("Today already has logged sets");
+      await expect(page.getByRole("button", { name: "Start workout" })).toBeDisabled();
+      await page.goto("/#/today");
+      await expect(page.locator("header")).toContainText("Upper A");
+      await expect(page.getByRole("button", { name: "Edit set 1" })).toBeVisible();
     });
   });
 });

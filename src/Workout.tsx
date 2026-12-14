@@ -116,6 +116,9 @@ function prefill(row: SessionRow, i: number): { load: string; reps: string } {
   return { load: goal?.load ?? before[0] ?? last[0] ?? "", reps: digits(goal?.reps) || digits(before[1]) || digits(last[1]) };
 }
 
+/** "bw - 5" -> "BW-5": the form accepts spaces and lower case; the log format doesn't. */
+const normLoad = (load: string) => load.replace(/\s+/g, "").replace(/^bw/i, "BW");
+
 function Stepper({ label, value, onChange, step, mode }: { label: string; value: string; onChange: (v: string) => void; step: number; mode: "decimal" | "numeric" }) {
   const s = useStyles();
   const { leftHanded } = useSettings();
@@ -132,8 +135,8 @@ function Stepper({ label, value, onChange, step, mode }: { label: string; value:
   );
 }
 
-function Entry({ row, index, editing, busy, onSave, onDelete, onCancel }: {
-  row: SessionRow; index: number; editing: boolean; busy: boolean;
+function Entry({ row, index, editing, busy, hold, onSave, onDelete, onCancel }: {
+  row: SessionRow; index: number; editing: boolean; busy: boolean; hold: boolean;
   onSave: (load: string, reps: string) => void; onDelete: () => void; onCancel: () => void;
 }) {
   const s = useStyles();
@@ -152,7 +155,7 @@ function Entry({ row, index, editing, busy, onSave, onDelete, onCancel }: {
         <Stepper label={`Weight (${weightUnit(units)})`} value={load} onChange={setLoad} step={loadStep(units)} mode="decimal" />
         <Stepper label="Reps" value={reps} onChange={setReps} step={1} mode="numeric" />
       </div>
-      <Button appearance="primary" size="large" style={{ width: "100%", minHeight: 60, fontSize: 18 }} disabled={!ok || busy} onClick={() => onSave(storeLoad(load.trim(), units), reps.trim())}>
+      <Button appearance="primary" size="large" style={{ width: "100%", minHeight: 60, fontSize: 18 }} disabled={!ok || busy || hold} onClick={() => onSave(storeLoad(normLoad(load), units), reps.trim())}>
         {busy ? "Saving…" : editing ? `Update set ${index + 1}` : `Log set ${index + 1}`}
       </Button>
       {!ok && <small>Weight like 62.5 (or BW+10) and whole reps.</small>}
@@ -209,6 +212,13 @@ export default function Workout({ store, onSaved, revision = 0, day }: { store: 
   const [selected, setSelected] = useState<string | null>(null);
   const [editing, setEditing] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
+  const saving = useRef(false);
+  const [cooldown, setCooldown] = useState(false);
+  useEffect(() => {
+    if (!cooldown) return;
+    const t = setTimeout(() => setCooldown(false), 400);
+    return () => clearTimeout(t);
+  }, [cooldown]);
   const [msg, setMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const theme = sessionTheme(session.data?.title, dark);
@@ -256,19 +266,24 @@ export default function Workout({ store, onSaved, revision = 0, day }: { store: 
   const doneCount = rows.filter((r) => done(r, manual)).length;
 
   const run = async (job: (athlete: string) => Promise<unknown>, ok: string) => {
-    if (!date) return;
+    // A double tap must not log two sets: ignore taps while saving, and keep the button disabled for a
+    // moment after, when the second tap would land on the next set's button.
+    if (!date || saving.current) return;
+    saving.current = true;
     open(row.id); // stay on this exercise, even once its sets are all logged
     setBusy(true);
     setError(null);
     try {
       await job(await store.defaultAthlete());
       setMsg(ok);
+      setCooldown(true);
       setEditing(null);
       markSetLogged();
       onSaved();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
+      saving.current = false;
       setBusy(false);
     }
   };
@@ -326,6 +341,7 @@ export default function Workout({ store, onSaved, revision = 0, day }: { store: 
                     index={at}
                     editing={editing !== null}
                     busy={busy}
+                    hold={cooldown}
                     onSave={(load, reps) =>
                       void run((a) => (editing !== null ? store.updateSet(a, date ?? "", r.id, editing, { load, reps }) : store.appendSet(a, date ?? "", r.id, load, reps)), `${editing !== null ? "Updated" : "Saved"} set ${at + 1}: ${showLoad(load, units)} × ${reps}`)
                     }
