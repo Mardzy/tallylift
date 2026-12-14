@@ -72,6 +72,91 @@ test.describe("App shell and navigation", { tag: "@shell" }, () => {
     });
   });
 
+  test.describe("route table", () => {
+    const enc = encodeURIComponent;
+    // Every row of src/routes.tsx: the hash, text its header shows, and the tab that stays highlighted.
+    const ROUTES: [hash: string, header: string | RegExp, tab: "Train" | "Results" | "More"][] = [
+      ["today", "Friday 11 December", "Train"],
+      ["oneoff", "One-off workout", "Train"],
+      ["history", "Results", "Results"],
+      ["history/2026-12-08", "Tuesday 8 December", "Results"],
+      ["splits", "Splits", "More"],
+      ["splits/~edit", "Edit split", "More"],
+      ["splits/new", "Add session", "More"],
+      [`splits/${enc("Pull A")}`, "2 exercises", "More"],
+      [`splits/${enc("Pull A")}/edit`, "Edit session", "More"],
+      [`splits/${enc("Pull A")}/slot/0-0`, "Edit exercise", "More"],
+      ["build", "Step 1 of 6", "More"],
+      ["build/blank", "Step 4 of 6", "More"],
+      ["exercises", "Exercises", "More"],
+      ["exercises/new", "Add exercise", "More"],
+      [`exercises/${enc("Underhand Lat Pulldown")}`, "machine", "More"],
+      [`exercises/${enc("Underhand Lat Pulldown")}/edit`, "Edit exercise", "More"],
+      ["profile", "Profile", "More"],
+      ["profile/edit", "Edit profile", "More"],
+      ["profile/weight/new", "Add bodyweight", "More"],
+      ["profile/measurements/new", "Add measurements", "More"],
+      ["profile/settings", "Settings", "More"],
+      ["profile/quick-add", "Quick add", "More"],
+      ["more/about", "About", "More"],
+    ];
+    const current = (page: Page) => page.getByRole("navigation", { name: "Main" }).locator("[aria-current=page]");
+
+    test("every route opens its screen with the right tab highlighted", async ({ page }) => {
+      for (const [hash, header, tab] of ROUTES) {
+        await page.goto(`/#/${hash}`);
+        await expect(page.locator("header").first(), hash).toContainText(header);
+        await expect(page).toHaveURL(new RegExp(`#/${hash.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`));
+        await expect(current(page), hash).toHaveCount(1);
+        await expect(current(page), hash).toHaveAccessibleName(tab);
+      }
+    });
+
+    test("old and unknown links redirect to Train, and leave no history entry behind", async ({ page }) => {
+      await page.goto("/#/history");
+      for (const old of ["sessions", "sessions/Pull%20A", "nope", "today/extra", "history/2026-12-08/extra", ""]) {
+        await page.goto(`/#/${old}`);
+        await expect(page, old).toHaveURL(/#\/today$/);
+        await expect(page.locator("header").first()).toContainText("Friday 11 December");
+        await expect(current(page)).toHaveAccessibleName("Train");
+      }
+      await page.evaluate(() => { location.hash = "#/history"; });
+      await expect(current(page)).toHaveAccessibleName("Results");
+      await page.evaluate(() => { location.hash = "#/sessions"; }); // an in-app link to an old route
+      await expect(page).toHaveURL(/#\/today$/);
+      await page.goBack(); // the redirect replaced #/sessions, so back lands on Results, not the old link
+      await expect(page).toHaveURL(/#\/history$/);
+      await expect(current(page)).toHaveAccessibleName("Results");
+    });
+
+    test("back and forward walk through tabs and menu screens, moving the highlight", async ({ page }) => {
+      const nav = page.getByRole("navigation", { name: "Main" });
+      await nav.getByRole("link", { name: "Results" }).click();
+      await more(page, /^Splits/);
+      await page.getByRole("link", { name: "Open Pull A" }).click();
+      await expect(page.locator("header").first()).toContainText("2 exercises");
+      await page.goBack();
+      await expect(page.locator("header").first()).toContainText("Splits");
+      await expect(current(page)).toHaveAccessibleName("More");
+      await page.goBack();
+      await expect(page.locator("header").first()).toContainText("Results");
+      await expect(current(page)).toHaveAccessibleName("Results");
+      await page.goBack();
+      await expect(current(page)).toHaveAccessibleName("Train");
+      await page.goForward();
+      await expect(current(page)).toHaveAccessibleName("Results");
+    });
+
+    test("an open menu closes when back is pressed to another screen", async ({ page }) => {
+      await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Results" }).click();
+      await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "More" }).click();
+      await expect(page.getByRole("dialog", { name: "More" })).toBeVisible();
+      await page.goBack();
+      await expect(page.getByRole("dialog", { name: "More" })).toBeHidden();
+      await expect(current(page)).toHaveAccessibleName("Train");
+    });
+  });
+
   test.describe("More menu (hamburger)", () => {
     const nav = (page: Page) => page.getByRole("navigation", { name: "Main" });
     test("a hamburger button at the bottom right opens a submenu with the less-used items", async ({ page }) => {
