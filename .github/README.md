@@ -19,20 +19,23 @@ A PR runs only the jobs its files need. The first job, `changes`, lists the file
 
 | The PR changes | Jobs that run |
 |---|---|
-| Only docs or editor config (`*.md`, `docs/`, `.claude/`, `biome.json`) | `lint` |
-| A file one silo owns (the "Files by silo" tables in `src/README.md` and `lib/README.md`, or that silo's spec) | `lint`, `typecheck`, `unit`, `build`, that silo's e2e job plus `e2e (@shell)`, `visual` |
-| A shared file, or any file not listed in the script (`lib/types.ts`, `src/Loaded.tsx`, `e2e/helpers.ts`, a new file) | every job except `cargo check` |
+| Only docs or editor config (`README.md` files, `CONTRIBUTING.md`, `docs/`, `.claude/`, `biome.json`) | `lint` |
+| A screen or component only its own silo uses (`SILO_FILES` in the script), or that silo's spec | `lint`, `typecheck`, `unit`, `build`, that silo's e2e job plus `e2e (@shell)`, `visual` |
+| Anything else: `lib/`, `sample-data/`, shared pieces such as `Page.tsx`, `settings.ts`, `Shell.tsx`, `routes.tsx`, `e2e/helpers.ts`, a new file | every job except `cargo check` |
 | `src-tauri/` or `scripts/with-cargo.sh` | `lint`, `cargo check` |
 | `test/` | `lint`, `typecheck`, `unit`, `build` |
 | `e2e/visual/` | `lint`, `typecheck`, `unit`, `build`, `visual` |
 | CI or toolchain (`check.yml`, `.github/actions/`, `package.json`, the lockfile, `.nvmrc`, the script itself) | everything |
 
 Every e2e job runs `@shell` alongside the silo's own job because navigation crosses every screen. When in doubt the
-script runs everything. A PR is checked with the script from `main`, so a PR can't change which of its own jobs run.
+script runs everything. `SILO_FILES` lists only files that nothing outside their silo imports (apart from `routes.tsx`
+and `main.tsx`); `test/ci-affected.test.ts` scans the imports and fails if that stops being true, so a file that becomes
+shared has to come off the list. A PR is checked with the script from `main`, so a change to the script takes effect
+once it merges. That guards against mistakes, not a hostile PR: on `pull_request` the workflow file itself comes from
+the PR, so review changes under `.github/` and `scripts/` with care.
 Pushes to `main` and manual runs always run everything.
 
-When a file moves to another silo, or a new screen is added, update `SILO_FILES` in the script along with the README
-table. `pnpm test` checks the script (`test/ci-affected.test.ts`). To see what a branch would run:
+When a silo gets a new screen or component that only it uses, add it to `SILO_FILES` to get the faster run. `pnpm test` checks the script (`test/ci-affected.test.ts`). To see what a branch would run:
 `git diff --name-only origin/main... | node scripts/ci-affected.ts`.
 
 ## Checks

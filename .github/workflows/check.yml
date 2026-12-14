@@ -38,9 +38,10 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
         run: |
-          # The script comes from the base branch, so a PR can't change which of its own jobs run.
+          # The script comes from the base branch, so a change to it takes effect only after it merges. This guards
+          # against mistakes, not a hostile PR: on pull_request this workflow file itself comes from the PR.
           if [ "$EVENT" = pull_request ] && git show HEAD^1:scripts/ci-affected.ts > "$RUNNER_TEMP/ci-affected.ts" 2>/dev/null; then
-            git diff --name-only HEAD^1 HEAD > changed.txt
+            git diff --name-only --no-renames HEAD^1 HEAD > changed.txt   # a rename lists both paths
           else
             cp scripts/ci-affected.ts "$RUNNER_TEMP/ci-affected.ts"
             echo package.json > changed.txt   # not a PR, or the base has no script yet: run everything

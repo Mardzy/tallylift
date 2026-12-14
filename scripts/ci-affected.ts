@@ -5,8 +5,12 @@
 // Prints JSON: { app, e2e, visual, cargo, reasons }.
 // - Docs and editor config (markdown, docs/, .claude/) need nothing beyond lint.
 // - A file owned by one silo runs that silo's e2e job, plus @shell (navigation crosses every screen) and visual.
+//   Only files used inside their own silo are listed (test/ci-affected.test.ts checks the imports); a file other
+//   silos import, such as Page.tsx or settings.ts, is shared.
 // - A shared file, or any file not listed here, runs every e2e job: when in doubt, test everything.
 // The silo of each file comes from src/README.md and lib/README.md (Files by silo). Keep the two in step.
+
+import { pathToFileURL } from "node:url";
 
 export type Affected = {
   /** typecheck, unit and build */
@@ -22,13 +26,12 @@ export type Affected = {
 export const SILO_TAGS = ["@train", "@shell", "@profile", "@library", "@splits", "@first-run", "@results"];
 
 // Exact paths owned by one silo's e2e tag.
-const SILO_FILES: Record<string, string[]> = {
+export const SILO_FILES: Record<string, string[]> = {
   "@train": [
     "src/Workout.tsx",
     "src/TodayPlan.tsx",
     "src/OneOff.tsx",
     "src/LogSet.tsx",
-    "src/components/PhoneSession.tsx",
     "src/components/SessionSheet.tsx",
     "src/components/ExerciseRow.tsx",
     "src/components/SetCell.tsx",
@@ -40,43 +43,23 @@ const SILO_FILES: Record<string, string[]> = {
     "src/components/Analysis.tsx",
     "src/components/ReviewLifts.tsx",
     "src/components/Proposals.tsx",
-    "src/components/Rules.tsx",
-    "lib/review.ts",
-    "lib/parse-review.ts",
     "e2e/results.spec.ts",
   ],
-  "@library": ["src/ExercisesScreen.tsx", "lib/exercise-edit.ts", "e2e/library.spec.ts"],
+  "@library": ["src/ExercisesScreen.tsx", "e2e/library.spec.ts"],
   "@splits": ["src/SessionsScreen.tsx", "e2e/splits.spec.ts"],
-  "@first-run": ["src/Wizard.tsx", "src/draft.ts", "src/FirstRun.tsx", "src/Onboarding.tsx", "lib/templates.ts", "e2e/first-run.spec.ts"],
-  "@profile": [
-    "src/ProfileScreen.tsx",
-    "src/SettingsScreen.tsx",
-    "src/settings.ts",
-    "src/useDarkMode.ts",
-    "lib/profile.ts",
-    "e2e/profile.spec.ts",
-  ],
-  "@shell": [
-    "src/Shell.tsx",
-    "src/routes.tsx",
-    "src/Page.tsx",
-    "src/toast.tsx",
-    "src/ConfirmDialog.tsx",
-    "src/AboutScreen.tsx",
-    "src/components/Header.tsx",
-    "src/components/IconButton.tsx",
-    "e2e/shell.spec.ts",
-  ],
+  "@first-run": ["src/Wizard.tsx", "e2e/first-run.spec.ts"],
+  "@profile": ["src/ProfileScreen.tsx", "src/SettingsScreen.tsx", "e2e/profile.spec.ts"],
+  "@shell": ["src/AboutScreen.tsx", "e2e/shell.spec.ts"],
 };
 
 const SILO_OF = new Map(Object.entries(SILO_FILES).flatMap(([tag, files]) => files.map((f) => [f, tag] as const)));
 
-const isDocs = (f: string) => f.endsWith(".md") || f.startsWith("docs/") || f.startsWith(".claude/") || f === "LICENSE";
+// Not every .md: sample-data/ holds the markdown the demo (and so every e2e test) runs on.
+const isDocs = (f: string) =>
+  f.endsWith("README.md") || f === "CONTRIBUTING.md" || f.startsWith("docs/") || f.startsWith(".claude/") || f === "LICENSE";
 // Only the lint job reads it.
 const isLintConfig = (f: string) => f === "biome.json";
 const isCargo = (f: string) => f.startsWith("src-tauri/") || f === "scripts/with-cargo.sh";
-// Native-only TypeScript: compiled by typecheck and build, never loaded by the browser demo the e2e tests drive.
-const isNativeTs = (f: string) => f === "src/data/tauri-fs.ts";
 const isUnitOnly = (f: string) => f.startsWith("test/");
 const isVisualOnly = (f: string) => f.startsWith("e2e/visual/");
 // The CI definition itself and the tool versions: everything runs, cargo included.
@@ -107,9 +90,6 @@ export function affected(files: string[]): Affected {
     } else if (isCargo(f)) {
       out.cargo = true;
       why(f, "native shell, cargo check");
-    } else if (isNativeTs(f)) {
-      out.app = true;
-      why(f, "native-only TypeScript, typecheck/unit/build");
     } else if (isUnitOnly(f)) {
       out.app = true;
       why(f, "unit tests, typecheck/unit/build");
@@ -141,7 +121,7 @@ export function affected(files: string[]): Affected {
 }
 
 // CLI: changed file names on stdin, JSON on stdout.
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   let input = "";
   process.stdin.setEncoding("utf8");
   for await (const chunk of process.stdin) input += chunk;

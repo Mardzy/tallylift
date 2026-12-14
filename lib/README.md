@@ -15,8 +15,6 @@ Until the two are shared as a package, **a parser fix in one must be mirrored in
 
 ## Files
 
-CI runs a silo's e2e job from this table: keep `SILO_FILES` in [`scripts/ci-affected.ts`](../scripts/ci-affected.ts) in step.
-
 | File | What | Silo |
 |---|---|---|
 | `store/types.ts` | `TrainingStore`: the one interface everything reads data through | 1 |

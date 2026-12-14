@@ -1,6 +1,7 @@
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { affected, SILO_TAGS } from "../scripts/ci-affected.ts";
+import { affected, SILO_FILES, SILO_TAGS } from "../scripts/ci-affected.ts";
 
 const ALL = [...SILO_TAGS, "untagged"];
 
@@ -16,11 +17,24 @@ describe("which CI jobs a PR needs", () => {
 
   it("a silo file: that silo, @shell and visual", () => {
     expect(affected(["src/Workout.tsx"])).toMatchObject({ app: true, e2e: ["@train", "@shell"], visual: true, cargo: false });
-    expect(affected(["lib/review.ts", "e2e/library.spec.ts"]).e2e).toEqual(["@shell", "@library", "@results"]);
+    expect(affected(["src/HistoryScreen.tsx", "e2e/library.spec.ts"]).e2e).toEqual(["@shell", "@library", "@results"]);
   });
 
   it("a shared or unknown file: every e2e job", () => {
-    for (const f of ["lib/types.ts", "src/Loaded.tsx", "e2e/helpers.ts", "playwright.config.ts", "src/brand-new.tsx", "e2e/new.spec.ts"]) {
+    for (const f of [
+      "lib/types.ts",
+      "src/Loaded.tsx",
+      "src/Page.tsx",
+      "src/settings.ts",
+      "src/Shell.tsx",
+      "src/routes.tsx",
+      "src/data/tauri-fs.ts",
+      "sample-data/athletes/sam/log/2026-12-11.md",
+      "e2e/helpers.ts",
+      "playwright.config.ts",
+      "src/brand-new.tsx",
+      "e2e/new.spec.ts",
+    ]) {
       expect(affected([f]).e2e, f).toEqual(ALL);
     }
   });
@@ -31,9 +45,8 @@ describe("which CI jobs a PR needs", () => {
     }
   });
 
-  it("native shell: cargo only; native TypeScript: typecheck/unit/build", () => {
+  it("native shell: cargo only", () => {
     expect(affected(["src-tauri/src/lib.rs"])).toMatchObject({ app: false, e2e: [], visual: false, cargo: true });
-    expect(affected(["src/data/tauri-fs.ts"])).toMatchObject({ app: true, e2e: [], visual: false, cargo: false });
   });
 
   it("unit tests and visual baselines run only their own job", () => {
@@ -48,4 +61,37 @@ describe("which CI jobs a PR needs", () => {
       expect(affected([`e2e/${spec}`]).e2e, spec).not.toContain("untagged");
     }
   });
+});
+
+// A file mapped to one silo must only be imported by that silo's own files: otherwise a change to it can break
+// another silo's screens while CI runs only this silo's e2e job. Files imported more widely stay unmapped (run all).
+describe("silo files are only used inside their silo", () => {
+  const sources: string[] = [];
+  const walk = (dir: string) => {
+    for (const name of readdirSync(dir)) {
+      const path = join(dir, name);
+      if (statSync(path).isDirectory()) walk(path);
+      else if (/\.tsx?$/.test(name)) sources.push(path);
+    }
+  };
+  for (const dir of ["src", "lib", "e2e", "scripts"]) walk(dir);
+  const importers = new Map<string, string[]>();
+  for (const file of sources) {
+    for (const m of readFileSync(file, "utf8").matchAll(/(?:from|import)\s*\(?\s*["'](\.{1,2}\/[^"']+)["']/g)) {
+      const base = join(dirname(file), m[1] as string);
+      const target = [base, `${base}.ts`, `${base}.tsx`].find((c) => sources.includes(c));
+      if (target) importers.set(target, [...(importers.get(target) ?? []), file]);
+    }
+  }
+  // The router and entry point import every screen. A screen that crashes on load breaks the whole app, which the
+  // @shell job (always run next to a silo's job) catches.
+  const ROUTERS = ["src/routes.tsx", "src/main.tsx"];
+  for (const [tag, files] of Object.entries(SILO_FILES)) {
+    it(tag, () => {
+      const leaks = files.flatMap((file) =>
+        (importers.get(file) ?? []).filter((i) => !files.includes(i) && !ROUTERS.includes(i)).map((i) => `${file} <- ${i}`),
+      );
+      expect(leaks).toEqual([]);
+    });
+  }
 });
