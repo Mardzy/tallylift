@@ -32,7 +32,7 @@ reopening, steppers, and persistence (data, tab and selected exercise) across a 
 ## Visual regression
 
 `visual/screens.visual.ts` takes one screenshot per screen at 360 × 740, in **light** and in **dark + left-handed**
-(38 images). The clock is frozen at 2026-12-11 09:00, fonts are bundled, animations and the caret are off. Long pages
+(52 images). The clock is frozen at 2026-12-11 09:00, fonts are bundled, animations and the caret are off. Long pages
 grow the window to their full height, so the bottom bar stays at the bottom. A screen may differ from its baseline by
 at most 0.1% of its pixels.
 

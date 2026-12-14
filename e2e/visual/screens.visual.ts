@@ -64,7 +64,34 @@ const SHOTS: Shot[] = [
   { name: "exercise-form", tag: "@library", open: go("exercises/new"), full: true },
   { name: "splits", tag: "@splits", open: go("splits"), full: true },
   { name: "split-session", tag: "@splits", open: go("splits/" + encodeURIComponent("Pull A")), full: true },
+  { name: "split-form", tag: "@splits", open: go("splits/~edit"), full: true },
+  { name: "session-form", tag: "@splits", open: go("splits/new"), full: true },
+  { name: "slot-form", tag: "@splits", open: go("splits/" + encodeURIComponent("Pull A") + "/slot/0-0"), full: true },
+  {
+    name: "new-split", tag: "@splits", full: true,
+    open: async (page) => {
+      await page.goto("/#/splits");
+      await page.getByRole("button", { name: /Start a new split/ }).first().click();
+      await expect(page.getByRole("link", { name: "Start from a blank split" })).toBeVisible();
+    },
+  },
   { name: "wizard", tag: "@first-run", open: go("build"), full: true },
+  {
+    name: "wizard-sessions", tag: "@first-run",
+    open: async (page) => {
+      await page.goto("/#/build");
+      for (let i = 0; i < 4; i++) await page.getByRole("button", { name: "Next" }).click();
+      await expect(page.locator("header")).toContainText("Step 5 of 6");
+    },
+  },
+  {
+    name: "wizard-check", tag: "@first-run", full: true,
+    open: async (page) => {
+      await page.goto("/#/build");
+      for (let i = 0; i < 5; i++) await page.getByRole("button", { name: "Next" }).click();
+      await expect(page.locator("header")).toContainText("Step 6 of 6");
+    },
+  },
   // Silo 6: profile and settings
   { name: "profile", tag: "@profile", open: go("profile"), full: true },
   { name: "profile-edit", tag: "@profile", open: go("profile/edit"), full: true },
@@ -85,6 +112,13 @@ for (const [mode, settings] of Object.entries(MODES)) {
       await page.goto("/");
       await expect(page.getByRole("button", { name: "Get started" })).toBeVisible();
       await expect(page).toHaveScreenshot(`welcome-${mode}.png`);
+    });
+
+    test(`start-choice ${mode}`, { tag: "@first-run" }, async ({ page }) => {
+      await page.goto("/");
+      await page.getByRole("button", { name: "Get started" }).click();
+      await expect(page.getByRole("button", { name: "Build my split" })).toBeVisible();
+      await expect(page).toHaveScreenshot(`start-choice-${mode}.png`);
     });
 
     for (const s of SHOTS) {
