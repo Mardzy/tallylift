@@ -1,10 +1,14 @@
 # Regenerate the visual baselines for a PR: add the label "update-screenshots" to the PR.
 # The baselines are made in the Playwright image (the same one the visual check uses),
-# committed to the PR branch, and the label is removed. Review the new images in the PR diff.
+# checked once more, committed to the PR branch, and the label is removed. That push doesn't start
+# the check workflow (GitHub skips runs for GITHUB_TOKEN pushes); the next push to the branch does. Review the new images in the PR diff.
 name: update screenshots
 on:
   pull_request:
     types: [labeled]
+concurrency:
+  group: screenshots-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 permissions:
   contents: write
   pull-requests: write
@@ -20,6 +24,9 @@ jobs:
       - run: corepack enable
       - run: pnpm install --frozen-lockfile
       - run: rm -rf e2e/visual/__screenshots__ && pnpm visual:update
+      # A push made with GITHUB_TOKEN doesn't start check.yml, so prove the new baselines are stable here.
+      - name: Compare again with the new baselines
+        run: pnpm visual
       - name: Commit new baselines
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"

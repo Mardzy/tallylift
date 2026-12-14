@@ -41,7 +41,6 @@ const SHOTS: Shot[] = [
       await page.locator("ol[aria-label=Exercises] > li").nth(1).getByRole("button").first().click();
       await page.getByRole("button", { name: "Mark exercise done" }).click();
       await expect(page.getByText("Session complete")).toBeVisible();
-      await page.getByRole("status").filter({ hasText: /done|Saved|Marked/i }).waitFor({ state: "detached" }).catch(() => {});
     },
   },
   { name: "quick-add", tag: "@train", open: go("profile/quick-add") },

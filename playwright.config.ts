@@ -2,7 +2,8 @@ import { defineConfig } from "@playwright/test";
 
 // Two projects against the browser demo's sample data:
 // - e2e: the real UI in Chromium at phone width (behaviour). One spec per silo, tagged (@train, @shell, ...).
-// - visual: screenshots compared with the baselines in e2e/visual/__screenshots__ (looks).
+// - visual: screenshots compared with the baselines in e2e/visual/__screenshots__ (looks). No retries,
+//   so a flaky screenshot fails loudly instead of passing on its second try.
 // Neither covers the Tauri/Android shell (file picker, fs plugin, WebView): see README.
 export default defineConfig({
   testDir: "e2e",
@@ -14,7 +15,7 @@ export default defineConfig({
   expect: { toHaveScreenshot: { animations: "disabled", caret: "hide", scale: "css", maxDiffPixelRatio: 0.001 } },
   projects: [
     { name: "e2e", testMatch: /.*\.spec\.ts/ },
-    { name: "visual", testDir: "e2e/visual", testMatch: /.*\.visual\.ts/, use: { viewport: { width: 360, height: 740 } } },
+    { name: "visual", testDir: "e2e/visual", testMatch: /.*\.visual\.ts/, retries: 0, use: { viewport: { width: 360, height: 740 } } },
   ],
   webServer: { command: "pnpm dev", url: "http://localhost:5173", reuseExistingServer: !process.env.CI },
 });
