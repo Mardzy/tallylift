@@ -1,7 +1,21 @@
 // Silo 6: units. Files hold kg and cm; the screen shows kg/cm or lb/in. Every value a form accepts
 // (one decimal place at most, inside the form's range) must come back exactly as typed after it is stored.
 import { describe, expect, test } from "vitest";
-import { formatHeight, fromCm, fromKg, oneDecimal, parseImperialHeight, precisionError, showLoad, showSet, splitInches, storeLoad, toCm, toKg, type Units } from "../lib/units";
+import {
+  formatHeight,
+  fromCm,
+  fromKg,
+  oneDecimal,
+  parseImperialHeight,
+  precisionError,
+  showLoad,
+  showSet,
+  splitInches,
+  storeLoad,
+  toCm,
+  toKg,
+  type Units,
+} from "../lib/units";
 import { validateMeasurement, validateProfileFields, validateWeight } from "../lib/profile";
 
 /** lo..hi in steps of 0.1, as exact one-decimal numbers. */
@@ -11,7 +25,10 @@ const broken = <T>(values: T[], ok: (v: T) => boolean) => values.filter((v) => !
 
 describe("bodyweight: kg and lb", () => {
   // The bodyweight form accepts 20 to 400 kg, which is 45 to 880 lb once shown in lb.
-  test.each([["metric", 20, 400], ["imperial", 45, 880]] as [Units, number, number][])("every %s value from %d to %d round-trips", (u, lo, hi) => {
+  test.each([
+    ["metric", 20, 400],
+    ["imperial", 45, 880],
+  ] as [Units, number, number][])("every %s value from %d to %d round-trips", (u, lo, hi) => {
     const values = tenths(lo, hi);
     expect(validateWeight("01/12/2026", String(lo - 0.1), u, []).error).toMatch(/^Weight must be/);
     expect(validateWeight("01/12/2026", String(hi + 0.1), u, []).error).toMatch(/^Weight must be/);
@@ -45,22 +62,44 @@ describe("height: cm and ft-in", () => {
     const values = tenths(90, 250);
     expect(broken(values, (v) => fromCm(toCm(v, "metric"), "metric") === v)).toEqual([]);
     expect(broken(values, (v) => formatHeight(toCm(v, "metric"), "metric") === `${v} cm`)).toEqual([]);
-    expect(broken(values, (v) => validateProfileFields({ birthDate: "", height: String(v), goals: "" }, "metric").value?.heightCm === v)).toEqual([]);
+    expect(
+      broken(values, (v) => validateProfileFields({ birthDate: "", height: String(v), goals: "" }, "metric").value?.heightCm === v),
+    ).toEqual([]);
   });
 
   // Every foot and tenth of an inch the form takes: 2'11" (35 in) to 8'2" (98 in).
   const inches = tenths(35, 98);
-  const typed = (total: number) => { const ft = Math.floor(total / 12); return `${ft}'${Math.round((total - ft * 12) * 10) / 10}"`; };
+  const typed = (total: number) => {
+    const ft = Math.floor(total / 12);
+    return `${ft}'${Math.round((total - ft * 12) * 10) / 10}"`;
+  };
 
   test("every imperial height from 2'11\" to 8'2\" round-trips, as typed and as shown", () => {
     expect(broken(inches, (v) => parseImperialHeight(typed(v)) === String(v))).toEqual([]);
-    expect(broken(inches, (v) => { const s = splitInches(toCm(v, "imperial")); return Math.round((s.ft * 12 + s.inch) * 10) / 10 === v; })).toEqual([]);
+    expect(
+      broken(inches, (v) => {
+        const s = splitInches(toCm(v, "imperial"));
+        return Math.round((s.ft * 12 + s.inch) * 10) / 10 === v;
+      }),
+    ).toEqual([]);
     expect(broken(inches, (v) => formatHeight(toCm(v, "imperial"), "imperial") === typed(v))).toEqual([]);
-    expect(broken(inches, (v) => validateProfileFields({ birthDate: "", height: parseImperialHeight(typed(v)), goals: "" }, "imperial").value?.heightCm === toCm(v, "imperial"))).toEqual([]);
+    expect(
+      broken(
+        inches,
+        (v) =>
+          validateProfileFields({ birthDate: "", height: parseImperialHeight(typed(v)), goals: "" }, "imperial").value?.heightCm ===
+          toCm(v, "imperial"),
+      ),
+    ).toEqual([]);
   });
 
   test("never shows inches alone, and never 12 inches", () => {
-    expect(broken(inches, (v) => /^\d'\d{1,2}(\.\d)?"$/.test(formatHeight(toCm(v, "imperial"), "imperial")) && splitInches(toCm(v, "imperial")).inch < 12)).toEqual([]);
+    expect(
+      broken(
+        inches,
+        (v) => /^\d'\d{1,2}(\.\d)?"$/.test(formatHeight(toCm(v, "imperial"), "imperial")) && splitInches(toCm(v, "imperial")).inch < 12,
+      ),
+    ).toEqual([]);
     expect(formatHeight(182.88, "imperial")).toBe(`6'0"`);
     expect(formatHeight(182.6, "imperial")).toBe(`5'11.9"`);
     expect(formatHeight(182.86, "imperial")).toBe(`6'0"`); // 71.99 in rounds up into the next foot
@@ -68,13 +107,27 @@ describe("height: cm and ft-in", () => {
   });
 
   test.each([
-    [`5'8"`, "68"], ["5 8", "68"], ["5ft 8in", "68"], ["5-8", "68"], ["5’8”", "68"], ["5 feet 8 inches", "68"],
-    ["5'11.5", "71.5"], ["6", "72"], ["6'", "72"], ["70", "70"], [`70"`, "70"], ["70 in", "70"], ["", ""],
-    ["5 12", "NaN"], ["five", "NaN"], ["5'8'9", "NaN"],
+    [`5'8"`, "68"],
+    ["5 8", "68"],
+    ["5ft 8in", "68"],
+    ["5-8", "68"],
+    ["5’8”", "68"],
+    ["5 feet 8 inches", "68"],
+    ["5'11.5", "71.5"],
+    ["6", "72"],
+    ["6'", "72"],
+    ["70", "70"],
+    [`70"`, "70"],
+    ["70 in", "70"],
+    ["", ""],
+    ["5 12", "NaN"],
+    ["five", "NaN"],
+    ["5'8'9", "NaN"],
   ])("parses %j as %j inches", (text, total) => expect(parseImperialHeight(text)).toBe(total));
 
   test("the range limits are the ones the form names", () => {
-    const err = (h: string, u: Units) => validateProfileFields({ birthDate: "", height: u === "metric" ? h : parseImperialHeight(h), goals: "" }, u).errors.height;
+    const err = (h: string, u: Units) =>
+      validateProfileFields({ birthDate: "", height: u === "metric" ? h : parseImperialHeight(h), goals: "" }, u).errors.height;
     expect(err("89.9", "metric")).toBe("Height must be 90 to 250 cm");
     expect(err("250.1", "metric")).toBe("Height must be 90 to 250 cm");
     expect(err(`2'10.9"`, "imperial")).toBe(`Height must be 2'11" to 8'2"`);
@@ -85,13 +138,18 @@ describe("height: cm and ft-in", () => {
 });
 
 describe("measurements: cm and in", () => {
-  test.each([["metric", 10, 250], ["imperial", 4, 98]] as [Units, number, number][])("every %s value from %d to %d round-trips in every field", (u, lo, hi) => {
+  test.each([
+    ["metric", 10, 250],
+    ["imperial", 4, 98],
+  ] as [Units, number, number][])("every %s value from %d to %d round-trips in every field", (u, lo, hi) => {
     const values = tenths(lo, hi);
     expect(broken(values, (v) => fromCm(toCm(v, u), u) === v)).toEqual([]);
-    expect(broken(values, (v) => {
-      const r = validateMeasurement("01/12/2026", { neck: String(v), calf: String(v) }, u, []);
-      return r.value?.neck === toCm(v, u) && fromCm(r.value.calf!, u) === v;
-    })).toEqual([]);
+    expect(
+      broken(values, (v) => {
+        const r = validateMeasurement("01/12/2026", { neck: String(v), calf: String(v) }, u, []);
+        return r.value?.neck === toCm(v, u) && fromCm(r.value.calf!, u) === v;
+      }),
+    ).toEqual([]);
   });
 
   test("the range limits are the ones the form names", () => {
@@ -104,7 +162,12 @@ describe("measurements: cm and in", () => {
 describe("logged loads", () => {
   test("every lb load from 0 to 2000 in tenths is stored in kg and shown again unchanged", () => {
     expect(broken(tenths(0, 2000).map(String), (v) => showLoad(storeLoad(v, "imperial"), "imperial") === v)).toEqual([]);
-    expect(broken(tenths(0, 2000).map((v) => `BW+${v}`), (v) => showLoad(storeLoad(v, "imperial"), "imperial") === v)).toEqual([]);
+    expect(
+      broken(
+        tenths(0, 2000).map((v) => `BW+${v}`),
+        (v) => showLoad(storeLoad(v, "imperial"), "imperial") === v,
+      ),
+    ).toEqual([]);
   });
 
   test("metric loads and text pass through untouched", () => {
@@ -119,7 +182,14 @@ describe("logged loads", () => {
 });
 
 describe("one decimal place at most", () => {
-  test.each([["80", null], ["80.5", null], ["", null], ["abc", null], ["80.25", "Weight can have at most one decimal place"], ["0.05", "Weight can have at most one decimal place"]])("%j", (text, error) => {
+  test.each([
+    ["80", null],
+    ["80.5", null],
+    ["", null],
+    ["abc", null],
+    ["80.25", "Weight can have at most one decimal place"],
+    ["0.05", "Weight can have at most one decimal place"],
+  ])("%j", (text, error) => {
     expect(precisionError(text, "Weight")).toBe(error);
   });
 
