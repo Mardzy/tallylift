@@ -1,7 +1,7 @@
 // Visual regression: one screenshot per screen at phone width, in light and in dark + left-handed.
 // Baselines live in e2e/visual/__screenshots__/ and are made on Linux in the Playwright Docker image
 // (the "update screenshots" workflow), never on a Mac: font rendering differs between systems.
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { heading, startSample } from "../helpers";
 
 const MODES = {
@@ -12,8 +12,8 @@ const MODES = {
 /** Frozen clock on the sample data's planned day, so "today" never moves. */
 const NOW = new Date("2026-12-11T09:00:00");
 
-/** `full`: capture the whole scrolled page, not just the first 740 px. */
-type Shot = { name: string; tag: string; open: (page: Page) => Promise<void>; full?: boolean };
+/** `full`: capture the whole scrolled page, not just the first 740 px. `part`: capture only this element. */
+type Shot = { name: string; tag: string; open: (page: Page) => Promise<void>; full?: boolean; part?: (page: Page) => Locator };
 
 const go = (hash: string) => async (page: Page) => {
   await page.goto(`/#/${hash}`);
@@ -70,6 +70,8 @@ const SHOTS: Shot[] = [
   { name: "profile-edit", tag: "@profile", open: go("profile/edit"), full: true },
   { name: "settings", tag: "@profile", open: go("profile/settings"), full: true },
   // Silo 7: shell
+  { name: "bar", tag: "@shell", open: go("today"), part: (page) => page.getByRole("navigation", { name: "Main" }) },
+  { name: "bar-more-active", tag: "@shell", open: go("splits"), part: (page) => page.getByRole("navigation", { name: "Main" }) },
   { name: "menu-open", tag: "@shell", open: async (page) => { await page.goto("/#/today"); await more(page); } },
   { name: "about", tag: "@shell", open: go("more/about") },
 ];
@@ -100,7 +102,7 @@ for (const [mode, settings] of Object.entries(MODES)) {
           const height = await page.evaluate(() => document.documentElement.scrollHeight);
           await page.setViewportSize({ width: 360, height: Math.max(740, height) });
         }
-        await expect(page).toHaveScreenshot(`${s.name}-${mode}.png`);
+        await expect(s.part ? s.part(page) : page).toHaveScreenshot(`${s.name}-${mode}.png`);
       });
     }
   });
