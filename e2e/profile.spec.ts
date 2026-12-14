@@ -299,4 +299,105 @@ test.describe("Profile, settings and units", { tag: "@profile" }, () => {
       await expect(about).toContainText("180.3 cm");
     });
   });
+
+  // Every profile field, typed, saved, shown and opened again for editing, in both unit systems.
+  test.describe("Every field in metric and imperial", () => {
+    const FIELDS = ["Neck", "Shoulders", "Chest", "Waist", "Hips", "Upper arm, left", "Upper arm, right", "Thigh, left", "Thigh, right", "Calf"];
+    const files = (page: Page) => page.evaluate(() => Object.values(JSON.parse(localStorage.getItem("tallylift.demoFiles") ?? "{}") as Record<string, string>).join("\n"));
+    const setUnits = async (page: Page, name: RegExp) => {
+      await page.goto("/#/profile/settings");
+      await page.getByRole("radio", { name }).click();
+      await expect(page.getByRole("radio", { name })).toHaveAttribute("aria-checked", "true");
+    };
+    const CASES = [
+      {
+        units: "metric", radio: /Metric/, w: "kg", l: "cm", weight: "80.5", height: "180.5", heightField: "Height (cm)", heightShown: "180.5 cm",
+        sizes: ["38", "118.5", "100", "84.5", "99", "35.5", "36", "59", "60.5", "38"], filed: { weight: "80.5", height: "180.5", waist: "84.5" },
+        tooBig: { weight: ["400.5", "Weight must be 20 to 400 kg"], height: ["250.5", "Height must be 90 to 250 cm"], size: ["250.5", "Calf must be 10 to 250 cm"] },
+      },
+      {
+        units: "imperial", radio: /Imperial/, w: "lb", l: "in", weight: "177.5", height: `5'11.5"`, heightField: "Height (ft and in)", heightShown: `5'11.5"`,
+        sizes: ["15", "46.5", "39.4", "33.3", "39", "14", "14.2", "23.2", "23.8", "15"], filed: { weight: "80.51", height: "181.61", waist: "84.58" },
+        tooBig: { weight: ["881", "Weight must be 45 to 880 lb"], height: [`8'3"`, `Height must be 2'11" to 8'2"`], size: ["98.5", "Calf must be 4 to 98 in"] },
+      },
+    ] as const;
+
+    for (const c of CASES) {
+      test(`${c.units}: date of birth, height, goals, bodyweight and all ten measurements`, async ({ page }) => {
+        await page.setViewportSize({ width: 360, height: 740 });
+        await setUnits(page, c.radio);
+
+        // About you: date of birth, height, goals
+        await page.goto("/#/profile/edit");
+        await page.getByLabel("Date of birth", { exact: true }).fill("15/06/1990");
+        await page.getByLabel(c.heightField).fill(c.tooBig.height[0]);
+        await page.getByRole("button", { name: "Save changes" }).click();
+        await expect(page.getByRole("alert")).toHaveText(c.tooBig.height[1]);
+        await page.getByLabel(c.heightField).fill(c.units === "metric" ? "180.55" : `5'11.25"`);
+        await page.getByRole("button", { name: "Save changes" }).click();
+        await expect(page.getByRole("alert")).toContainText("at most one decimal place");
+        await page.getByLabel(c.heightField).fill(c.height);
+        await page.getByLabel("Goals").fill("Squat 140 kg\nRun 5 km");
+        await page.getByRole("button", { name: "Save changes" }).click();
+        const about = page.getByRole("region", { name: "About you" });
+        await expect(about).toContainText("15/06/1990");
+        await expect(about).toContainText(c.heightShown);
+        await expect(about).toContainText("Squat 140 kg");
+        await expect(about).toContainText("Run 5 km");
+        await page.getByRole("link", { name: "Edit profile" }).click();
+        await expect(page.getByLabel("Date of birth", { exact: true })).toHaveValue("15/06/1990");
+        await expect(page.getByLabel(c.heightField)).toHaveValue(c.units === "metric" ? c.height : c.heightShown);
+        await expect(page.getByLabel("Goals")).toHaveValue("Squat 140 kg\nRun 5 km");
+
+        // Bodyweight
+        await page.goto("/#/profile/weight/new");
+        await page.getByLabel("Date", { exact: true }).fill("01/12/2026");
+        await page.getByLabel(`Weight (${c.w})`).fill(c.tooBig.weight[0]);
+        await page.getByRole("button", { name: "Add entry" }).click();
+        await expect(page.getByRole("alert")).toHaveText(c.tooBig.weight[1]);
+        await page.getByLabel(`Weight (${c.w})`).fill(`${c.weight}5`);
+        await page.getByRole("button", { name: "Add entry" }).click();
+        await expect(page.getByRole("alert")).toHaveText("Weight can have at most one decimal place");
+        await page.getByLabel(`Weight (${c.w})`).fill(c.weight);
+        await page.getByRole("button", { name: "Add entry" }).click();
+        const bw = page.getByRole("region", { name: "Bodyweight" });
+        await expect(bw).toContainText(`Dec. 1 '26: ${c.weight} ${c.w}`);
+        await bw.getByRole("link", { name: "Edit Dec. 1 '26" }).click();
+        await expect(page.getByLabel("Date", { exact: true })).toHaveValue("01/12/2026");
+        await expect(page.getByLabel(`Weight (${c.w})`)).toHaveValue(c.weight);
+
+        // Measurements: every field
+        await page.goto("/#/profile/measurements/new");
+        await page.getByLabel("Date", { exact: true }).fill("01/12/2026");
+        for (const [i, f] of FIELDS.entries()) await page.getByLabel(`${f} (${c.l})`).fill(c.sizes[i]!);
+        await page.getByLabel(`Calf (${c.l})`).fill(c.tooBig.size[0]);
+        await page.getByLabel(`Neck (${c.l})`).fill(`${c.sizes[0]}.25`);
+        await page.getByRole("button", { name: "Add entry" }).click();
+        await expect(page.getByRole("alert").filter({ hasText: "Calf" })).toHaveText(c.tooBig.size[1]);
+        await expect(page.getByRole("alert").filter({ hasText: "Neck" })).toHaveText("Neck can have at most one decimal place");
+        await page.getByLabel(`Calf (${c.l})`).fill(c.sizes[9]!);
+        await page.getByLabel(`Neck (${c.l})`).fill(c.sizes[0]!);
+        await page.getByRole("button", { name: "Add entry" }).click();
+        const card = page.getByRole("region", { name: "Measurements" });
+        for (const [i, f] of FIELDS.entries()) await expect(card).toContainText(`${f} ${c.sizes[i]} ${c.l}`);
+        await card.getByRole("link", { name: "Edit measurements Dec. 1 '26" }).click();
+        for (const [i, f] of FIELDS.entries()) await expect(page.getByLabel(`${f} (${c.l})`)).toHaveValue(c.sizes[i]!);
+        await page.getByRole("button", { name: "Save changes" }).click(); // saving unchanged keeps every value
+        for (const [i, f] of FIELDS.entries()) await expect(card).toContainText(`${f} ${c.sizes[i]} ${c.l}`);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+
+        // Files hold kg and cm whatever the setting
+        const md = await files(page);
+        expect(md).toContain(`| 2026-12-01 | ${c.filed.weight} |`);
+        expect(md).toContain(`height_cm: ${c.filed.height}`);
+        expect(md).toContain(`| ${c.filed.waist} |`);
+
+        // And a reload keeps it all
+        await page.reload();
+        await expect(about).toContainText(c.heightShown);
+        await expect(bw).toContainText(`${c.weight} ${c.w}`);
+        await expect(card).toContainText(`Waist ${c.sizes[3]} ${c.l}`);
+      });
+    }
+  });
 });
