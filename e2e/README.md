@@ -39,8 +39,9 @@ at most 0.1% of its pixels.
 **Baselines are made on Linux in the `mcr.microsoft.com/playwright:v1.63.0-noble` image**, the same image the `visual`
 CI job compares in. Fonts render slightly differently on a Mac, so don't commit baselines made on one.
 
-To accept an intended change: add the **update-screenshots** label to the PR. The workflow regenerates every baseline
-in that image, commits them to the PR branch and removes the label. The new images then show up in the PR's diff,
+To accept an intended change: run **Actions > update screenshots > Run workflow** on the PR's branch, or add the
+**update-screenshots** label to the PR. The workflow regenerates every baseline in that image and commits them to the
+PR branch (and removes the label). The new images then show up in the PR's diff,
 so you review the change there. When the `visual` job fails, its `visual-report` artifact has the expected, actual
 and diff image for each screen.
 

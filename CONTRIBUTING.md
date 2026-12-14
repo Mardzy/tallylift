@@ -12,7 +12,7 @@ fnm use           # reads .nvmrc (Node 24 LTS); `fnm env --use-on-cd` switches p
 
 Then follow the [Quick start](README.md#quick-start). `pnpm build` makes the production web build in `dist/`.
 
-Tests: [unit](test/README.md) and [end-to-end and visual](e2e/README.md). Desktop and Android:
+Lint and format: `pnpm lint`, `pnpm format`. Tests: [unit](test/README.md) and [end-to-end and visual](e2e/README.md). Desktop and Android:
 [src-tauri/README.md](src-tauri/README.md).
 
 ## Silos
@@ -51,7 +51,8 @@ Work that is not a silo (docs, CI, sync) gets its own issue in the same shape.
 - **One feature branch and one PR into `main` per silo** (a big silo can be split into a few PRs; its issue says so).
   The PR says `Closes #<issue>`.
 - **Touch only the files listed under Scope.** Anything another silo needs goes on that silo's issue.
-- CI (`check.yml`) must be green: typecheck, unit tests, build, e2e and visual.
+- CI (`check.yml`) must be green: lint and formatting, typecheck, unit tests, build, e2e per silo, visual and
+  `cargo check`. Each runs locally with the command in [.github/README.md](.github/README.md).
 - A change to how a screen looks updates its screenshots: see
   [Visual regression](e2e/README.md#visual-regression).
 
