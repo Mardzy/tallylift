@@ -5,7 +5,10 @@ touches files itself. Pure logic lives in [`lib/`](../lib/README.md).
 
 ## Screens and routes
 
-Hash routes, so deep links and the back button work with no router library.
+Hash routes, so deep links and the back button work with no router library. Every screen is one row in
+[`routes.tsx`](routes.tsx): a path pattern (`splits/:session/edit`, `more/*`), the tab that stays highlighted, and what it
+renders. To add a screen, add a row there; `Shell.tsx` only resolves the hash. Old and unknown links are replaced by
+`#/today` in the address bar, so back never lands on them (`REDIRECTS` in the same file).
 
 The bottom bar has **Train** (`#/today`) and **Results** (`#/history`), plus a menu button. In left-handed mode the bar
 is mirrored.
@@ -45,7 +48,7 @@ Each silo owns its files; see [CONTRIBUTING.md](../CONTRIBUTING.md) for how silo
 | 4 Results and review | `HistoryScreen.tsx`, `pages/ReviewPage.tsx`, `components/Analysis.tsx`, `components/ReviewLifts.tsx`, `components/Proposals.tsx`, `components/Rules.tsx` |
 | 5 Library, splits, first run | `ExercisesScreen.tsx`, `SessionsScreen.tsx` (Splits), `Wizard.tsx`, `draft.ts`, `FirstRun.tsx`, `Onboarding.tsx` |
 | 6 Profile, settings, units | `ProfileScreen.tsx`, `SettingsScreen.tsx`, `settings.ts`, `useDarkMode.ts`, `theme.ts` |
-| 7 App shell | `Shell.tsx`, `Page.tsx`, `toast.tsx`, `ConfirmDialog.tsx`, `AboutScreen.tsx`, `components/Header.tsx`, `components/IconButton.tsx` |
+| 7 App shell | `Shell.tsx`, `routes.tsx` (each silo adds its own rows), `Page.tsx`, `toast.tsx`, `ConfirmDialog.tsx`, `AboutScreen.tsx`, `components/Header.tsx`, `components/IconButton.tsx` |
 | 8 Native shell | `data/tauri-fs.ts` |
 | Shared | `Loaded.tsx`, `components/Credit.tsx`, `components/sheetStyles.ts`, `pages/pageStyles.ts` |
 

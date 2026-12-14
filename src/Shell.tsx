@@ -7,29 +7,19 @@ import exercises from "../exercises.json";
 import { createFsStore, type DataFs } from "../lib/store/fs-store";
 import { memoryFs } from "../lib/store/memory-fs";
 import type { ExerciseNames } from "../lib/types";
-import Page from "./Page";
 import FirstRun from "./FirstRun";
-import OneOff from "./OneOff";
-import Wizard from "./Wizard";
 import { FIRST } from "./Onboarding";
-import Exercises, { ExerciseDetail, ExerciseFormPage } from "./ExercisesScreen";
-import { MeasurementsEditPage, Profile, ProfileEditPage } from "./ProfileScreen";
-import { SessionDetailPage, SessionFormPage, SlotFormPage, SplitFormPage, Splits } from "./SessionsScreen";
 import { ToastHost } from "./toast";
-import About from "./AboutScreen";
-import History, { ReviewScreen } from "./HistoryScreen";
-import SettingsScreen from "./SettingsScreen";
 import { useSettings } from "./settings";
 import useDarkMode from "./useDarkMode";
-import LogSet from "./LogSet";
-import Workout from "./Workout";
+import { resolve, type Tab } from "./routes";
 import { DataProvider } from "./data/hooks";
 import { sampleFiles, seed } from "./data/sample";
 import { storeSource } from "./data/source";
 import { tauriFs } from "./data/tauri-fs";
 
 const KEY = "tallylift.dataDir";
-const NAV: [route: string, label: string][] = [["today", "Train"], ["history", "Results"]];
+const NAV: [tab: Tab, label: string][] = [["today", "Train"], ["history", "Results"]];
 const MENU: [href: string, label: string, hint: string][] = [
   ["#/profile", "Profile", "You, your bodyweight and data folder"],
   ["#/profile/quick-add", "Quick add", "Log a set on any day"],
@@ -38,20 +28,16 @@ const MENU: [href: string, label: string, hint: string][] = [
   ["#/more/about", "About and credits", "Data sources and thanks"],
   ["#/profile/settings", "Settings", "Theme, units and left-handed mode"],
 ];
-/** Routes that live under More, so its tab stays active on them. */
-const MORE = ["more", "splits", "profile", "exercises", "build"];
 const BAR = 56;
 const DUMBBELL = "M20.57 14.86L22 13.43 20.57 12 17 15.57 8.43 7 12 3.43 10.57 2 9.14 3.43 7.71 2 5.57 4.14 4.14 2.71 2.71 4.14l1.43 1.43L2 7.71l1.43 1.43L2 10.57 3.43 12 7 8.43 15.57 17 12 20.57 13.43 22l1.43-1.43L16.29 22l2.14-2.14 1.43 1.43 1.43-1.43-1.43-1.43L22 16.29z";
 const BARS = "M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zM16 13h3v6h-3z";
 
-/** Hash routes (#/today, #/profile/quick-add): deep links and the back button work with no router library. */
-function useRoute(): string {
+/** Hash routes (#/today, #/profile/quick-add): deep links and the back button work with no router library.
+ *  The screens themselves are listed in routes.tsx; an old or unknown link is replaced in the address bar. */
+function useRoute() {
   const get = () => {
-    const r = location.hash.replace(/^#\/?/, "") || "today";
-    if (r === "sessions" || r.startsWith("sessions/")) {
-      history.replaceState(null, "", "#/today"); // the old Sessions tab: Today shows the active workout now
-      return "today";
-    }
+    const r = resolve(location.hash.replace(/^#\/?/, ""));
+    if (r.redirected) history.replaceState(null, "", `#/${r.route}`);
     return r;
   };
   const [route, setRoute] = useState(get);
@@ -93,7 +79,7 @@ export default function Shell() {
   const dark = useDarkMode();
   const [revision, setRevision] = useState(0);
   const [menu, setMenu] = useState(false);
-  useEffect(() => setMenu(false), [route]);
+  useEffect(() => setMenu(false), [route.route]);
   useEffect(() => {
     if (!menu) return;
     const esc = (e: KeyboardEvent) => e.key === "Escape" && setMenu(false);
@@ -149,33 +135,8 @@ export default function Shell() {
   }
 
   const bump = () => setRevision((r) => r + 1);
-  const [main = "today", sub, third, fourth] = route.split("/");
-  const screen =
-    main === "more" ? <About /> :
-    main === "splits" && sub === "~edit" ? <SplitFormPage store={store} revision={revision} onChanged={bump} /> :
-    main === "splits" && sub === "new" ? <SessionFormPage store={store} revision={revision} session={null} onChanged={bump} /> :
-    main === "splits" && sub && third === "edit" ? <SessionFormPage store={store} revision={revision} session={decodeURIComponent(sub)} onChanged={bump} /> :
-    main === "splits" && sub && third === "slot" && fourth ? <SlotFormPage store={store} revision={revision} session={decodeURIComponent(sub)} slot={fourth} onChanged={bump} /> :
-    main === "splits" && sub ? <SessionDetailPage store={store} revision={revision} session={decodeURIComponent(sub)} onChanged={bump} /> :
-    main === "splits" ? <Splits store={store} revision={revision} onChanged={bump} /> :
-    main === "oneoff" ? <OneOff store={store} library={exercises as ExerciseNames} onChanged={bump} /> :
-    main === "build" ? <Wizard key={sub ?? "draft"} store={store} library={exercises as ExerciseNames} revision={revision} blank={sub === "blank"} onChanged={bump} /> :
-    main === "exercises" && sub === "new" ? <ExerciseFormPage store={store} revision={revision} id={null} onChanged={bump} /> :
-    main === "exercises" && sub && third === "edit" ? <ExerciseFormPage store={store} revision={revision} id={decodeURIComponent(sub)} onChanged={bump} /> :
-    main === "exercises" && sub ? <ExerciseDetail store={store} revision={revision} id={decodeURIComponent(sub)} onChanged={bump} /> :
-    main === "exercises" ? <Exercises store={store} revision={revision} /> :
-    main === "history" && sub === "review" && third ? <ReviewScreen id={decodeURIComponent(third)} /> :
-    main === "history" && sub ? <Workout store={store} onSaved={bump} revision={revision} day={sub} /> :
-    main === "history" ? <History store={store} revision={revision} /> :
-    main === "profile" && sub === "settings" ? <SettingsScreen dir={dir} onChangeFolder={() => (localStorage.removeItem(KEY), setDir(null))} /> :
-    main === "profile" && sub === "quick-add" ? (
-      <Page title="Quick add"><LogSet store={store} dir={dir} onSaved={bump} /></Page>
-    ) :
-    main === "profile" && sub === "edit" ? <ProfileEditPage store={store} revision={revision} weight={undefined} onChanged={bump} /> :
-    main === "profile" && sub === "measurements" && third ? <MeasurementsEditPage store={store} revision={revision} date={third === "new" ? null : third} onChanged={bump} /> :
-    main === "profile" && sub === "weight" && third ? <ProfileEditPage store={store} revision={revision} weight={third === "new" ? null : third} onChanged={bump} /> :
-    main === "profile" ? <Profile store={store} revision={revision} onChanged={bump} /> :
-    <Workout store={store} onSaved={bump} revision={revision} />;
+  const tab = route.entry.tab;
+  const screen = route.entry.render({ store, dir, revision, onChanged: bump, changeFolder: () => (localStorage.removeItem(KEY), setDir(null)), params: route.params });
 
   return (
     <DataProvider source={source} revision={revision}>
@@ -196,11 +157,11 @@ export default function Shell() {
       <ToastHost dark={dark} bottom={`calc(${BAR + 12}px + env(safe-area-inset-bottom))`} />
       <nav aria-label="Main" style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 60, display: "flex", flexDirection: leftHanded ? "row-reverse" : "row", background: "#222", paddingBottom: "env(safe-area-inset-bottom)", font: "600 12px Barlow, system-ui, sans-serif" }}>
         {NAV.map(([r, label]) => (
-          <a key={r} href={`#/${r}`} onClick={() => r === "today" && dispatchEvent(new Event("tallylift-today"))} aria-current={(main === "oneoff" ? "today" : main) === r ? "page" : undefined} style={{ flex: 1, minHeight: BAR, display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none", color: "#fff", background: (main === "oneoff" ? "today" : main) === r ? "#555" : "transparent", borderTop: (main === "oneoff" ? "today" : main) === r ? "3px solid #d7262d" : "3px solid transparent" }}>
+          <a key={r} href={`#/${r}`} onClick={() => r === "today" && dispatchEvent(new Event("tallylift-today"))} aria-current={tab === r ? "page" : undefined} style={{ flex: 1, minHeight: BAR, display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none", color: "#fff", background: tab === r ? "#555" : "transparent", borderTop: tab === r ? "3px solid #d7262d" : "3px solid transparent" }}>
             <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }}><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d={r === "today" ? DUMBBELL : BARS} /></svg>{label}</span>
           </a>
         ))}
-        <button type="button" aria-haspopup="dialog" aria-expanded={menu} aria-label="More" aria-current={MORE.includes(main) ? "page" : undefined} onClick={() => setMenu((m) => !m)} style={{ flex: 1, minHeight: BAR, display: "flex", flexDirection: "column", gap: 4, alignItems: "center", justifyContent: "center", border: "none", borderTop: MORE.includes(main) || menu ? "3px solid #d7262d" : "3px solid transparent", color: "#fff", font: "inherit", background: MORE.includes(main) || menu ? "#555" : "transparent", cursor: "pointer" }}>
+        <button type="button" aria-haspopup="dialog" aria-expanded={menu} aria-label="More" aria-current={tab === "more" ? "page" : undefined} onClick={() => setMenu((m) => !m)} style={{ flex: 1, minHeight: BAR, display: "flex", flexDirection: "column", gap: 4, alignItems: "center", justifyContent: "center", border: "none", borderTop: tab === "more" || menu ? "3px solid #d7262d" : "3px solid transparent", color: "#fff", font: "inherit", background: tab === "more" || menu ? "#555" : "transparent", cursor: "pointer" }}>
           <svg width="22" height="16" viewBox="0 0 22 16" aria-hidden="true"><path d="M1 2h20M1 8h20M1 14h20" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" /></svg>
         </button>
       </nav>
