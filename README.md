@@ -64,12 +64,20 @@ rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-andro
    ```
    or build and install a debug APK: `pnpm android:build` then
    `adb install -r src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk`.
-4. In the app tap **Use app storage with sample data**, open **Log a set**, save a set.
+4. In the app tap **Try with sample data**, open an exercise on the Train tab and save a set.
 5. Check the file on the phone (debug builds allow `run-as`):
    ```sh
-   adb shell run-as app.tallylift.spike find . -name '2026-12-11.md'
+   adb shell run-as app.tallylift.spike find . -name "$(date +%F).md"
    adb shell run-as app.tallylift.spike cat <path printed above>
    ```
+
+The full pass to run after any native change (install, log a set, close and reopen, read the file) is
+[`docs/native/android-device-checklist.md`](docs/native/android-device-checklist.md). On Android the data lives in app
+storage for now; the options for a user-visible or synced folder are in
+[`docs/native/android-folder-access.md`](docs/native/android-folder-access.md).
+
+CI (`.github/workflows/tauri.yml`) runs `cargo check` on `src-tauri` for desktop Linux and Android (aarch64) whenever
+`src-tauri/` or the dependencies change. To run the same check locally: `pnpm build && cd src-tauri && cargo check`.
 
 ## Screens
 
@@ -132,7 +140,7 @@ on a device. Treat the Android steps above as untested until you run them.
    app-private storage. A real "user-chosen folder" on Android likely needs a small Kotlin/Rust plugin over SAF, or a
    cloud/GitHub store instead of raw folders. Decide this before building more.
 2. **App-private storage is not user-visible** on Android without `adb run-as` (debug builds only); fine for a spike, not a product.
-3. **fs scope.** Picked folders are granted at runtime (persisted-scope restores them); the static scope is only `$APPDATA`.
+3. **fs scope.** Picked folders are granted at runtime (persisted-scope restores them); the static scope covers `$APPDATA`, `$APPLOCALDATA`, `$APPCONFIG` and the Android app data dirs (`/data/user/0/app.tallylift.spike`, `/data/data/app.tallylift.spike`).
 4. **Data is re-read and re-parsed on every refresh.** Fine for dozens of logs; revisit for years of history on a phone.
 5. **Format drift.** `lib/` is a copy of `training/coach-ui/lib`; parser fixes must be mirrored until it is shared as a package.
 6. **Concurrent edits.** Appending a set is read-modify-write on a whole file; two devices editing the same day (e.g. via a synced folder) can overwrite each other.
