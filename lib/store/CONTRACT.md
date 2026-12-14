@@ -8,26 +8,27 @@ these rules are tested (`pnpm test test/store`) and any change to them goes thro
 | `test/store-roundtrip.test.ts` | With nothing changed, every file in `sample-data/` and in the coach fixtures comes back byte for byte: logs, `program.md`, `profile.md`, `exercises.md`, directly and through the store. |
 | `test/store-contract.test.ts` | Reading what the coach writes, and writing what the coach would write for the same set, checked against a copy of the coach's own log grammar. Fixtures in `test/fixtures/coach/` are anonymised copies of the shapes in the `training` repo (athlete "alex", made-up numbers). |
 | `test/store-concurrency.test.ts` | A day's file that changed since the app read it never loses that change. |
+| `test/store-logset.test.ts` | Status changes, RPE spellings, CRLF files, comma decimals. |
 
 ## Files
 
 | File | Written by the app | How |
 |---|---|---|
-| `athletes/<id>/log/<date>.md` | Logging, editing and deleting a set; planning a day | Only the touched `## Actual` line and the `status:` line change. Everything else stays byte for byte. |
+| `athletes/<id>/log/<date>.md` | Logging, editing and deleting a set; planning a day | Only the touched `## Actual` line and the `status:` line change, in the file's own line ending (LF or CRLF). Everything else stays byte for byte. A day left with nothing in it (no plan, sets, cardio or notes) is removed. |
 | `athletes/<id>/program.md` | Splits screen | Only the edited session block, the rotation chain (the text after it on the line is kept), the title and description, or one `## Meta` line. A session saved unchanged is not rewritten. |
 | `athletes/<id>/splits/*.md` | Saved splits | Whole file (app-only folder; the coach ignores it). |
 | `athletes/<id>/profile.md` | Profile screen | Only the `<!-- tallylift:profile -->` block. A profile saved unchanged is not rewritten, and a coach-only profile gets no empty block. |
-| `exercises.md` | Exercises screen | Only that exercise's row; the coach's `Main` column is kept, and a row whose aliases, equipment and muscles did not change is not rewritten. |
+| `exercises.md` | Exercises screen | Only that exercise's row. The coach's `Main` column is kept. The form holds one equipment and one muscle, so the coach's lists (`barbell; rack`, `quads; glutes; ...`) are kept while they still include the app's value. A row with nothing changed (an edit to cues or links only) is not rewritten. |
 | `exercises.app.json` | Exercises screen | Whole file (app-only; the coach ignores it). |
 
 ## Writing a log: what the coach plugin expects
 
 The plugin's grammar lives in its `scripts/lib/parse-sets.mjs` and `scripts/lib/parse-log.mjs`; `test/store-helpers.ts` mirrors it.
 
-- **Sets** are written `<load>x<reps>`: plain Latin `x`, no spaces (`80x5`, `BW+10x8`). Reps are a whole number from 1 to 100; load is a number up to 1000 or `BW`, `BW+n`, `BW-n`. The app refuses anything else (`AMRAP`, `8+`, `8.5`) with an error instead of writing a line the coach's `validate` rejects.
-- **Status**: the coach only counts sets on a `done` day. Logging the first set on a `planned` day sets `status: done` (what `/coach:log` writes). Deleting every set of a day that has a `## Plan` sets it back to `planned`, because the coach rejects `done` with an empty `## Actual`.
+- **Sets** are written `<load>x<reps>`: plain Latin `x`, no spaces (`80x5`, `BW+10x8`). A comma decimal from a phone keyboard (`62,5`) is written `62.5`. Reps are a whole number from 1 to 100; load is a number up to 1000 or `BW`, `BW+n`, `BW-n`. The app refuses anything else (`AMRAP`, `8+`, `8.5`) with an error instead of writing a line the coach's `validate` rejects.
+- **Status**: the coach only counts sets on a `done` day. Logging a set on a `planned` or `skipped` day (quoted or not) sets `status: done` (what `/coach:log` writes). Deleting every set sets it back to `planned`, because the coach rejects `done` with nothing logged; a day with `## Cardio` entries stays `done`, so its cardio still counts. If the day is then empty (an app-created day whose only set was deleted), the store removes its file.
 - **A new day** gets `date`, `session: Session` and `status: done` front matter and an `## Actual` section. A missing `## Actual` is added before `## Notes`, the coach's section order.
-- **Kept as written**: `x<count>` shorthands and `@<rpe>` on sets the app does not touch (`100x5x3 @8` is only split into three sets when one of them is edited, and each keeps its `@8`), a trailing `(miss: ...)` marker (a set added after one goes on a new line, so the marker stays on the set it belongs to), the note after the dash, `## Cardio`, `## Notes` and extra front matter (`duration_min`, `feel`, ...).
+- **Kept as written**: `x<count>` shorthands and `@<rpe>` on sets the app does not touch (`100x5x3 @8` is only split into three sets when one of them is edited; the untouched ones keep `@8` in any spelling the coach accepts, `@8`, ` @ 8`, written back as ` @8`; the edited set drops it, since it described the old set), a trailing `(miss: ...)` marker (a set added after one goes on a new line, so the marker stays on the set it belongs to), the note after the dash, `## Cardio`, `## Notes` and extra front matter (`duration_min`, `feel`, ...).
 
 ## Reading: where the app is more tolerant than the coach
 
@@ -52,7 +53,7 @@ The coach, another device or a sync can change a day while the app has it open.
 
 - Writes to one file run one at a time, so two quick saves can't both start from the old text.
 - **Adding a set** re-reads the file just before writing, so a change made elsewhere is always kept.
-- **Editing or deleting a set** uses a set number from the page. If that exercise's sets changed in the file since the app last read the logs, the store throws `StaleLogError` ("... changed in 2026-12-12.md since it was opened, so nothing was saved ...") and writes nothing; the edit goes through once the logs are read again. A change to anything else in the file is kept and the edit applies.
+- **Editing or deleting a set** uses a set number from the page, so the page passes the set it showed there (`updateSet(..., expected)`). If the file has another set at that number, the store throws `StaleLogError` ("... changed in 2026-12-12.md since it was opened, so nothing was saved ...") and writes nothing. A change to anything else in the file is kept and the edit applies. Without `expected` the store falls back to the text it last read, which is weaker: any screen's read counts. `src/Workout.tsx` should pass `expected` (screens silo).
 
 ## `lib/` against `training/coach-ui/lib`
 

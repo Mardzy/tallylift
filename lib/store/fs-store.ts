@@ -7,7 +7,7 @@
 //
 // Same layout as the coach plugin's data folder, so a folder works in both. The store only talks
 // to `DataFs`, so a cloud folder or GitHub store can be added later without touching the app.
-import { addSetToLog, updateSetInLog, type SetChange } from "../log-set.ts";
+import { addSetToLog, isEmptyDay, setAt, updateSetInLog, type SetChange } from "../log-set.ts";
 import { applyAliases, parseAliases, parseLog } from "../parse-log.ts";
 import { parseReview } from "../parse-review.ts";
 import { NEW_PROGRAM, parseProgram, setMetaLine, setSplitInfo, type SplitStatus } from "../program.ts";
@@ -31,8 +31,13 @@ export interface DataFs {
 export interface WritableStore extends TrainingStore {
   /** Append one set to a day's `## Actual`, creating the day's log if needed. Returns the new file text. */
   appendSet(athlete: string, date: string, exercise: string, load: string, reps: string): Promise<string>;
-  /** Change (or, with `change` null, delete) the Nth logged set of an exercise. Returns the new file text. */
-  updateSet(athlete: string, date: string, exercise: string, index: number, change: SetChange | null): Promise<string>;
+  /**
+   * Change (or, with `change` null, delete) the Nth logged set of an exercise. Returns the new file text
+   * ("" when the day was left with nothing in it and its file was removed).
+   * `expected` is the set the page showed at that index: when the file has something else there, nothing is
+   * written and StaleLogError is thrown. Pass it whenever the page knows it.
+   */
+  updateSet(athlete: string, date: string, exercise: string, index: number, change: SetChange | null, expected?: SetChange): Promise<string>;
   /** Create a planned day's log unless that day already has one. Returns whether it was created. */
   createDay(athlete: string, date: string, text: string): Promise<boolean>;
   /** Swap a day's planned log for another, as long as no set has been logged on it. Returns whether it was written. */
@@ -280,23 +285,37 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
         const before = (await fs.exists(path)) ? await fs.readText(path) : null;
         const after = addSetToLog(before, { date, exercise, load, reps });
         await fs.mkdirp(logDir(athlete));
-        await write(path, after);
+        await fs.writeText(path, after);
+        // Only the app's own change counts as seen: a change made elsewhere is still news to the page.
+        if (before === null || seen.get(path) === before) seen.set(path, after);
         return after;
       });
     },
 
-    async updateSet(athlete, date, exercise, index, change) {
+    async updateSet(athlete, date, exercise, index, change, expected) {
       if (!DATE.test(date)) throw new Error(`bad date "${date}"`);
       const path = `${logDir(athlete)}/${date}.md`;
       return serial(path, async () => {
         const current = await fs.readText(path);
-        // The set number came from the text the app showed; if that exercise's sets changed since, it may
-        // point at another set. Changes to anything else are fine: the edit is applied to the current text.
-        const shown = seen.get(path);
-        // Stays refused until the app reads the logs again (the page shows the new sets), so a retry from
-        // the same out-of-date page can't land on the wrong set.
-        if (shown !== undefined && shown !== current && setsIn(shown, exercise) !== setsIn(current, exercise)) throw new StaleLogError(path, exercise);
+        // The set number came from the page. Changes to anything else are fine (the edit is applied to the
+        // current text), but if the set there is not the one the page showed, the edit could hit another set.
+        if (expected) {
+          const there = setAt(current, exercise, index);
+          const same = (a: string, b: string) => a.trim().replace(/\s+/g, "").toLowerCase() === b.trim().replace(/\s+/g, "").toLowerCase();
+          if (!there || !same(there.load, expected.load) || !same(there.reps, expected.reps)) throw new StaleLogError(path, exercise);
+        } else {
+          // Without the shown set, fall back to the text last read for the page: refused if that exercise's sets
+          // changed since. Weaker (any screen's read counts), so callers should pass `expected`.
+          const shown = seen.get(path);
+          if (shown !== undefined && shown !== current && setsIn(shown, exercise) !== setsIn(current, exercise)) throw new StaleLogError(path, exercise);
+        }
         const after = updateSetInLog(current, exercise, index, change);
+        // A day left with nothing at all (no plan, sets, cardio or notes) is removed rather than kept as an empty file.
+        if (isEmptyDay(after)) {
+          await fs.remove(path);
+          seen.delete(path);
+          return "";
+        }
         await write(path, after);
         return after;
       });

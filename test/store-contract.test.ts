@@ -94,7 +94,7 @@ describe("writing what the coach would write", () => {
     await store.appendSet("alex", "2026-12-16", "Back Squat", "BW", "20");
     for (const [path, text] of Object.entries(fs.files)) if (path.startsWith(LOG)) expect(coachLogErrors(text), path).toEqual([]);
     expect(fs.files[`${LOG}/2026-12-10.md`]).toContain(
-      "- Back Squat: 100x5 @8, 102.5x5 @8, 100x5 @8, 110x2 (miss: bottom)\n- Back Squat: 60x8\n- Leg Press: 200x10, 160x10, 220x6 -- total plate weight\n",
+      "- Back Squat: 100x5 @8, 102.5x5, 100x5 @8, 110x2 (miss: bottom)\n- Back Squat: 60x8\n- Leg Press: 200x10, 160x10, 220x6 -- total plate weight\n",
     );
   });
 
@@ -129,11 +129,20 @@ describe("writing what the coach would write", () => {
     expect(parseProfile(out).heightCm).toBe(181);
   });
 
-  test("exercises.md: an app edit to a coach row keeps its Main column", () => {
+  test("exercises.md: an app edit keeps the coach's Main column and its equipment and muscle lists", () => {
     const md = files["exercises.md"]!;
-    const out = upsertExerciseRow(md, "Back Squat", { name: "Back Squat", kit: "", side: "", aliases: ["squat"], equipment: "barbell", primaryMuscles: ["quads"] });
-    expect(out).toContain("| Back Squat | squat | barbell | quads | yes |");
+    const squat = { name: "Back Squat", kit: "", side: "" as const, aliases: ["squat", "squats", "barbell squat"], equipment: "barbell", primaryMuscles: ["quads"] };
+    // Only an app-only field changed (a cue): the coach's row stays as it was.
+    expect(upsertExerciseRow(md, "Back Squat", { ...squat, cues: ["Brace"] })).toBe(md);
+    // New aliases: only that cell changes; "barbell; rack" and the four muscles are kept.
+    const out = upsertExerciseRow(md, "Back Squat", { ...squat, aliases: ["squat"] });
+    expect(out).toContain("| Back Squat | squat | barbell; rack | quads; glutes; hamstrings; lower-back | yes |");
     expect(out.replace(/^\| Back Squat .*\n/m, "")).toBe(md.replace(/^\| Back Squat .*\n/m, ""));
+    // A value that is not in the coach's list is a real change and replaces it.
+    expect(upsertExerciseRow(md, "Back Squat", { ...squat, equipment: "machine", primaryMuscles: ["glutes"] })).toContain(
+      "| Back Squat | squat; squats; barbell squat | machine | quads; glutes; hamstrings; lower-back | yes |",
+    );
+    expect(upsertExerciseRow(md, "Back Squat", { ...squat, primaryMuscles: ["calves"] })).toContain("| barbell; rack | calves | yes |");
   });
 });
 
