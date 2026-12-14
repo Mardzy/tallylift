@@ -36,6 +36,8 @@ export type RouteContext = {
   onChanged: () => void;
   /** Forget the data folder and go back to setup. */
   changeFolder: () => void;
+  /** The GitHub sync card for Settings, when sync is set up. */
+  sync?: ReactNode;
   /** The path's :params, URI-decoded. */
   params: Record<string, string>;
 };
@@ -148,7 +150,7 @@ export const ROUTES: Route[] = [
       />
     ),
   },
-  { path: "profile/settings", tab: "more", render: (c) => <SettingsScreen dir={c.dir} onChangeFolder={c.changeFolder} /> },
+  { path: "profile/settings", tab: "more", render: (c) => <SettingsScreen dir={c.dir} onChangeFolder={c.changeFolder} sync={c.sync} /> },
   {
     path: "profile/quick-add",
     tab: "more",
