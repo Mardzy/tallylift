@@ -40,7 +40,9 @@ describe("a day changed since it was read", () => {
     await expect(edit).rejects.toThrow(/changed in 2026-12-12\.md since it was opened, so nothing was saved/);
     expect(mem.files[PATH]).toBe(changed);
     // Retrying from the same out-of-date page is refused again; once the logs are read again it goes through.
-    await expect(store.updateSet("alex", "2026-12-12", "Underhand Lat Pulldown", 1, { load: "65", reps: "11" })).rejects.toBeInstanceOf(StaleLogError);
+    await expect(store.updateSet("alex", "2026-12-12", "Underhand Lat Pulldown", 1, { load: "65", reps: "11" })).rejects.toBeInstanceOf(
+      StaleLogError,
+    );
     await store.readLogs("alex");
     await store.updateSet("alex", "2026-12-12", "Underhand Lat Pulldown", 1, { load: "72.5", reps: "8" });
     expect(mem.files[PATH]).toContain("80x9, 72.5x8, 65x10, 65x6");
@@ -52,7 +54,9 @@ describe("a day changed since it was read", () => {
     mem.files[PATH] = mem.files[PATH]!.replace("80x9, 65x10", "80x9, 70x8, 65x10");
     await store.readLogs("alex"); // another screen (Today, a one-off) reads the logs meanwhile
     const shown = { load: "65", reps: "10" }; // set 2 on the page
-    await expect(store.updateSet("alex", "2026-12-12", "Underhand Lat Pulldown", 1, { load: "65", reps: "11" }, shown)).rejects.toBeInstanceOf(StaleLogError);
+    await expect(
+      store.updateSet("alex", "2026-12-12", "Underhand Lat Pulldown", 1, { load: "65", reps: "11" }, shown),
+    ).rejects.toBeInstanceOf(StaleLogError);
     expect(mem.files[PATH]).toContain("80x9, 70x8, 65x10, 65x6");
     // The page reloads and shows the new set 2: the same edit now goes through.
     await store.updateSet("alex", "2026-12-12", "Underhand Lat Pulldown", 1, { load: "72.5", reps: "8" }, { load: "70", reps: "8" });
@@ -64,7 +68,9 @@ describe("a day changed since it was read", () => {
     await store.readLogs("alex");
     mem.files[PATH] = mem.files[PATH]!.replace("80x9, 65x10", "80x9, 70x8, 65x10");
     await store.appendSet("alex", "2026-12-12", "Underhand Lat Pulldown", "60", "4");
-    await expect(store.updateSet("alex", "2026-12-12", "Underhand Lat Pulldown", 1, { load: "65", reps: "11" })).rejects.toBeInstanceOf(StaleLogError);
+    await expect(store.updateSet("alex", "2026-12-12", "Underhand Lat Pulldown", 1, { load: "65", reps: "11" })).rejects.toBeInstanceOf(
+      StaleLogError,
+    );
   });
 
   test("two sets saved at once both land (writes to one file run in turn)", async () => {
@@ -74,7 +80,9 @@ describe("a day changed since it was read", () => {
       store.appendSet("alex", "2026-12-12", "Cable Lateral Raise", "10.2", "15"),
       store.updateSet("alex", "2026-12-12", "Underhand Lat Pulldown", 0, { load: "80", reps: "10" }),
     ]);
-    expect(mem.files[PATH]).toContain("- Underhand Lat Pulldown: 80x10, 65x10, 65x6, 60x4 — set 3 after 30 s rest\n- Cable Lateral Raise: 10.2x15\n");
+    expect(mem.files[PATH]).toContain(
+      "- Underhand Lat Pulldown: 80x10, 65x10, 65x6, 60x4 — set 3 after 30 s rest\n- Cable Lateral Raise: 10.2x15\n",
+    );
   });
 
   test("a failed write does not block the next one", async () => {

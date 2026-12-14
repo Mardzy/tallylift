@@ -21,17 +21,39 @@ describe("reading what the coach writes", () => {
     const log = parseLog(files[`${LOG}/2026-12-08.md`]!);
     expect(log).toMatchObject({ session: "Push A", status: "done" });
     expect(log.actual).toEqual([
-      { exercise: "Weighted Dip", sets: [{ load: "BW+20", reps: "7" }, { load: "BW+10", reps: "9" }] },
-      { exercise: "Cable Lateral Raise", sets: [{ load: "10.2", reps: "14" }, { load: "10.2", reps: "12" }, { load: "10.2", reps: "11" }] },
+      {
+        exercise: "Weighted Dip",
+        sets: [
+          { load: "BW+20", reps: "7" },
+          { load: "BW+10", reps: "9" },
+        ],
+      },
+      {
+        exercise: "Cable Lateral Raise",
+        sets: [
+          { load: "10.2", reps: "14" },
+          { load: "10.2", reps: "12" },
+          { load: "10.2", reps: "11" },
+        ],
+      },
     ]);
-    expect(log.plan[0]?.sets).toEqual([{ load: "BW+20", reps: "6+" }, { load: "BW+10", reps: "9+" }]);
+    expect(log.plan[0]?.sets).toEqual([
+      { load: "BW+20", reps: "6+" },
+      { load: "BW+10", reps: "9+" },
+    ]);
   });
 
   test("x<count>, @rpe, (miss: ...), a -- note and a Cardio section", () => {
     const log = parseLog(files[`${LOG}/2026-12-10.md`]!);
     expect(log.actual).toEqual([
       { exercise: "Back Squat", sets: [...Array(3).fill({ load: "100", reps: "5" }), { load: "110", reps: "2" }] },
-      { exercise: "Leg Press", sets: [{ load: "200", reps: "10" }, { load: "160", reps: "10" }] },
+      {
+        exercise: "Leg Press",
+        sets: [
+          { load: "200", reps: "10" },
+          { load: "160", reps: "10" },
+        ],
+      },
     ]);
   });
 
@@ -61,7 +83,10 @@ describe("reading what the coach writes", () => {
   test("profile.md: the app block is read, the coach's sections are not", () => {
     const p = parseProfile(files["athletes/alex/profile.md"]!);
     expect(p).toMatchObject({ birthDate: "1986-02-01", heightCm: 180, goals: ["Build muscle", "Waist under 90 cm"] });
-    expect(p.weights).toEqual([{ date: "2026-12-10", kg: 85.2 }, { date: "2026-12-03", kg: 85.9 }]);
+    expect(p.weights).toEqual([
+      { date: "2026-12-10", kg: 85.2 },
+      { date: "2026-12-03", kg: 85.9 },
+    ]);
     expect(p.measurements).toEqual([{ date: "2026-12-03", chest: 104, waist: 92, armLeft: 38, armRight: 38.5 }]);
   });
 });
@@ -73,14 +98,19 @@ describe("writing what the coach would write", () => {
     await store.appendSet("alex", "2026-12-15", "Weighted Dip", "BW+20", "8");
     await store.appendSet("alex", "2026-12-15", "Weighted Dip", "bw + 10", "10");
     expect(fs.files[`${LOG}/2026-12-15.md`]).toBe(
-      files[`${LOG}/2026-12-15.md`]!.replace("status: planned", "status: done").replace("## Actual\n", "## Actual\n- Weighted Dip: BW+20x8, BW+10x10\n"),
+      files[`${LOG}/2026-12-15.md`]!.replace("status: planned", "status: done").replace(
+        "## Actual\n",
+        "## Actual\n- Weighted Dip: BW+20x8, BW+10x10\n",
+      ),
     );
   });
 
   test("a new day: front matter, then ## Actual, valid for the coach", async () => {
     const { fs, store } = storeOver(files);
     await store.appendSet("alex", "2026-12-16", "Leg Press", "205", "9");
-    expect(fs.files[`${LOG}/2026-12-16.md`]).toBe("---\ndate: 2026-12-16\nsession: Session\nstatus: done\n---\n\n## Actual\n- Leg Press: 205x9\n");
+    expect(fs.files[`${LOG}/2026-12-16.md`]).toBe(
+      "---\ndate: 2026-12-16\nsession: Session\nstatus: done\n---\n\n## Actual\n- Leg Press: 205x9\n",
+    );
   });
 
   test("everything the app writes passes the coach's validator", async () => {
@@ -100,7 +130,15 @@ describe("writing what the coach would write", () => {
 
   test("the app refuses sets the coach would reject", async () => {
     const { store } = storeOver(files);
-    for (const [load, reps] of [["20", "AMRAP"], ["20", "8+"], ["20", "0"], ["20", "101"], ["1200", "5"], ["heavy", "5"], ["20", "8.5"]]) {
+    for (const [load, reps] of [
+      ["20", "AMRAP"],
+      ["20", "8+"],
+      ["20", "0"],
+      ["20", "101"],
+      ["1200", "5"],
+      ["heavy", "5"],
+      ["20", "8.5"],
+    ]) {
       await expect(store.appendSet("alex", "2026-12-15", "Leg Press", load!, reps!), `${load} x ${reps}`).rejects.toThrow(/not a set/);
     }
     expect(coachLineErrors("- Leg Press: 20x8")).toEqual([]);
@@ -117,7 +155,10 @@ describe("writing what the coach would write", () => {
     const program = files["athletes/alex/program.md"]!;
     const p = parseProgram(program);
     const legs = p.sessions.find((s) => s.name === "Legs")!;
-    const edited = setRotation(setSession(program, "Legs", { ...legs, sections: [{ name: "", slots: legs.sections[0]!.slots.slice(0, 1) }] }), ["Pull A", "Push A", "Legs"]);
+    const edited = setRotation(
+      setSession(program, "Legs", { ...legs, sections: [{ name: "", slots: legs.sections[0]!.slots.slice(0, 1) }] }),
+      ["Pull A", "Push A", "Legs"],
+    );
     const untouched = (md: string) => md.split("## Sessions")[0]!.replace(/^- rotation: .*$/m, "");
     expect(untouched(edited)).toBe(untouched(program));
     expect(edited).toContain("- rotation: Pull A → Push A → Legs, with Legs fitted in flexibly: once every 1–2 weeks.");
@@ -131,7 +172,14 @@ describe("writing what the coach would write", () => {
 
   test("exercises.md: an app edit keeps the coach's Main column and its equipment and muscle lists", () => {
     const md = files["exercises.md"]!;
-    const squat = { name: "Back Squat", kit: "", side: "" as const, aliases: ["squat", "squats", "barbell squat"], equipment: "barbell", primaryMuscles: ["quads"] };
+    const squat = {
+      name: "Back Squat",
+      kit: "",
+      side: "" as const,
+      aliases: ["squat", "squats", "barbell squat"],
+      equipment: "barbell",
+      primaryMuscles: ["quads"],
+    };
     // Only an app-only field changed (a cue): the coach's row stays as it was.
     expect(upsertExerciseRow(md, "Back Squat", { ...squat, cues: ["Brace"] })).toBe(md);
     // New aliases: only that cell changes; "barbell; rack" and the four muscles are kept.

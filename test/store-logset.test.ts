@@ -45,7 +45,9 @@ describe("RPE", () => {
 
   test("a changed set drops its RPE; an unchanged save keeps the line as written", () => {
     expect(updateSetInLog("## Actual\n- Squat: 100x5@8\n", "Squat", 0, { load: "105", reps: "3" })).toBe("## Actual\n- Squat: 105x3\n");
-    expect(updateSetInLog("## Actual\n- Squat: 100x5 @ 8\n", "Squat", 0, { load: "100", reps: "5" })).toBe("## Actual\n- Squat: 100x5 @ 8\n");
+    expect(updateSetInLog("## Actual\n- Squat: 100x5 @ 8\n", "Squat", 0, { load: "100", reps: "5" })).toBe(
+      "## Actual\n- Squat: 100x5 @ 8\n",
+    );
   });
 });
 
@@ -56,7 +58,11 @@ describe("line endings and decimals", () => {
     const added = addSetToLog(crlf, { ...at, load: "100", reps: "4" });
     expect(added).toBe(crlf.replace("status: planned", "status: done").replace("- Squat: 100x5\r\n", "- Squat: 100x5, 100x4\r\n"));
     expect(updateSetInLog(added, "Squat", 1, { load: "95", reps: "5" })).toBe(added.replace("100x4", "95x5"));
-    expect(addSetToLog(crlf.replace(/## Actual\r\n- Squat: 100x5\r\n\r\n/, ""), { ...at, load: "100", reps: "5" }).split("\r\n").join("")).not.toContain("\n");
+    expect(
+      addSetToLog(crlf.replace(/## Actual\r\n- Squat: 100x5\r\n\r\n/, ""), { ...at, load: "100", reps: "5" })
+        .split("\r\n")
+        .join(""),
+    ).not.toContain("\n");
   });
 
   test("a comma decimal from the phone keyboard is written with a point", () => {

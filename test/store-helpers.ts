@@ -51,7 +51,10 @@ export function slowFs(fs: DataFs): DataFs {
 // to catch anything the app writes that the coach's `validate` would reject.
 
 const X = "[xXхХ*]";
-const SET_RE = new RegExp(`^(\\d+(?:\\.\\d+)?|BW(?:[+-]\\d+(?:\\.\\d+)?)?)\\s*${X}\\s*(\\d+)(?:\\s*${X}\\s*(\\d+))?(?:\\s*@\\s*(\\d{1,2}(?:\\.5)?))?$`, "i");
+const SET_RE = new RegExp(
+  `^(\\d+(?:\\.\\d+)?|BW(?:[+-]\\d+(?:\\.\\d+)?)?)\\s*${X}\\s*(\\d+)(?:\\s*${X}\\s*(\\d+))?(?:\\s*@\\s*(\\d{1,2}(?:\\.5)?))?$`,
+  "i",
+);
 const NOTE_SEP = /\s+(?:—|--|–)\s+/;
 const MISS_RE = /\((?:срыв|miss)\s*:\s*([^)]+)\)\s*$/i;
 const STATUSES = ["planned", "done", "skipped"];
@@ -63,11 +66,18 @@ export function coachLineErrors(line: string): string[] {
   const body = t.slice(2);
   const colon = body.indexOf(":");
   if (colon <= 0) return [`no exercise name: ${line}`];
-  let rest = body.slice(colon + 1).trim().split(NOTE_SEP)[0]!.trim();
+  let rest = body
+    .slice(colon + 1)
+    .trim()
+    .split(NOTE_SEP)[0]!
+    .trim();
   const miss = MISS_RE.exec(rest);
   if (miss) rest = rest.slice(0, miss.index).trim();
   const errors: string[] = [];
-  for (const token of rest.split(",").map((s) => s.trim()).filter(Boolean)) {
+  for (const token of rest
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean)) {
     const m = SET_RE.exec(token);
     if (!m) errors.push(`cannot parse set "${token}" in: ${line}`);
     else if (Number(m[2]) < 1 || Number(m[2]) > 100) errors.push(`implausible reps "${token}"`);
@@ -83,7 +93,9 @@ export function coachLogErrors(markdown: string): string[] {
   const lines = markdown.split("\n");
   if (lines[0] !== "---") return ["no front matter"];
   const close = lines.indexOf("---", 1);
-  const meta = Object.fromEntries(lines.slice(1, close).map((l) => [l.slice(0, l.indexOf(":")).trim(), l.slice(l.indexOf(":") + 1).trim()]));
+  const meta = Object.fromEntries(
+    lines.slice(1, close).map((l) => [l.slice(0, l.indexOf(":")).trim(), l.slice(l.indexOf(":") + 1).trim()]),
+  );
   for (const k of ["date", "session", "status"]) if (!meta[k]) errors.push(`missing ${k}`);
   if (meta.status && !STATUSES.includes(meta.status)) errors.push(`unknown status "${meta.status}"`);
   let section = "";
@@ -94,6 +106,7 @@ export function coachLogErrors(markdown: string): string[] {
     else if (section === "Actual" && l.trim()) actual.push(l);
   }
   for (const l of actual) errors.push(...coachLineErrors(l));
-  if (meta.status === "done" && !actual.length && !/^## Cardio\s*$/m.test(markdown)) errors.push("status is done but the actual section has no entry");
+  if (meta.status === "done" && !actual.length && !/^## Cardio\s*$/m.test(markdown))
+    errors.push("status is done but the actual section has no entry");
   return errors;
 }

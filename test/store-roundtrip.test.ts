@@ -12,8 +12,15 @@ const folders = { "sample-data": readTree(SAMPLE), "coach fixtures": readTree(FI
 
 /** The exercise as the app would save it from a coach exercises.md row. */
 function fromRow(line: string): [string, ExerciseDisplay] {
-  const [name = "", aliases = "", equipment = "", muscles = ""] = line.split("|").slice(1, -1).map((c) => c.trim());
-  const list = (s: string) => s.split(";").map((x) => x.trim()).filter(Boolean);
+  const [name = "", aliases = "", equipment = "", muscles = ""] = line
+    .split("|")
+    .slice(1, -1)
+    .map((c) => c.trim());
+  const list = (s: string) =>
+    s
+      .split(";")
+      .map((x) => x.trim())
+      .filter(Boolean);
   return [name, { name, kit: "", side: "", aliases: list(aliases), equipment, primaryMuscles: list(muscles) }];
 }
 
@@ -29,14 +36,18 @@ for (const [label, files] of Object.entries(folders)) {
       const md = files[path]!;
       test(`${path}: saving each logged set unchanged`, () => {
         for (const line of parseLog(md).actual) {
-          const sets = parseLog(md).actual.filter((a) => a.exercise === line.exercise).flatMap((a) => a.sets);
+          const sets = parseLog(md)
+            .actual.filter((a) => a.exercise === line.exercise)
+            .flatMap((a) => a.sets);
           sets.forEach((s, i) => expect(updateSetInLog(md, line.exercise, i, s), `${line.exercise} set ${i + 1}`).toBe(md));
         }
       });
       if (parseLog(md).status === "done") {
         test(`${path}: adding a set and deleting it again`, () => {
           for (const line of parseLog(md).actual) {
-            const n = parseLog(md).actual.filter((a) => a.exercise === line.exercise).flatMap((a) => a.sets).length;
+            const n = parseLog(md)
+              .actual.filter((a) => a.exercise === line.exercise)
+              .flatMap((a) => a.sets).length;
             const added = addSetToLog(md, { date: "2026-12-14", exercise: line.exercise, load: "20", reps: "8" });
             expect(updateSetInLog(added, line.exercise, n, null), line.exercise).toBe(md);
           }
