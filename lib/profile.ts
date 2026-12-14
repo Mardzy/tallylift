@@ -4,7 +4,7 @@
 
 import { ageOn, dmyToIso, todayIso } from "./dates";
 
-import { fromCm, heightUnit, toCm, toKg, type Units } from "./units";
+import { RANGES, formatHeight, heightUnit, inRange, toCm, toKg, weightUnit, type Units } from "./units";
 export type { Units };
 export interface WeightEntry { date: string; kg: number }
 /** Body measurements in cm. Every field is optional: a day can hold just a waist. */
@@ -117,7 +117,8 @@ export function validateProfileFields(f: { birthDate: string; height: string; go
   if (f.height.trim()) {
     const h = Number(f.height);
     heightCm = toCm(h, units);
-    if (!Number.isFinite(h) || heightCm < 90 || heightCm > 250) errors.height = `Height must be ${units === "metric" ? "90 to 250 cm" : `2'11" to 8'2"`}`;
+    const [lo, hi] = RANGES.height[units];
+    if (!inRange(h, "height", units)) errors.height = `Height must be ${units === "metric" ? `${lo} to ${hi} cm` : `${formatHeight(toCm(lo, units), units)} to ${formatHeight(toCm(hi, units), units)}`}`;
   }
   const goals = f.goals.split("\n").map((g) => g.trim()).filter(Boolean);
   if (goals.some((g) => g.length > 200)) errors.goals = "Each goal must be under 200 characters";
@@ -130,7 +131,7 @@ export function validateWeight(date: string, value: string, units: Units, existi
   if (d.error) return { error: d.error };
   const v = Number(value);
   const kg = toKg(v, units);
-  if (!value.trim() || !Number.isFinite(v) || kg < 20 || kg > 400) return { error: `Weight must be ${units === "metric" ? "20 to 400 kg" : "45 to 880 lb"}` };
+  if (!value.trim() || !inRange(v, "weight", units)) return { error: `Weight must be ${RANGES.weight[units].join(" to ")} ${weightUnit(units)}` };
   if (existingDates.includes(d.iso!)) return { error: "There is already an entry for that date. Edit it instead." };
   return { error: null, kg, iso: d.iso! };
 }
@@ -142,13 +143,13 @@ export function validateMeasurement(date: string, values: Partial<Record<Measure
   if (d.error) errors["date"] = d.error;
   else if (existingDates.includes(d.iso!)) errors["date"] = "There is already an entry for that date. Edit it instead.";
   const m: Measurement = { date: d.iso ?? "" };
-  const [lo, hi] = [fromCm(10, units), fromCm(250, units)];
+  const [lo, hi] = RANGES.measurement[units];
   for (const { key, label } of MEASURES) {
     const raw = (values[key] ?? "").trim();
     if (!raw) continue;
     const v = Number(raw);
     const cm = toCm(v, units);
-    if (!Number.isFinite(v) || cm < 10 || cm > 250) errors[key] = `${label} must be ${lo} to ${hi} ${heightUnit(units)}`;
+    if (!inRange(v, "measurement", units)) errors[key] = `${label} must be ${lo} to ${hi} ${heightUnit(units)}`;
     else m[key] = cm;
   }
   if (!errors["date"] && !MEASURES.some(({ key }) => m[key] !== undefined) && !Object.keys(errors).length) errors["form"] = "Enter at least one measurement";
