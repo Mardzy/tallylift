@@ -12,6 +12,29 @@ Three workflows and one shared setup step.
 A new push to a PR cancels that PR's run still in progress, so only the latest commit is checked. Runs on
 `main` are never cancelled.
 
+## Which jobs a PR runs
+
+A PR runs only the jobs its files need. The first job, `changes`, lists the files the PR changes and passes them to
+`scripts/ci-affected.ts`, which decides. The run's summary page shows what it picked and why, file by file.
+
+| The PR changes | Jobs that run |
+|---|---|
+| Only docs or editor config (`*.md`, `docs/`, `.claude/`, `biome.json`) | `lint` |
+| A file one silo owns (the "Files by silo" tables in `src/README.md` and `lib/README.md`, or that silo's spec) | `lint`, `typecheck`, `unit`, `build`, that silo's e2e job plus `e2e (@shell)`, `visual` |
+| A shared file, or any file not listed in the script (`lib/types.ts`, `src/Loaded.tsx`, `e2e/helpers.ts`, a new file) | every job except `cargo check` |
+| `src-tauri/` or `scripts/with-cargo.sh` | `lint`, `cargo check` |
+| `test/` | `lint`, `typecheck`, `unit`, `build` |
+| `e2e/visual/` | `lint`, `typecheck`, `unit`, `build`, `visual` |
+| CI or toolchain (`check.yml`, `.github/actions/`, `package.json`, the lockfile, `.nvmrc`, the script itself) | everything |
+
+Every e2e job runs `@shell` alongside the silo's own job because navigation crosses every screen. When in doubt the
+script runs everything. A PR is checked with the script from `main`, so a PR can't change which of its own jobs run.
+Pushes to `main` and manual runs always run everything.
+
+When a file moves to another silo, or a new screen is added, update `SILO_FILES` in the script along with the README
+table. `pnpm test` checks the script (`test/ci-affected.test.ts`). To see what a branch would run:
+`git diff --name-only origin/main... | node scripts/ci-affected.ts`.
+
 ## Checks
 
 | Check (job name) | What it catches | Run it locally |
@@ -24,7 +47,7 @@ A new push to a PR cancels that PR's run still in progress, so only the latest c
 | `e2e (untagged)` | Any e2e test without one of those tags, so a new spec is never skipped | `pnpm e2e --grep-invert "@train\|@shell\|@profile\|@library\|@splits\|@first-run\|@results"` |
 | `visual` | Screenshots against the baselines, in `mcr.microsoft.com/playwright:v1.63.0-noble` | `pnpm visual`; matches CI only inside that image (see below) |
 | `cargo check` | The Rust shell in `src-tauri` compiles for desktop Linux | `pnpm build && cd src-tauri && cargo check` |
-| `all checks passed` | Green only when every job above passed | — |
+| `all checks passed` | Green only when every job the PR needs passed (see above) | — |
 
 Before pushing: `pnpm exec biome ci && pnpm check && pnpm build && pnpm e2e`.
 
@@ -77,24 +100,12 @@ next push to the branch does (or run `check` by hand from Actions). Review the n
 ## Branch protection for `main` (Paul)
 
 Settings > Branches > Add branch ruleset (or classic rule) for `main`: require a pull request, require status
-checks to pass, require branches to be up to date. Required checks, from the `check` workflow:
+checks to pass, require branches to be up to date, and require **one** check from the `check` workflow:
 
 ```
-lint
-typecheck
-unit
-build
-e2e (@train)
-e2e (@shell)
-e2e (@profile)
-e2e (@library)
-e2e (@splits)
-e2e (@first-run)
-e2e (@results)
-e2e (untagged)
-visual
-cargo check
+all checks passed
 ```
 
-Or require only `all checks passed`, which fails if any of them fails or is cancelled, and doesn't need updating when
-a job is added.
+It is green only when `changes` ran and every job it picked passed; a job the PR doesn't need is skipped, which
+counts as passed. Don't require individual jobs such as `e2e (@train)`: a PR that doesn't need one never reports
+it, so GitHub would wait for it forever.

@@ -38,7 +38,7 @@ The choice is remembered. **Settings > Data folder** goes back to the welcome sc
 
 ## Files by silo
 
-Each silo owns its files; see [CONTRIBUTING.md](../CONTRIBUTING.md) for how silos work.
+Each silo owns its files; see [CONTRIBUTING.md](../CONTRIBUTING.md) for how silos work. CI runs a silo's e2e job from this table: keep `SILO_FILES` in [`scripts/ci-affected.ts`](../scripts/ci-affected.ts) in step.
 
 | Silo | Files |
 |---|---|
