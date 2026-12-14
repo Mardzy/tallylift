@@ -1,14 +1,15 @@
 # CI
 
-Two workflows and one shared setup step.
+Three workflows and one shared setup step.
 
 | File | Runs | What |
 |---|---|---|
 | `workflows/check.yml` | every PR, every push to `main`, manual | All checks below, each its own job, in parallel |
+| `workflows/tauri.yml` | PRs and pushes to `main` that touch `src-tauri/`, `package.json` or the lockfile | `cargo check` of the Rust shell for Android (aarch64); not required, since it doesn't run on every PR |
 | `workflows/screenshots.yml` | manual, or the `update-screenshots` PR label | Regenerates visual baselines and commits them to the branch |
 | `actions/setup/action.yml` | used by the jobs | Node from `.nvmrc`, pnpm from `package.json` via corepack, cached pnpm store, `pnpm install --frozen-lockfile` |
 
-A new push to a branch cancels that branch's run still in progress, so only the latest commit is checked. Runs on
+A new push to a PR cancels that PR's run still in progress, so only the latest commit is checked. Runs on
 `main` are never cancelled.
 
 ## Checks
@@ -65,6 +66,9 @@ an intended visual change on a PR:
 - **Actions > update screenshots > Run workflow**, choose the PR's branch under "Use workflow from", or
   `gh workflow run "update screenshots" --ref <branch>`; or
 - add the label **update-screenshots** to the PR.
+
+The manual run uses the branch's own copy of `screenshots.yml`, so a branch made before the manual trigger
+reached `main` fails with "does not have a workflow_dispatch trigger": merge `main` into it first, or use the label.
 
 It regenerates every baseline in the image, compares once more, commits to the branch as `github-actions[bot]` and
 removes the label. It refuses to run on `main` and on forks. GitHub does not start `check` for that bot push; the

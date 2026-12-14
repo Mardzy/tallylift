@@ -6,9 +6,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-# A new push to a branch cancels that branch's older run. Runs on main are never cancelled.
+# A new push to a PR cancels that PR's older run. Runs on main are never cancelled. Keyed by PR number, not branch
+# name, so two PRs whose branches share a name (one from a fork) don't cancel each other.
 concurrency:
-  group: check-${{ github.head_ref || github.ref }}
+  group: check-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 permissions:
   contents: read
@@ -112,7 +113,8 @@ jobs:
             playwright-report/
             test-results/
 
-  # Compile-checks the Rust shell (src-tauri) for desktop Linux.
+  # Compile-checks the Rust shell (src-tauri) for desktop Linux on every PR, so it can be required.
+  # tauri.yml (path-filtered) adds the Android check.
   cargo:
     name: cargo check
     runs-on: ubuntu-latest
