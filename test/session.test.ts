@@ -502,8 +502,9 @@ describe("flexible split building", () => {
   test("PPL is available for 3 to 6 days, repeating as a rotation", () => {
     const t = templateFor("ppl", 4);
     expect(buildPlan(t, { ...base, days: 3 }).rotation).toEqual(["Push", "Pull", "Legs"]);
-    expect(buildPlan(t, { ...base, days: 4 }).rotation).toEqual(["Push", "Pull", "Legs", "Push"]);
-    expect(buildPlan(t, { ...base, days: 5 }).rotation).toEqual(["Push", "Pull", "Legs", "Push", "Pull"]);
+    // 4 and 5 days are not whole trips round the cycle, so it rolls on week to week (see test/plan-rotation.test.ts).
+    expect(buildPlan(t, { ...base, days: 4 }).rotation).toEqual(["Push", "Pull", "Legs"]);
+    expect(buildPlan(t, { ...base, days: 5 }).rotation).toEqual(["Push", "Pull", "Legs"]);
     expect(buildPlan(t, base).rotation).toEqual(["Push", "Pull", "Legs", "Push", "Pull", "Legs"]);
     expect(templateFor("full-body", 2).id).toBe("full-body-2");
     expect(templateFor("full-body", 3).id).toBe("full-body-3");
