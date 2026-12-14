@@ -1,6 +1,8 @@
 # End-to-end and visual tests
 
-Both run the real UI in Chromium against the browser demo's sample data (athlete "sam", planned day 2026-12-11).
+Both run the real UI in Chromium (touch) against the browser demo's sample data (athlete "sam", planned day
+2026-12-11), and CI runs both on every push and pull request. The first time, install the browser:
+`pnpm exec playwright install chromium`.
 
 | Command | What |
 |---|---|
@@ -23,10 +25,14 @@ Both run the real UI in Chromium against the browser demo's sample data (athlete
 
 `helpers.ts` holds the shared locators and `appHooks()`: each test starts on the sample data, and any console error fails it.
 
+Together they cover: opening the session with prefilled targets and number keypads, logging sets and staying on the
+exercise, switching between exercises in any order, editing and deleting a set, bad input, marking done and
+reopening, steppers, and persistence (data, tab and selected exercise) across a reload.
+
 ## Visual regression
 
 `visual/screens.visual.ts` takes one screenshot per screen at 360 × 740, in **light** and in **dark + left-handed**
-(40 images). The clock is frozen at 2026-12-11 09:00, fonts are bundled, animations and the caret are off. Long pages
+(54 images). The clock is frozen at 2026-12-11 09:00, fonts are bundled, animations and the caret are off. Long pages
 grow the window to their full height, so the bottom bar stays at the bottom. A screen may differ from its baseline by
 at most 0.1% of its pixels.
 
@@ -43,4 +49,5 @@ Locally, `pnpm visual:update` regenerates baselines for a quick look, but CI's c
 ## What these tests can't cover
 
 The Tauri shell: the real folder picker, the fs plugin and its scope, Android WebView quirks (safe areas, keyboard,
-back button), app-private storage and the APK. Those need a device pass (see the main README).
+back button), app-private storage and the APK. Those need a device pass: log a set, close and reopen the app, and
+check the file with `adb run-as` (see [src-tauri/README.md](../src-tauri/README.md#run-on-an-android-phone)).

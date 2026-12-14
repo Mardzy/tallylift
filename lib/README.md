@@ -1,0 +1,49 @@
+# lib/: parsers, store and plan engine
+
+Everything here is plain TypeScript with no UI: it turns the [data folder](../docs/data-format.md) into the data the
+screens show, and writes changes back. Most files are pure functions (text in, text or data out) so they are easy to
+test; only `store/` touches files.
+
+## Relation to `training/coach-ui/lib`
+
+`lib/` started as a copy of the `training` repo's `coach-ui/lib` (no changes were made to the original). The shared
+files are `api.ts`, `parse-log.ts`, `parse-review.ts`, `review.ts`, `session.ts`, `types.ts` and `store/`; the rest
+are TallyLift's own. Dropped from the copy: `render.mjs` single-file pages, the dev server API plugin
+(`vite-plugin-session.ts`) and the two render tests, since the Tauri build replaces them.
+
+Until the two are shared as a package, **a parser fix in one must be mirrored in the other**, or the formats drift.
+
+## Files
+
+| File | What | Silo |
+|---|---|---|
+| `store/types.ts` | `TrainingStore`: the one interface everything reads data through | 1 |
+| `store/fs-store.ts` | `TrainingStore` over a small `DataFs` interface (read, write, list, exists, mkdirp, remove) | 1 |
+| `store/memory-fs.ts` | `DataFs` in memory: the browser demo and tests | 1 |
+| `store/node-fs.ts` | `DataFs` over a folder with `node:fs`: tests and scripts | 1 |
+| `parse-log.ts` | Parse one day's log | 1 |
+| `log-set.ts` | Add, edit or delete a set in a day's `## Actual` | 1 |
+| `profile.ts` | The app's block in `profile.md` | 1 |
+| `exercise-edit.ts` | Create, edit, archive and delete exercises (`exercises.md` rows, `exercises.app.json`) | 1 |
+| `program.ts` | `program.md`: file read and write (silo 1), split and rotation (silo 2) | 1, 2 |
+| `templates.ts` | Sample splits the setup wizard suggests from | 2 |
+| `active.ts` | What Today shows: the day in progress or planned, else the next session of the split | 2 |
+| `session.ts` | Parsed logs to the data one session page shows | 2 |
+| `dates.ts` | dd/mm/yyyy for people, yyyy-mm-dd in files | 2 |
+| `review.ts`, `parse-review.ts` | `/coach:review` files to the review page's data | 4 |
+| `units.ts` | Metric or imperial on screen; files always hold kg and cm | 6 |
+| `api.ts` | Builds session, index and review data from a store (once the dev server's JSON API) | shared |
+| `types.ts` | The data model shared by `lib/` and `src/` | shared |
+
+## Store
+
+The app never reads files directly. Screens call hooks in [`src/data/`](../src/README.md#data), which use a
+`TrainingStore`, which talks only to `DataFs`. Today there are three `DataFs`: Tauri's fs plugin
+(`src/data/tauri-fs.ts`), memory and Node. **A cloud folder or GitHub store means writing another `DataFs` (or store),
+nothing else.**
+
+## Known limits
+
+- **Data is re-read and re-parsed on every refresh.** Fine for dozens of logs; revisit for years of history on a phone.
+- **Concurrent edits.** Adding a set is read-modify-write on a whole file, so two devices editing the same day (for
+  example through a synced folder) can overwrite each other.
