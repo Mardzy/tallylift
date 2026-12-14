@@ -89,6 +89,8 @@ export function serializeProfile(p: Profile): string {
 export function setProfile(markdown: string | null, p: Profile): string {
   const block = serializeProfile(p);
   const md = markdown ?? "";
+  // Nothing changed: leave the file byte for byte as it is (a coach-only profile gets no empty block).
+  if (markdown !== null && JSON.stringify(p) === JSON.stringify(parseProfile(md))) return md;
   if (BLOCK.test(md)) return md.replace(BLOCK, () => block);
   return md ? md.replace(/\n*$/, "\n\n") + block : block;
 }

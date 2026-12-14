@@ -78,7 +78,15 @@ export function upsertExerciseRow(markdown: string | null, id: string, e: Exerci
   const md = (markdown ?? HEADER).replace(/\r\n?/g, "\n");
   const ls = md.replace(/\n+$/, "").split("\n");
   const at = ls.findIndex((l) => l.startsWith("|") && (l.split("|")[1] ?? "").trim().toLowerCase() === id.toLowerCase());
-  if (at >= 0) ls[at] = row(id, e);
+  if (at >= 0) {
+    // Keep the coach's own row when the app's columns say the same thing, and always keep its Main column.
+    const was = (ls[at] ?? "").split("|").slice(1, -1).map((c) => c.trim());
+    const next = row(id, e).split("|").slice(1, -1).map((c) => c.trim());
+    const norm = (c: string) => c.split(";").map((x) => x.trim().toLowerCase()).filter(Boolean).sort().join(";");
+    if ([1, 2, 3].every((i) => norm(was[i] ?? "") === norm(next[i] ?? ""))) return markdown ?? md;
+    if (was[4]) next[4] = was[4];
+    ls[at] = `| ${next.join(" | ")} |`;
+  }
   else {
     let last = ls.length - 1;
     while (last > 0 && !(ls[last] ?? "").startsWith("|")) last--;

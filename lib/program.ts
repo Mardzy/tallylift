@@ -147,6 +147,11 @@ export function serializeSession(s: ProgramSession): string {
 
 /** Replace one session (by name), delete it (`next` null), or append it (`name` null). Other lines stay as they were. */
 export function setSession(markdown: string, name: string | null, next: ProgramSession | null): string {
+  // Saving a session that did not change leaves the file byte for byte as it was (hand-written spacing included).
+  if (name !== null && next) {
+    const was = parseProgram(markdown).sessions.find((s) => s.name === name);
+    if (was && JSON.stringify(was) === JSON.stringify(next)) return markdown;
+  }
   const ls = lines(markdown.replace(/\n+$/, ""));
   let r = range(ls, "Sessions");
   if (!r) {

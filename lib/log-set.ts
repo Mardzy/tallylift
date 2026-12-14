@@ -1,5 +1,16 @@
 // Write one set into a day's log, in the coach log format (see parse-log.ts).
 // Pure: takes the file's text (or null for a new day) and returns the new text.
+//
+// What the app writes must pass the coach plugin's own validator (`scripts/lib/parse-sets.mjs`
+// and `scripts/lib/parse-log.mjs` in the plugin), because the coach plans from these files:
+//   - a set is written `<load>x<reps>` with a plain Latin x and no spaces; reps are a whole number 1–100,
+//     load is a number up to 1000 or BW / BW+n / BW-n;
+//   - the day's `status:` is `done` once it has a logged set (the coach ignores sets on a `planned` day),
+//     and goes back to `planned` when every set is deleted again and the day still has a plan;
+//   - what the app does not manage is kept as it was: `x<count>` shorthands and `@<rpe>` on sets it does
+//     not touch, a trailing `(miss: ...)` marker (a set added after one goes on a new line), the note after
+//     the dash, and every other line. Saving a set unchanged returns the text unchanged.
+// See lib/store/CONTRACT.md.
 import { parseSets } from "./parse-log.ts";
 
 export interface SetToLog {
@@ -7,35 +18,88 @@ export interface SetToLog {
   exercise: string;
   /** kg ("62.5"), or "BW" / "BW+10". */
   load: string;
-  /** Reps ("8"; "10+" and "AMRAP" also parse). */
+  /** Reps: a whole number ("8"). */
   reps: string;
 }
 
 /** A note starts at " — ", " – ", " -- " or " - " (same rule as the parser). */
 const NOTE = /\s+(?:—|–|--?)\s+/;
+/** The coach's miss marker, only recognised at the end of the sets (before any note). */
+const MISS = /\s*\((?:срыв|miss)\s*:[^)]*\)\s*$/i;
+const LOAD = /^(?:\d+(?:\.\d+)?|BW(?:[+-]\d+(?:\.\d+)?)?)$/i;
+const MAX_LOAD = 1000;
+const MAX_REPS = 100;
+const LINE = /^-\s*([^:]+):\s*(.+)$/;
+
+/** The set as the coach plugin writes it, or an error naming what is wrong. */
+export function formatSet(load: string, reps: string): string {
+  const l = load.trim().replace(/\s+/g, "").replace(/^bw/i, "BW");
+  const r = reps.trim();
+  if (!LOAD.test(l) || (!l.startsWith("BW") && Number(l) > MAX_LOAD)) throw new Error(`"${load}" × "${reps}" is not a set: weight must be a number up to ${MAX_LOAD} kg, or BW / BW+10`);
+  if (!/^\d+$/.test(r) || Number(r) < 1 || Number(r) > MAX_REPS) throw new Error(`"${load}" × "${reps}" is not a set: reps must be a whole number from 1 to ${MAX_REPS}`);
+  const text = `${l}x${Number(r)}`;
+  if (parseSets(text).length !== 1) throw new Error(`"${load}" × "${reps}" is not a set (use e.g. 62.5 and 8)`);
+  return text;
+}
+
+/** Split an Actual line's body into set tokens, the miss marker and the note, so each can be kept. */
+function splitBody(body: string): { tokens: string[]; miss: string; note: string } {
+  const at = body.match(NOTE)?.index;
+  const note = at === undefined ? "" : body.slice(at);
+  let sets = at === undefined ? body : body.slice(0, at);
+  const miss = sets.match(MISS)?.[0] ?? "";
+  if (miss) sets = sets.slice(0, sets.length - miss.length);
+  return { tokens: sets.split(",").map((t) => t.trim()).filter(Boolean), miss: miss.trim(), note };
+}
+
+const joinBody = (tokens: string[], miss: string, note: string) => `${tokens.join(", ")}${miss ? ` ${miss}` : ""}${note}`;
+
+/** Front-matter `status:` set to `value`, when the file has front matter with a status line. */
+function setStatus(lines: string[], from: string, to: string): void {
+  if (lines[0] !== "---") return;
+  const close = lines.indexOf("---", 1);
+  for (let i = 1; i < close; i++) {
+    if (new RegExp(`^status:\\s*${from}\\s*$`).test(lines[i] ?? "")) lines[i] = `status: ${to}`;
+  }
+}
+
+/** [head, end) of `## Actual`, or null. */
+function actualRange(lines: string[]): [number, number] | null {
+  const head = lines.findIndex((l) => /^## Actual\s*$/.test(l));
+  if (head === -1) return null;
+  let end = lines.findIndex((l, i) => i > head && /^## /.test(l));
+  if (end === -1) end = lines.length;
+  return [head, end];
+}
+
+const toLines = (markdown: string) => markdown.replace(/\r\n?/g, "\n").replace(/\n+$/, "").split("\n");
 
 export function addSetToLog(markdown: string | null, { date, exercise, load, reps }: SetToLog): string {
   const name = exercise.trim();
   if (!name || /[:\n]/.test(name)) throw new Error("exercise name is empty or has a colon");
-  const text = `${load.trim()}x${reps.trim()}`;
-  if (parseSets(text).length !== 1) throw new Error(`"${load}" × "${reps}" is not a set (use e.g. 62.5 and 8)`);
+  const text = formatSet(load, reps);
 
   if (markdown === null) return `---\ndate: ${date}\nsession: Session\nstatus: done\n---\n\n## Actual\n- ${name}: ${text}\n`;
 
-  const lines = markdown.replace(/\r\n?/g, "\n").replace(/\n+$/, "").split("\n");
-  const head = lines.findIndex((l) => /^## Actual\s*$/.test(l));
-  if (head === -1) return [...lines, "", "## Actual", `- ${name}: ${text}`, ""].join("\n");
-
-  let end = lines.findIndex((l, i) => i > head && /^## /.test(l));
-  if (end === -1) end = lines.length;
-  // Extend the exercise's last line in this section, ahead of any note.
+  const lines = toLines(markdown);
+  setStatus(lines, "planned", "done");
+  const range = actualRange(lines);
+  if (!range) {
+    // Before `## Notes` when there is one (the coach's section order), else at the end.
+    const notes = lines.findIndex((l) => /^## Notes\s*$/.test(l));
+    if (notes === -1) return [...lines, "", "## Actual", `- ${name}: ${text}`, ""].join("\n");
+    lines.splice(notes, 0, "## Actual", `- ${name}: ${text}`, "");
+    return lines.join("\n") + "\n";
+  }
+  const [head, end] = range;
+  // Extend the exercise's last line in this section, ahead of any miss marker and note.
   for (let i = end - 1; i > head; i--) {
-    const m = (lines[i] ?? "").match(/^-\s*([^:]+):\s*(.+)$/);
+    const m = (lines[i] ?? "").match(LINE);
     if (!m || (m[1] ?? "").trim().toLowerCase() !== name.toLowerCase()) continue;
-    const body = m[2] ?? "";
-    const note = body.match(NOTE);
-    const at = note?.index ?? body.length;
-    lines[i] = `- ${(m[1] ?? "").trim()}: ${body.slice(0, at)}, ${text}${body.slice(at)}`;
+    const { tokens, miss, note } = splitBody(m[2] ?? "");
+    // A miss marker belongs to the line's last set, so a new set goes on a line of its own.
+    if (miss) lines.splice(i + 1, 0, `- ${(m[1] ?? "").trim()}: ${text}`);
+    else lines[i] = `- ${(m[1] ?? "").trim()}: ${joinBody([...tokens, text], miss, note)}`;
     return lines.join("\n") + "\n";
   }
   // New exercise: after the section's last line with content.
@@ -50,33 +114,53 @@ export interface SetChange {
   reps: string;
 }
 
+/** One token as the sets it stands for, each as its own token ("80x5x3 @8" → three "80x5 @8"). */
+function expand(token: string): string[] {
+  const sets = parseSets(token);
+  if (sets.length <= 1) return [token];
+  const rpe = token.match(/@\s*\d+(?:\.\d+)?/)?.[0].replace(/\s+/g, "");
+  return sets.map((s) => `${s.load}x${s.reps}${rpe ? ` ${rpe}` : ""}`);
+}
+
 /**
  * Change or delete (`change` null) the Nth set (0-based, counted across all of an exercise's
- * lines in `## Actual`). Lines keep their notes; a line left with no sets is removed.
+ * lines in `## Actual`). Lines keep their notes, miss markers and untouched sets as written;
+ * a line left with no sets is removed.
  */
 export function updateSetInLog(markdown: string, exercise: string, index: number, change: SetChange | null): string {
-  if (change && parseSets(`${change.load.trim()}x${change.reps.trim()}`).length !== 1) throw new Error(`"${change.load}" × "${change.reps}" is not a set`);
-  const lines = markdown.replace(/\r\n?/g, "\n").replace(/\n+$/, "").split("\n");
-  const head = lines.findIndex((l) => /^## Actual\s*$/.test(l));
-  let end = lines.findIndex((l, i) => i > head && /^## /.test(l));
-  if (end === -1) end = lines.length;
+  const replacement = change ? formatSet(change.load, change.reps) : null;
+  const lines = toLines(markdown);
+  const range = actualRange(lines);
   let seen = 0;
-  for (let i = head + 1; head !== -1 && i < end; i++) {
-    const m = (lines[i] ?? "").match(/^-\s*([^:]+):\s*(.+)$/);
+  for (let i = (range?.[0] ?? 0) + 1; range && i < range[1]; i++) {
+    const m = (lines[i] ?? "").match(LINE);
     if (!m || (m[1] ?? "").trim().toLowerCase() !== exercise.trim().toLowerCase()) continue;
-    const body = m[2] ?? "";
-    const sets = parseSets(body);
-    if (index < seen + sets.length) {
-      const at = body.match(NOTE)?.index;
-      const note = at === undefined ? "" : body.slice(at);
-      const next = sets.map((x) => `${x.load}x${x.reps}`);
-      if (change) next[index - seen] = `${change.load.trim()}x${change.reps.trim()}`;
-      else next.splice(index - seen, 1);
-      if (next.length) lines[i] = `- ${(m[1] ?? "").trim()}: ${next.join(", ")}${note}`;
-      else lines.splice(i, 1);
-      return lines.join("\n") + "\n";
+    const { tokens, miss, note } = splitBody(m[2] ?? "");
+    const counts = tokens.map((t) => parseSets(t).length);
+    const total = counts.reduce((a, b) => a + b, 0);
+    if (index >= seen + total) {
+      seen += total;
+      continue;
     }
-    seen += sets.length;
+    // Find the token holding the set; expand a counted token ("80x5x3") only when it is touched.
+    let k = index - seen;
+    let t = 0;
+    while (k >= (counts[t] ?? 0)) k -= counts[t++] ?? 0;
+    const parts = expand(tokens[t] ?? "");
+    const current = parseSets(parts[k] ?? "")[0];
+    // Saving a set unchanged leaves the file as it was.
+    if (replacement && current && `${current.load}x${current.reps}` === replacement) return markdown;
+    const rpe = (parts[k] ?? "").match(/\s@\S+$/)?.[0] ?? "";
+    if (replacement) parts[k] = replacement + rpe;
+    else parts.splice(k, 1);
+    tokens.splice(t, 1, ...parts);
+    if (tokens.length) lines[i] = `- ${(m[1] ?? "").trim()}: ${joinBody(tokens, miss, note)}`;
+    else lines.splice(i, 1);
+    // A day with no set left is not done any more (the coach rejects `done` with an empty Actual).
+    const left = actualRange(lines);
+    const anySet = left && lines.slice(left[0] + 1, left[1]).some((l) => parseSets(l.match(LINE)?.[2] ?? "").length);
+    if (!anySet && lines.some((l) => /^## Plan\s*$/.test(l))) setStatus(lines, "done", "planned");
+    return lines.join("\n") + "\n";
   }
   throw new Error(`no set ${index + 1} of "${exercise}" in ## Actual`);
 }
