@@ -1,0 +1,43 @@
+# Regenerate the visual baselines for a PR: add the label "update-screenshots" to the PR.
+# The baselines are made in the Playwright image (the same one the visual check uses),
+# checked once more, committed to the PR branch, and the label is removed. That push doesn't start
+# the check workflow (GitHub skips runs for GITHUB_TOKEN pushes); the next push to the branch does. Review the new images in the PR diff.
+name: update screenshots
+on:
+  pull_request:
+    types: [labeled]
+concurrency:
+  group: screenshots-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  update:
+    if: github.event.label.name == 'update-screenshots' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.63.0-noble
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: rm -rf e2e/visual/__screenshots__ && pnpm visual:update
+      # A push made with GITHUB_TOKEN doesn't start check.yml, so prove the new baselines are stable here.
+      - name: Compare again with the new baselines
+        run: pnpm visual
+      - name: Commit new baselines
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898729+github-actions[bot]@users.noreply.github.com"
+          git add e2e/visual/__screenshots__
+          git diff --cached --quiet || (git commit -m "Update visual baselines (Playwright image)" && git push)
+      - name: Remove the label
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -s -X DELETE -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/labels/update-screenshots"

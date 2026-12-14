@@ -267,3 +267,20 @@ export function MeasurementsEditPage({ store, revision, date, onChanged }: { sto
     </Page>
   );
 }
+
+/** The Profile tab: details plus links to Settings and Quick add. */
+export function Profile({ store, revision, onChanged }: { store: WritableStore; revision: number; onChanged: () => void }) {
+  const link = { display: "flex", alignItems: "center", minHeight: 52, padding: "0 14px", textDecoration: "none", color: "inherit" } as const;
+  const c = useCards();
+  return (
+    <Page title="Profile">
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <ProfileDetails store={store} revision={revision} onChanged={onChanged} />
+        <section className={c.card} style={{ padding: 0 }} aria-label="Tools">
+          <a href="#/profile/settings" style={link}>Settings: theme and left-handed mode</a>
+          <a href="#/profile/quick-add" style={link}>Quick add: log a set on any day</a>
+        </section>
+      </div>
+    </Page>
+  );
+}

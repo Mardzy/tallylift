@@ -1,0 +1,107 @@
+// Visual regression: one screenshot per screen at phone width, in light and in dark + left-handed.
+// Baselines live in e2e/visual/__screenshots__/ and are made on Linux in the Playwright Docker image
+// (the "update screenshots" workflow), never on a Mac: font rendering differs between systems.
+import { expect, test, type Page } from "@playwright/test";
+import { heading, startSample } from "../helpers";
+
+const MODES = {
+  light: {},
+  "dark-left": { theme: "dark", leftHanded: true },
+} as const;
+
+/** Frozen clock on the sample data's planned day, so "today" never moves. */
+const NOW = new Date("2026-12-11T09:00:00");
+
+/** `full`: capture the whole scrolled page, not just the first 740 px. */
+type Shot = { name: string; tag: string; open: (page: Page) => Promise<void>; full?: boolean };
+
+const go = (hash: string) => async (page: Page) => {
+  await page.goto(`/#/${hash}`);
+};
+const more = async (page: Page) => {
+  await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "More" }).click();
+  await expect(page.getByRole("dialog", { name: "More" })).toBeVisible();
+};
+
+const SHOTS: Shot[] = [
+  // Silo 3: Train
+  { name: "train-planned", tag: "@train", open: go("today"), full: true },
+  {
+    name: "train-set-logged", tag: "@train", full: true,
+    open: async (page) => {
+      await page.getByRole("button", { name: "Log set 1" }).click();
+      await expect(page.getByText(/Saved set 1/)).toBeVisible();
+      await page.getByText(/Saved set 1/).waitFor({ state: "detached" });
+    },
+  },
+  {
+    name: "train-complete", tag: "@train", full: true,
+    open: async (page) => {
+      await page.getByRole("button", { name: "Mark exercise done" }).click();
+      await page.locator("ol[aria-label=Exercises] > li").nth(1).getByRole("button").first().click();
+      await page.getByRole("button", { name: "Mark exercise done" }).click();
+      await expect(page.getByText("Session complete")).toBeVisible();
+    },
+  },
+  { name: "quick-add", tag: "@train", open: go("profile/quick-add") },
+  // Silo 4: Results
+  { name: "results", tag: "@results", open: go("history") },
+  { name: "results-past-day", tag: "@results", open: go("history/2026-12-08"), full: true },
+  // Silo 5: library, splits, first run
+  { name: "exercises", tag: "@library", open: go("exercises") },
+  {
+    name: "exercises-filter-sheet", tag: "@library",
+    open: async (page) => {
+      await page.goto("/#/exercises");
+      await page.getByRole("button", { name: "Equipment" }).click();
+      await expect(page.getByRole("dialog", { name: "Equipment filter" })).toBeVisible();
+    },
+  },
+  {
+    name: "exercise-detail", tag: "@library", full: true,
+    open: go("exercises/" + encodeURIComponent("Underhand Lat Pulldown")),
+  },
+  { name: "exercise-form", tag: "@library", open: go("exercises/new"), full: true },
+  { name: "splits", tag: "@splits", open: go("splits"), full: true },
+  { name: "split-session", tag: "@splits", open: go("splits/" + encodeURIComponent("Pull A")), full: true },
+  { name: "wizard", tag: "@first-run", open: go("build"), full: true },
+  // Silo 6: profile and settings
+  { name: "profile", tag: "@profile", open: go("profile"), full: true },
+  { name: "profile-edit", tag: "@profile", open: go("profile/edit"), full: true },
+  { name: "settings", tag: "@profile", open: go("profile/settings"), full: true },
+  // Silo 7: shell
+  { name: "menu-open", tag: "@shell", open: async (page) => { await page.goto("/#/today"); await more(page); } },
+  { name: "about", tag: "@shell", open: go("more/about") },
+];
+
+for (const [mode, settings] of Object.entries(MODES)) {
+  test.describe(mode, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.clock.setFixedTime(NOW);
+      await page.addInitScript((s) => localStorage.setItem("tallylift.settings", JSON.stringify(s)), settings);
+    });
+
+    test(`welcome ${mode}`, { tag: "@first-run" }, async ({ page }) => {
+      await page.goto("/");
+      await expect(page.getByRole("button", { name: "Get started" })).toBeVisible();
+      await expect(page).toHaveScreenshot(`welcome-${mode}.png`);
+    });
+
+    for (const s of SHOTS) {
+      test(`${s.name} ${mode}`, { tag: s.tag }, async ({ page }) => {
+        await page.goto("/");
+        await startSample(page);
+        await expect(heading(page)).toContainText("Underhand Lat Pulldown");
+        await s.open(page);
+        await page.evaluate(() => document.fonts.ready);
+        if (s.full) {
+          // Grow the window to the page's height instead of using fullPage, which would paint the
+          // fixed bottom bar in the middle of a long page.
+          const height = await page.evaluate(() => document.documentElement.scrollHeight);
+          await page.setViewportSize({ width: 360, height: Math.max(740, height) });
+        }
+        await expect(page).toHaveScreenshot(`${s.name}-${mode}.png`);
+      });
+    }
+  });
+}

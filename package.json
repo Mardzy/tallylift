@@ -14,15 +14,19 @@
     "test": "vitest run",
     "check": "pnpm typecheck && pnpm test",
     "tauri": "tauri",
-    "e2e": "playwright test",
+    "e2e": "playwright test --project=e2e",
     "web": "vite",
     "desktop": "sh scripts/with-cargo.sh tauri dev",
     "android": "sh scripts/with-cargo.sh tauri android dev",
     "android:init": "sh scripts/with-cargo.sh tauri android init",
-    "android:build": "sh scripts/with-cargo.sh tauri android build --debug --apk"
+    "android:build": "sh scripts/with-cargo.sh tauri android build --debug --apk",
+    "visual": "playwright test --project=visual",
+    "visual:update": "playwright test --project=visual --update-snapshots"
   },
   "dependencies": {
     "@fluentui/react-components": "^9.75.3",
+    "@fontsource/barlow": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-dialog": "^2.9.0",
     "@tauri-apps/plugin-fs": "^2.8.0",
