@@ -1,0 +1,13 @@
+name: setup
+description: Node from .nvmrc, pnpm from package.json (corepack), cached pnpm store, frozen install.
+runs:
+  using: composite
+  steps:
+    - run: corepack enable
+      shell: bash
+    - uses: actions/setup-node@v4
+      with:
+        node-version-file: .nvmrc
+        cache: pnpm
+    - run: pnpm install --frozen-lockfile
+      shell: bash

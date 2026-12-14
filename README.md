@@ -26,10 +26,14 @@ Display names for exercises come from the bundled `exercises.json`.
 corepack enable      # once: provides the pnpm version pinned in package.json
 fnm use             # reads .nvmrc (Node 24 LTS); `fnm env --use-on-cd` switches per folder
 pnpm install
+pnpm lint       # Biome lint; `pnpm format` formats, `pnpm format:check` checks formatting
 pnpm check      # typecheck + 27 tests (parsers, session builder, log-a-set)
 pnpm e2e        # end-to-end tests: real UI in Chromium at phone width (first time: pnpm exec playwright install chromium)
 pnpm web        # http://localhost:5173, demo with in-memory sample data (nothing is written to disk)
 ```
+
+CI runs each check as its own parallel job on every PR and push to `main`. The list of jobs, the command to run each
+locally, how to update screenshots, and the checks to require on `main` are in [`.github/README.md`](.github/README.md).
 
 ## Run on desktop (Mac, Apple Silicon)
 

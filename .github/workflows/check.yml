@@ -1,41 +1,117 @@
 name: check
+# Every PR and every push to main. Each check is its own job so they run in parallel and a failure names what broke.
+# Run any of them locally with the command in .github/README.md.
 on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
+# A new push to a branch cancels that branch's older run. Runs on main are never cancelled.
+concurrency:
+  group: check-${{ github.head_ref || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 permissions:
   contents: read
 jobs:
-  check:
+  lint:
+    name: lint
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - run: corepack enable
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm check
+      - uses: ./.github/actions/setup
+      # Biome lint + formatting check in one pass; findings show as annotations on the PR diff.
+      - run: pnpm exec biome ci --reporter=github --reporter=default
+
+  typecheck:
+    name: typecheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - run: pnpm typecheck
+
+  unit:
+    name: unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - run: pnpm test
+
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
       - run: pnpm build
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm e2e
+
+  # One job per silo tag, so a red job names the silo. "untagged" runs any spec without one of these tags,
+  # so a new spec is never skipped (tag it to give it its own job).
+  e2e:
+    name: e2e (${{ matrix.silo }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        silo: ["@train", "@shell", "@profile", "@library", "@splits", "@first-run", "@results", "untagged"]
+    env:
+      SILOS: "@train|@shell|@profile|@library|@splits|@first-run|@results"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - name: Playwright version
+        id: pw
+        run: echo "version=$(node -p 'require("@playwright/test/package.json").version')" >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium
+      - name: Install Chromium
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Install Chromium system libraries (browser restored from cache)
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: pnpm exec playwright install-deps chromium
+      - name: e2e ${{ matrix.silo }}
+        if: matrix.silo != 'untagged'
+        run: pnpm e2e --grep "${{ matrix.silo }}"
+      - name: e2e without a silo tag
+        if: matrix.silo == 'untagged'
+        run: pnpm e2e --grep-invert "$SILOS" --pass-with-no-tests
+      - name: Artifact name
+        if: failure()
+        id: name
+        run: echo "value=e2e-results-${MATRIX_SILO#@}" >> "$GITHUB_OUTPUT"
+        env:
+          MATRIX_SILO: ${{ matrix.silo }}
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: e2e-results
-          path: test-results/
+          name: ${{ steps.name.outputs.value }}
+          path: |
+            playwright-report/
+            test-results/
 
   # Screenshots are compared inside the same Playwright image that makes the baselines
   # (see screenshots.yml), so fonts and rendering match exactly.
   visual:
+    name: visual
     runs-on: ubuntu-latest
+    timeout-minutes: 8
     container: mcr.microsoft.com/playwright:v1.63.0-noble
     steps:
       - uses: actions/checkout@v4
-      - run: corepack enable
-      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
       - run: pnpm visual
+      # The HTML report shows expected, actual and diff for each failed screenshot.
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -43,3 +119,38 @@ jobs:
           path: |
             playwright-report/
             test-results/
+
+  # Compile-checks the Rust shell (src-tauri) for desktop Linux.
+  cargo:
+    name: cargo check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: System libraries for Tauri on Linux
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      # generate_context! embeds frontendDist (../dist), so it has to exist; the real UI is built by the build job.
+      - run: mkdir -p dist && echo '<!doctype html><title>TallyLift</title>' > dist/index.html
+      - working-directory: src-tauri
+        run: cargo check --locked
+
+  # One check to require in branch protection: green only when every job above passed.
+  passed:
+    name: all checks passed
+    if: always()
+    needs: [lint, typecheck, unit, build, e2e, visual, cargo]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Every job passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Job results: $RESULTS"
+          for r in $RESULTS; do [ "$r" = success ] || { echo "::error::A required job did not pass ($r)"; exit 1; }; done
