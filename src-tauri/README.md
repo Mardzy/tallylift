@@ -1,0 +1,91 @@
+# src-tauri/: desktop and Android app
+
+The Tauri 2 shell. All app logic lives in the web UI ([`src/`](../src/README.md), [`lib/`](../lib/README.md)); Rust
+only registers three plugins: **dialog** (pick the data folder), **fs** (read and write the markdown files) and
+**persisted-scope** (remember picked folders).
+
+| Command | What |
+|---|---|
+| `pnpm desktop` | Desktop app (`tauri dev`) |
+| `pnpm android:init` | One time: generate the Android project |
+| `pnpm android` | Run on the connected phone or emulator, with live reload |
+| `pnpm android:build` | Debug APK |
+
+## Cargo and company mirrors
+
+The commands above go through `scripts/with-cargo.sh`. If `~/.cargo/config.toml` redirects crates.io to a mirror, it
+uses a separate `CARGO_HOME` (`~/.cache/tallylift/cargo`) for the run and leaves your global config alone; the first
+run downloads crates again. `TALLYLIFT_USE_GLOBAL_CARGO=1` opts out. If you run `tauri` directly, prefix it with
+`sh scripts/with-cargo.sh`.
+
+## Run on desktop (Mac, Apple Silicon)
+
+```sh
+pnpm install
+pnpm desktop
+```
+
+Pick how to start (see [First run](../src/README.md#first-run)), then log a set on Train: it is written to the day's
+`## Actual`. Open the `.md` file to confirm.
+
+## Run on an Android phone
+
+Prerequisites: Android Studio, the SDK and NDK, `JAVA_HOME`, `ANDROID_HOME`, `NDK_HOME`, adb, and the Rust Android
+targets:
+
+```sh
+rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
+```
+
+1. On the phone, enable Developer options and USB debugging, plug it in and accept the prompt. `adb devices` must list it.
+2. One time, generate the Android project (creates `src-tauri/gen/android`; commit it once it builds):
+   ```sh
+   pnpm install
+   pnpm android:init
+   ```
+3. Run it on the phone (Tauri serves the UI to the phone over your network):
+   ```sh
+   pnpm android
+   ```
+   or build and install a debug APK: `pnpm android:build`, then
+   `adb install -r src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk`.
+4. In the app tap **Try with sample data**, open an exercise on Train and save a set.
+5. Check the file on the phone (debug builds allow `run-as`):
+   ```sh
+   adb shell run-as app.tallylift.spike find . -name "$(date +%F).md"
+   adb shell run-as app.tallylift.spike cat <path printed above>
+   ```
+
+Then close and reopen the app and check the set is still there. The [e2e tests](../e2e/README.md) can't cover any of
+this.
+
+## Troubleshooting
+
+- **`forbidden path: …/.coach.json … not allowed on the scope`**: the fs scope. The data folder holds dotfiles
+  (`.coach.json`), which Tauri's scope globs skip by default, and Android's app dir is not under `$APPDATA`. Fixed by
+  `plugins.fs.requireLiteralLeadingDot: false` in `tauri.conf.json` and the explicit app-dir entries in
+  `capabilities/default.json`. A folder picked with the dialog is added to the scope at runtime, so the same dotfile
+  setting applies on desktop.
+- **Cargo can't fetch crates (company mirror)**: see [Cargo and company mirrors](#cargo-and-company-mirrors).
+- **`tauri: command not found`**: `pnpm install` failed first. Fix that and run it again (see
+  [setup](../CONTRIBUTING.md#setup)).
+
+## Status
+
+Checked in a Linux container with no phone and no Android SDK: `cargo check` passes for `src-tauri` (Tauri 2.13),
+which also validates the capability and permission config.
+
+**Not verified yet:** `tauri dev` on a Mac, any Android build, and the real file picker and fs plugin on a device.
+Treat the steps above as untested until they have been run.
+
+## Known risks
+
+1. **Android folder picking (biggest).** The Android picker returns `content://` (Storage Access Framework) URIs, and
+   Tauri's fs plugin is not expected to list or join paths under a picked tree, so Android defaults to app-private
+   storage. A real user-chosen folder on Android likely needs a small Kotlin or Rust plugin over SAF, or a cloud or
+   GitHub store instead of raw folders. Decide this before building more ([silo 8](https://github.com/Mardzy/tallylift/issues/10)).
+2. **App storage is not user-visible** on Android without `adb run-as` (debug builds only). Fine for testing, not for
+   a product.
+3. **fs scope.** Picked folders are granted at runtime and persisted-scope restores them. The static scope covers only
+   the app's own folders: `$APPDATA`, `$APPLOCALDATA`, `$APPCONFIG` and the Android app data dirs
+   (`/data/user/0/app.tallylift.spike`, `/data/data/app.tallylift.spike`).
