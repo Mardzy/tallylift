@@ -54,7 +54,11 @@ export function parseRepo(input: string): { owner: string; repo: string } | null
   return m ? { owner: m[1]!, repo: m[2]! } : null;
 }
 
-export function githubApi(ref: RepoRef, token: string, fetchFn: typeof fetch = (...a) => fetch(...a)): RepoApi & {
+export function githubApi(
+  ref: RepoRef,
+  token: string,
+  fetchFn: typeof fetch = (...a) => fetch(...a),
+): RepoApi & {
   /** Check the token on connect: the repo exists, the token can push, and the branch exists. Throws a readable error. */
   checkAccess(): Promise<void>;
 } {
@@ -86,13 +90,18 @@ export function githubApi(ref: RepoRef, token: string, fetchFn: typeof fetch = (
 
   return {
     async checkAccess() {
-      if (/^ghp_/.test(token)) throw new Error("That's a classic token, which can reach every repository you own. Make a fine-grained token (it starts with github_pat_) for this one repository instead.");
+      if (/^ghp_/.test(token))
+        throw new Error(
+          "That's a classic token, which can reach every repository you own. Make a fine-grained token (it starts with github_pat_) for this one repository instead.",
+        );
       let repo: { permissions?: { push?: boolean } };
       try {
         repo = await call("GET", "");
       } catch (e) {
-        if (e instanceof GitHubError && e.status === 401) throw new Error("GitHub didn't accept that token. Check it was copied in full and hasn't expired.");
-        if (e instanceof GitHubError && e.status === 404) throw new Error(`Can't see ${ref.owner}/${ref.repo}. Check the name, and that the token has access to that repository.`);
+        if (e instanceof GitHubError && e.status === 401)
+          throw new Error("GitHub didn't accept that token. Check it was copied in full and hasn't expired.");
+        if (e instanceof GitHubError && e.status === 404)
+          throw new Error(`Can't see ${ref.owner}/${ref.repo}. Check the name, and that the token has access to that repository.`);
         if (isOffline(e)) throw new Error("Can't reach GitHub. Check your connection and try again.");
         throw e;
       }
@@ -108,7 +117,8 @@ export function githubApi(ref: RepoRef, token: string, fetchFn: typeof fetch = (
       try {
         await call("POST", "/git/blobs", { content: "", encoding: "utf-8" });
       } catch (e) {
-        if (e instanceof GitHubError && (e.status === 403 || e.status === 404)) throw new Error("That token can read the repository but not write to it. Give it Contents: Read and write.");
+        if (e instanceof GitHubError && (e.status === 403 || e.status === 404))
+          throw new Error("That token can read the repository but not write to it. Give it Contents: Read and write.");
         throw e;
       }
     },
@@ -120,7 +130,10 @@ export function githubApi(ref: RepoRef, token: string, fetchFn: typeof fetch = (
     },
 
     async tree(treeSha) {
-      const t = await call<{ tree: { path: string; type: string; sha: string }[]; truncated: boolean }>("GET", `/git/trees/${treeSha}?recursive=1`);
+      const t = await call<{ tree: { path: string; type: string; sha: string }[]; truncated: boolean }>(
+        "GET",
+        `/git/trees/${treeSha}?recursive=1`,
+      );
       if (t.truncated) throw new Error("The repository is too big to list in one go; sync needs a smaller repo.");
       return new Map(t.tree.filter((e) => e.type === "blob").map((e) => [e.path, e.sha]));
     },
@@ -134,7 +147,11 @@ export function githubApi(ref: RepoRef, token: string, fetchFn: typeof fetch = (
     async commit(parent, changes, message) {
       const tree = await call<{ sha: string }>("POST", "/git/trees", {
         base_tree: parent.tree,
-        tree: changes.map((c) => (c.text === null ? { path: c.path, mode: "100644", type: "blob", sha: null } : { path: c.path, mode: "100644", type: "blob", content: c.text })),
+        tree: changes.map((c) =>
+          c.text === null
+            ? { path: c.path, mode: "100644", type: "blob", sha: null }
+            : { path: c.path, mode: "100644", type: "blob", content: c.text },
+        ),
       });
       const commit = await call<{ sha: string }>("POST", "/git/commits", { message, tree: tree.sha, parents: [parent.commit] });
       return commit.sha;

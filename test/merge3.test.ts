@@ -35,6 +35,8 @@ describe("merge3", () => {
   });
 
   it("returns null when one side edits a line and the other adds next to it", () => {
-    expect(merge3(base, base.replace("80x5, 80x5\n", "80x5, 80x5, 80x4\n"), base.replace("80x5, 80x5\n", "80x5, 80x3\n- Curl: 12x10\n"))).toBeNull();
+    expect(
+      merge3(base, base.replace("80x5, 80x5\n", "80x5, 80x5, 80x4\n"), base.replace("80x5, 80x5\n", "80x5, 80x3\n- Curl: 12x10\n")),
+    ).toBeNull();
   });
 });

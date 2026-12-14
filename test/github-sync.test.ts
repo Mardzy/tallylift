@@ -91,15 +91,28 @@ class FakeGitHub implements RepoApi {
 }
 
 // The fake uses "blob:<text>" as the sha; make the sync agree by hashing the same way.
-vi.mock("../lib/store/git-sha.ts", async (orig) => ({ ...(await orig<typeof import("../lib/store/git-sha.ts")>()), gitBlobSha: async (t: string) => `blob:${t}` }));
+vi.mock("../lib/store/git-sha.ts", async (orig) => ({
+  ...(await orig<typeof import("../lib/store/git-sha.ts")>()),
+  gitBlobSha: async (t: string) => `blob:${t}`,
+}));
 
 const COACH = '{"default_athlete":"me"}\n';
 const DAY = "athletes/me/log/2026-12-14.md";
-const LOG = "---\ndate: 2026-12-14\nsession: Push\nstatus: planned\n---\n\n## Plan\n- Bench: 80 x 5, 80 x 5\n- Row: 60 x 8, 60 x 8\n\n## Actual\n";
+const LOG =
+  "---\ndate: 2026-12-14\nsession: Push\nstatus: planned\n---\n\n## Plan\n- Bench: 80 x 5, 80 x 5\n- Row: 60 x 8, 60 x 8\n\n## Actual\n";
 
-function setup(files: Record<string, string> = { ".coach.json": COACH, [DAY]: LOG, "README.md": "code, not data\n" }, gh = new FakeGitHub(files), local = memoryFs()) {
+function setup(
+  files: Record<string, string> = { ".coach.json": COACH, [DAY]: LOG, "README.md": "code, not data\n" },
+  gh = new FakeGitHub(files),
+  local = memoryFs(),
+) {
   let saved: SyncState | null = null;
-  const fs = syncedFs(local, gh, { load: () => saved, save: (s) => void (saved = structuredClone(s)) }, { now: () => new Date("2026-12-14T12:00:00Z") });
+  const fs = syncedFs(
+    local,
+    gh,
+    { load: () => saved, save: (s) => void (saved = structuredClone(s)) },
+    { now: () => new Date("2026-12-14T12:00:00Z") },
+  );
   const store = createFsStore(fs, {});
   return { gh, local, fs, store, saved: () => saved };
 }
@@ -319,17 +332,35 @@ describe("GitHub REST client", () => {
       return new Response(JSON.stringify(json), { status: 200 });
     }) as typeof fetch;
     const api = githubApi({ owner: "o", repo: "r", branch: "main" }, "tok", fake);
-    const sha = await api.commit({ commit: "c1", tree: "t1" }, [{ path: "a.md", text: "x\n" }, { path: "b.md", text: null }], "msg");
+    const sha = await api.commit(
+      { commit: "c1", tree: "t1" },
+      [
+        { path: "a.md", text: "x\n" },
+        { path: "b.md", text: null },
+      ],
+      "msg",
+    );
     expect(sha).toBe("c2");
     expect(await api.moveBranch("c2")).toBe(true);
-    expect(calls.map((c) => `${c.method} ${c.url.replace("https://api.github.com/repos/o/r", "")}`)).toEqual(["POST /git/trees", "POST /git/commits", "PATCH /git/refs/heads/main"]);
-    expect(calls[0]!.body).toEqual({ base_tree: "t1", tree: [{ path: "a.md", mode: "100644", type: "blob", content: "x\n" }, { path: "b.md", mode: "100644", type: "blob", sha: null }] });
+    expect(calls.map((c) => `${c.method} ${c.url.replace("https://api.github.com/repos/o/r", "")}`)).toEqual([
+      "POST /git/trees",
+      "POST /git/commits",
+      "PATCH /git/refs/heads/main",
+    ]);
+    expect(calls[0]!.body).toEqual({
+      base_tree: "t1",
+      tree: [
+        { path: "a.md", mode: "100644", type: "blob", content: "x\n" },
+        { path: "b.md", mode: "100644", type: "blob", sha: null },
+      ],
+    });
     expect(calls[1]!.body).toEqual({ message: "msg", tree: "t2", parents: ["c1"] });
     expect(calls[2]!.body).toEqual({ sha: "c2", force: false });
   });
 
   const R = { owner: "o", repo: "r", branch: "main" };
-  const status = (s: number, message = "nope") => (async () => new Response(JSON.stringify({ message }), { status: s })) as unknown as typeof fetch;
+  const status = (s: number, message = "nope") =>
+    (async () => new Response(JSON.stringify({ message }), { status: s })) as unknown as typeof fetch;
 
   it("treats only a non-fast-forward 422 as 'the branch moved'", async () => {
     expect(await githubApi(R, "t", status(422, "Update is not a fast forward")).moveBranch("c")).toBe(false);

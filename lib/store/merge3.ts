@@ -66,9 +66,10 @@ export function merge3(base: string, mine: string, theirs: string): string | nul
   if (mine === theirs || theirs === base) return mine;
   if (mine === base) return theirs;
   const b = base.split("\n");
-  const tagged = [...diff(b, mine.split("\n")).map((h) => ({ h, mine: true })), ...diff(b, theirs.split("\n")).map((h) => ({ h, mine: false }))].sort(
-    (x, y) => x.h.start - y.h.start || x.h.end - y.h.end,
-  );
+  const tagged = [
+    ...diff(b, mine.split("\n")).map((h) => ({ h, mine: true })),
+    ...diff(b, theirs.split("\n")).map((h) => ({ h, mine: false })),
+  ].sort((x, y) => x.h.start - y.h.start || x.h.end - y.h.end);
   const out: string[] = [];
   let pos = 0;
   let k = 0;

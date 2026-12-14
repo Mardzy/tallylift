@@ -78,7 +78,12 @@ export interface SyncedFsOptions {
 /** Commit message for a batch: the log days it touches, or a file count. */
 export function commitMessage(paths: string[], device?: string): string {
   const days = [...new Set(paths.map((p) => /\/log\/(\d{4}-\d{2}-\d{2})\.md$/.exec(p)?.[1]).filter((d): d is string => !!d))].sort();
-  const what = days.length && days.length === paths.length ? `Log ${days.join(", ")}` : days.length ? `Log ${days.join(", ")} and ${paths.length - days.length} more file${paths.length - days.length === 1 ? "" : "s"}` : `Update ${paths.length === 1 ? paths[0] : `${paths.length} files`}`;
+  const what =
+    days.length && days.length === paths.length
+      ? `Log ${days.join(", ")}`
+      : days.length
+        ? `Log ${days.join(", ")} and ${paths.length - days.length} more file${paths.length - days.length === 1 ? "" : "s"}`
+        : `Update ${paths.length === 1 ? paths[0] : `${paths.length} files`}`;
   return `${what}${device ? ` (TallyLift, ${device})` : " (TallyLift)"}`;
 }
 
@@ -93,7 +98,9 @@ export function syncedFs(local: DataFs, api: RepoApi, store: StateStore, options
     listeners.forEach((l) => l());
   };
   /** Changes to the queue and conflicts are applied to the CURRENT state, never to a snapshot from before a network call. */
-  const editState = (f: (s: { pending: SyncState["pending"]; conflicts: SyncState["conflicts"]; manifest: SyncState["manifest"] }) => void) => {
+  const editState = (
+    f: (s: { pending: SyncState["pending"]; conflicts: SyncState["conflicts"]; manifest: SyncState["manifest"] }) => void,
+  ) => {
     const next = { pending: { ...state.pending }, conflicts: { ...state.conflicts }, manifest: { ...state.manifest } };
     f(next);
     save(next);
@@ -233,7 +240,14 @@ export function syncedFs(local: DataFs, api: RepoApi, store: StateStore, options
         }
       });
     if (changes.length) {
-      const commit = await api.commit(head, changes, commitMessage(changes.map((c) => c.path), options.device));
+      const commit = await api.commit(
+        head,
+        changes,
+        commitMessage(
+          changes.map((c) => c.path),
+          options.device,
+        ),
+      );
       if (!(await api.moveBranch(commit))) {
         apply(false);
         return null;

@@ -3,7 +3,10 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 
 // GitHub sync end to end, against a fake GitHub API served by page.route (no network, no token).
 
-const sha = (text: string) => createHash("sha1").update(`blob ${Buffer.byteLength(text)}\0${text}`).digest("hex");
+const sha = (text: string) =>
+  createHash("sha1")
+    .update(`blob ${Buffer.byteLength(text)}\0${text}`)
+    .digest("hex");
 
 /** Just enough of the GitHub REST API: one repo, one branch, git data endpoints. */
 function fakeGitHub(files: Record<string, string>) {
@@ -27,8 +30,18 @@ function fakeGitHub(files: Record<string, string>) {
       const req = route.request();
       const url = new URL(req.url());
       const path = url.pathname.replace("/repos/me/training", "");
-      const json = (body: unknown, status = 200) => route.fulfill({ status, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(body) });
-      if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" } });
+      const json = (body: unknown, status = 200) =>
+        route.fulfill({
+          status,
+          contentType: "application/json",
+          headers: { "access-control-allow-origin": "*" },
+          body: JSON.stringify(body),
+        });
+      if (req.method() === "OPTIONS")
+        return route.fulfill({
+          status: 204,
+          headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" },
+        });
       if (path === "") return json({ permissions: { push: true } });
       if (path === "/branches/main") return json({ name: "main" });
       if (path === "/git/ref/heads/main") return json({ object: { sha: branch } });
@@ -81,7 +94,7 @@ async function connect(page: Page) {
   await page.getByRole("button", { name: "Connect" }).click();
 }
 
-test("connect a repo, log a set offline-first, then sync it as one commit", async ({ page }) => {
+test("connect a repo, log a set offline-first, then sync it as one commit", { tag: "@sync" }, async ({ page }) => {
   const gh = fakeGitHub({
     ".coach.json": '{ "schema": 1, "units": "kg", "default_athlete": "me", "athletes": { "me": { "name": "Me" } } }\n',
     "exercises.md": "| Exercise | Aliases |\n|---|---|\n| Bench Press | bench |\n",
@@ -108,18 +121,30 @@ test("connect a repo, log a set offline-first, then sync it as one commit", asyn
   expect(gh.commits.size).toBe(2); // two sets, one commit
   expect([...gh.commits.values()][1]!.message).toBe(`Log ${today()} (TallyLift, browser)`);
   expect(gh.file(`athletes/me/log/${today()}.md`)).toMatch(/: 80x5, 80x5/);
-  expect(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("tallylift.githubFiles:me/training@main") ?? "{}")))).not.toContain("coach-ui/render.mjs");
+  expect(
+    await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("tallylift.githubFiles:me/training@main") ?? "{}"))),
+  ).not.toContain("coach-ui/render.mjs");
 });
 
-test("a bad token is refused with a clear message and nothing is saved", async ({ page }) => {
-  await page.route("https://api.github.com/**", (r) => r.fulfill({ status: 401, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: '{"message":"Bad credentials"}' }));
+test("a bad token is refused with a clear message and nothing is saved", { tag: "@sync" }, async ({ page }) => {
+  await page.route("https://api.github.com/**", (r) =>
+    r.fulfill({
+      status: 401,
+      contentType: "application/json",
+      headers: { "access-control-allow-origin": "*" },
+      body: '{"message":"Bad credentials"}',
+    }),
+  );
   await connect(page);
   await expect(page.getByRole("alert")).toContainText("didn't accept that token");
   expect(await page.evaluate(() => localStorage.getItem("tallylift.github"))).toBeNull();
 });
 
-test("disconnect forgets the token but keeps unsynced sets; reconnecting pushes them", async ({ page }) => {
-  const gh = fakeGitHub({ ".coach.json": '{ "default_athlete": "me" }\n', "exercises.md": "| Exercise | Aliases |\n|---|---|\n| Bench Press | bench |\n" });
+test("disconnect forgets the token but keeps unsynced sets; reconnecting pushes them", { tag: "@sync" }, async ({ page }) => {
+  const gh = fakeGitHub({
+    ".coach.json": '{ "default_athlete": "me" }\n',
+    "exercises.md": "| Exercise | Aliases |\n|---|---|\n| Bench Press | bench |\n",
+  });
   await page.route("https://api.github.com/**", (r) => gh.handle(r));
   await connect(page);
   await page.goto("/#/profile/quick-add");
@@ -140,9 +165,18 @@ test("disconnect forgets the token but keeps unsynced sets; reconnecting pushes 
   expect(gh.file(`athletes/me/log/${today()}.md`)).toMatch(/: 80x5/);
 });
 
-test("a read-only or classic token is refused before anything is saved", async ({ page }) => {
+test("a read-only or classic token is refused before anything is saved", { tag: "@sync" }, async ({ page }) => {
   const gh = fakeGitHub({ ".coach.json": "{}\n" });
-  await page.route("https://api.github.com/**", (r) => (r.request().method() === "POST" ? r.fulfill({ status: 403, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: '{"message":"Resource not accessible by personal access token"}' }) : gh.handle(r)));
+  await page.route("https://api.github.com/**", (r) =>
+    r.request().method() === "POST"
+      ? r.fulfill({
+          status: 403,
+          contentType: "application/json",
+          headers: { "access-control-allow-origin": "*" },
+          body: '{"message":"Resource not accessible by personal access token"}',
+        })
+      : gh.handle(r),
+  );
   await connect(page);
   await expect(page.getByRole("alert")).toContainText("can read the repository but not write");
   await page.getByLabel("Token").fill("ghp_classic");

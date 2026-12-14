@@ -65,7 +65,8 @@ function lazyFs(make: Promise<DataFs>): DataFs {
 }
 
 function localCopy(c: RepoRef): DataFs {
-  if (isTauri()) return lazyFs(appDataDir().then(async (d) => tauriFs(await join(d, "github", c.owner, c.repo, encodeURIComponent(c.branch)))));
+  if (isTauri())
+    return lazyFs(appDataDir().then(async (d) => tauriFs(await join(d, "github", c.owner, c.repo, encodeURIComponent(c.branch)))));
   const fs = memoryFs((JSON.parse(localStorage.getItem(FILES(c)) ?? "null") as Record<string, string> | null) ?? {});
   const keep = () => localStorage.setItem(FILES(c), JSON.stringify(fs.files));
   const write = fs.writeText;

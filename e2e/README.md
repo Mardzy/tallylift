@@ -22,6 +22,7 @@ Both run the real UI in Chromium (touch) against the browser demo's sample data 
 | `first-run.spec.ts` | `@first-run` | 5 First run and wizard |
 | `profile.spec.ts` | `@profile` | 6 Profile, settings and units |
 | `shell.spec.ts` | `@shell` | 7 App shell and navigation |
+| `github-sync.spec.ts` | `@sync` | GitHub sync (#16), against a fake GitHub API via `page.route` |
 
 `helpers.ts` holds the shared locators and `appHooks()`: each test starts on the sample data, and any console error fails it.
 
