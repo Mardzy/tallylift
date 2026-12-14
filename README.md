@@ -49,4 +49,5 @@ disk; clear the site's data to reset it. First time with pnpm or Node? See [CONT
 | [test/README.md](test/README.md) | Unit tests |
 | [e2e/README.md](e2e/README.md) | End-to-end and visual tests, updating screenshots |
 | [src-tauri/README.md](src-tauri/README.md) | Desktop and Android: run, troubleshoot, known risks |
+| [.github/README.md](.github/README.md) | CI checks, the command to run each locally, updating screenshots, branch protection |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Silos, issues, branches and what "done" means |

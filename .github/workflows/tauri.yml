@@ -1,5 +1,6 @@
 name: tauri
-# Compile-checks the native shell (src-tauri) for desktop Linux and Android (aarch64).
+# Compile-checks the native shell (src-tauri) for Android (aarch64). The desktop Linux check is the `cargo check`
+# job in check.yml, which runs on every PR so it can be required.
 # The Android check needs no SDK or NDK: it type-checks the Rust side, including the mobile entry point.
 # Only aarch64 is checked; `pnpm android:build` also targets armv7, i686 and x86_64, which this does not cover.
 on:
@@ -31,9 +32,6 @@ jobs:
           workspaces: src-tauri
       # generate_context! embeds frontendDist (../dist), so it has to exist; the real UI is built and tested in check.yml.
       - run: mkdir -p dist && echo '<!doctype html><title>TallyLift</title>' > dist/index.html
-      - name: cargo check (desktop)
-        working-directory: src-tauri
-        run: cargo check --locked
       - name: cargo check (Android, aarch64)
         working-directory: src-tauri
         run: cargo check --locked --target aarch64-linux-android

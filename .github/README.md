@@ -1,0 +1,100 @@
+# CI
+
+Three workflows and one shared setup step.
+
+| File | Runs | What |
+|---|---|---|
+| `workflows/check.yml` | every PR, every push to `main`, manual | All checks below, each its own job, in parallel |
+| `workflows/tauri.yml` | PRs and pushes to `main` that touch `src-tauri/`, `package.json` or the lockfile | `cargo check` of the Rust shell for Android (aarch64); not required, since it doesn't run on every PR |
+| `workflows/screenshots.yml` | manual, or the `update-screenshots` PR label | Regenerates visual baselines and commits them to the branch |
+| `actions/setup/action.yml` | used by the jobs | Node from `.nvmrc`, pnpm from `package.json` via corepack, cached pnpm store, `pnpm install --frozen-lockfile` |
+
+A new push to a PR cancels that PR's run still in progress, so only the latest commit is checked. Runs on
+`main` are never cancelled.
+
+## Checks
+
+| Check (job name) | What it catches | Run it locally |
+|---|---|---|
+| `lint` | Biome lint rules and formatting | `pnpm lint` and `pnpm format:check` (`pnpm format` fixes formatting; `pnpm exec biome ci` runs both like CI) |
+| `typecheck` | Type errors | `pnpm typecheck` |
+| `unit` | Vitest unit tests in `test/` | `pnpm test` |
+| `build` | Vite production build | `pnpm build` |
+| `e2e (@train)` … `e2e (@results)` | One silo's end-to-end tests: `@train`, `@shell`, `@profile`, `@library`, `@splits`, `@first-run`, `@results` | `pnpm e2e --grep @train` (any tag) |
+| `e2e (untagged)` | Any e2e test without one of those tags, so a new spec is never skipped | `pnpm e2e --grep-invert "@train\|@shell\|@profile\|@library\|@splits\|@first-run\|@results"` |
+| `visual` | Screenshots against the baselines, in `mcr.microsoft.com/playwright:v1.63.0-noble` | `pnpm visual`; matches CI only inside that image (see below) |
+| `cargo check` | The Rust shell in `src-tauri` compiles for desktop Linux | `pnpm build && cd src-tauri && cargo check` |
+| `all checks passed` | Green only when every job above passed | — |
+
+Before pushing: `pnpm exec biome ci && pnpm check && pnpm build && pnpm e2e`.
+
+When a job fails, the PR shows the failing line as an annotation (lint, e2e, visual), and failed e2e and visual jobs
+upload their Playwright report as an artifact (`e2e-results-<silo>`, `visual-report`) on the run's summary page. The
+visual report has the expected, actual and diff image for each screen.
+
+### Lint and formatting
+
+Biome (`biome.json`) runs its recommended rules plus the React hooks rules. It is not ESLint because
+typescript-eslint does not support TypeScript 7 yet.
+
+The config starts from what passes on today's code, so nobody had to fix other silos' files:
+
+- **Rules turned off** under `linter.rules` are ones today's code breaks (for example `useExhaustiveDependencies`,
+  `noNonNullAssertion`, a few a11y rules). `useHookAtTopLevel` is on. When a silo cleans up its files, turn a rule
+  back on for those files with an `overrides` entry, or for everyone once the whole codebase passes.
+- **Files not yet formatted** are listed as `!path` under `formatter.includes`. Every other file, including every
+  new file, must be formatted. To adopt a file: `pnpm exec biome format --write <file>`, then delete its line.
+  Markdown is not formatted.
+
+## e2e tests and silo tags
+
+Each silo's spec tags its `describe` with its silo (`{ tag: "@train" }`), and the `e2e` job runs one matrix entry
+per tag, so a red job names the silo. A spec with none of the tags runs in `e2e (untagged)`. To give a new silo its
+own job, add its tag to `matrix.silo` and to `SILOS` in `check.yml`.
+
+The e2e and visual jobs run in `mcr.microsoft.com/playwright:v1.63.0-noble`, which ships Chromium and its system
+libraries, so nothing is downloaded or apt-installed per run (the image is the browser cache). When `@playwright/test`
+is bumped, bump the image tag in `check.yml` and `screenshots.yml` to the same version. The containers run with
+`--init` so the Vite dev server Playwright starts is reaped when it exits; without it the second Playwright run in a job
+finds the old server's PID in Vite's lock and refuses to start.
+
+## Updating screenshots
+
+Baselines must be made in the Playwright image the `visual` job uses; fonts render differently on a Mac. To accept
+an intended visual change on a PR:
+
+- **Actions > update screenshots > Run workflow**, choose the PR's branch under "Use workflow from", or
+  `gh workflow run "update screenshots" --ref <branch>`; or
+- add the label **update-screenshots** to the PR.
+
+The manual run uses the branch's own copy of `screenshots.yml`, so a branch made before the manual trigger
+reached `main` fails with "does not have a workflow_dispatch trigger": merge `main` into it first, or use the label.
+
+It regenerates every baseline in the image, compares once more, commits to the branch as `github-actions[bot]` and
+removes the label. It refuses to run on `main` and on forks. GitHub does not start `check` for that bot push; the
+next push to the branch does (or run `check` by hand from Actions). Review the new images in the PR diff.
+
+## Branch protection for `main` (Paul)
+
+Settings > Branches > Add branch ruleset (or classic rule) for `main`: require a pull request, require status
+checks to pass, require branches to be up to date. Required checks, from the `check` workflow:
+
+```
+lint
+typecheck
+unit
+build
+e2e (@train)
+e2e (@shell)
+e2e (@profile)
+e2e (@library)
+e2e (@splits)
+e2e (@first-run)
+e2e (@results)
+e2e (untagged)
+visual
+cargo check
+```
+
+Or require only `all checks passed`, which fails if any of them fails or is cancelled, and doesn't need updating when
+a job is added.
