@@ -54,6 +54,8 @@ export default function Wizard({ store, library, revision, blank = false, onChan
   const [rotPick, setRotPick] = useState("");
   const [hasProgram, setHasProgram] = useState(false);
   useEffect(() => { saveDraft(d); }, [d]);
+  useEffect(() => { window.scrollTo(0, 0); }, [d.step]); // each step starts at its top, not where Next was tapped
+  const [discard, setDiscard] = useState(false);
   useEffect(() => {
     void (async () => setHasProgram(parseProgram((await store.readProgramMd(await store.defaultAthlete())) ?? "").sessions.length > 0))().catch(() => undefined);
   }, [store, revision]);
@@ -138,10 +140,8 @@ export default function Wizard({ store, library, revision, blank = false, onChan
 
   const sets = plan ? weeklySets(plan, library) : {};
   const notes = plan ? coverageNotes(sets) : [];
-  const exit = <Button as="a" href="#/today" size="large" appearance="secondary" style={{ minHeight: 48, background: "rgba(255,255,255,.95)", color: "#b3001e", fontWeight: 700 }}>Save and exit</Button>;
-
   return (
-    <Page title="Build my split" subtitle={`Step ${d.step + 1} of 6`} lead={STEPS[d.step]!} headerAction={exit}>
+    <Page title="Build my split" subtitle={`Step ${d.step + 1} of 6`} lead={STEPS[d.step]!}>
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         {d.step === 0 && (
           <div role="radiogroup" aria-label="Goal" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -307,8 +307,12 @@ export default function Wizard({ store, library, revision, blank = false, onChan
             <Button appearance="primary" size="large" style={{ flex: 2, minHeight: 56 }} disabled={busy || errors.length > 0} onClick={() => (hasProgram ? setConfirm(true) : void finish())}>{busy ? "Saving…" : "Start this split"}</Button>
           )}
         </div>
-        <Button appearance="transparent" size="large" style={{ minHeight: 48 }} onClick={() => { clearDraft(); setD(freshDraft()); location.hash = "#/today"; }}>Discard draft</Button>
+        <div style={{ display: "flex", gap: 12 }}>
+          <Button as="a" href="#/today" appearance="transparent" size="large" style={{ flex: 1, minHeight: 48 }}>Save and exit</Button>
+          <Button appearance="transparent" size="large" style={{ flex: 1, minHeight: 48 }} onClick={() => setDiscard(true)}>Discard draft</Button>
+        </div>
       </div>
+      {discard && <ConfirmDialog title="Discard this draft?" text="Your answers and session edits are lost." confirm="Discard" danger onCancel={() => setDiscard(false)} onConfirm={() => { clearDraft(); location.hash = "#/today"; }} />}
       {confirm && <ConfirmDialog title="Start this new split?" text="Your current split is kept in Saved splits, with its history. Train follows the new split." confirm="Start new split" onCancel={() => setConfirm(false)} onConfirm={() => (setConfirm(false), void finish())} />}
     </Page>
   );

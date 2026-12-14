@@ -49,6 +49,28 @@ test.describe("First run and wizard", { tag: "@first-run" }, () => {
       await expect(page.getByRole("region", { name: "Split" })).toContainText("Upper A → Lower A → Upper B → Lower B");
     });
 
+    test("wizard header stays on one line, each step opens at its top, and discarding asks first", async ({ page }) => {
+      await page.getByRole("button", { name: "Get started" }).click();
+      await page.getByRole("button", { name: "Build my split" }).click();
+      const header = (await page.locator("header").boundingBox())!;
+      expect(header.height).toBeLessThan(72); // title and "Step 1 of 6" on one line
+      await expect(page.locator("header").getByRole("link", { name: "Save and exit" })).toHaveCount(0);
+      await expect(page.getByRole("link", { name: "Save and exit" })).toBeVisible();
+      for (let i = 0; i < 4; i++) await page.getByRole("button", { name: "Next" }).click();
+      await expect(page.locator("header")).toContainText("Step 5 of 6"); // the long session editor
+      await page.getByRole("button", { name: "Next" }).click();
+      await expect(page.locator("header")).toContainText("Step 6 of 6");
+      await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+      await page.getByRole("button", { name: "Discard draft" }).click();
+      const dlg = page.getByRole("alertdialog", { name: "Discard this draft?" });
+      await dlg.getByRole("button", { name: "Cancel" }).click();
+      await expect(page.locator("header")).toContainText("Step 6 of 6"); // nothing lost
+      await page.getByRole("button", { name: "Discard draft" }).click();
+      await dlg.getByRole("button", { name: "Discard" }).click();
+      await expect(page).toHaveURL(/#\/today$/);
+      await expect(page.getByRole("region", { name: "Unfinished split" })).toHaveCount(0);
+    });
+
     test("start empty opens the app with no program", async ({ page }) => {
       await page.getByRole("button", { name: "Get started" }).click();
       await page.getByRole("button", { name: "Start empty" }).click();
