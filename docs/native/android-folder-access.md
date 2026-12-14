@@ -1,6 +1,6 @@
 # Decision note: where TallyLift's files live on Android
 
-Status: **proposed, waiting on Paul** (silo 8, issue #10). Written 2026-12-14.
+Status: **decided 2026-12-14: C on top of A** (GitHub sync to the `training` repo, app storage as the offline copy). Silo 8, issue #10.
 
 ## The problem
 
