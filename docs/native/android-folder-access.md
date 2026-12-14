@@ -35,7 +35,7 @@ segment by segment, since URIs cannot be joined like paths.
   extra Play permissions (SAF needs none).
 - **Against:** a folder on the phone is still only on the phone. To reach the laptop and the coach chats you would also
   need a sync app (Syncthing, Drive for desktop, a git client like MGit) pointed at that folder, and concurrent edits on
-  two devices can overwrite each other (risk 6 in the README). SAF calls are slower than plain file I/O and listing a
+  two devices can overwrite each other (see [Known limits](../../lib/README.md#known-limits)). SAF calls are slower than plain file I/O and listing a
   big log folder means one call per file. It is a third-party plugin with frequent major versions, so upgrades need care.
   Roughly two to three days of work including device testing.
 

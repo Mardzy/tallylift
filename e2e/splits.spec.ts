@@ -76,6 +76,8 @@ test.describe("Splits and rotation", { tag: "@splits" }, () => {
       await page.reload();
       await expect(page.locator("header")).toContainText("Push A copy");
       await nav(page).getByRole("link", { name: "Train" }).click();
+      await page.getByRole("region", { name: "Rotation" }).getByRole("button", { name: "Do a different session" }).click();
+      await expect(page.getByRole("dialog", { name: "Do a different session" }).getByRole("button", { name: /Push A copy/ })).toBeVisible(); // the new session reaches Train
     });
   });
 
