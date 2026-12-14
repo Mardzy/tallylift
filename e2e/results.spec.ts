@@ -97,6 +97,13 @@ test.describe("Results and past days", { tag: "@results" }, () => {
       await expect(page.getByRole("region", { name: "Days" })).toBeVisible();
     });
 
+    test("a review opened cold (reload) gets the page resets too", async ({ page }) => {
+      await page.goto("/#/history/review/2026-W50");
+      await page.reload();
+      await expect(page.getByRole("region", { name: "Lifts" })).toBeVisible();
+      expect(await page.evaluate(() => [getComputedStyle(document.body).margin, getComputedStyle(document.body).boxSizing])).toEqual(["0px", "border-box"]);
+    });
+
     test("a review that does not exist says so and offers the way back", async ({ page }) => {
       await page.goto("/#/history/review/1999-W01");
       await expect(page.getByRole("alert")).toContainText('no review "1999-W01"');

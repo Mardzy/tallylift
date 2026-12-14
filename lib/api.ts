@@ -35,7 +35,7 @@ export async function readData({ store, athlete }: SessionDataOptions): Promise<
 
 /** One review's page data; throws when there is no such review. */
 export function reviewPage(logs: Logs, names: ExerciseNames, reviews: Reviews, id: string): ReviewData {
-  const review = reviews[id];
+  const review = Object.hasOwn(reviews, id) ? reviews[id] : undefined;
   if (!review) throw new Error(`no review "${id}"; reviews live in athletes/<id>/reviews/<id>.md`);
   return buildReview(logs, names, id, review);
 }

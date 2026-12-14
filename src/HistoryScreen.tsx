@@ -5,7 +5,7 @@ import { formatDate } from "../lib/dates";
 import type { WritableStore } from "../lib/store/fs-store";
 import { useReview, useSessionIndex } from "./data/hooks";
 import { Empty, Loaded } from "./Loaded";
-import Page, { useCards } from "./Page";
+import Page, { useCards, useGlobalStyles } from "./Page";
 import ReviewPage from "./pages/ReviewPage";
 import { usePageStyles } from "./pages/pageStyles";
 import { sessionTheme } from "./theme";
@@ -85,8 +85,15 @@ const useStyles = makeStyles({
 
 const back = <Button as="a" href="#/history" size="large" style={{ minHeight: 48, marginTop: 20 }}>Back to Results</Button>;
 
+/** A missing review says so; a review that is there but does not build says why. */
+function reviewError(id: string, error: unknown): string {
+  const msg = error instanceof Error ? error.message : String(error);
+  return msg.startsWith("no review") ? `There is no review "${id}".` : `Review "${id}" could not be opened: ${msg}`;
+}
+
 /** One review (#/history/review/<id>): the same page the coach renders, in the app. */
 export function ReviewScreen({ id }: { id: string }) {
+  useGlobalStyles();
   const review = useReview(id);
   const s = useStyles();
   const p = usePageStyles();
@@ -101,7 +108,7 @@ export function ReviewScreen({ id }: { id: string }) {
       ) : (
         <main className={p.main} style={{ paddingTop: 16 }}>
           <div className={p.wrap}>
-            {review.error ? <p role="alert">There is no review "{id}".</p> : <Empty>Loading…</Empty>}
+            {review.error ? <p role="alert">{reviewError(id, review.error)}</p> : <Empty>Loading…</Empty>}
             {review.error && back}
           </div>
         </main>

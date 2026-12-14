@@ -52,7 +52,7 @@ Each silo owns its files; see [CONTRIBUTING.md](../CONTRIBUTING.md) for how silo
 | 8 Native shell | `data/tauri-fs.ts` |
 | Shared | `Loaded.tsx`, `components/Credit.tsx`, `components/sheetStyles.ts`, `pages/pageStyles.ts` |
 
-The review page (`pages/ReviewPage.tsx`) has no link in the app yet; that is part of silo 4.
+The review page (`pages/ReviewPage.tsx`) opens from Results at `#/history/review/<id>` (`ReviewScreen` in `HistoryScreen.tsx`).
 
 ## Data
 
