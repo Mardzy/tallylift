@@ -52,10 +52,15 @@ jobs:
 
   # One job per silo tag, so a red job names the silo. "untagged" runs any spec without one of these tags,
   # so a new spec is never skipped (tag it to give it its own job).
+  # Runs in the Playwright image, which ships Chromium and its system libraries: no browser download and no apt,
+  # which on the hosted runners sometimes stalls for many minutes.
   e2e:
     name: e2e (${{ matrix.silo }})
     runs-on: ubuntu-latest
     timeout-minutes: 8
+    container:
+      image: mcr.microsoft.com/playwright:v1.63.0-noble
+      options: --init
     strategy:
       fail-fast: false
       matrix:
@@ -65,21 +70,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
-      - name: Playwright version
-        id: pw
-        run: echo "version=$(node -p 'require("@playwright/test/package.json").version')" >> "$GITHUB_OUTPUT"
-      - name: Cache Playwright browsers
-        id: pw-cache
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium
-      - name: Install Chromium
-        if: steps.pw-cache.outputs.cache-hit != 'true'
-        run: pnpm exec playwright install --with-deps chromium
-      - name: Install Chromium system libraries (browser restored from cache)
-        if: steps.pw-cache.outputs.cache-hit == 'true'
-        run: pnpm exec playwright install-deps chromium
       - name: e2e ${{ matrix.silo }}
         if: matrix.silo != 'untagged'
         run: pnpm e2e --grep "${{ matrix.silo }}"
@@ -106,7 +96,9 @@ jobs:
     name: visual
     runs-on: ubuntu-latest
     timeout-minutes: 8
-    container: mcr.microsoft.com/playwright:v1.63.0-noble
+    container:
+      image: mcr.microsoft.com/playwright:v1.63.0-noble
+      options: --init
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
@@ -127,10 +119,14 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      # The runner's apt mirror sometimes stalls: give up on a slow connection after 30 s and retry, and stop the step
+      # after 5 minutes instead of using up the job's time.
       - name: System libraries for Tauri on Linux
+        timeout-minutes: 5
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev
+          apt_opts="-o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30"
+          sudo apt-get $apt_opts update -qq
+          sudo apt-get $apt_opts install -y -qq --no-install-recommends libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:

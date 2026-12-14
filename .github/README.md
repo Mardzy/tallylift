@@ -51,7 +51,11 @@ Each silo's spec tags its `describe` with its silo (`{ tag: "@train" }`), and th
 per tag, so a red job names the silo. A spec with none of the tags runs in `e2e (untagged)`. To give a new silo its
 own job, add its tag to `matrix.silo` and to `SILOS` in `check.yml`.
 
-Chromium is cached per Playwright version (`~/.cache/ms-playwright`); its system libraries are installed each run.
+The e2e and visual jobs run in `mcr.microsoft.com/playwright:v1.63.0-noble`, which ships Chromium and its system
+libraries, so nothing is downloaded or apt-installed per run (the image is the browser cache). When `@playwright/test`
+is bumped, bump the image tag in `check.yml` and `screenshots.yml` to the same version. The containers run with
+`--init` so the Vite dev server Playwright starts is reaped when it exits; without it the second Playwright run in a job
+finds the old server's PID in Vite's lock and refuses to start.
 
 ## Updating screenshots
 
