@@ -140,7 +140,7 @@ on a device. Treat the Android steps above as untested until you run them.
    app-private storage. A real "user-chosen folder" on Android likely needs a small Kotlin/Rust plugin over SAF, or a
    cloud/GitHub store instead of raw folders. Decide this before building more.
 2. **App-private storage is not user-visible** on Android without `adb run-as` (debug builds only); fine for a spike, not a product.
-3. **fs scope.** Picked folders are granted at runtime (persisted-scope restores them); the static scope is only `$APPDATA`.
+3. **fs scope.** Picked folders are granted at runtime (persisted-scope restores them); the static scope covers `$APPDATA`, `$APPLOCALDATA`, `$APPCONFIG` and the Android app data dirs (`/data/user/0/app.tallylift.spike`, `/data/data/app.tallylift.spike`).
 4. **Data is re-read and re-parsed on every refresh.** Fine for dozens of logs; revisit for years of history on a phone.
 5. **Format drift.** `lib/` is a copy of `training/coach-ui/lib`; parser fixes must be mirrored until it is shared as a package.
 6. **Concurrent edits.** Appending a set is read-modify-write on a whole file; two devices editing the same day (e.g. via a synced folder) can overwrite each other.

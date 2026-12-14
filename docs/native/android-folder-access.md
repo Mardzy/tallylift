@@ -59,13 +59,13 @@ coach plugin already commits to from your laptop and other chats. App storage st
 Same shape as C but with OAuth setup, a second copy of the data outside the repo the coach uses, and no git history.
 Not worth it while the coach data already lives in GitHub.
 
-## Recommendation
+## Recommendation (Paul chose this on 2026-12-14)
 
 **C on top of A.** Keep app storage as the local, offline copy (it already works and needs no change) and add a GitHub
 sync to the `training` repo as the source of truth. It is the only option that lets the phone and the coach chats see
 the same log, which is the point of reading the coach plugin's format. Skip B unless you specifically want a
 visible folder on the phone; it adds a plugin and still needs a separate sync tool to reach the laptop.
 
-Until this is decided, Android stays on app storage, and the device checklist (`android-device-checklist.md`) tests
+Until the GitHub store silo ships, Android stays on app storage, and the device checklist (`android-device-checklist.md`) tests
 that path. The GitHub store would be its own silo (it touches `lib/store/`, settings and the welcome screen), not part
 of silo 8.
