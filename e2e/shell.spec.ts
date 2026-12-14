@@ -80,6 +80,7 @@ test.describe("App shell and navigation", { tag: "@shell" }, () => {
       ["oneoff", "One-off workout", "Train"],
       ["history", "Results", "Results"],
       ["history/2026-12-08", "Tuesday 8 December", "Results"],
+      ["history/review/2026-W50", "1 Dec – 10 Dec 2026", "Results"],
       ["splits", "Splits", "More"],
       ["splits/~edit", "Edit split", "More"],
       ["splits/new", "Add session", "More"],

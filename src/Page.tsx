@@ -8,7 +8,8 @@ import { sessionTheme } from "./theme";
 import { useSettings } from "./settings";
 import useDarkMode from "./useDarkMode";
 
-const useGlobalStyles = makeStaticStyles({
+/** Page resets (margin, box-sizing); every top-level screen calls it so a cold load looks the same. */
+export const useGlobalStyles = makeStaticStyles({
   "*": { boxSizing: "border-box", minWidth: 0 },
   "html, body": { margin: 0 },
   body: { overflowX: "clip" },

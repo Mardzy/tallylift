@@ -17,7 +17,7 @@ import Exercises, { ExerciseDetail, ExerciseFormPage } from "./ExercisesScreen";
 import { MeasurementsEditPage, Profile, ProfileEditPage } from "./ProfileScreen";
 import { SessionDetailPage, SessionFormPage, SlotFormPage, SplitFormPage, Splits } from "./SessionsScreen";
 import About from "./AboutScreen";
-import History from "./HistoryScreen";
+import History, { ReviewScreen } from "./HistoryScreen";
 import SettingsScreen from "./SettingsScreen";
 import LogSet from "./LogSet";
 import Workout from "./Workout";
@@ -50,6 +50,7 @@ export const ROUTES: Route[] = [
   { path: "oneoff", tab: "today", render: (c) => <OneOff store={c.store} library={library} onChanged={c.onChanged} /> },
   // Results
   { path: "history", tab: "history", render: (c) => <History store={c.store} revision={c.revision} /> },
+  { path: "history/review/:id", tab: "history", render: (c) => <ReviewScreen id={c.params.id!} /> },
   {
     path: "history/:day",
     tab: "history",
