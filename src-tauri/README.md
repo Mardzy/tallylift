@@ -57,7 +57,13 @@ rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-andro
    ```
 
 Then close and reopen the app and check the set is still there. The [e2e tests](../e2e/README.md) can't cover any of
-this.
+this. The full pass to run after any native change (install, log a set, close and reopen, read the file) is
+[`docs/native/android-device-checklist.md`](../docs/native/android-device-checklist.md).
+
+## CI
+
+`.github/workflows/tauri.yml` runs `cargo check` on `src-tauri` for desktop Linux and Android (aarch64) whenever
+`src-tauri/` or the dependencies change. To run the same check locally: `pnpm build && cd src-tauri && cargo check`.
 
 ## Troubleshooting
 
@@ -83,7 +89,8 @@ Treat the steps above as untested until they have been run.
 1. **Android folder picking (biggest).** The Android picker returns `content://` (Storage Access Framework) URIs, and
    Tauri's fs plugin is not expected to list or join paths under a picked tree, so Android defaults to app-private
    storage. A real user-chosen folder on Android likely needs a small Kotlin or Rust plugin over SAF, or a cloud or
-   GitHub store instead of raw folders. Decide this before building more ([silo 8](https://github.com/Mardzy/tallylift/issues/10)).
+   GitHub store instead of raw folders. The options for a user-visible or synced folder are in
+   [`docs/native/android-folder-access.md`](../docs/native/android-folder-access.md).
 2. **App storage is not user-visible** on Android without `adb run-as` (debug builds only). Fine for testing, not for
    a product.
 3. **fs scope.** Picked folders are granted at runtime and persisted-scope restores them. The static scope covers only
