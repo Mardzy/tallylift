@@ -31,8 +31,11 @@ jobs:
           # No procps in the image, so find the processes through /proc. "[v]ite" keeps grep from matching itself.
           vite_pids() { for p in /proc/[0-9]*; do tr '\0' ' ' < "$p/cmdline" 2>/dev/null | grep -q '[v]ite' && echo "${p#/proc/}"; done; true; }
           pids=$(vite_pids); [ -z "$pids" ] || kill $pids 2>/dev/null || true
-          for i in $(seq 1 20); do [ -z "$(vite_pids)" ] && exit 0; sleep 0.5; done
+          for i in $(seq 1 20); do [ -z "$(vite_pids)" ] && break; sleep 0.5; done
           kill -9 $(vite_pids) 2>/dev/null || true
+          # Without an init, a killed Vite stays a zombie whose PID still looks alive, so Vite 8 keeps refusing
+          # to start next to its lock file (node_modules/.vite/lock). Nothing else runs here: drop the stale lock.
+          rm -rf node_modules/.vite/lock
       # A push made with GITHUB_TOKEN doesn't start check.yml, so prove the new baselines are stable here.
       - name: Compare again with the new baselines
         run: pnpm visual
