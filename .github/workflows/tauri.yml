@@ -1,0 +1,39 @@
+name: tauri
+# Compile-checks the native shell (src-tauri) for desktop Linux and Android (aarch64).
+# The Android check needs no SDK or NDK: it type-checks the Rust side, including the mobile entry point.
+# Only aarch64 is checked; `pnpm android:build` also targets armv7, i686 and x86_64, which this does not cover.
+on:
+  pull_request:
+    paths: [src-tauri/**, package.json, pnpm-lock.yaml, .github/workflows/tauri.yml]
+  push:
+    branches: [main]
+    paths: [src-tauri/**, package.json, pnpm-lock.yaml, .github/workflows/tauri.yml]
+  workflow_dispatch:
+concurrency:
+  group: tauri-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  cargo-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: System libraries for Tauri on Linux
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev libxdo-dev libssl-dev
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      # generate_context! embeds frontendDist (../dist), so it has to exist; the real UI is built and tested in check.yml.
+      - run: mkdir -p dist && echo '<!doctype html><title>TallyLift</title>' > dist/index.html
+      - name: cargo check (desktop)
+        working-directory: src-tauri
+        run: cargo check --locked
+      - name: cargo check (Android, aarch64)
+        working-directory: src-tauri
+        run: cargo check --locked --target aarch64-linux-android
