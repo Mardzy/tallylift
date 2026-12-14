@@ -74,7 +74,7 @@ export function parseProfile(markdown: string | null): Profile {
 
 export function serializeProfile(p: Profile): string {
   const out = [START, "## App fields", ""];
-  if (p.birthDate) out.push(`- birth_date: ${p.birthDate}`, `- age: ${ageOn(p.birthDate)}`); // age kept for the coach; it is recomputed on every save
+  if (p.birthDate) out.push(`- birth_date: ${p.birthDate}`, `- age: ${ageOn(p.birthDate, todayIso())}`); // age kept for the coach; it is recomputed on every save
   else if (p.age !== null) out.push(`- age: ${p.age}`);
   if (p.heightCm !== null) out.push(`- height_cm: ${p.heightCm}`);
   out.push("", "### Goals", "", ...p.goals.map((g) => `- ${g}`), "", "### Bodyweight", "", "| Date | Weight kg |", "| --- | --- |");
@@ -94,7 +94,7 @@ export function setProfile(markdown: string | null, p: Profile): string {
 }
 
 /** The age to show: computed from the birth date, else the old stored age. */
-export const ageOf = (p: Pick<Profile, "age" | "birthDate">): number | null => (p.birthDate ? ageOn(p.birthDate) : p.age);
+export const ageOf = (p: Pick<Profile, "age" | "birthDate">): number | null => (p.birthDate ? ageOn(p.birthDate, todayIso()) : p.age);
 
 export function validateDate(text: string, what: string): { error: string | null; iso?: string } {
   const iso = dmyToIso(text);
@@ -110,8 +110,8 @@ export function validateProfileFields(f: { birthDate: string; height: string; go
   if (f.birthDate.trim()) {
     const d = validateDate(f.birthDate, "Date of birth");
     if (d.error) errors.birthDate = d.error;
-    else if (ageOn(d.iso!) > 110) errors.birthDate = "Date of birth is too far back";
-    else if (ageOn(d.iso!) < 10) errors.birthDate = "You must be at least 10";
+    else if (ageOn(d.iso!, todayIso()) > 110) errors.birthDate = "Date of birth is too far back";
+    else if (ageOn(d.iso!, todayIso()) < 10) errors.birthDate = "You must be at least 10";
     else birthDate = d.iso!;
   }
   if (f.height.trim()) {

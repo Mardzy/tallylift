@@ -11,13 +11,14 @@ export function dmyToIso(text: string): string | null {
   return `${String(y).padStart(4, "0")}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 }
 
+/** The device's local date as ISO. The only place that reads the clock: everything else takes the date as an argument. */
 export const todayIso = (): string => {
   const n = new Date();
   return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`;
 };
 
 /** Whole years between a birth date and `on` (both ISO). */
-export function ageOn(birth: string, on: string = todayIso()): number {
+export function ageOn(birth: string, on: string): number {
   const [by, bm, bd] = birth.split("-").map(Number) as [number, number, number];
   const [y, m, d] = on.split("-").map(Number) as [number, number, number];
   return y - by - (m < bm || (m === bm && d < bd) ? 1 : 0);

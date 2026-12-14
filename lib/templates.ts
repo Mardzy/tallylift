@@ -97,9 +97,13 @@ export function templateFor(type: Exclude<SplitType, "custom">, days: number): T
   return TEMPLATES.find((t) => t.id === id)!;
 }
 
-/** The order sessions come round: the template's cycle, repeated to fill `days` when the cycle is shorter. */
+/**
+ * The order sessions come round: the template's cycle, repeated to fill a week of `days` when that is a whole
+ * number of trips round it. Otherwise the cycle itself, which simply rolls on from week to week: repeating it
+ * into a 4-day list (Push, Pull, Legs, Push) would put the same session on two days in a row when it wraps.
+ */
 export function rotationFor(cycle: string[], days: number): string[] {
-  return days > cycle.length ? Array.from({ length: days }, (_, i) => cycle[i % cycle.length]!) : cycle;
+  return days > cycle.length && days % cycle.length === 0 ? Array.from({ length: days }, (_, i) => cycle[i % cycle.length]!) : cycle;
 }
 
 /** Exercises per session suggested by the session length. */
@@ -166,7 +170,10 @@ export function validatePlan(plan: Plan): string[] {
     else if (seen.has(name.toLowerCase())) out.push(`Two sessions are called "${name}"`);
     seen.add(name.toLowerCase());
     if (!sess.slots.length) out.push(`${name || "A session"} has no exercises yet`);
-    for (const k of sess.slots) if (!Number.isInteger(k.sets) || k.sets < 1 || k.sets > 10) out.push(`${name}: sets must be 1 to 10`);
+    for (const k of sess.slots) {
+      if (!k.exercise.trim()) out.push(`${name || "A session"}: every slot needs an exercise`);
+      if (!Number.isInteger(k.sets) || k.sets < 1 || k.sets > 10) out.push(`${name}: sets must be 1 to 10`);
+    }
   }
   if (!plan.rotation.length) out.push("The rotation is empty: add at least one session to it");
   const names = new Set(plan.sessions.map((x) => x.name.trim().toLowerCase()));
