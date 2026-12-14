@@ -50,28 +50,113 @@ export const ROUTES: Route[] = [
   { path: "oneoff", tab: "today", render: (c) => <OneOff store={c.store} library={library} onChanged={c.onChanged} /> },
   // Results
   { path: "history", tab: "history", render: (c) => <History store={c.store} revision={c.revision} /> },
-  { path: "history/:day", tab: "history", render: (c) => <Workout store={c.store} onSaved={c.onChanged} revision={c.revision} day={c.params.day!} /> },
+  {
+    path: "history/:day",
+    tab: "history",
+    render: (c) => <Workout store={c.store} onSaved={c.onChanged} revision={c.revision} day={c.params.day!} />,
+  },
   // Splits
   { path: "splits", tab: "more", render: (c) => <Splits store={c.store} revision={c.revision} onChanged={c.onChanged} /> },
   { path: "splits/~edit", tab: "more", render: (c) => <SplitFormPage store={c.store} revision={c.revision} onChanged={c.onChanged} /> },
-  { path: "splits/new", tab: "more", render: (c) => <SessionFormPage store={c.store} revision={c.revision} session={null} onChanged={c.onChanged} /> },
-  { path: "splits/:session", tab: "more", render: (c) => <SessionDetailPage store={c.store} revision={c.revision} session={c.params.session!} onChanged={c.onChanged} /> },
-  { path: "splits/:session/edit", tab: "more", render: (c) => <SessionFormPage store={c.store} revision={c.revision} session={c.params.session!} onChanged={c.onChanged} /> },
-  { path: "splits/:session/slot/:slot", tab: "more", render: (c) => <SlotFormPage store={c.store} revision={c.revision} session={c.params.session!} slot={c.params.slot!} onChanged={c.onChanged} /> },
-  { path: "build", tab: "more", render: (c) => <Wizard key="draft" store={c.store} library={library} revision={c.revision} onChanged={c.onChanged} /> },
-  { path: "build/:mode", tab: "more", render: (c) => <Wizard key={c.params.mode} store={c.store} library={library} revision={c.revision} blank={c.params.mode === "blank"} onChanged={c.onChanged} /> },
+  {
+    path: "splits/new",
+    tab: "more",
+    render: (c) => <SessionFormPage store={c.store} revision={c.revision} session={null} onChanged={c.onChanged} />,
+  },
+  {
+    path: "splits/:session",
+    tab: "more",
+    render: (c) => <SessionDetailPage store={c.store} revision={c.revision} session={c.params.session!} onChanged={c.onChanged} />,
+  },
+  {
+    path: "splits/:session/edit",
+    tab: "more",
+    render: (c) => <SessionFormPage store={c.store} revision={c.revision} session={c.params.session!} onChanged={c.onChanged} />,
+  },
+  {
+    path: "splits/:session/slot/:slot",
+    tab: "more",
+    render: (c) => (
+      <SlotFormPage store={c.store} revision={c.revision} session={c.params.session!} slot={c.params.slot!} onChanged={c.onChanged} />
+    ),
+  },
+  {
+    path: "build",
+    tab: "more",
+    render: (c) => <Wizard key="draft" store={c.store} library={library} revision={c.revision} onChanged={c.onChanged} />,
+  },
+  {
+    path: "build/:mode",
+    tab: "more",
+    render: (c) => (
+      <Wizard
+        key={c.params.mode}
+        store={c.store}
+        library={library}
+        revision={c.revision}
+        blank={c.params.mode === "blank"}
+        onChanged={c.onChanged}
+      />
+    ),
+  },
   // Exercise library
   { path: "exercises", tab: "more", render: (c) => <Exercises store={c.store} revision={c.revision} /> },
-  { path: "exercises/new", tab: "more", render: (c) => <ExerciseFormPage store={c.store} revision={c.revision} id={null} onChanged={c.onChanged} /> },
-  { path: "exercises/:id", tab: "more", render: (c) => <ExerciseDetail store={c.store} revision={c.revision} id={c.params.id!} onChanged={c.onChanged} /> },
-  { path: "exercises/:id/edit", tab: "more", render: (c) => <ExerciseFormPage store={c.store} revision={c.revision} id={c.params.id!} onChanged={c.onChanged} /> },
+  {
+    path: "exercises/new",
+    tab: "more",
+    render: (c) => <ExerciseFormPage store={c.store} revision={c.revision} id={null} onChanged={c.onChanged} />,
+  },
+  {
+    path: "exercises/:id",
+    tab: "more",
+    render: (c) => <ExerciseDetail store={c.store} revision={c.revision} id={c.params.id!} onChanged={c.onChanged} />,
+  },
+  {
+    path: "exercises/:id/edit",
+    tab: "more",
+    render: (c) => <ExerciseFormPage store={c.store} revision={c.revision} id={c.params.id!} onChanged={c.onChanged} />,
+  },
   // Profile and settings
   { path: "profile", tab: "more", render: (c) => <Profile store={c.store} revision={c.revision} onChanged={c.onChanged} /> },
-  { path: "profile/edit", tab: "more", render: (c) => <ProfileEditPage store={c.store} revision={c.revision} weight={undefined} onChanged={c.onChanged} /> },
-  { path: "profile/weight/:date", tab: "more", render: (c) => <ProfileEditPage store={c.store} revision={c.revision} weight={c.params.date === "new" ? null : c.params.date} onChanged={c.onChanged} /> },
-  { path: "profile/measurements/:date", tab: "more", render: (c) => <MeasurementsEditPage store={c.store} revision={c.revision} date={c.params.date === "new" ? null : c.params.date!} onChanged={c.onChanged} /> },
+  {
+    path: "profile/edit",
+    tab: "more",
+    render: (c) => <ProfileEditPage store={c.store} revision={c.revision} weight={undefined} onChanged={c.onChanged} />,
+  },
+  {
+    path: "profile/weight/:date",
+    tab: "more",
+    render: (c) => (
+      <ProfileEditPage
+        store={c.store}
+        revision={c.revision}
+        weight={c.params.date === "new" ? null : c.params.date}
+        onChanged={c.onChanged}
+      />
+    ),
+  },
+  {
+    path: "profile/measurements/:date",
+    tab: "more",
+    render: (c) => (
+      <MeasurementsEditPage
+        store={c.store}
+        revision={c.revision}
+        date={c.params.date === "new" ? null : c.params.date!}
+        onChanged={c.onChanged}
+      />
+    ),
+  },
   { path: "profile/settings", tab: "more", render: (c) => <SettingsScreen dir={c.dir} onChangeFolder={c.changeFolder} /> },
-  { path: "profile/quick-add", tab: "more", render: (c) => <Page title="Quick add"><LogSet store={c.store} dir={c.dir} onSaved={c.onChanged} /></Page> },
+  {
+    path: "profile/quick-add",
+    tab: "more",
+    render: (c) => (
+      <Page title="Quick add">
+        <LogSet store={c.store} dir={c.dir} onSaved={c.onChanged} />
+      </Page>
+    ),
+  },
   // About
   { path: "more/*", tab: "more", render: () => <About /> },
 ];
