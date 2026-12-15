@@ -13,6 +13,23 @@ export const fromKg = (kg: number, u: Units) => Math.round((u === "metric" ? kg 
 export const toCm = (v: number, u: Units) => Math.round((u === "metric" ? v : v * CM_PER_IN) * 100) / 100;
 export const fromCm = (cm: number, u: Units) => Math.round((u === "metric" ? cm : cm / CM_PER_IN) * 10) / 10;
 
+/** What the forms accept, in the units the person types. The limits are checked on the typed number, so the message
+ * a form shows ("45 to 880 lb") is exactly the range it accepts. */
+export const RANGES = {
+  weight: { metric: [20, 400], imperial: [45, 880] }, // kg, lb
+  height: { metric: [90, 250], imperial: [35, 98] }, // cm, total inches (2'11" to 8'2")
+  measurement: { metric: [10, 250], imperial: [4, 98] }, // cm, in
+} as const satisfies Record<string, Record<Units, readonly [number, number]>>;
+export const inRange = (v: number, kind: keyof typeof RANGES, u: Units) => Number.isFinite(v) && v >= RANGES[kind][u][0] && v <= RANGES[kind][u][1];
+
+/** Forms take at most one decimal place (80.5 kg, 172.5 lb, 5'11.5"), so every accepted value shows again exactly as typed. */
+export const oneDecimal = (n: number) => Number.isFinite(n) && Math.abs(n * 10 - Math.round(n * 10)) < 1e-6;
+/** The error for a typed number with more than one decimal place, or null. Blank and non-numbers are left to the range checks. */
+export const precisionError = (text: string, what: string): string | null => {
+  const n = Number(text.trim());
+  return text.trim() && Number.isFinite(n) && !oneDecimal(n) ? `${what} can have at most one decimal place` : null;
+};
+
 const NUM = /\d+(?:\.\d+)?/;
 /** A logged load ("62.5", "BW+10") for the screen. Other text is left alone. */
 export const showLoad = (load: string, u: Units): string => (u === "metric" ? load : load.replace(NUM, (n) => trim(Number(n) / KG_PER_LB, 1)));

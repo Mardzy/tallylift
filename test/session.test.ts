@@ -473,7 +473,7 @@ describe("sample splits and the wizard", () => {
 
 describe("what Today shows", () => {
   const prog = "# Program: X\n\n## Meta\n- rotation: Push → Pull\n\n## Sessions\n\n### Push\n\n| Exercise | Sets x Reps | Target RPE | Notes |\n|---|---|---|---|\n| Barbell Bench Press | 3 x 5–8 | | |\n\n### Pull\n\n| Exercise | Sets x Reps | Target RPE | Notes |\n|---|---|---|---|\n| Pull-Up | 2 x 6–10 | | |\n";
-  const day = (session: string, done: boolean) => parseLog(`---\ndate: 2026-12-01\nsession: ${session}\nstatus: planned\n---\n\n## Plan\n- Barbell Bench Press: 40 x 5-8, 40 x 5-8${done ? "\n\n## Actual\n- Barbell Bench Press: 42.5x8, 42.5x7" : ""}\n`);
+  const day = (session: string, done: boolean) => parseLog(`---\ndate: 2026-12-01\nsession: ${session}\nstatus: ${done ? "done" : "planned"}\n---\n\n## Plan\n- Barbell Bench Press: 40 x 5-8, 40 x 5-8${done ? "\n\n## Actual\n- Barbell Bench Press: 42.5x8, 42.5x7" : ""}\n`);
   test("a finished day from before today leads to the next session in the rotation, with last weights", () => {
     const next = planNext({ "2026-12-01": day("Push", true) }, prog, "2026-12-02");
     expect(next?.date).toBe("2026-12-02");
@@ -481,7 +481,7 @@ describe("what Today shows", () => {
     expect(next?.text).toContain("Pull-Up: BW x 6-10, BW x 6-10");
   });
   test("it wraps round and reuses the last weight for the same exercise", () => {
-    const pull = parseLog("---\ndate: 2026-12-02\nsession: Pull\nstatus: planned\n---\n\n## Plan\n- Pull-Up: BW x 6-10\n\n## Actual\n- Pull-Up: BW+5x8\n");
+    const pull = parseLog("---\ndate: 2026-12-02\nsession: Pull\nstatus: done\n---\n\n## Plan\n- Pull-Up: BW x 6-10\n\n## Actual\n- Pull-Up: BW+5x8\n");
     const next = planNext({ "2026-12-01": day("Push", true), "2026-12-02": pull }, prog, "2026-12-03");
     expect(next?.text).toContain("session: Push");
     expect(next?.text).toContain("Barbell Bench Press: 42.5 x 5-8, 42.5 x 5-8, 42.5 x 5-8");

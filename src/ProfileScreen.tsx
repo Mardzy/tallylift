@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button, Input, Textarea } from "@fluentui/react-components";
 import { dmyToIso, isoToDmy, todayIso, formatDate } from "../lib/dates";
 import { MEASURES, ageOf, parseProfile, setProfile, validateDate, validateMeasurement, type MeasureKey, type Measurement, validateProfileFields, validateWeight, type Profile as ProfileData } from "../lib/profile";
-import { formatHeight, fromCm, fromKg, heightUnit, parseImperialHeight, toKg, weightUnit } from "../lib/units";
+import { formatHeight, fromCm, fromKg, heightUnit, parseImperialHeight, precisionError, toKg, weightUnit } from "../lib/units";
 import type { WritableStore } from "../lib/store/fs-store";
 import ConfirmDialog from "./ConfirmDialog";
 import Page, { AddButton, useCards } from "./Page";
@@ -133,9 +133,11 @@ function EditForm({ d, store, onChanged }: { d: Loaded; store: WritableStore; on
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [failure, setFailure] = useState<string | null>(null);
   const save = async () => {
-    const r = validateProfileFields({ birthDate: birth, height: units === "metric" ? height : parseImperialHeight(height), goals }, units);
-    setErrors(r.errors);
-    if (!r.value) return;
+    const typed = units === "metric" ? height : parseImperialHeight(height);
+    const r = validateProfileFields({ birthDate: birth, height: typed, goals }, units);
+    const precise = r.errors.height ? null : precisionError(typed, units === "metric" ? "Height" : "Height in inches");
+    setErrors(precise ? { ...r.errors, height: precise } : r.errors);
+    if (!r.value || precise) return;
     try {
       await store.updateProfile(d.athlete, (md) => setProfile(md, { ...parseProfile(md), ...r.value! }));
       onChanged();
@@ -180,7 +182,8 @@ function WeightForm({ d, store, date: editing, onChanged }: { d: Loaded; store: 
   const [value, setValue] = useState(old ? String(fromKg(old.kg, units)) : "");
   const [error, setError] = useState<string | null>(null);
   const save = async () => {
-    const r = validateWeight(date, value, units, p.weights.map((w) => w.date).filter((x) => x !== old?.date));
+    const v = validateWeight(date, value, units, p.weights.map((w) => w.date).filter((x) => x !== old?.date));
+    const r = v.error ? v : { ...v, error: precisionError(value, "Weight") };
     setError(r.error);
     if (r.error || r.kg === undefined || !r.iso) return;
     const iso = r.iso;
@@ -228,8 +231,9 @@ function MeasurementForm({ d, store, date: editing, onChanged }: { d: Loaded; st
   const [errors, setErrors] = useState<Record<string, string>>({});
   const save = async () => {
     const r = validateMeasurement(date, vals, units, p.measurements.map((m) => m.date).filter((x) => x !== old?.date));
-    setErrors(r.errors);
-    if (!r.value) return;
+    const precise = Object.fromEntries(MEASURES.filter(({ key }) => !r.errors[key]).flatMap(({ key, label }) => { const e = precisionError(vals[key] ?? "", label); return e ? [[key, e]] : []; }));
+    setErrors({ ...r.errors, ...precise });
+    if (!r.value || Object.keys(precise).length) return;
     const value: Measurement = r.value;
     try {
       await store.updateProfile(d.athlete, (md) => { const cur = parseProfile(md); return setProfile(md, { ...cur, measurements: [...cur.measurements.filter((m) => m.date !== old?.date), value] }); });

@@ -13,6 +13,8 @@ const TREND: Record<Exclude<Trend, "once">, { label: string; color: "success" | 
 };
 
 const useStyles = makeStyles({
+  // The session page swaps the sheet for cards on a phone; the review has no cards, so its sheet stays, as stacked rows.
+  sheet: { [PHONE]: { display: "block" } },
   group: { backgroundColor: tokens.colorNeutralBackground2, [PHONE]: { display: "block", padding: "10px 16px" } },
   groupCell: { font: `700 16px/1.2 ${displayFont}`, letterSpacing: ".04em", textTransform: "uppercase", padding: "10px 18px", [PHONE]: { padding: 0 } },
   dot: { display: "inline-block", width: "10px", height: "10px", borderRadius: "50%", marginRight: "8px" },
@@ -24,7 +26,7 @@ export default function ReviewLifts({ lifts }: { lifts: ReviewLift[] }) {
   const s = useStyles();
   const groups = [...new Set(lifts.map((l) => l.session))];
   return (
-    <section className={sheet.sheet}>
+    <section className={mergeClasses(sheet.sheet, s.sheet)} aria-label="Lifts">
       <div className={sheet.scroll}>
         <Table className={sheet.table} aria-label="Lifts in the period">
           <TableHeader className={sheet.head}>

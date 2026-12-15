@@ -1,0 +1,64 @@
+# Contributing
+
+TallyLift is built in **silos**: slices of the app that can be worked in parallel because each owns its own files and
+tests. Every silo has a GitHub issue, and every change starts from one.
+
+## Setup
+
+```sh
+corepack enable   # once: provides the pnpm version pinned in package.json
+fnm use           # reads .nvmrc (Node 24 LTS); `fnm env --use-on-cd` switches per folder
+```
+
+Then follow the [Quick start](README.md#quick-start). `pnpm build` makes the production web build in `dist/`.
+
+Lint and format: `pnpm lint`, `pnpm format`. Tests: [unit](test/README.md) and [end-to-end and visual](e2e/README.md). Desktop and Android:
+[src-tauri/README.md](src-tauri/README.md).
+
+## Silos
+
+| Silo | Issue | What it owns |
+|---|---|---|
+| 0 Test harness and visual regression | [#2](https://github.com/Mardzy/tallylift/issues/2) | `e2e/`, `test/` setup, `playwright.config.ts`, fonts, CI check workflow |
+| 1 Data and storage | [#3](https://github.com/Mardzy/tallylift/issues/3) | `lib/store/`, file read and write in `lib/`, `src/data/` |
+| 2 Plan engine | [#4](https://github.com/Mardzy/tallylift/issues/4) | Splits, rotation and wizard logic in `lib/` |
+| 3 Train | [#5](https://github.com/Mardzy/tallylift/issues/5) | Logging a workout |
+| 4 Results and review | [#6](https://github.com/Mardzy/tallylift/issues/6) | Past days and the review page |
+| 5 Library, splits and first run | [#7](https://github.com/Mardzy/tallylift/issues/7) | Exercises, splits editor, welcome and wizard |
+| 6 Profile, settings and units | [#8](https://github.com/Mardzy/tallylift/issues/8) | Profile, theme, left-handed mode, units |
+| 7 App shell and navigation | [#9](https://github.com/Mardzy/tallylift/issues/9) | Bottom bar, menu, routes, toasts |
+| 8 Native shell | [#10](https://github.com/Mardzy/tallylift/issues/10) | `src-tauri/`, `src/data/tauri-fs.ts`, `scripts/with-cargo.sh` |
+| 9 Nutrition | [#11](https://github.com/Mardzy/tallylift/issues/11) | A Nutrition tab (not started) |
+
+The exact files per silo are listed in [src/README.md](src/README.md#files-by-silo), [lib/README.md](lib/README.md#files)
+and [test/README.md](test/README.md#files). Each silo has its own e2e tag (`@train`, `@results`, ...), listed in
+[e2e/README.md](e2e/README.md#specs-by-silo). The full plan is in the
+[silos and visual regression plan](https://claude.ai/artifact/4nDEJSnQ4yBvag2gHKApNf).
+
+## Issues
+
+Every silo issue has the same sections:
+
+- **Scope**: the files the silo may touch.
+- **Acceptance criteria**: a checklist; the PR ticks it.
+- **How to verify**: the commands (usually `pnpm e2e --grep @<tag>`) and any check on the phone.
+- **How to work it**: the rules below.
+
+Work that is not a silo (docs, CI, sync) gets its own issue in the same shape.
+
+## How to work an issue
+
+- **One feature branch and one PR into `main` per silo** (a big silo can be split into a few PRs; its issue says so).
+  The PR says `Closes #<issue>`.
+- **Touch only the files listed under Scope.** Anything another silo needs goes on that silo's issue.
+- CI (`check.yml`) must be green: lint and formatting, typecheck, unit tests, build, e2e per silo, visual and
+  `cargo check`. Each runs locally with the command in [.github/README.md](.github/README.md).
+- A change to how a screen looks updates its screenshots: see
+  [Visual regression](e2e/README.md#visual-regression).
+
+**Done means**: the acceptance criteria are ticked, the silo's own checks pass, and Paul has tried it on his phone.
+
+## Data
+
+Tests and the demo run on fake data only. Before adding any data or fixtures, read
+[Sample data](docs/data-format.md#sample-data).

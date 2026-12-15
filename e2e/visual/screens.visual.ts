@@ -1,7 +1,7 @@
 // Visual regression: one screenshot per screen at phone width, in light and in dark + left-handed.
 // Baselines live in e2e/visual/__screenshots__/ and are made on Linux in the Playwright Docker image
 // (the "update screenshots" workflow), never on a Mac: font rendering differs between systems.
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { heading, startSample } from "../helpers";
 
 const MODES = {
@@ -12,8 +12,8 @@ const MODES = {
 /** Frozen clock on the sample data's planned day, so "today" never moves. */
 const NOW = new Date("2026-12-11T09:00:00");
 
-/** `full`: capture the whole scrolled page, not just the first 740 px. */
-type Shot = { name: string; tag: string; open: (page: Page) => Promise<void>; full?: boolean };
+/** `full`: capture the whole scrolled page, not just the first 740 px. `part`: capture only this element. */
+type Shot = { name: string; tag: string; open: (page: Page) => Promise<void>; full?: boolean; part?: (page: Page) => Locator };
 
 const go = (hash: string) => async (page: Page) => {
   await page.goto(`/#/${hash}`);
@@ -44,9 +44,29 @@ const SHOTS: Shot[] = [
     },
   },
   { name: "quick-add", tag: "@train", open: go("profile/quick-add") },
+  {
+    // The planned day is gone and the last one is finished: Train offers the next session and writes nothing yet.
+    name: "train-up-next", tag: "@train",
+    open: async (page) => {
+      await page.evaluate(async () => {
+        // The demo only stores its files after a first write; until then they are the bundled sample.
+        const sample = "/src/data/sample.ts";
+        const stored = localStorage.getItem("tallylift.demoFiles");
+        const files = stored ? (JSON.parse(stored) as Record<string, string>) : { ...((await import(/* @vite-ignore */ sample)) as { sampleFiles: Record<string, string> }).sampleFiles };
+        for (const k of Object.keys(files)) if (k.endsWith("/log/2026-12-11.md")) delete files[k];
+        localStorage.setItem("tallylift.demoFiles", JSON.stringify(files));
+        localStorage.removeItem("tallylift.date");
+      });
+      await page.goto("/#/today");
+      await page.reload();
+      await expect(page.getByRole("heading", { name: /^Up next: / })).toBeVisible();
+    },
+  },
+
   // Silo 4: Results
   { name: "results", tag: "@results", open: go("history") },
   { name: "results-past-day", tag: "@results", open: go("history/2026-12-08"), full: true },
+  { name: "results-review", tag: "@results", open: go("history/review/2026-W50"), full: true },
   // Silo 5: library, splits, first run
   { name: "exercises", tag: "@library", open: go("exercises") },
   {
@@ -64,12 +84,41 @@ const SHOTS: Shot[] = [
   { name: "exercise-form", tag: "@library", open: go("exercises/new"), full: true },
   { name: "splits", tag: "@splits", open: go("splits"), full: true },
   { name: "split-session", tag: "@splits", open: go("splits/" + encodeURIComponent("Pull A")), full: true },
+  { name: "split-form", tag: "@splits", open: go("splits/~edit"), full: true },
+  { name: "session-form", tag: "@splits", open: go("splits/new"), full: true },
+  { name: "slot-form", tag: "@splits", open: go("splits/" + encodeURIComponent("Pull A") + "/slot/0-0"), full: true },
+  {
+    name: "new-split", tag: "@splits", full: true,
+    open: async (page) => {
+      await page.goto("/#/splits");
+      await page.getByRole("button", { name: /Start a new split/ }).first().click();
+      await expect(page.getByRole("link", { name: "Start from a blank split" })).toBeVisible();
+    },
+  },
   { name: "wizard", tag: "@first-run", open: go("build"), full: true },
+  {
+    name: "wizard-sessions", tag: "@first-run",
+    open: async (page) => {
+      await page.goto("/#/build");
+      for (let i = 0; i < 4; i++) await page.getByRole("button", { name: "Next" }).click();
+      await expect(page.locator("header")).toContainText("Step 5 of 6");
+    },
+  },
+  {
+    name: "wizard-check", tag: "@first-run", full: true,
+    open: async (page) => {
+      await page.goto("/#/build");
+      for (let i = 0; i < 5; i++) await page.getByRole("button", { name: "Next" }).click();
+      await expect(page.locator("header")).toContainText("Step 6 of 6");
+    },
+  },
   // Silo 6: profile and settings
   { name: "profile", tag: "@profile", open: go("profile"), full: true },
   { name: "profile-edit", tag: "@profile", open: go("profile/edit"), full: true },
   { name: "settings", tag: "@profile", open: go("profile/settings"), full: true },
   // Silo 7: shell
+  { name: "bar", tag: "@shell", open: go("today"), part: (page) => page.getByRole("navigation", { name: "Main" }) },
+  { name: "bar-more-active", tag: "@shell", open: go("splits"), part: (page) => page.getByRole("navigation", { name: "Main" }) },
   { name: "menu-open", tag: "@shell", open: async (page) => { await page.goto("/#/today"); await more(page); } },
   { name: "about", tag: "@shell", open: go("more/about") },
 ];
@@ -87,6 +136,13 @@ for (const [mode, settings] of Object.entries(MODES)) {
       await expect(page).toHaveScreenshot(`welcome-${mode}.png`);
     });
 
+    test(`start-choice ${mode}`, { tag: "@first-run" }, async ({ page }) => {
+      await page.goto("/");
+      await page.getByRole("button", { name: "Get started" }).click();
+      await expect(page.getByRole("button", { name: "Build my split" })).toBeVisible();
+      await expect(page).toHaveScreenshot(`start-choice-${mode}.png`);
+    });
+
     for (const s of SHOTS) {
       test(`${s.name} ${mode}`, { tag: s.tag }, async ({ page }) => {
         await page.goto("/");
@@ -100,7 +156,7 @@ for (const [mode, settings] of Object.entries(MODES)) {
           const height = await page.evaluate(() => document.documentElement.scrollHeight);
           await page.setViewportSize({ width: 360, height: Math.max(740, height) });
         }
-        await expect(page).toHaveScreenshot(`${s.name}-${mode}.png`);
+        await expect(s.part ? s.part(page) : page).toHaveScreenshot(`${s.name}-${mode}.png`);
       });
     }
   });

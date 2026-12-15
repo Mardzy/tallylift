@@ -78,7 +78,21 @@ export function upsertExerciseRow(markdown: string | null, id: string, e: Exerci
   const md = (markdown ?? HEADER).replace(/\r\n?/g, "\n");
   const ls = md.replace(/\n+$/, "").split("\n");
   const at = ls.findIndex((l) => l.startsWith("|") && (l.split("|")[1] ?? "").trim().toLowerCase() === id.toLowerCase());
-  if (at >= 0) ls[at] = row(id, e);
+  if (at >= 0) {
+    // Keep the coach's own row when the app's columns say the same thing, and always keep its Main column.
+    // Also keep it when only app-only fields changed (cues, links, ...), which exercises.md does not hold.
+    const was = (ls[at] ?? "").split("|").slice(1, -1).map((c) => c.trim());
+    const next = row(id, e).split("|").slice(1, -1).map((c) => c.trim());
+    const norm = (c: string) => c.split(";").map((x) => x.trim().toLowerCase()).filter(Boolean).sort().join(";");
+    // The form holds one equipment and one muscle; the coach's lists ("barbell; rack", "quads; glutes; ...")
+    // stay as they are while they still include the app's value.
+    const has = (list: string, value: string) => !value || norm(list).split(";").includes(norm(value));
+    if (has(was[2] ?? "", next[2] ?? "")) next[2] = was[2] ?? "";
+    if ((e.primaryMuscles ?? []).every((m) => has(was[3] ?? "", m))) next[3] = was[3] ?? "";
+    if (was[4]) next[4] = was[4];
+    if ([1, 2, 3].every((i) => norm(was[i] ?? "") === norm(next[i] ?? ""))) return markdown ?? md;
+    ls[at] = `| ${next.join(" | ")} |`;
+  }
   else {
     let last = ls.length - 1;
     while (last > 0 && !(ls[last] ?? "").startsWith("|")) last--;
