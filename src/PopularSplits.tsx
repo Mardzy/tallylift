@@ -23,8 +23,8 @@ export default function PopularSplits() {
           {TEMPLATES.map((t) => (
             <AccordionItem key={t.id} value={t.id} className={c.card} style={{ marginBottom: 12 }}>
               <AccordionHeader size="extra-large" expandIconPosition="end" style={{ minHeight: 56 }}>
-                <span>
-                  <strong style={{ display: "block", fontSize: 20 }}>{t.name}</strong>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <strong style={{ display: "block", fontSize: 18 }}>{t.name}</strong>
                   <span style={{ display: "block", fontWeight: 400, fontSize: 14 }}>{t.guide.week}</span>
                 </span>
               </AccordionHeader>
