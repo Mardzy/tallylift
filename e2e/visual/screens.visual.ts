@@ -92,24 +92,26 @@ const SHOTS: Shot[] = [
     open: async (page) => {
       await page.goto("/#/splits");
       await page.getByRole("button", { name: /Start a new split/ }).first().click();
-      await expect(page.getByRole("link", { name: "Start from a blank split" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "View popular workout splits" })).toBeVisible();
     },
   },
+  { name: "popular-splits", tag: "@splits", open: go("splits/~popular"), full: true },
   { name: "wizard", tag: "@first-run", open: go("build"), full: true },
   {
     name: "wizard-sessions", tag: "@first-run",
     open: async (page) => {
       await page.goto("/#/build");
-      for (let i = 0; i < 4; i++) await page.getByRole("button", { name: "Next" }).click();
-      await expect(page.locator("header")).toContainText("Step 5 of 6");
+      await page.getByRole("radio", { name: /not sure yet/ }).click();
+      await expect(page.locator("header")).toContainText("Step 2 of 3");
     },
   },
   {
     name: "wizard-check", tag: "@first-run", full: true,
     open: async (page) => {
       await page.goto("/#/build");
-      for (let i = 0; i < 5; i++) await page.getByRole("button", { name: "Next" }).click();
-      await expect(page.locator("header")).toContainText("Step 6 of 6");
+      await page.getByRole("radio", { name: /not sure yet/ }).click();
+      await page.getByRole("button", { name: "Next" }).click();
+      await expect(page.locator("header")).toContainText("Step 3 of 3");
     },
   },
   // Silo 6: profile and settings

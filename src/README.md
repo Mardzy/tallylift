@@ -14,21 +14,23 @@ The bottom bar has **Train** (`#/today`) and **Results** (`#/history`), plus a m
 is mirrored.
 
 - **Train** shows the active workout: one in progress, else today's planned session, else the next session of the
-  split's rotation. The day picker opens any other day. From here you can also do a different session or a one-off
-  workout for today only, which never changes the rotation or the saved sessions.
+  split's rotation. The day picker opens any other day. From here you can also do a different session or log a
+  workout for today only (Log a workout), which never changes the rotation or the saved sessions.
 - **Results** lists every logged day, newest first; a day opens in the workout view.
 - **The menu** holds **Profile** (`#/profile`: details, bodyweight, body measurements), **Quick add**
   (`#/profile/quick-add`: log a set on any day), **Splits** (`#/splits`: sessions, their exercises and the rotation),
   **Exercises** (`#/exercises`: search and edit the library), **About and credits** (`#/more/about`) and **Settings**
   (`#/profile/settings`: theme, units, left-handed mode, data folder).
-- `#/build` is the split wizard. The old `#/sessions` link redirects to Train.
+- `#/build` is the split builder and `#/splits/~popular` the guide to popular workout splits. The old `#/sessions` link redirects to Train.
 
 ### First run
 
 A welcome screen, then a choice:
 
-- **Build my split**: a six-step wizard inside the app that writes `program.md` and today's planned session. It
-  autosaves a draft on every change, so leaving at any step loses nothing.
+- **Build my split**: a short builder that writes `program.md` and today's planned session. Either you know how you want
+  to train and make your own sessions, or you don't yet and start on one full body workout of 8 exercises. It never asks about experience and never recommends a split; `PopularSplits.tsx` explains the common ones and
+  who they may suit, and any of them can be selected and then changed. A draft is saved on every change, so leaving at any step
+  loses nothing.
 - **Start empty**.
 - **Try with sample data**.
 - **Use an existing data folder** (desktop app only): pick a folder holding `.coach.json` and `athletes/`. To try it,
@@ -46,7 +48,7 @@ Each silo owns its files; see [CONTRIBUTING.md](../CONTRIBUTING.md) for how silo
 | 1 Data and storage | `data/hooks.tsx`, `data/source.ts`, `data/sample.ts` |
 | 3 Train | `Workout.tsx`, `TodayPlan.tsx`, `OneOff.tsx`, `LogSet.tsx` (Quick add), `components/PhoneSession.tsx`, `components/SessionSheet.tsx`, `components/ExerciseRow.tsx`, `components/SetCell.tsx` |
 | 4 Results and review | `HistoryScreen.tsx`, `pages/ReviewPage.tsx`, `components/Analysis.tsx`, `components/ReviewLifts.tsx`, `components/Proposals.tsx`, `components/Rules.tsx` |
-| 5 Library, splits, first run | `ExercisesScreen.tsx`, `SessionsScreen.tsx` (Splits), `Wizard.tsx`, `draft.ts`, `FirstRun.tsx`, `Onboarding.tsx` |
+| 5 Library, splits, first run | `ExercisesScreen.tsx`, `SessionsScreen.tsx` (Splits), `Wizard.tsx`, `PopularSplits.tsx`, `draft.ts`, `FirstRun.tsx`, `Onboarding.tsx` |
 | 6 Profile, settings, units | `ProfileScreen.tsx`, `SettingsScreen.tsx`, `settings.ts`, `useDarkMode.ts`, `theme.ts` |
 | 7 App shell | `Shell.tsx`, `routes.tsx` (each silo adds its own rows), `Page.tsx`, `toast.tsx`, `ConfirmDialog.tsx`, `AboutScreen.tsx`, `components/Header.tsx`, `components/IconButton.tsx` |
 | 8 Native shell | `data/tauri-fs.ts` |

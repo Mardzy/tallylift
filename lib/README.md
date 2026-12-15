@@ -29,7 +29,7 @@ Until the two are shared as a package, **a parser fix in one must be mirrored in
 | `profile.ts` | The app's block in `profile.md` | 1 |
 | `exercise-edit.ts` | Create, edit, archive and delete exercises (`exercises.md` rows, `exercises.app.json`) | 1 |
 | `program.ts` | `program.md`: file read and write (silo 1), split and rotation (silo 2) | 1, 2 |
-| `templates.ts` | Sample splits the setup wizard suggests from | 2 |
+| `templates.ts` | Popular splits as editable examples, and the split builder's logic | 2 |
 | `active.ts` | What Today shows: the day in progress or planned, else the next session of the split | 2 |
 | `session.ts` | Parsed logs to the data one session page shows | 2 |
 | `dates.ts` | dd/mm/yyyy for people, yyyy-mm-dd in files | 2 |

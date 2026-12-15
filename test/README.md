@@ -15,7 +15,7 @@ They are pure: no browser, no clock (dates are passed in), and files come from `
 | File | Silo | Covers |
 |---|---|---|
 | `session.test.ts` | shared | Parsers, session builder, log-a-set, program and exercise edits, the API |
-| `plan-rotation.test.ts` | 2 | Every split the wizard offers comes round in the right order |
+| `plan-rotation.test.ts` | 2 | Every split the builder offers comes round in the right order |
 | `plan-next-up.test.ts` | 2 | What comes next after a finished, skipped, one-off or never-logged day |
 | `plan-validation.test.ts` | 2 | The wizard's plan checks before a split is written |
 | `plan-helpers.ts` | 2 | Shared helpers for the `plan-*` tests |

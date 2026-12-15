@@ -77,7 +77,7 @@ test.describe("App shell and navigation", { tag: "@shell" }, () => {
     // Every row of src/routes.tsx: the hash, text its header shows, and the tab that stays highlighted.
     const ROUTES: [hash: string, header: string | RegExp, tab: "Train" | "Results" | "More"][] = [
       ["today", "Friday 11 December", "Train"],
-      ["oneoff", "One-off workout", "Train"],
+      ["oneoff", "Log a workout", "Train"],
       ["history", "Results", "Results"],
       ["history/2026-12-08", "Tuesday 8 December", "Results"],
       ["history/review/2026-W50", "1 Dec – 10 Dec 2026", "Results"],
@@ -87,8 +87,8 @@ test.describe("App shell and navigation", { tag: "@shell" }, () => {
       [`splits/${enc("Pull A")}`, "2 exercises", "More"],
       [`splits/${enc("Pull A")}/edit`, "Edit session", "More"],
       [`splits/${enc("Pull A")}/slot/0-0`, "Edit exercise", "More"],
-      ["build", "Step 1 of 6", "More"],
-      ["build/blank", "Step 4 of 6", "More"],
+      ["build", "Step 1 of 4", "More"],
+      ["splits/~popular", "Popular workout splits", "More"],
       ["exercises", "Exercises", "More"],
       ["exercises/new", "Add exercise", "More"],
       [`exercises/${enc("Underhand Lat Pulldown")}`, "machine", "More"],

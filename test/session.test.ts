@@ -4,7 +4,7 @@ import { handleApiRequest, readData, reviewPage, sessionIndex } from "../lib/api
 import { removeExerciseRow, upsertExerciseRow, validateExercise } from "../lib/exercise-edit.ts";
 import { moveSession, parseProgram, setRotation, setSession, setSplitInfo, validateSession, validateSlot } from "../lib/program.ts";
 import { planNext, pointer, rotationList } from "../lib/active.ts";
-import { TEMPLATES, buildPlan, coverageNotes, customPlan, formatReps, parseReps, applyPlanToProgram, planToLog, planToProgram, suggestTemplate, templateFor, validatePlan, weeklySets } from "../lib/templates.ts";
+import { STARTER, TEMPLATES, applyPlanToProgram, coverageNotes, customPlan, exampleFor, examplePlan, formatReps, parseReps, planToLog, planToProgram, roundSets, validatePlan } from "../lib/templates.ts";
 import { ageOn, dmyToIso, isoToDmy } from "../lib/dates.ts";
 import { formatHeight, parseImperialHeight, fromKg, splitInches, toKg, showLoad, storeLoad, showSet } from "../lib/units.ts";
 import { validateMeasurement, parseProfile, setProfile, validateProfileFields, validateWeight } from "../lib/profile.ts";
@@ -422,7 +422,6 @@ describe("profile block", () => {
 
 describe("sample splits and the wizard", () => {
   const lib = realNames as unknown as import("../lib/types.ts").ExerciseNames;
-  const base = { goal: "muscle", days: 4, minutes: 60, experience: "intermediate" } as const;
   test("every template exercise is in the library; every session has a sensible size", () => {
     for (const t of TEMPLATES) {
       expect(t.rotation.length).toBe(t.sessions.length);
@@ -431,35 +430,42 @@ describe("sample splits and the wizard", () => {
         for (const k of sess.slots) expect(lib[k.ex], `${t.id}: ${k.ex}`).toBeTruthy();
       }
     }
-    expect(TEMPLATES.map((t) => t.id)).toEqual(expect.arrayContaining(["full-body-3", "upper-lower-4", "ppl", "body-part-5"]));
+    expect(TEMPLATES.map((t) => t.id)).toEqual(expect.arrayContaining(["full-body", "upper-lower-4", "ppl", "body-part-5"]));
   });
-  test("suggestions by days and experience", () => {
-    expect(suggestTemplate({ days: 3, experience: "beginner" }).id).toBe("full-body-3");
-    expect(suggestTemplate({ days: 3, experience: "intermediate" }).id).toBe("ppl");
-    expect(suggestTemplate({ days: 4, experience: "advanced" }).id).toBe("upper-lower-4");
-    expect(suggestTemplate({ days: 6, experience: "advanced" }).id).toBe("ppl");
+  test("the starter is one full body workout of 8 different exercises, 2 sets each, covering every main area", () => {
+    const plan = examplePlan(exampleFor(STARTER));
+    expect(plan.rotation).toEqual(["Full body"]);
+    expect(plan.sessions.map((x) => x.slots.length)).toEqual([8]);
+    expect(new Set(plan.sessions.flatMap((x) => x.slots.map((k) => k.exercise))).size).toBe(8);
+    expect(plan.sessions[0]!.slots.every((k) => k.sets === 2)).toBe(true);
+    const areas = { legs: ["quadriceps", "hamstrings", "glutes"], chest: ["chest"], back: ["lats", "middle back"], shoulders: ["shoulders"], abs: ["abdominals"] };
+    for (const sess of plan.sessions)
+      for (const [area, muscles] of Object.entries(areas)) expect(sess.slots.some((k) => muscles.includes(lib[k.exercise]!.primaryMuscles![0]!)), `${sess.name}: ${area}`).toBe(true);
   });
-  test("goal, length and experience shape the plan; weights are moderate and rounded", () => {
-    const t = TEMPLATES.find((x) => x.id === "upper-lower-4")!;
-    const short = buildPlan(t, { ...base, minutes: 30 });
-    expect(short.sessions.every((x) => x.slots.length === 4)).toBe(true);
-    const strong = buildPlan(t, { ...base, goal: "strength" });
-    expect(strong.sessions[0]!.slots[0]!.reps).toEqual([3, 5]);
-    const novice = buildPlan(t, { ...base, experience: "beginner" });
-    const squatKg = (p: typeof novice) => p.sessions[1]!.slots[0]!.kg;
-    expect(squatKg(novice)).toBeLessThan(squatKg(buildPlan(t, base)));
-    for (const k of buildPlan(t, base).sessions.flatMap((x) => x.slots)) expect(k.kg % 2.5).toBe(0);
+  test("the starter never works the same muscle in two exercises in a row, and does the big lifts before arms and abs", () => {
+    const slots = examplePlan(exampleFor(STARTER)).sessions[0]!.slots.slice(0, 8);
+    const m = slots.map((k) => lib[k.exercise]!.primaryMuscles![0]!);
+    for (let i = 1; i < m.length; i++) expect(m[i], `${slots[i]!.exercise} follows ${slots[i - 1]!.exercise}`).not.toBe(m[i - 1]);
+    expect(slots.slice(0, 5).filter((k) => lib[k.exercise]!.mechanic === "compound").length).toBeGreaterThanOrEqual(4);
   });
-  test("weekly sets and the notes", () => {
-    const plan = buildPlan(TEMPLATES.find((x) => x.id === "upper-lower-4")!, base);
-    const sets = weeklySets(plan, lib);
-    expect(sets["chest"]).toBeGreaterThan(0);
-    expect(coverageNotes({ ...sets, hamstrings: 0 })).toContain("No direct hamstrings work");
-    const arms = buildPlan(TEMPLATES.find((x) => x.id === "full-body-2")!, base);
-    expect(coverageNotes(weeklySets(arms, lib)).join("|")).toMatch(/hamstrings|glutes|triceps/);
+  test("the starter uses machines only, plus ab work on the floor", () => {
+    for (const k of examplePlan(exampleFor(STARTER)).sessions.flatMap((x) => x.slots)) {
+      const e = lib[k.exercise]!;
+      expect(e.equipment === "machine" || (e.equipment === "body only" && e.primaryMuscles![0] === "abdominals"), k.exercise).toBe(true);
+    }
+  });
+  test("every example explains who it suits", () => {
+    for (const t of TEMPLATES) for (const text of Object.values(t.guide)) expect(text.length, t.id).toBeGreaterThan(5);
+  });
+  test("sets per round follow the rotation, and the notes name muscles with no direct work", () => {
+    const plan = examplePlan(exampleFor("ppl"));
+    const once = roundSets(plan, lib)["chest"]!;
+    expect(once).toBeGreaterThan(0);
+    expect(roundSets({ ...plan, rotation: [...plan.rotation, "Push"] }, lib)["chest"]).toBe(once * 2);
+    expect(coverageNotes({ chest: 6, hamstrings: 0 })).toEqual(["No direct hamstrings work"]);
   });
   test("writes a real program and a planned log the app reads back", () => {
-    const plan = buildPlan(TEMPLATES.find((x) => x.id === "ppl")!, { ...base, days: 3 });
+    const plan = examplePlan(exampleFor("ppl"));
     const program = parseProgram(planToProgram(plan));
     expect(program.rotation).toEqual(["Push", "Pull", "Legs"]);
     expect(program.sessions.map((x) => x.name)).toEqual(["Push", "Pull", "Legs"]);
@@ -497,36 +503,9 @@ describe("what Today shows", () => {
 });
 
 describe("flexible split building", () => {
-  const lib = realNames as unknown as import("../lib/types.ts").ExerciseNames;
-  const base = { goal: "muscle", days: 6, minutes: 60, experience: "intermediate" } as const;
-  test("PPL is available for 3 to 6 days, repeating as a rotation", () => {
-    const t = templateFor("ppl", 4);
-    expect(buildPlan(t, { ...base, days: 3 }).rotation).toEqual(["Push", "Pull", "Legs"]);
-    // 4 and 5 days are not whole trips round the cycle, so it rolls on week to week (see test/plan-rotation.test.ts).
-    expect(buildPlan(t, { ...base, days: 4 }).rotation).toEqual(["Push", "Pull", "Legs"]);
-    expect(buildPlan(t, { ...base, days: 5 }).rotation).toEqual(["Push", "Pull", "Legs"]);
-    expect(buildPlan(t, base).rotation).toEqual(["Push", "Pull", "Legs", "Push", "Pull", "Legs"]);
-    expect(templateFor("full-body", 2).id).toBe("full-body-2");
-    expect(templateFor("full-body", 3).id).toBe("full-body-3");
-  });
-  test("exercises per session are respected, up to what the template has", () => {
-    const t = templateFor("ppl", 6);
-    for (const count of [3, 4, 6, 8]) {
-      const plan = buildPlan(t, { ...base, count });
-      for (const sess of plan.sessions) expect(sess.slots.length).toBe(Math.min(count, t.sessions.find((x) => x.name === sess.name)!.slots.length));
-    }
-    expect(buildPlan(t, { ...base, count: 7 }).sessions.every((x) => x.slots.length === 7)).toBe(true);
-    expect(buildPlan(t, { ...base, count: 1 }).sessions.every((x) => x.slots.length === 1)).toBe(true);
-  });
-  test("weekly sets follow the rotation, so a doubled push day counts twice", () => {
-    const four = buildPlan(templateFor("ppl", 4), { ...base, days: 4 });
-    const six = buildPlan(templateFor("ppl", 6), base);
-    expect(weeklySets(four, lib)["chest"]).toBeGreaterThan(0);
-    expect(weeklySets(six, lib)["chest"]).toBeGreaterThan(weeklySets(buildPlan(templateFor("ppl", 3), { ...base, days: 3 }), lib)["chest"]!);
-  });
   test("a custom split starts empty and must be filled in before it is valid", () => {
-    const plan = customPlan(["Day 1", "Day 2"], 4);
-    expect(plan.rotation).toEqual(["Day 1", "Day 2", "Day 1", "Day 2"]);
+    const plan = customPlan(["Day 1", "Day 2"]);
+    expect(plan.rotation).toEqual(["Day 1", "Day 2"]);
     expect(validatePlan(plan)).toEqual(["Day 1 has no exercises yet", "Day 2 has no exercises yet"]);
     plan.sessions.forEach((s) => s.slots.push({ exercise: "Leg Press", sets: 3, reps: [8, 12], kg: 60 }));
     expect(validatePlan(plan)).toEqual([]);
@@ -547,7 +526,7 @@ describe("flexible split building", () => {
     expect(formatReps([8, 12])).toBe("8-12");
   });
   test("a custom plan writes a program with its own session names and rotation", () => {
-    const plan = customPlan(["Heavy day", "Light day"], 2);
+    const plan = customPlan(["Heavy day", "Light day"]);
     plan.sessions.forEach((s) => s.slots.push({ exercise: "Leg Press", sets: 3, reps: [8, 12], kg: 60 }));
     const p = parseProgram(planToProgram(plan));
     expect(p.sessions.map((x) => x.name)).toEqual(["Heavy day", "Light day"]);
@@ -558,7 +537,7 @@ describe("flexible split building", () => {
 describe("replacing a split keeps the program's other notes", () => {
   test("old sessions go, progression rules stay", () => {
     const md = "# Program: Old\n\n## Meta\n- rotation: A → B\n\n## Progression rules\n- Add weight at the top of the range.\n\n## Sessions\n\n### A\n\n| Exercise | Sets x Reps | Target RPE | Notes |\n|---|---|---|---|\n| Leg Press | 3 x 8–12 | | |\n\n### B\n\n| Exercise | Sets x Reps | Target RPE | Notes |\n|---|---|---|---|\n| Leg Press | 3 x 8–12 | | |\n\n## Deload rules\n- Reactive.\n";
-    const plan = customPlan(["Push", "Pull"], 2);
+    const plan = customPlan(["Push", "Pull"]);
     plan.sessions.forEach((x) => x.slots.push({ exercise: "Pull-Up", sets: 3, reps: [6, 10], kg: 0 }));
     const out = applyPlanToProgram(md, plan);
     const p = parseProgram(out);

@@ -306,7 +306,7 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
 
   test("T7 a second tap just after the save logs nothing more", async ({ page }) => {
     const log = page.getByRole("button", { name: "Log set 1" });
-    await log.scrollIntoViewIfNeeded();
+    await log.evaluate((el) => el.scrollIntoView({ block: "center" })); // clear of the fixed bottom bar
     const box = (await log.boundingBox())!;
     const x = box.x + box.width / 2;
     const y = box.y + box.height / 2;
@@ -392,9 +392,10 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
       await page.goto("/");
       await page.getByRole("button", { name: "Get started" }).click();
       await page.getByRole("button", { name: "Build my split" }).click();
-      for (let i = 0; i < 5; i++) await page.getByRole("button", { name: "Next" }).click();
+      await page.getByRole("radio", { name: /not sure yet/ }).click();
+      await page.getByRole("button", { name: "Next" }).click();
       await page.getByRole("button", { name: "Start this split" }).click();
-      await expect(page.locator("header")).toContainText("Upper A");
+      await expect(page.locator("header")).toContainText("Full body");
       // pretend that session was finished yesterday
       await page.evaluate(() => {
         const files = JSON.parse(localStorage.getItem("tallylift.demoFiles")!) as Record<string, string>;
@@ -408,18 +409,18 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
         localStorage.removeItem("tallylift.date");
       });
       await page.reload();
-      await expect(page.getByRole("heading", { name: "Up next: Lower A" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Up next: Full body" })).toBeVisible();
       // nothing is written until the tap, so opening the app on a rest day leaves no planned day behind
       const logs = () => page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("tallylift.demoFiles")!) as Record<string, string>).filter((k) => k.includes("/log/")).length);
       expect(await logs()).toBe(1);
-      await page.getByRole("button", { name: "Start Lower A" }).click();
-      await expect(page.locator("header")).toContainText("Lower A");
+      await page.getByRole("button", { name: "Start Full body" }).click();
+      await expect(page.locator("header")).toContainText("Full body");
       expect(await logs()).toBe(2);
-      await expect(heading(page)).toContainText("Barbell Back Squat");
+      await expect(heading(page)).toContainText("Leg Press");
       const day = page.getByLabel("Day");
       await expect(day.locator("option")).toHaveCount(2); // the day picker still reaches the earlier day
       await day.selectOption({ index: 0 });
-      await expect(page.locator("header")).toContainText("Upper A");
+      await expect(page.locator("header")).toContainText("Full body");
     });
 
     test("T19 once sets are logged today, the session can't be swapped or replaced by a one-off", async ({ page }) => {
@@ -427,7 +428,10 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
       await page.goto("/");
       await page.getByRole("button", { name: "Get started" }).click();
       await page.getByRole("button", { name: "Build my split" }).click();
-      for (let i = 0; i < 5; i++) await page.getByRole("button", { name: "Next" }).click();
+      await page.getByRole("link", { name: "View popular workout splits" }).click();
+      await page.getByRole("button", { name: /^Upper \/ lower/ }).click();
+      await page.getByRole("button", { name: "Select Upper / lower" }).click();
+      await page.getByRole("button", { name: "Next" }).click();
       await page.getByRole("button", { name: "Start this split" }).click();
       await expect(page.locator("header")).toContainText("Upper A");
       await page.getByRole("button", { name: /^Log set 1/ }).click();
@@ -437,9 +441,9 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
       await expect(dlg).toContainText("can't be swapped");
       await expect(dlg.getByRole("button", { name: /Lower A/ })).toHaveCount(0);
       await dlg.getByRole("button", { name: "Close" }).click();
-      await page.getByRole("link", { name: "Start a one-off workout" }).click();
+      await page.getByRole("link", { name: "Log a workout" }).click();
       await expect(page.getByRole("alert")).toContainText("Today already has logged sets");
-      await expect(page.getByRole("button", { name: "Start workout" })).toBeDisabled();
+      await expect(page.getByRole("button", { name: "Start logging" })).toBeDisabled();
       await page.goto("/#/today");
       await expect(page.locator("header")).toContainText("Upper A");
       await expect(page.getByRole("button", { name: "Edit set 1" })).toBeVisible();

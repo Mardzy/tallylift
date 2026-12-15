@@ -1,52 +1,44 @@
-// "Build my split": a six-step wizard that lives inside the app (bottom bar and menu stay usable).
+// "Build my split": a short builder that lives inside the app (bottom bar and menu stay usable). Two ways in:
+// you know how you want to train and build your own, or you don't yet and start on full body.
 // It autosaves a draft on every change, so leaving at any point loses nothing.
 import { useEffect, useState } from "react";
-import { Button, Input, Select } from "@fluentui/react-components";
+import { Button, Input, Select, tokens } from "@fluentui/react-components";
 import { todayIso } from "../lib/dates";
 import { parseProgram } from "../lib/program";
 import type { WritableStore } from "../lib/store/fs-store";
-import { SPLIT_TYPES, buildPlan, coverageNotes, customPlan, defaultCount, formatReps, parseReps, planToLog, planToProgram, suggestTemplate, templateFor, templatePool, validatePlan, weeklySets, type Answers, type Experience, type Goal, type Plan, type SplitType } from "../lib/templates";
+import { STARTER, coverageNotes, exampleFor, formatReps, parseReps, planToLog, planToProgram, roundSets, templatePool, validatePlan, type Plan } from "../lib/templates";
 import type { ExerciseNames } from "../lib/types";
 import { fromKg, weightUnit } from "../lib/units";
 import ConfirmDialog from "./ConfirmDialog";
-import { clearDraft, loadDraft, saveDraft, type Draft } from "./draft";
+import { clearDraft, freshDraft, loadDraft, saveDraft, stepNumber, stepsFor, withPlan, type Draft, type StepId } from "./draft";
 import Page from "./Page";
 import { useSettings } from "./settings";
 import { showToast } from "./toast";
 
-const STEPS = ["Your goal", "Your week", "Your experience", "Your split", "Edit your sessions", "Check and save"];
+const LEAD: Record<StepId, string> = { start: "How do you want to train?", sessions: "Your sessions", edit: "Edit your sessions", check: "Check and save" };
 const field = { display: "block", fontSize: 13, fontWeight: 600 } as const;
 
-function Choice({ label, hint, checked, onClick }: { label: string; hint?: string; checked: boolean; onClick: () => void }) {
+function Choice({ label, checked, onClick }: { label: string; checked: boolean; onClick: () => void }) {
   return (
-    <Button role="radio" aria-checked={checked} appearance={checked ? "primary" : "secondary"} size="large" onClick={onClick} style={{ width: "100%", minHeight: 56, justifyContent: "flex-start", textAlign: "left", height: "auto", padding: "8px 14px" }}>
-      <span style={{ display: "block" }}>
-        <span style={{ display: "block", fontWeight: 700 }}>{label}</span>
-        {hint && <span style={{ display: "block", fontSize: 13, fontWeight: 400, opacity: 0.85 }}>{hint}</span>}
-      </span>
+    <Button role="radio" aria-checked={checked} appearance={checked ? "primary" : "secondary"} size="large" onClick={onClick} style={{ width: "100%", minHeight: 56 }}>
+      {label}
     </Button>
   );
 }
 
-function Stepper({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (n: number) => void }) {
+function Stepper({ label, value, min, onChange }: { label: string; value: number; min: number; onChange: (n: number) => void }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
       <Button size="large" style={{ minWidth: 48, minHeight: 48 }} aria-label={`Fewer ${label}`} disabled={value <= min} onClick={() => onChange(value - 1)}>−</Button>
       <strong aria-live="polite" style={{ minWidth: 28, textAlign: "center" }}>{value}</strong>
-      <Button size="large" style={{ minWidth: 48, minHeight: 48 }} aria-label={`More ${label}`} disabled={value >= max} onClick={() => onChange(value + 1)}>+</Button>
+      <Button size="large" style={{ minWidth: 48, minHeight: 48 }} aria-label={`More ${label}`} onClick={() => onChange(value + 1)}>+</Button>
     </div>
   );
 }
 
-const freshDraft = (): Draft => {
-  const a: Answers = { goal: "muscle", days: 4, minutes: 60, experience: "beginner" };
-  return { step: 0, a, type: suggestTemplate(a).type, typeTouched: false, count: defaultCount(a.minutes), countTouched: false, customNames: ["Day 1", "Day 2", "Day 3"], plan: null, planKey: "" };
-};
-const keyOf = (d: Draft) => JSON.stringify([d.a, d.type, d.count, d.type === "custom" ? d.customNames : null]);
-
-export default function Wizard({ store, library, revision, blank = false, onChanged }: { store: WritableStore; library: ExerciseNames; revision: number; blank?: boolean; onChanged: () => void }) {
+export default function Wizard({ store, library, revision, onChanged }: { store: WritableStore; library: ExerciseNames; revision: number; onChanged: () => void }) {
   const { units } = useSettings();
-  const [d, setD] = useState<Draft>(() => (blank ? { ...freshDraft(), type: "custom" as SplitType, typeTouched: true, step: 3 } : (loadDraft() ?? freshDraft())));
+  const [d, setD] = useState<Draft>(() => loadDraft() ?? freshDraft());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [repsText, setRepsText] = useState<Record<string, string>>({});
@@ -61,25 +53,28 @@ export default function Wizard({ store, library, revision, blank = false, onChan
   }, [store, revision]);
 
   const set = (patch: Partial<Draft>) => setD((x) => ({ ...x, ...patch }));
-  const setA = (patch: Partial<Answers>) => setD((x) => {
-    const a = { ...x.a, ...patch };
-    return { ...x, a, type: x.typeTouched ? x.type : suggestTemplate(a).type, count: x.countTouched ? x.count : defaultCount(a.minutes) };
-  });
   const ids = Object.entries(library).filter(([, e]) => !e.archived).map(([id]) => id).sort((x, y) => (library[x]?.name ?? x).localeCompare(library[y]?.name ?? y));
   const nameOf = (id: string) => library[id]?.name ?? id;
-  const template = d.type === "custom" ? null : templateFor(d.type, d.a.days);
+  const template = d.from === "own" || d.from === null ? null : exampleFor(d.from);
+  const steps = stepsFor(d.from);
+  const at = stepNumber(d);
   const plan = d.plan;
 
-  const toStep = (step: number) => {
-    if (step === 4 && d.step === 3) {
-      // Build the sessions from the choices; keep earlier edits while the choices have not changed.
-      const key = keyOf(d);
-      if (!d.plan || d.planKey !== key) {
-        setRepsText({});
-        return set({ step, planKey: key, plan: d.type === "custom" ? customPlan(d.customNames.map((n) => n.trim() || "Session"), d.a.days) : buildPlan(templateFor(d.type, d.a.days), { ...d.a, type: d.type, count: d.count }) });
-      }
-    }
-    set({ step });
+  const go = (by: 1 | -1) => {
+    const step = steps[steps.indexOf(d.step) + by];
+    if (!step) return;
+    if (by === 1 && step === "edit") setRepsText({});
+    setD((x) => ({ ...(step === "edit" ? withPlan(x) : x), step }));
+  };
+
+  // Picking how you want to train is the whole first step, so it moves straight on.
+  const choose = (from: Draft["from"]) => {
+    const step = stepsFor(from)[1]!;
+    if (step === "edit") setRepsText({});
+    setD((x) => {
+      const next = { ...x, from };
+      return { ...(step === "edit" ? withPlan(next) : next), step };
+    });
   };
 
   const edit = (fn: (p: Plan) => Plan) => setD((x) => (x.plan ? { ...x, plan: fn(x.plan) } : x));
@@ -138,66 +133,37 @@ export default function Wizard({ store, library, revision, blank = false, onChan
     }
   };
 
-  const sets = plan ? weeklySets(plan, library) : {};
+  const sets = plan ? roundSets(plan, library) : {};
   const notes = plan ? coverageNotes(sets) : [];
   return (
-    <Page title="Build my split" subtitle={`Step ${d.step + 1} of 6`} lead={STEPS[d.step]!}>
-      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        {d.step === 0 && (
-          <div role="radiogroup" aria-label="Goal" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            {([["strength", "Get stronger", "Heavier sets on the big lifts."], ["muscle", "Build muscle", "Moderate weights, more reps."], ["general", "General fitness", "A balanced mix you can keep up."]] as [Goal, string, string][]).map(([g, l, h]) => (
-              <Choice key={g} label={l} hint={h} checked={d.a.goal === g} onClick={() => setA({ goal: g })} />
-            ))}
-          </div>
-        )}
-        {d.step === 1 && (
+    <Page title="Build my split" subtitle={`Step ${at.n} of ${at.of}`} lead={LEAD[d.step]}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+        {d.step === "start" && (
           <>
-            <strong>Days per week</strong>
-            <div role="radiogroup" aria-label="Days per week" style={{ display: "flex", gap: 8 }}>
-              {[2, 3, 4, 5, 6].map((n) => <Button key={n} role="radio" aria-checked={d.a.days === n} appearance={d.a.days === n ? "primary" : "secondary"} size="large" style={{ flex: 1, minWidth: 0, minHeight: 56 }} onClick={() => setA({ days: n })}>{n}</Button>)}
+            <div role="radiogroup" aria-label="How do you want to train?" style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+              <Choice label="Build my own" checked={d.from === "own"} onClick={() => choose("own")} />
+              <Choice label="I'm not sure yet" checked={d.from === STARTER} onClick={() => choose(STARTER)} />
+              {template && template.id !== STARTER && <Choice label={`Selected: ${template.name}`} checked onClick={() => choose(template.id)} />}
             </div>
-            <strong>Session length</strong>
-            <div role="radiogroup" aria-label="Session length" style={{ display: "flex", gap: 8 }}>
-              {[30, 45, 60, 90].map((m) => <Button key={m} role="radio" aria-checked={d.a.minutes === m} appearance={d.a.minutes === m ? "primary" : "secondary"} size="large" style={{ flex: 1, minWidth: 0, minHeight: 56 }} onClick={() => setA({ minutes: m })}>{m} min</Button>)}
-            </div>
+            <Button as="a" href="#/splits/~popular" size="large" style={{ width: "100%", minHeight: 56 }}>View popular workout splits</Button>
           </>
         )}
-        {d.step === 2 && (
-          <div role="radiogroup" aria-label="Experience" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            {([["beginner", "New or returning", "Under a year of regular lifting."], ["intermediate", "Some experience", "One to three years."], ["advanced", "Experienced", "More than three years."]] as [Experience, string, string][]).map(([x, l, h]) => (
-              <Choice key={x} label={l} hint={h} checked={d.a.experience === x} onClick={() => setA({ experience: x })} />
-            ))}
-          </div>
-        )}
-        {d.step === 3 && (
+        {d.step === "sessions" && (
           <>
-            <div role="radiogroup" aria-label="Split type" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              {SPLIT_TYPES.map((t) => (
-                <Choice key={t.id} label={t.id === suggestTemplate(d.a).type ? `${t.name} (suggested)` : t.name} hint={t.hint} checked={d.type === t.id} onClick={() => set({ type: t.id as SplitType, typeTouched: true })} />
-              ))}
+            <p style={{ margin: 0, fontSize: 14 }}>How many different sessions do you have? They come round in this order.</p>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+              <strong>Sessions</strong>
+              <Stepper label="sessions" value={d.customNames.length} min={1} onChange={(n) => set({ customNames: Array.from({ length: n }, (_, i) => d.customNames[i] ?? `Session ${i + 1}`) })} />
             </div>
-            {d.type !== "custom" ? (
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-                <strong>Exercises per session</strong>
-                <Stepper label="exercises per session" value={d.count} min={1} max={8} onChange={(n) => set({ count: n, countTouched: true })} />
-              </div>
-            ) : (
-              <>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-                  <strong>Sessions</strong>
-                  <Stepper label="sessions" value={d.customNames.length} min={1} max={7} onChange={(n) => set({ customNames: Array.from({ length: n }, (_, i) => d.customNames[i] ?? `Day ${i + 1}`) })} />
-                </div>
-                {d.customNames.map((n, i) => (
-                  <label key={i} style={field}>Session {i + 1} name
-                    <Input aria-label={`Session ${i + 1} name`} value={n} onChange={(_, v) => set({ customNames: d.customNames.map((x, j) => (j === i ? v.value : x)) })} size="large" style={{ width: "100%", minHeight: 48, marginTop: 4 }} />
-                  </label>
-                ))}
-              </>
-            )}
-            <p style={{ margin: 0, fontSize: 14 }}>You can change the exercises, sets and reps of every session on the next step.</p>
+            {d.customNames.map((n, i) => (
+              <label key={i} style={field}>Session {i + 1} name
+                <Input aria-label={`Session ${i + 1} name`} value={n} onChange={(_, v) => set({ customNames: d.customNames.map((x, j) => (j === i ? v.value : x)) })} size="large" style={{ width: "100%", minHeight: 48, marginTop: 4 }} />
+              </label>
+            ))}
+            <p style={{ margin: 0, fontSize: 14 }}>You pick the exercises, sets and reps on the next step.</p>
           </>
         )}
-        {d.step === 4 && plan && (
+        {d.step === "edit" && plan && (
           <>
             <section aria-label="Split" style={{ margin: 0 }}>
               <label style={field}>Split name
@@ -285,10 +251,10 @@ export default function Wizard({ store, library, revision, blank = false, onChan
             {errors.length > 0 && <ul role="alert" style={{ margin: 0, paddingLeft: 20, color: "crimson" }}>{errors.map((e) => <li key={e}>{e}</li>)}</ul>}
           </>
         )}
-        {d.step === 5 && plan && (
+        {d.step === "check" && plan && (
           <>
-            <section aria-label="Weekly sets" style={{ margin: 0 }}>
-              <strong>Hard sets per week</strong>
+            <section aria-label="Sets per round" style={{ margin: 0 }}>
+              <strong>Sets each time you go through the split</strong>
               <ul style={{ margin: "6px 0 0", paddingLeft: 20 }}>{Object.entries(sets).map(([g, n]) => <li key={g}>{g}: {n}</li>)}</ul>
             </section>
             <section aria-label="Notes" style={{ margin: 0 }}>
@@ -299,20 +265,27 @@ export default function Wizard({ store, library, revision, blank = false, onChan
           </>
         )}
         {error && <p role="alert" style={{ color: "crimson" }}>{error}</p>}
-        <div style={{ display: "flex", gap: 12, marginTop: 6 }}>
-          <Button size="large" style={{ flex: 1, minHeight: 56 }} disabled={d.step === 0} onClick={() => toStep(d.step - 1)}>Back</Button>
-          {d.step < 5 ? (
-            <Button appearance="primary" size="large" style={{ flex: 2, minHeight: 56 }} disabled={d.step === 4 && errors.length > 0} onClick={() => toStep(d.step + 1)}>Next</Button>
-          ) : (
-            <Button appearance="primary" size="large" style={{ flex: 2, minHeight: 56 }} disabled={busy || errors.length > 0} onClick={() => (hasProgram ? setConfirm(true) : void finish())}>{busy ? "Saving…" : "Start this split"}</Button>
+        <div aria-hidden="true" style={{ height: d.step === "start" ? 96 : 176 }} />
+        <div style={{ position: "fixed", left: 0, right: 0, bottom: "calc(56px + env(safe-area-inset-bottom))", zIndex: 50, background: tokens.colorNeutralBackground3, padding: "16px 12px" }}>
+          <div style={{ maxWidth: 1080, margin: "0 auto", display: "flex", flexDirection: "column", gap: 24 }}>
+          <div style={{ display: "flex", gap: 16 }}>
+            <Button as="a" href="#/today" size="large" style={{ flex: 1, minHeight: 56 }}>Save and exit</Button>
+            <Button size="large" style={{ flex: 1, minHeight: 56 }} onClick={() => setDiscard(true)}>Discard draft</Button>
+          </div>
+          {d.step !== "start" && (
+          <div style={{ display: "flex", gap: 16 }}>
+            <Button size="large" style={{ flex: 1, minHeight: 56 }} onClick={() => go(-1)}>Back</Button>
+            {d.step !== "check" ? (
+              <Button appearance="primary" size="large" style={{ flex: 1, minHeight: 56 }} disabled={d.from === null || (d.step === "edit" && errors.length > 0)} onClick={() => go(1)}>Next</Button>
+            ) : (
+              <Button appearance="primary" size="large" style={{ flex: 1, minHeight: 56 }} disabled={busy || errors.length > 0} onClick={() => (hasProgram ? setConfirm(true) : void finish())}>{busy ? "Saving…" : "Start this split"}</Button>
+            )}
+          </div>
           )}
-        </div>
-        <div style={{ display: "flex", gap: 12 }}>
-          <Button as="a" href="#/today" appearance="transparent" size="large" style={{ flex: 1, minHeight: 48 }}>Save and exit</Button>
-          <Button appearance="transparent" size="large" style={{ flex: 1, minHeight: 48 }} onClick={() => setDiscard(true)}>Discard draft</Button>
+          </div>
         </div>
       </div>
-      {discard && <ConfirmDialog title="Discard this draft?" text="Your answers and session edits are lost." confirm="Discard" danger onCancel={() => setDiscard(false)} onConfirm={() => { clearDraft(); location.hash = "#/today"; }} />}
+      {discard && <ConfirmDialog title="Discard this draft?" text="Your sessions and edits are lost." confirm="Discard" danger onCancel={() => setDiscard(false)} onConfirm={() => { clearDraft(); location.hash = "#/today"; }} />}
       {confirm && <ConfirmDialog title="Start this new split?" text="Your current split is kept in Saved splits, with its history. Train follows the new split." confirm="Start new split" onCancel={() => setConfirm(false)} onConfirm={() => (setConfirm(false), void finish())} />}
     </Page>
   );

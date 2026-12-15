@@ -108,7 +108,7 @@ describe("Today only plans from an active split", () => {
 
 describe("dates are arguments, never the clock", () => {
   test("planToLog dates the log with the date it is given", () => {
-    const plan = customPlan(["A"], 1);
+    const plan = customPlan(["A"]);
     plan.sessions[0]!.slots.push({ exercise: "Leg Press", sets: 2, reps: [8, 12], kg: 0 });
     expect(planToLog(plan, "2031-02-03")).toContain("date: 2031-02-03\nsession: A");
     expect(planToLog(plan, "2031-02-03")).toContain("- Leg Press: BW x 8-12, BW x 8-12");

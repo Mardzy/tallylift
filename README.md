@@ -20,7 +20,7 @@ _Screens from the visual tests, in light and in dark + left-handed. They update 
 
 - **Train**: today's session, with last time's sets and today's targets for every set. Log each set, edit or
   delete it, mark an exercise done.
-- **Your split**: build one with a short wizard, edit sessions and their rotation, or start a one-off workout.
+- **Your split**: build one with a short wizard, edit sessions and their rotation, or log a workout.
 - **Results**: every past day, opened in the same view as today.
 - **Exercise library**: search names, aliases, equipment and muscles.
 - **Profile**: bodyweight and body measurements over time, in metric or imperial.

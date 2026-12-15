@@ -50,7 +50,6 @@ When a silo gets a new screen or component that only it uses, add it to `SILO_FI
 | `e2e (untagged)` | Any e2e test without one of those tags, so a new spec is never skipped | `pnpm e2e --grep-invert "@train\|@shell\|@profile\|@library\|@splits\|@first-run\|@results"` |
 | `visual` | Screenshots against the baselines, in `mcr.microsoft.com/playwright:v1.63.0-noble` | `pnpm visual`; matches CI only inside that image (see below) |
 | `cargo check` | The Rust shell in `src-tauri` compiles for desktop Linux | `pnpm build && cd src-tauri && cargo check` |
-| `all checks passed` | Green only when every job the PR needs passed (see above) | — |
 
 Before pushing: `pnpm exec biome ci && pnpm check && pnpm build && pnpm e2e`.
 
@@ -102,13 +101,7 @@ next push to the branch does (or run `check` by hand from Actions). Review the n
 
 ## Branch protection for `main` (Paul)
 
-Settings > Branches > Add branch ruleset (or classic rule) for `main`: require a pull request, require status
-checks to pass, require branches to be up to date, and require **one** check from the `check` workflow:
-
-```
-all checks passed
-```
-
-It is green only when `changes` ran and every job it picked passed; a job the PR doesn't need is skipped, which
-counts as passed. Don't require individual jobs such as `e2e (@train)`: a PR that doesn't need one never reports
-it, so GitHub would wait for it forever.
+Today the `Main` ruleset only blocks deleting `main` and force-pushes: no checks or reviews are required, and the
+checks above are read from the PR's list. If you add a required-checks rule, require only jobs that run on every
+PR (`changes`, `lint`, `typecheck`, `unit`, `build`). Don't require a job such as `e2e (@train)` or `visual`: a PR
+that doesn't need one never reports it, so GitHub would wait for it forever.
