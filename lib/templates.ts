@@ -30,7 +30,7 @@ export const TEMPLATES: Template[] = [
       short: "The whole body each session",
       muscles: "Legs, chest, back, shoulders, arms and abs",
       suits: "Anyone starting out or coming back, and anyone whose schedule is unpredictable. Missing a session costs little, because the next one covers everything again.",
-      consider: "Each muscle gets only a few sets per session.",
+      consider: "Each muscle group gets a small amount of work per session.",
       advanced: "Some people start with one workout of 6 to 10 exercises, 1 to 2 sets each, covering the whole body. Alternating 2 or 3 different full body workouts of 6 or 7 contrasting exercises, 2 sets each, covers more unique exercises and hits more muscles of the body without making any one session longer.",
     },
     rotation: ["Full body"],
