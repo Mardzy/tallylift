@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Button, Input } from "@fluentui/react-components";
 import { nextUp, planText, rotationList } from "../lib/active";
+import { parseLog } from "../lib/parse-log";
 import { todayIso } from "../lib/dates";
 import { parseProgram, setRotation, setSession, validateSession, type Program } from "../lib/program";
 import type { WritableStore } from "../lib/store/fs-store";
@@ -169,3 +170,40 @@ export function NoSplit({ store, info, onChanged }: { store: WritableStore; info
   );
 }
 
+
+/**
+ * Today when the split has a session due but nothing is on today yet. Nothing is written until a tap: opening
+ * the app on a rest day leaves no planned day behind, and a plan the coach wrote for today (once synced) is used
+ * instead of one made here.
+ */
+export function UpNext({ store, info, plan, onChanged }: { store: WritableStore; info: SplitInfo; plan: { date: string; text: string }; onChanged: () => void }) {
+  const c = useCards();
+  const [busy, setBusy] = useState(false);
+  const [picker, setPicker] = useState(false);
+  const day = parseLog(plan.text);
+  const start = async () => {
+    setBusy(true);
+    try {
+      // false: the day already has a file (from the coach or another device); just show it.
+      await store.createDay(info.athlete, plan.date, plan.text);
+      onChanged();
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <main style={{ padding: 16, display: "flex", flexDirection: "column", gap: 10 }}>
+      <DraftCard />
+      <h2 style={{ margin: 0 }}>Up next: {day.session}</h2>
+      <section className={c.card} aria-label="Up next">
+        <ul style={{ margin: 0, paddingLeft: 18 }}>
+          {day.plan.map((p) => <li key={p.exercise}>{p.exercise} · {p.sets.length} sets</li>)}
+        </ul>
+      </section>
+      <Button appearance="primary" size="large" style={{ minHeight: 52 }} disabled={busy} onClick={() => void start()}>Start {day.session}</Button>
+      <Button size="large" style={{ minHeight: 52 }} onClick={() => setPicker(true)}>Do a different session</Button>
+      <Button as="a" href="#/oneoff" size="large" style={{ minHeight: 52 }}>Start a one-off workout</Button>
+      {picker && <SessionPicker store={store} info={info} date={plan.date} started={false} onClose={() => setPicker(false)} onDone={onChanged} />}
+    </main>
+  );
+}

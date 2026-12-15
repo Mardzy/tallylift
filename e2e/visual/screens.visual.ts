@@ -44,6 +44,25 @@ const SHOTS: Shot[] = [
     },
   },
   { name: "quick-add", tag: "@train", open: go("profile/quick-add") },
+  {
+    // The planned day is gone and the last one is finished: Train offers the next session and writes nothing yet.
+    name: "train-up-next", tag: "@train",
+    open: async (page) => {
+      await page.evaluate(async () => {
+        // The demo only stores its files after a first write; until then they are the bundled sample.
+        const sample = "/src/data/sample.ts";
+        const stored = localStorage.getItem("tallylift.demoFiles");
+        const files = stored ? (JSON.parse(stored) as Record<string, string>) : { ...((await import(/* @vite-ignore */ sample)) as { sampleFiles: Record<string, string> }).sampleFiles };
+        for (const k of Object.keys(files)) if (k.endsWith("/log/2026-12-11.md")) delete files[k];
+        localStorage.setItem("tallylift.demoFiles", JSON.stringify(files));
+        localStorage.removeItem("tallylift.date");
+      });
+      await page.goto("/#/today");
+      await page.reload();
+      await expect(page.getByRole("heading", { name: /^Up next: / })).toBeVisible();
+    },
+  },
+
   // Silo 4: Results
   { name: "results", tag: "@results", open: go("history") },
   { name: "results-past-day", tag: "@results", open: go("history/2026-12-08"), full: true },

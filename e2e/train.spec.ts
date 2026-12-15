@@ -197,7 +197,7 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
       await expect(page.getByText("Weights in kg")).toBeVisible(); // the rules and notes under the list are still there
     });
 
-    test("the day after a finished session, Today opens the next one in the rotation", async ({ page }) => {
+    test("the day after a finished session, Today offers the next one in the rotation and writes it only on a tap", async ({ page }) => {
       await page.evaluate(() => localStorage.clear());
       await page.goto("/");
       await page.getByRole("button", { name: "Get started" }).click();
@@ -213,12 +213,18 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
         const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
         const actual = text.split("\n").filter((l) => l.startsWith("- ")).map((l) => l.replace(/ x (\d+)(-\d+)?/g, "x$1")).join("\n");
         delete files[path];
-        files[`athletes/me/log/${iso}.md`] = text.replace(/date: .*/, `date: ${iso}`) + `\n## Actual\n${actual}\n`;
+        files[`athletes/me/log/${iso}.md`] = text.replace(/date: .*/, `date: ${iso}`).replace("status: planned", "status: done") + `\n## Actual\n${actual}\n`;
         localStorage.setItem("tallylift.demoFiles", JSON.stringify(files));
         localStorage.removeItem("tallylift.date");
       });
       await page.reload();
+      await expect(page.getByRole("heading", { name: "Up next: Lower A" })).toBeVisible();
+      // nothing is written until the tap, so opening the app on a rest day leaves no planned day behind
+      const logs = () => page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("tallylift.demoFiles")!) as Record<string, string>).filter((k) => k.includes("/log/")).length);
+      expect(await logs()).toBe(1);
+      await page.getByRole("button", { name: "Start Lower A" }).click();
       await expect(page.locator("header")).toContainText("Lower A");
+      expect(await logs()).toBe(2);
       await expect(heading(page)).toContainText("Barbell Back Squat");
       const day = page.getByLabel("Day");
       await expect(day.locator("option")).toHaveCount(2); // the day picker still reaches the earlier day

@@ -1,7 +1,7 @@
 // The workout screen, in the app's own look (session header, cards, Last/Today/Did table) with
 // logging on top: open any exercise, log its sets one by one, edit or delete a set.
 // Logging a set keeps you on the same exercise and moves to its next set.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Button, FluentProvider, Input, Select, makeStyles, makeStaticStyles, mergeClasses, tokens } from "@fluentui/react-components";
 import type { WritableStore } from "../lib/store/fs-store";
 import type { SessionRow } from "../lib/types";
@@ -15,7 +15,7 @@ import { isComplete, planNext } from "../lib/active";
 import { formatDate, todayIso } from "../lib/dates";
 import { loadStep, showLoad, showSet, storeLoad, weightUnit } from "../lib/units";
 import { DraftCard, FirstHint, ProfileCard, markSetLogged } from "./Onboarding";
-import { NoSplit, RotationCard, useSplitInfo } from "./TodayPlan";
+import { NoSplit, RotationCard, UpNext, useSplitInfo } from "./TodayPlan";
 import { useSettings } from "./settings";
 import useDarkMode from "./useDarkMode";
 
@@ -176,23 +176,19 @@ export default function Workout({ store, onSaved, revision = 0, day }: { store: 
   const { leftHanded, units } = useSettings();
   const index = useSessionIndex();
   const split = useSplitInfo(store, revision);
-  // Nothing active (no day, or the newest one is finished and older than today): plan the next session of the split.
-  const planning = useRef(false);
+  // Nothing active (no day, or the newest one is finished and older than today): offer the split's next session.
+  // It is only written when tapped (UpNext), so opening the app never leaves a planned day behind.
+  const [proposal, setProposal] = useState<{ date: string; text: string } | null>(null);
   useEffect(() => {
-    if (planning.current || day) return;
-    planning.current = true;
+    if (day) return;
+    let on = true;
     void (async () => {
-      try {
-        const athlete = await store.defaultAthlete();
-        const next = planNext(await store.readLogs(athlete), await store.readProgramMd(athlete), todayIso());
-        if (next && (await store.createDay(athlete, next.date, next.text))) {
-          localStorage.removeItem("tallylift.date");
-          setPickedDate(null);
-          onSaved();
-        }
-      } catch { /* the screen below reports read errors */ } finally { planning.current = false; }
-    })();
-  }, [store, revision]); // eslint-disable-line react-hooks/exhaustive-deps
+      const athlete = await store.defaultAthlete();
+      const next = planNext(await store.readLogs(athlete), await store.readProgramMd(athlete), todayIso());
+      if (on) setProposal(next);
+    })().catch(() => { /* the screen below reports read errors */ });
+    return () => { on = false; };
+  }, [store, revision, day]);
   const dates = index.data?.dates ?? [];
   const [pickedDate, setPickedDate] = useState<string | null>(null);
   useEffect(() => {
@@ -235,6 +231,7 @@ export default function Workout({ store, onSaved, revision = 0, day }: { store: 
   const newestFinished = !!newestDay && isComplete(split?.logs[newestDay]);
   const splitOff = !!split?.program && split.program.status !== "active" && split.program.sessions.length > 0;
   if (day && index.isSuccess && !date) return frame(<main className={page.main}><div className={page.wrap}><p role="alert">There is no workout logged on {formatDate(day)}.</p><Button as="a" href="#/history" size="large" style={{ minHeight: 48 }}>Back to Results</Button> <Button as="a" href="#/today" appearance="primary" size="large" style={{ minHeight: 48 }}>Back to today's workout</Button></div></main>);
+  if (!day && !pickedDate && proposal && split && index.isSuccess) return frame(<UpNext store={store} info={split} plan={proposal} onChanged={() => { localStorage.removeItem("tallylift.date"); setPickedDate(null); setProposal(null); onSaved(); }} />);
   if (!day && index.isSuccess && (!date || (splitOff && newestFinished && date === newestDay))) return frame(<NoSplit store={store} info={split} onChanged={() => { localStorage.removeItem("tallylift.date"); setPickedDate(null); onSaved(); }} />);
   if (!session.data) return frame(<main style={{ padding: 16 }}>Loading…</main>);
 

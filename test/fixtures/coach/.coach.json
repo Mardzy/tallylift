@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "units": "kg",
+  "language": "en",
+  "default_athlete": "alex",
+  "athletes": {
+    "alex": {
+      "name": "Alex",
+      "language": "en",
+      "days_per_week": 4,
+      "gym": "shared",
+      "motivation": false
+    }
+  },
+  "created": "2026-12-01"
+}

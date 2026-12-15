@@ -17,9 +17,16 @@ export function rotationList(program: Program): ProgramSession[] {
   return order.length ? order : program.sessions;
 }
 
-/** Sessions of the days that were actually started (at least one set logged), oldest first. */
+/** `status: done`, quoted or not. */
+const isDone = (status: string | null | undefined) => (status ?? "").replace(/^(["'])(.*)\1$/, "$2").trim() === "done";
+
+/**
+ * Sessions of the days that count for the rotation, oldest first: `status: done` with at least one set logged.
+ * The coach plugin counts the same days (its `isLifting`), so the app and the coach agree on what is next.
+ * Logging a set marks the day done (`lib/log-set.ts`), so a day in progress counts from its first set.
+ */
 export function startedHistory(logs: Logs): string[] {
-  return Object.keys(logs).sort().filter((d) => (logs[d]?.actual.some((a) => a.sets.length) ?? false)).map((d) => logs[d]!.session);
+  return Object.keys(logs).sort().filter((d) => isDone(logs[d]?.status) && (logs[d]?.actual.some((a) => a.sets.length) ?? false)).map((d) => logs[d]!.session);
 }
 
 /**
