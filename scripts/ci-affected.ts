@@ -23,7 +23,7 @@ export type Affected = {
   reasons: string[];
 };
 
-export const SILO_TAGS = ["@train", "@shell", "@profile", "@library", "@splits", "@first-run", "@results"];
+export const SILO_TAGS = ["@train", "@shell", "@profile", "@library", "@splits", "@first-run", "@results", "@github-sync"];
 
 // Exact paths owned by one silo's e2e tag.
 export const SILO_FILES: Record<string, string[]> = {
@@ -50,6 +50,7 @@ export const SILO_FILES: Record<string, string[]> = {
   "@first-run": ["src/Wizard.tsx", "e2e/first-run.spec.ts"],
   "@profile": ["src/ProfileScreen.tsx", "src/SettingsScreen.tsx", "e2e/profile.spec.ts"],
   "@shell": ["src/AboutScreen.tsx", "e2e/shell.spec.ts"],
+  "@github-sync": ["e2e/github-sync.spec.ts"],
 };
 
 const SILO_OF = new Map(Object.entries(SILO_FILES).flatMap(([tag, files]) => files.map((f) => [f, tag] as const)));

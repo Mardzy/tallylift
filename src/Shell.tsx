@@ -7,7 +7,7 @@ import exercises from "../exercises.json";
 import { createFsStore, type DataFs } from "../lib/store/fs-store";
 import { memoryFs } from "../lib/store/memory-fs";
 import type { ExerciseNames } from "../lib/types";
-import FirstRun from "./FirstRun";
+import FirstRun, { COACH } from "./FirstRun";
 import { FIRST } from "./Onboarding";
 import { ToastHost } from "./toast";
 import { useSettings } from "./settings";
@@ -17,6 +17,8 @@ import { DataProvider } from "./data/hooks";
 import { sampleFiles, seed } from "./data/sample";
 import { storeSource } from "./data/source";
 import { tauriFs } from "./data/tauri-fs";
+import { dirFor, disconnect, githubFs, isGitHubDir } from "./data/github-sync";
+import SyncCard from "./SyncCard";
 
 const KEY = "tallylift.dataDir";
 const NAV: [tab: Tab, label: string][] = [["today", "Train"], ["history", "Results"]];
@@ -68,7 +70,8 @@ function demoFs(): DataFs {
   return fs;
 }
 
-function fsFor(dir: string): DataFs {
+function fsFor(dir: string, onPulled: () => void): DataFs | null {
+  if (isGitHubDir(dir)) return githubFs(onPulled); // null when the token was removed: back to the welcome screen
   return dir === BROWSER ? demoFs() : tauriFs(dir);
 }
 
@@ -86,7 +89,7 @@ export default function Shell() {
     addEventListener("keydown", esc);
     return () => removeEventListener("keydown", esc);
   }, [menu]);
-  const fs = useMemo(() => (dir ? fsFor(dir) : null), [dir]);
+  const fs = useMemo(() => (dir ? fsFor(dir, () => setRevision((r) => r + 1)) : null), [dir]);
   const store = useMemo(() => (fs ? createFsStore(fs, exercises as ExerciseNames) : null), [fs]);
   const source = useMemo(() => (store ? storeSource(store) : null), [store]);
 
@@ -126,6 +129,18 @@ export default function Shell() {
           await seed(tauriFs(target));
           setDir(target);
         }}
+        onGitHub={async (config) => {
+          // First pull before showing anything, so the screens open on the repo's data.
+          const synced = githubFs(() => setRevision((r) => r + 1));
+          const r = synced ? await synced.sync() : { ok: false as const, error: "Not connected." };
+          if (!r.ok) {
+            disconnect();
+            throw new Error(r.error);
+          }
+          if (synced && !(await synced.exists(".coach.json"))) await synced.writeText(".coach.json", COACH("me")); // an empty repo becomes a data folder
+          localStorage.setItem(FIRST, "empty");
+          setDir(dirFor(config));
+        }}
         onFolder={async () => {
           const picked = (await open({ directory: true, title: "Choose data folder" })) as string | null;
           if (picked) setDir(picked);
@@ -136,7 +151,9 @@ export default function Shell() {
 
   const bump = () => setRevision((r) => r + 1);
   const tab = route.entry.tab;
-  const screen = route.entry.render({ store, dir, revision, onChanged: bump, changeFolder: () => (localStorage.removeItem(KEY), setDir(null)), params: route.params });
+  const changeFolder = () => (localStorage.removeItem(KEY), setDir(null));
+  const sync = isGitHubDir(dir) ? <SyncCard onChanged={bump} onDisconnect={() => (disconnect(), changeFolder())} /> : undefined;
+  const screen = route.entry.render({ store, dir, revision, onChanged: bump, changeFolder, sync, params: route.params });
 
   return (
     <DataProvider source={source} revision={revision}>

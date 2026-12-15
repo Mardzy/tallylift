@@ -120,7 +120,7 @@ jobs:
       matrix:
         silo: ${{ fromJSON(needs.changes.outputs.e2e) }}
     env:
-      SILOS: "@train|@shell|@profile|@library|@splits|@first-run|@results"
+      SILOS: "@train|@shell|@profile|@library|@splits|@first-run|@results|@github-sync"
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup

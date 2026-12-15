@@ -2,6 +2,8 @@
 import { useState } from "react";
 import { Button } from "@fluentui/react-components";
 import Page from "./Page";
+import GitHubSetup from "./GitHubSetup";
+import type { GitHubConfig } from "./data/github-sync";
 
 const isAndroid = /android/i.test(navigator.userAgent);
 const btn = { width: "100%", minHeight: 56 } as const;
@@ -12,12 +14,14 @@ export interface FirstRunProps {
   onSample: () => Promise<void>;
   onFolder: () => Promise<void>;
   onStart: (files: Record<string, string>, kind: StartKind) => Promise<void>;
+  /** After a GitHub repo was connected (token checked and saved). */
+  onGitHub: (config: GitHubConfig) => Promise<void>;
 }
 
-const COACH = (athlete: string) => JSON.stringify({ schema: 1, units: "kg", language: "en", default_athlete: athlete, athletes: { [athlete]: { name: "Me" } } }, null, 2) + "\n";
+export const COACH = (athlete: string) => JSON.stringify({ schema: 1, units: "kg", language: "en", default_athlete: athlete, athletes: { [athlete]: { name: "Me" } } }, null, 2) + "\n";
 
-export default function FirstRun({ canPickFolder, onSample, onFolder, onStart }: FirstRunProps) {
-  const [screen, setScreen] = useState<"welcome" | "start">("welcome");
+export default function FirstRun({ canPickFolder, onSample, onFolder, onStart, onGitHub }: FirstRunProps) {
+  const [screen, setScreen] = useState<"welcome" | "start" | "github">("welcome");
   const [error, setError] = useState<string | null>(null);
   const run = (f: () => Promise<void>) => f().catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
 
@@ -31,6 +35,8 @@ export default function FirstRun({ canPickFolder, onSample, onFolder, onStart }:
       </Page>
     );
 
+  if (screen === "github") return <GitHubSetup onConnected={onGitHub} onBack={() => setScreen("start")} />;
+
   return (
     <Page title="TallyLift" subtitle="How do you want to start?" lead="Pick one. You can change everything later.">
       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -39,6 +45,8 @@ export default function FirstRun({ canPickFolder, onSample, onFolder, onStart }:
         <Button size="large" style={btn} onClick={() => void run(() => onStart({ ".coach.json": COACH("me") }, "empty"))}>Start empty</Button>
         <Button size="large" style={btn} disabled aria-describedby="import-soon">Import a shared split</Button>
         <p id="import-soon" style={{ margin: "-6px 2px 0", fontSize: 14 }}>Coming soon.</p>
+        <Button size="large" style={btn} onClick={() => setScreen("github")}>Sync with GitHub</Button>
+        <p style={{ margin: "-6px 2px 0", fontSize: 14 }}>Use the repository your coach data already lives in. Works offline and syncs when you're back online.</p>
         <Button size="large" style={btn} onClick={() => void run(onSample)}>Try with sample data</Button>
         {canPickFolder && !isAndroid && <Button appearance="transparent" size="large" style={{ minHeight: 48 }} onClick={() => void run(onFolder)}>Use an existing data folder</Button>}
         <Button appearance="transparent" size="large" style={{ minHeight: 48 }} onClick={() => setScreen("welcome")}>Back</Button>
