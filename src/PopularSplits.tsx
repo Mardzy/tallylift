@@ -1,5 +1,5 @@
 // A guide to the splits people commonly follow and who each one tends to suit. It informs, it never recommends:
-// copying one puts an editable copy in the split builder.
+// choosing one puts it in the split builder, where it can be changed.
 import { useState } from "react";
 import { Accordion, AccordionHeader, AccordionItem, AccordionPanel, Button, tokens } from "@fluentui/react-components";
 import { TEMPLATES, type ExampleId } from "../lib/templates";
@@ -19,6 +19,11 @@ export default function PopularSplits() {
   return (
     <Page title="Popular workout splits" lead="How people commonly divide up their training. The best one is the one you'll keep doing.">
       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <div style={{ position: "sticky", top: 0, zIndex: 5, backgroundColor: tokens.colorNeutralBackground3, padding: "4px 0 8px" }}>
+          <Button as="a" href="#/build" size="large" style={{ width: "100%", minHeight: 48 }}>
+            Back to Build my split
+          </Button>
+        </div>
         <Accordion multiple collapsible>
           {TEMPLATES.map((t) => (
             <AccordionItem key={t.id} value={t.id} className={c.card} style={{ marginBottom: 12 }}>
@@ -51,23 +56,20 @@ export default function PopularSplits() {
                 <Button
                   size="large"
                   style={{ width: "100%", minHeight: 48, marginTop: 12 }}
-                  aria-label={`Copy ${t.name} and edit it`}
+                  appearance="primary" aria-label={`Choose ${t.name}`}
                   onClick={() => (loadDraft()?.plan ? setReplace(t.id) : copy(t.id))}
                 >
-                  Copy and edit
+                  Choose {t.name}
                 </Button>
               </AccordionPanel>
             </AccordionItem>
           ))}
         </Accordion>
-        <Button as="a" href="#/build" size="large" style={{ minHeight: 48 }}>
-          Back to Build my split
-        </Button>
       </div>
       {replace && (
         <ConfirmDialog
           title="Replace your unfinished split?"
-          text="You have a split you haven't finished setting up. Copying this one replaces it."
+          text="You have a split you haven't finished setting up. Choosing this one replaces it."
           confirm="Replace"
           danger
           onCancel={() => setReplace(null)}
