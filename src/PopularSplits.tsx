@@ -29,19 +29,8 @@ export default function PopularSplits() {
                 </span>
               </AccordionHeader>
               <AccordionPanel>
-                <p style={{ margin: "4px 0 0" }}>{t.description}</p>
-                <p style={row}>
-                  <strong>Sessions:</strong> {t.sessions.map((s) => s.name).join(", ")}
-                </p>
-                <p style={row}>
-                  <strong>Each muscle is trained:</strong> {t.guide.frequency}
-                </p>
-                <p style={row}>
-                  <strong>May suit:</strong> {t.guide.suits}
-                </p>
-                <p style={row}>
-                  <strong>Keep in mind:</strong> {t.guide.consider}
-                </p>
+                <p style={{ margin: "4px 0 0" }}>{t.guide.start}</p>
+                <p style={row}>{t.guide.next}</p>
                 <Button
                   size="large"
                   style={{ width: "100%", minHeight: 48, marginTop: 12 }}

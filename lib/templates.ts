@@ -12,8 +12,8 @@ export interface Template {
   id: ExampleId;
   name: string;
   description: string;
-  /** For the guide to popular splits: how people usually run it, how often a muscle comes round, and who it fits. */
-  guide: { short: string; frequency: string; suits: string; consider: string };
+  /** For the guide to popular splits: a one-line summary, a simple way some people start, and where some go next. Options, never advice. */
+  guide: { short: string; start: string; next: string };
   sessions: TSession[];
   rotation: string[];
 }
@@ -26,9 +26,8 @@ export const TEMPLATES: Template[] = [
     description: "Three whole-body sessions with 18 different exercises, almost all on machines. Each session works legs, chest, back, shoulders and abs.",
     guide: {
       short: "The whole body each session",
-      frequency: "Legs, chest, back, shoulders and abs every session, arms and calves in turn",
-      suits: "Anyone starting out or coming back, and anyone whose schedule is unpredictable. Missing a session costs little, because the next one covers everything again.",
-      consider: "Each muscle gets only a few sets per session. Once you want more than that, sessions get long.",
+      start: "Some people start with one workout of 6 to 10 exercises, 1 to 2 sets each, covering the whole body.",
+      next: "Later, some move to 2 or 3 different full body workouts of 6 or 7 contrasting exercises, 2 sets each.",
     },
     rotation: ["Full body A", "Full body B", "Full body C"],
     sessions: [
@@ -42,9 +41,8 @@ export const TEMPLATES: Template[] = [
     description: "Two upper-body and two lower-body sessions in turn.",
     guide: {
       short: "Upper or lower body in each session",
-      frequency: "Twice every time round the four sessions",
-      suits: "People getting stronger on full body who want more work per muscle without longer sessions.",
-      consider: "Upper days can feel busy, with chest, back, shoulders and arms all in one session.",
+      start: "Some people do one upper-body workout and one lower-body workout, 5 to 7 exercises each, 2 sets per exercise.",
+      next: "Later, some add a second, different upper and lower workout, so each muscle gets a wider mix of exercises.",
     },
     rotation: ["Upper A", "Lower A", "Upper B", "Lower B"],
     sessions: [
@@ -59,9 +57,8 @@ export const TEMPLATES: Template[] = [
     description: "Pushing, pulling and leg sessions in turn.",
     guide: {
       short: "Push, pull or legs in each session",
-      frequency: "Once every time round the three sessions",
-      suits: "People who like to train often and want each session to have one theme.",
-      consider: "Each muscle waits for two other sessions before its next one, so it suits people who train often.",
+      start: "Some people do a push workout (chest, shoulders, triceps), a pull workout (back, biceps) and a legs workout, 5 or 6 exercises each, 2 sets per exercise.",
+      next: "Later, some go round twice with different exercises each time, for six workouts.",
     },
     rotation: ["Push", "Pull", "Legs"],
     sessions: [
@@ -75,9 +72,8 @@ export const TEMPLATES: Template[] = [
     description: "One main muscle group a session: chest, back, shoulders, arms and legs.",
     guide: {
       short: "One muscle group per session",
-      frequency: "Once every time round the five sessions",
-      suits: "People who enjoy long sessions on one muscle, or want to experiment after training for a while.",
-      consider: "Miss a session and that muscle waits a whole extra round.",
+      start: "Some people give each muscle group its own workout (chest, back, shoulders, arms, legs), with several exercises and 2 to 3 sets for that muscle.",
+      next: "Later, some add exercises or sets for the muscles they most want to develop.",
     },
     rotation: ["Chest day", "Back day", "Shoulder day", "Arm day", "Leg day"],
     sessions: [
