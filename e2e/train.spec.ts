@@ -306,7 +306,7 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
 
   test("T7 a second tap just after the save logs nothing more", async ({ page }) => {
     const log = page.getByRole("button", { name: "Log set 1" });
-    await log.scrollIntoViewIfNeeded();
+    await log.evaluate((el) => el.scrollIntoView({ block: "center" })); // clear of the fixed bottom bar
     const box = (await log.boundingBox())!;
     const x = box.x + box.width / 2;
     const y = box.y + box.height / 2;
@@ -428,7 +428,10 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
       await page.goto("/");
       await page.getByRole("button", { name: "Get started" }).click();
       await page.getByRole("button", { name: "Build my split" }).click();
-      for (let i = 0; i < 5; i++) await page.getByRole("button", { name: "Next" }).click();
+      await page.getByRole("link", { name: "View popular workout splits" }).click();
+      await page.getByRole("button", { name: /^Upper \/ lower/ }).click();
+      await page.getByRole("button", { name: "Select Upper / lower" }).click();
+      await page.getByRole("button", { name: "Next" }).click();
       await page.getByRole("button", { name: "Start this split" }).click();
       await expect(page.locator("header")).toContainText("Upper A");
       await page.getByRole("button", { name: /^Log set 1/ }).click();
@@ -438,9 +441,9 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
       await expect(dlg).toContainText("can't be swapped");
       await expect(dlg.getByRole("button", { name: /Lower A/ })).toHaveCount(0);
       await dlg.getByRole("button", { name: "Close" }).click();
-      await page.getByRole("link", { name: "Start a one-off workout" }).click();
+      await page.getByRole("link", { name: "Log a workout" }).click();
       await expect(page.getByRole("alert")).toContainText("Today already has logged sets");
-      await expect(page.getByRole("button", { name: "Start workout" })).toBeDisabled();
+      await expect(page.getByRole("button", { name: "Start logging" })).toBeDisabled();
       await page.goto("/#/today");
       await expect(page.locator("header")).toContainText("Upper A");
       await expect(page.getByRole("button", { name: "Edit set 1" })).toBeVisible();
