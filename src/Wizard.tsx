@@ -2,7 +2,7 @@
 // you know how you want to train and build your own, or you don't yet and start on full body.
 // It autosaves a draft on every change, so leaving at any point loses nothing.
 import { useEffect, useState } from "react";
-import { Button, Input, Select } from "@fluentui/react-components";
+import { Button, Input, Select, tokens } from "@fluentui/react-components";
 import { todayIso } from "../lib/dates";
 import { parseProgram } from "../lib/program";
 import type { WritableStore } from "../lib/store/fs-store";
@@ -255,17 +255,22 @@ export default function Wizard({ store, library, revision, onChanged }: { store:
           </>
         )}
         {error && <p role="alert" style={{ color: "crimson" }}>{error}</p>}
-        <div style={{ display: "flex", gap: 16, marginTop: 8 }}>
-          <Button size="large" style={{ flex: 1, minHeight: 56 }} disabled={d.step === "start"} onClick={() => go(-1)}>Back</Button>
-          {d.step !== "check" ? (
-            <Button appearance="primary" size="large" style={{ flex: 1, minHeight: 56 }} disabled={d.from === null || (d.step === "edit" && errors.length > 0)} onClick={() => go(1)}>Next</Button>
-          ) : (
-            <Button appearance="primary" size="large" style={{ flex: 1, minHeight: 56 }} disabled={busy || errors.length > 0} onClick={() => (hasProgram ? setConfirm(true) : void finish())}>{busy ? "Saving…" : "Start this split"}</Button>
-          )}
-        </div>
-        <div style={{ display: "flex", gap: 16 }}>
-          <Button as="a" href="#/today" size="large" style={{ flex: 1, minHeight: 56 }}>Save and exit</Button>
-          <Button size="large" style={{ flex: 1, minHeight: 56 }} onClick={() => setDiscard(true)}>Discard draft</Button>
+        <div aria-hidden="true" style={{ height: 176 }} />
+        <div style={{ position: "fixed", left: 0, right: 0, bottom: "calc(56px + env(safe-area-inset-bottom))", zIndex: 50, background: tokens.colorNeutralBackground3, padding: "16px 12px" }}>
+          <div style={{ maxWidth: 1080, margin: "0 auto", display: "flex", flexDirection: "column", gap: 24 }}>
+          <div style={{ display: "flex", gap: 16 }}>
+            <Button as="a" href="#/today" size="large" style={{ flex: 1, minHeight: 56 }}>Save and exit</Button>
+            <Button size="large" style={{ flex: 1, minHeight: 56 }} onClick={() => setDiscard(true)}>Discard draft</Button>
+          </div>
+          <div style={{ display: "flex", gap: 16 }}>
+            <Button size="large" style={{ flex: 1, minHeight: 56 }} disabled={d.step === "start"} onClick={() => go(-1)}>Back</Button>
+            {d.step !== "check" ? (
+              <Button appearance="primary" size="large" style={{ flex: 1, minHeight: 56 }} disabled={d.from === null || (d.step === "edit" && errors.length > 0)} onClick={() => go(1)}>Next</Button>
+            ) : (
+              <Button appearance="primary" size="large" style={{ flex: 1, minHeight: 56 }} disabled={busy || errors.length > 0} onClick={() => (hasProgram ? setConfirm(true) : void finish())}>{busy ? "Saving…" : "Start this split"}</Button>
+            )}
+          </div>
+          </div>
         </div>
       </div>
       {discard && <ConfirmDialog title="Discard this draft?" text="Your sessions and edits are lost." confirm="Discard" danger onCancel={() => setDiscard(false)} onConfirm={() => { clearDraft(); location.hash = "#/today"; }} />}
