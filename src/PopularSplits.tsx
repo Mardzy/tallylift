@@ -25,7 +25,7 @@ export default function PopularSplits() {
               <AccordionHeader size="extra-large" expandIconPosition="end" style={{ minHeight: 56 }}>
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <strong style={{ display: "block", fontSize: 18 }}>{t.name}</strong>
-                  <span style={{ display: "block", fontWeight: 400, fontSize: 14 }}>{t.guide.week}</span>
+                  <span style={{ display: "block", fontWeight: 400, fontSize: 14 }}>{t.guide.short}</span>
                 </span>
               </AccordionHeader>
               <AccordionPanel>

@@ -13,7 +13,7 @@ export interface Template {
   name: string;
   description: string;
   /** For the guide to popular splits: how people usually run it, how often a muscle comes round, and who it fits. */
-  guide: { week: string; frequency: string; suits: string; consider: string };
+  guide: { short: string; frequency: string; suits: string; consider: string };
   sessions: TSession[];
   rotation: string[];
 }
@@ -25,9 +25,9 @@ export const TEMPLATES: Template[] = [
     id: "full-body-3", name: "Full body",
     description: "Three whole-body sessions with 18 different exercises, almost all on machines. Each session works legs, chest, back, shoulders and abs.",
     guide: {
-      week: "2 or 3 days a week",
+      short: "The whole body every session",
       frequency: "Legs, chest, back, shoulders and abs every session, arms and calves in turn",
-      suits: "Anyone starting out or coming back, and anyone who can only train two or three days. Missing a day costs little, because the next one covers everything again.",
+      suits: "Anyone starting out or coming back, and anyone whose schedule is unpredictable. Missing a session costs little, because the next one covers everything again.",
       consider: "Each muscle gets only a few sets per session. Once you want more than that, sessions get long.",
     },
     rotation: ["Full body A", "Full body B", "Full body C"],
@@ -41,8 +41,8 @@ export const TEMPLATES: Template[] = [
     id: "upper-lower-4", name: "Upper / lower",
     description: "Two upper-body and two lower-body sessions in turn.",
     guide: {
-      week: "4 days a week",
-      frequency: "About twice a week on 4 days",
+      short: "Upper and lower body in turn",
+      frequency: "Twice every time round the four sessions",
       suits: "People getting stronger on full body who want more work per muscle without longer sessions.",
       consider: "Upper days can feel busy, with chest, back, shoulders and arms all in one session.",
     },
@@ -58,10 +58,10 @@ export const TEMPLATES: Template[] = [
     id: "ppl", name: "Push / pull / legs",
     description: "Pushing, pulling and leg sessions in turn.",
     guide: {
-      week: "3 or 6 days a week",
-      frequency: "Once a week on 3 days, twice on 6",
-      suits: "People who like to train often and want each session to have one theme. It works best at 5 or 6 days a week.",
-      consider: "On 3 days a week each muscle waits a full week for its next session.",
+      short: "Pushing, pulling and legs in turn",
+      frequency: "Once every time round the three sessions",
+      suits: "People who like to train often and want each session to have one theme.",
+      consider: "Each muscle waits for two other sessions before its next one, so it suits people who train often.",
     },
     rotation: ["Push", "Pull", "Legs"],
     sessions: [
@@ -74,10 +74,10 @@ export const TEMPLATES: Template[] = [
     id: "body-part-5", name: "Body-part split (bro split)",
     description: "One main muscle group a session: chest, back, shoulders, arms and legs.",
     guide: {
-      week: "5 days a week",
-      frequency: "About once a week",
+      short: "One muscle group a session",
+      frequency: "Once every time round the five sessions",
       suits: "People who enjoy long sessions on one muscle, or want to experiment after training for a while.",
-      consider: "Miss a day and that muscle can go two weeks without work.",
+      consider: "Miss a session and that muscle waits a whole extra round.",
     },
     rotation: ["Chest day", "Back day", "Shoulder day", "Arm day", "Leg day"],
     sessions: [
