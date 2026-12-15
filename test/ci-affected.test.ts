@@ -7,7 +7,7 @@ const ALL = [...SILO_TAGS, "untagged"];
 
 describe("which CI jobs a PR needs", () => {
   it("docs and editor config: lint only", () => {
-    expect(affected([".claude/settings.json", "README.md", "docs/data-format.md", "biome.json"])).toMatchObject({
+    expect(affected([".claude/settings.json", "README.md", "AGENTS.md", "CLAUDE.md", "docs/data-format.md", "biome.json"])).toMatchObject({
       app: false,
       e2e: [],
       visual: false,
@@ -30,6 +30,9 @@ describe("which CI jobs a PR needs", () => {
       "src/routes.tsx",
       "src/data/tauri-fs.ts",
       "sample-data/athletes/sam/log/2026-12-11.md",
+      "sample-data/README.md",
+      "sample-data/athletes/sam/README.md",
+      "src/NOTREADME.md",
       "e2e/helpers.ts",
       "playwright.config.ts",
       "src/brand-new.tsx",
