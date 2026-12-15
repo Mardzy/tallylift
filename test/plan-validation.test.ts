@@ -1,24 +1,24 @@
 // Silo 2: the wizard's plan checks before a split is written.
 import { describe, expect, test } from "vitest";
-import { buildPlan, customPlan, TEMPLATES, validatePlan, type Plan } from "../lib/templates.ts";
+import { customPlan, examplePlan, TEMPLATES, validatePlan, type Plan } from "../lib/templates.ts";
 
 const filled = (names: string[]): Plan => {
-  const plan = customPlan(names, names.length);
+  const plan = customPlan(names);
   plan.sessions.forEach((s) => s.slots.push({ exercise: "Leg Press", sets: 3, reps: [8, 12], kg: 60 }));
   return plan;
 };
 
 describe("validatePlan", () => {
   test("every sample split is valid as built", () => {
-    for (const t of TEMPLATES) for (const days of t.days) expect(validatePlan(buildPlan(t, { goal: "muscle", days, minutes: 60, experience: "beginner" })), t.id).toEqual([]);
+    for (const t of TEMPLATES) expect(validatePlan(examplePlan(t)), t.id).toEqual([]);
   });
 
   describe("empty sessions", () => {
     test("a session with no exercises", () => {
-      expect(validatePlan(customPlan(["Day 1"], 1))).toEqual(["Day 1 has no exercises yet"]);
+      expect(validatePlan(customPlan(["Day 1"]))).toEqual(["Day 1 has no exercises yet"]);
     });
     test("a plan with no sessions has an empty rotation", () => {
-      expect(validatePlan({ name: "X", description: "", rotation: [], sessions: [], days: 3 })).toEqual(["The rotation is empty: add at least one session to it"]);
+      expect(validatePlan({ name: "X", description: "", rotation: [], sessions: [] })).toEqual(["The rotation is empty: add at least one session to it"]);
     });
     test("a blank name is reported once, however many sessions have one", () => {
       const plan = filled(["A", "B"]);

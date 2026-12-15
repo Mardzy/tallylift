@@ -22,49 +22,45 @@ test.describe("First run and wizard", { tag: "@first-run" }, () => {
       await expect(page.getByRole("button", { name: "Get started" })).toBeVisible();
     });
 
-    test("wizard: six steps, swap an exercise, see coverage notes, land on Today with the first session ready", async ({ page }) => {
+    test("not sure yet: full body with 18 different exercises, swap one, land on Train with the first session ready", async ({ page }) => {
       await page.getByRole("button", { name: "Get started" }).click();
       await page.getByRole("button", { name: "Build my split" }).click();
-      await expect(page.locator("header")).toContainText("Step 1 of 6");
-      await page.getByRole("radio", { name: /Build muscle/ }).click();
+      await expect(page.getByText(/new or returning|experience|days per week/i)).toHaveCount(0);
+      await page.getByRole("radio", { name: /not sure yet/ }).click();
+      await expect(page.locator("header")).toContainText("Step 1 of 3");
       await page.getByRole("button", { name: "Next" }).click();
-      await page.getByRole("radio", { name: "4", exact: true }).click();
-      await page.getByRole("radio", { name: "45 min" }).click();
+      const picks = page.getByLabel(/^Full body [ABC] exercise \d+ name$/);
+      await expect(picks).toHaveCount(18);
+      expect(new Set(await picks.evaluateAll((l) => l.map((x) => (x as HTMLSelectElement).value))).size).toBe(18);
+      await page.getByLabel("Full body A exercise 2 name").selectOption({ label: "Barbell Bench Press" });
       await page.getByRole("button", { name: "Next" }).click();
-      await page.getByRole("radio", { name: /New or returning/ }).click();
-      await page.getByRole("button", { name: "Next" }).click();
-      await expect(page.getByRole("radio", { name: /Upper \/ lower/ })).toBeVisible();
-      await page.getByRole("radio", { name: /Upper \/ lower/ }).click();
-      await page.getByRole("button", { name: "Next" }).click();
-      await expect(page.getByLabel("Session 1 name")).toHaveValue("Upper A");
-      await page.getByLabel("Upper A exercise 1 name").selectOption({ label: "Dumbbell Bench Press" });
-      await page.getByRole("button", { name: "Next" }).click();
-      await expect(page.getByRole("region", { name: "Weekly sets" })).toContainText("chest");
+      await expect(page.getByRole("region", { name: "Sets per round" })).toContainText("chest");
       await expect(page.getByRole("region", { name: "Notes" })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
       await page.getByRole("button", { name: "Start this split" }).click();
-      await expect(page.locator("h3").first()).toContainText("Dumbbell Bench Press");
-      await expect(page.locator("header")).toContainText("Upper A");
+      await expect(page.locator("header")).toContainText("Full body A");
+      await expect(page.locator("h3").first()).toContainText("Goblet Squat");
       await page.goto("/#/splits");
-      await expect(page.getByRole("region", { name: "Split" })).toContainText("Upper A → Lower A → Upper B → Lower B");
+      await expect(page.getByRole("region", { name: "Split" })).toContainText("Full body A → Full body B → Full body C");
     });
 
     test("wizard header stays on one line, each step opens at its top, and discarding asks first", async ({ page }) => {
       await page.getByRole("button", { name: "Get started" }).click();
       await page.getByRole("button", { name: "Build my split" }).click();
       const header = (await page.locator("header").boundingBox())!;
-      expect(header.height).toBeLessThan(72); // title and "Step 1 of 6" on one line
+      expect(header.height).toBeLessThan(72); // title and the step on one line
       await expect(page.locator("header").getByRole("link", { name: "Save and exit" })).toHaveCount(0);
       await expect(page.getByRole("link", { name: "Save and exit" })).toBeVisible();
-      for (let i = 0; i < 4; i++) await page.getByRole("button", { name: "Next" }).click();
-      await expect(page.locator("header")).toContainText("Step 5 of 6"); // the long session editor
+      await page.getByRole("radio", { name: /not sure yet/ }).click();
       await page.getByRole("button", { name: "Next" }).click();
-      await expect(page.locator("header")).toContainText("Step 6 of 6");
+      await expect(page.locator("header")).toContainText("Step 2 of 3"); // the long session editor
+      await page.getByRole("button", { name: "Next" }).click();
+      await expect(page.locator("header")).toContainText("Step 3 of 3");
       await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
       await page.getByRole("button", { name: "Discard draft" }).click();
       const dlg = page.getByRole("alertdialog", { name: "Discard this draft?" });
       await dlg.getByRole("button", { name: "Cancel" }).click();
-      await expect(page.locator("header")).toContainText("Step 6 of 6"); // nothing lost
+      await expect(page.locator("header")).toContainText("Step 3 of 3"); // nothing lost
       await page.getByRole("button", { name: "Discard draft" }).click();
       await dlg.getByRole("button", { name: "Discard" }).click();
       await expect(page).toHaveURL(/#\/today$/);
@@ -85,7 +81,8 @@ test.describe("First run and wizard", { tag: "@first-run" }, () => {
         await page.reload();
         await page.getByRole("button", { name: "Get started" }).click();
         await page.getByRole("button", { name: "Build my split" }).click();
-        for (let i = 0; i < 3; i++) {
+        await page.getByRole("radio", { name: /I know how I want to train/ }).click();
+        for (let i = 0; i < 2; i++) {
           expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
           for (const b of await page.getByRole("button").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(48);
           await page.getByRole("button", { name: "Next" }).click();
@@ -100,7 +97,8 @@ test.describe("First run and wizard", { tag: "@first-run" }, () => {
     const wizard = async (page: Page) => {
       await page.getByRole("button", { name: "Get started" }).click();
       await page.getByRole("button", { name: "Build my split" }).click();
-      for (let i = 0; i < 5; i++) await page.getByRole("button", { name: "Next" }).click();
+      await page.getByRole("radio", { name: /not sure yet/ }).click();
+      for (let i = 0; i < 2; i++) await page.getByRole("button", { name: "Next" }).click();
       await page.getByRole("button", { name: "Start this split" }).click();
       await expect(page.locator("h3").first()).toBeVisible();
     };

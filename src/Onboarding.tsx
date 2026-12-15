@@ -76,7 +76,7 @@ export function DraftCard() {
   return (
     <section className={c.card} aria-label="Unfinished split" style={{ margin: "0 0 12px" }}>
       <strong>Continue setting up your split</strong>
-      <p style={{ margin: "4px 0 10px" }}>You stopped at step {step + 1} of 6. Everything you chose is saved.</p>
+      <p style={{ margin: "4px 0 10px" }}>You stopped at step {step.n} of {step.of}. Everything you chose is saved.</p>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         <Button as="a" href="#/build" appearance="primary" size="large" style={{ minHeight: 48 }}>Continue</Button>
         <Button size="large" style={{ minHeight: 48 }} onClick={() => setConfirm(true)}>Discard draft</Button>

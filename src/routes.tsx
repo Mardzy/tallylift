@@ -12,6 +12,7 @@ import type { WritableStore } from "../lib/store/fs-store";
 import type { ExerciseNames } from "../lib/types";
 import Page from "./Page";
 import OneOff from "./OneOff";
+import PopularSplits from "./PopularSplits";
 import Wizard from "./Wizard";
 import Exercises, { ExerciseDetail, ExerciseFormPage } from "./ExercisesScreen";
 import { MeasurementsEditPage, Profile, ProfileEditPage } from "./ProfileScreen";
@@ -61,6 +62,7 @@ export const ROUTES: Route[] = [
   // Splits
   { path: "splits", tab: "more", render: (c) => <Splits store={c.store} revision={c.revision} onChanged={c.onChanged} /> },
   { path: "splits/~edit", tab: "more", render: (c) => <SplitFormPage store={c.store} revision={c.revision} onChanged={c.onChanged} /> },
+  { path: "splits/~popular", tab: "more", render: () => <PopularSplits /> },
   {
     path: "splits/new",
     tab: "more",
@@ -86,21 +88,7 @@ export const ROUTES: Route[] = [
   {
     path: "build",
     tab: "more",
-    render: (c) => <Wizard key="draft" store={c.store} library={library} revision={c.revision} onChanged={c.onChanged} />,
-  },
-  {
-    path: "build/:mode",
-    tab: "more",
-    render: (c) => (
-      <Wizard
-        key={c.params.mode}
-        store={c.store}
-        library={library}
-        revision={c.revision}
-        blank={c.params.mode === "blank"}
-        onChanged={c.onChanged}
-      />
-    ),
+    render: (c) => <Wizard store={c.store} library={library} revision={c.revision} onChanged={c.onChanged} />,
   },
   // Exercise library
   { path: "exercises", tab: "more", render: (c) => <Exercises store={c.store} revision={c.revision} /> },
@@ -166,6 +154,7 @@ export const ROUTES: Route[] = [
 
 /** Old links that still work: a path matching `from` is replaced by `to` (same pattern syntax as ROUTES). */
 export const REDIRECTS: { from: string; to: string }[] = [
+  { from: "build/*", to: "build" }, // the old blank-split entry: the builder starts with that choice now
   { from: "sessions/*", to: "today" }, // the old Sessions tab: Train shows the active workout now
 ];
 
