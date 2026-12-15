@@ -67,6 +67,16 @@ export default function Wizard({ store, library, revision, onChanged }: { store:
     setD((x) => ({ ...(step === "edit" ? withPlan(x) : x), step }));
   };
 
+  // Picking how you want to train is the whole first step, so it moves straight on.
+  const choose = (from: Draft["from"]) => {
+    const step = stepsFor(from)[1]!;
+    if (step === "edit") setRepsText({});
+    setD((x) => {
+      const next = { ...x, from };
+      return { ...(step === "edit" ? withPlan(next) : next), step };
+    });
+  };
+
   const edit = (fn: (p: Plan) => Plan) => setD((x) => (x.plan ? { ...x, plan: fn(x.plan) } : x));
   const editSession = (si: number, fn: (s: Plan["sessions"][number]) => Plan["sessions"][number]) => edit((p) => ({ ...p, sessions: p.sessions.map((s, i) => (i === si ? fn(s) : s)) }));
   const rename = (si: number, name: string) => edit((p) => {
@@ -131,9 +141,9 @@ export default function Wizard({ store, library, revision, onChanged }: { store:
         {d.step === "start" && (
           <>
             <div role="radiogroup" aria-label="How do you want to train?" style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-              <Choice label="Build my own" checked={d.from === "own"} onClick={() => set({ from: "own" })} />
-              <Choice label="I'm not sure yet" checked={d.from === STARTER} onClick={() => set({ from: STARTER })} />
-              {template && template.id !== STARTER && <Choice label={`Selected: ${template.name}`} checked onClick={() => undefined} />}
+              <Choice label="Build my own" checked={d.from === "own"} onClick={() => choose("own")} />
+              <Choice label="I'm not sure yet" checked={d.from === STARTER} onClick={() => choose(STARTER)} />
+              {template && template.id !== STARTER && <Choice label={`Selected: ${template.name}`} checked onClick={() => choose(template.id)} />}
             </div>
             <Button as="a" href="#/splits/~popular" size="large" style={{ width: "100%", minHeight: 56 }}>View popular workout splits</Button>
           </>
@@ -255,21 +265,23 @@ export default function Wizard({ store, library, revision, onChanged }: { store:
           </>
         )}
         {error && <p role="alert" style={{ color: "crimson" }}>{error}</p>}
-        <div aria-hidden="true" style={{ height: 176 }} />
+        <div aria-hidden="true" style={{ height: d.step === "start" ? 96 : 176 }} />
         <div style={{ position: "fixed", left: 0, right: 0, bottom: "calc(56px + env(safe-area-inset-bottom))", zIndex: 50, background: tokens.colorNeutralBackground3, padding: "16px 12px" }}>
           <div style={{ maxWidth: 1080, margin: "0 auto", display: "flex", flexDirection: "column", gap: 24 }}>
           <div style={{ display: "flex", gap: 16 }}>
             <Button as="a" href="#/today" size="large" style={{ flex: 1, minHeight: 56 }}>Save and exit</Button>
             <Button size="large" style={{ flex: 1, minHeight: 56 }} onClick={() => setDiscard(true)}>Discard draft</Button>
           </div>
+          {d.step !== "start" && (
           <div style={{ display: "flex", gap: 16 }}>
-            <Button size="large" style={{ flex: 1, minHeight: 56 }} disabled={d.step === "start"} onClick={() => go(-1)}>Back</Button>
+            <Button size="large" style={{ flex: 1, minHeight: 56 }} onClick={() => go(-1)}>Back</Button>
             {d.step !== "check" ? (
               <Button appearance="primary" size="large" style={{ flex: 1, minHeight: 56 }} disabled={d.from === null || (d.step === "edit" && errors.length > 0)} onClick={() => go(1)}>Next</Button>
             ) : (
               <Button appearance="primary" size="large" style={{ flex: 1, minHeight: 56 }} disabled={busy || errors.length > 0} onClick={() => (hasProgram ? setConfirm(true) : void finish())}>{busy ? "Saving…" : "Start this split"}</Button>
             )}
           </div>
+          )}
           </div>
         </div>
       </div>

@@ -27,8 +27,8 @@ test.describe("First run and wizard", { tag: "@first-run" }, () => {
       await page.getByRole("button", { name: "Build my split" }).click();
       await expect(page.getByText(/new or returning|experience|days per week/i)).toHaveCount(0);
       await page.getByRole("radio", { name: /not sure yet/ }).click();
-      await expect(page.locator("header")).toContainText("Step 1 of 3");
-      await page.getByRole("button", { name: "Next" }).click();
+      await expect(page.locator("header")).toContainText("Step 2 of 3"); // choosing moves straight on
+      await expect(page.getByRole("button", { name: "Next" })).toBeVisible();
       const picks = page.getByLabel(/^Full body exercise \d+ name$/);
       await expect(picks).toHaveCount(8);
       expect(new Set(await picks.evaluateAll((l) => l.map((x) => (x as HTMLSelectElement).value))).size).toBe(8);
@@ -52,7 +52,6 @@ test.describe("First run and wizard", { tag: "@first-run" }, () => {
       await expect(page.locator("header").getByRole("link", { name: "Save and exit" })).toHaveCount(0);
       await expect(page.getByRole("link", { name: "Save and exit" })).toBeVisible();
       await page.getByRole("radio", { name: /not sure yet/ }).click();
-      await page.getByRole("button", { name: "Next" }).click();
       await expect(page.locator("header")).toContainText("Step 2 of 3"); // the long session editor
       await page.getByRole("button", { name: "Next" }).click();
       await expect(page.locator("header")).toContainText("Step 3 of 3");
@@ -85,7 +84,7 @@ test.describe("First run and wizard", { tag: "@first-run" }, () => {
         for (let i = 0; i < 2; i++) {
           expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
           for (const b of await page.getByRole("button").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(48);
-          await page.getByRole("button", { name: "Next" }).click();
+          if (i === 0) await page.getByRole("button", { name: "Next" }).click();
         }
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
       });
@@ -98,7 +97,7 @@ test.describe("First run and wizard", { tag: "@first-run" }, () => {
       await page.getByRole("button", { name: "Get started" }).click();
       await page.getByRole("button", { name: "Build my split" }).click();
       await page.getByRole("radio", { name: /not sure yet/ }).click();
-      for (let i = 0; i < 2; i++) await page.getByRole("button", { name: "Next" }).click();
+      await page.getByRole("button", { name: "Next" }).click();
       await page.getByRole("button", { name: "Start this split" }).click();
       await expect(page.locator("h3").first()).toBeVisible();
     };

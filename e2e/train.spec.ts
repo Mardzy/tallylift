@@ -203,7 +203,7 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
       await page.getByRole("button", { name: "Get started" }).click();
       await page.getByRole("button", { name: "Build my split" }).click();
       await page.getByRole("radio", { name: /not sure yet/ }).click();
-      for (let i = 0; i < 2; i++) await page.getByRole("button", { name: "Next" }).click();
+      await page.getByRole("button", { name: "Next" }).click();
       await page.getByRole("button", { name: "Start this split" }).click();
       await expect(page.locator("header")).toContainText("Full body");
       // pretend that session was finished yesterday

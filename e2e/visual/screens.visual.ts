@@ -102,7 +102,6 @@ const SHOTS: Shot[] = [
     open: async (page) => {
       await page.goto("/#/build");
       await page.getByRole("radio", { name: /not sure yet/ }).click();
-      await page.getByRole("button", { name: "Next" }).click();
       await expect(page.locator("header")).toContainText("Step 2 of 3");
     },
   },
@@ -111,7 +110,7 @@ const SHOTS: Shot[] = [
     open: async (page) => {
       await page.goto("/#/build");
       await page.getByRole("radio", { name: /not sure yet/ }).click();
-      for (let i = 0; i < 2; i++) await page.getByRole("button", { name: "Next" }).click();
+      await page.getByRole("button", { name: "Next" }).click();
       await expect(page.locator("header")).toContainText("Step 3 of 3");
     },
   },

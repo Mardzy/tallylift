@@ -119,9 +119,9 @@ test.describe("Splits and rotation", { tag: "@splits" }, () => {
       await page.goto("/#/build");
       const nav = page.getByRole("navigation", { name: "Main" });
       await expect(nav).toBeVisible();
-      await expect(page.getByRole("button", { name: "Next" })).toBeDisabled(); // nothing is chosen for you
+      await expect(page.getByRole("button", { name: "Next" })).toHaveCount(0); // the first step has no Next: choosing moves on
+      await expect(page.getByRole("radio", { name: /Build my own/ })).toHaveAttribute("aria-checked", "false"); // and nothing is chosen for you
       await page.getByRole("radio", { name: /Build my own/ }).click();
-      await next(page);
       await page.getByRole("button", { name: "More sessions" }).click();
       await page.getByRole("link", { name: "Save and exit" }).click();
       await expect(page).toHaveURL(/#\/today$/);
@@ -174,7 +174,6 @@ test.describe("Splits and rotation", { tag: "@splits" }, () => {
     test("copying a popular split asks before replacing a split you were building", async ({ page }) => {
       await page.goto("/#/build");
       await page.getByRole("radio", { name: /not sure yet/ }).click();
-      await next(page);
       await page.getByLabel("Split name").fill("Mine");
       await page.goto("/#/splits/~popular");
       await page.getByRole("button", { name: /^Upper \/ lower/ }).click();
@@ -232,7 +231,6 @@ test.describe("Splits and rotation", { tag: "@splits" }, () => {
       await page.getByRole("button", { name: /Start a new split/ }).first().click();
       await page.getByRole("link", { name: "Build my split" }).click();
       await page.getByRole("radio", { name: /Build my own/ }).click();
-      await next(page);
       await expect(page.getByLabel("Session 1 name")).toBeVisible();
       await next(page);
       await page.getByLabel("Split name").fill("Hockey season");
