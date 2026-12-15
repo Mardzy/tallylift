@@ -1,7 +1,7 @@
 // A guide to the splits people commonly follow and who each one tends to suit. It informs, it never recommends:
 // copying one puts an editable copy in the split builder.
 import { useState } from "react";
-import { Button } from "@fluentui/react-components";
+import { Accordion, AccordionHeader, AccordionItem, AccordionPanel, Button } from "@fluentui/react-components";
 import { TEMPLATES, type ExampleId } from "../lib/templates";
 import ConfirmDialog from "./ConfirmDialog";
 import { exampleDraft, loadDraft, saveDraft } from "./draft";
@@ -19,35 +19,41 @@ export default function PopularSplits() {
   return (
     <Page title="Popular workout splits" lead="How people commonly divide up their training. The best one is the one you'll keep doing.">
       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        {TEMPLATES.map((t) => (
-          <section key={t.id} className={c.card} aria-label={t.name}>
-            <h2 style={{ margin: 0, fontSize: 20 }}>{t.name}</h2>
-            <p style={{ margin: "4px 0 0" }}>{t.description}</p>
-            <p style={row}>
-              <strong>Sessions:</strong> {t.sessions.map((s) => s.name).join(", ")}
-            </p>
-            <p style={row}>
-              <strong>A usual week:</strong> {t.guide.week}
-            </p>
-            <p style={row}>
-              <strong>Each muscle is trained:</strong> {t.guide.frequency}
-            </p>
-            <p style={row}>
-              <strong>May suit:</strong> {t.guide.suits}
-            </p>
-            <p style={row}>
-              <strong>Keep in mind:</strong> {t.guide.consider}
-            </p>
-            <Button
-              size="large"
-              style={{ width: "100%", minHeight: 48, marginTop: 12 }}
-              aria-label={`Copy ${t.name} and edit it`}
-              onClick={() => (loadDraft()?.plan ? setReplace(t.id) : copy(t.id))}
-            >
-              Copy and edit
-            </Button>
-          </section>
-        ))}
+        <Accordion multiple collapsible>
+          {TEMPLATES.map((t) => (
+            <AccordionItem key={t.id} value={t.id} className={c.card} style={{ marginBottom: 12 }}>
+              <AccordionHeader size="extra-large" expandIconPosition="end" style={{ minHeight: 56 }}>
+                <span>
+                  <strong style={{ display: "block", fontSize: 20 }}>{t.name}</strong>
+                  <span style={{ display: "block", fontWeight: 400, fontSize: 14 }}>{t.guide.week}</span>
+                </span>
+              </AccordionHeader>
+              <AccordionPanel>
+                <p style={{ margin: "4px 0 0" }}>{t.description}</p>
+                <p style={row}>
+                  <strong>Sessions:</strong> {t.sessions.map((s) => s.name).join(", ")}
+                </p>
+                <p style={row}>
+                  <strong>Each muscle is trained:</strong> {t.guide.frequency}
+                </p>
+                <p style={row}>
+                  <strong>May suit:</strong> {t.guide.suits}
+                </p>
+                <p style={row}>
+                  <strong>Keep in mind:</strong> {t.guide.consider}
+                </p>
+                <Button
+                  size="large"
+                  style={{ width: "100%", minHeight: 48, marginTop: 12 }}
+                  aria-label={`Copy ${t.name} and edit it`}
+                  onClick={() => (loadDraft()?.plan ? setReplace(t.id) : copy(t.id))}
+                >
+                  Copy and edit
+                </Button>
+              </AccordionPanel>
+            </AccordionItem>
+          ))}
+        </Accordion>
         <Button as="a" href="#/build" size="large" style={{ minHeight: 48 }}>
           Back to Build my split
         </Button>

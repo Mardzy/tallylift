@@ -142,7 +142,11 @@ test.describe("Splits and rotation", { tag: "@splits" }, () => {
       await page.goto("/#/splits");
       await page.getByRole("button", { name: /Start a new split/ }).first().click();
       await page.getByRole("link", { name: "View popular workout splits" }).click();
-      for (const name of ["Full body", "Upper / lower", "Push / pull / legs", "Body-part split (bro split)"]) await expect(page.getByRole("region", { name, exact: true })).toContainText("May suit:");
+      const names = ["Full body", "Upper / lower", "Push / pull / legs", "Body-part split (bro split)"];
+      for (const name of names) await expect(page.getByRole("button", { name: new RegExp(`^${name.replace(/[/()]/g, "\\$&")}`) })).toBeVisible(); // all four listed, folded
+      await expect(page.getByText("May suit:")).toHaveCount(0);
+      for (const name of names) await page.getByRole("button", { name: new RegExp(`^${name.replace(/[/()]/g, "\\$&")}`) }).click(); // several can be open at once
+      await expect(page.getByText("May suit:")).toHaveCount(4);
       await expect(page.getByText(/recommended|suggested/i)).toHaveCount(0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
       await page.getByRole("button", { name: "Copy Push / pull / legs and edit it" }).click();
@@ -169,12 +173,14 @@ test.describe("Splits and rotation", { tag: "@splits" }, () => {
       await next(page);
       await page.getByLabel("Split name").fill("Mine");
       await page.goto("/#/splits/~popular");
+      await page.getByRole("button", { name: /^Upper \/ lower/ }).click();
       await page.getByRole("button", { name: "Copy Upper / lower and edit it" }).click();
       const dlg = page.getByRole("alertdialog", { name: "Replace your unfinished split?" });
       await dlg.getByRole("button", { name: "Cancel" }).click();
       await page.getByRole("link", { name: "Back to Build my split" }).click();
       await expect(page.getByLabel("Split name")).toHaveValue("Mine");
       await page.goto("/#/splits/~popular");
+      await page.getByRole("button", { name: /^Upper \/ lower/ }).click();
       await page.getByRole("button", { name: "Copy Upper / lower and edit it" }).click();
       await dlg.getByRole("button", { name: "Replace" }).click();
       await expect(page.getByLabel("Session 1 name")).toHaveValue("Upper A");
