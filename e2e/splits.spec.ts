@@ -144,12 +144,13 @@ test.describe("Splits and rotation", { tag: "@splits" }, () => {
       await page.getByRole("link", { name: "View popular workout splits" }).click();
       const names = ["Full body", "Upper / lower", "Push / pull / legs", "Body-part split (bro split)"];
       for (const name of names) await expect(page.getByRole("button", { name: new RegExp(`^${name.replace(/[/()]/g, "\\$&")}`) })).toBeVisible(); // all four listed, folded
-      await expect(page.getByText(/^Some people /)).toHaveCount(0);
+      await expect(page.getByText("May suit:")).toHaveCount(0);
+      await expect(page.getByText(/unique exercises/)).toHaveCount(0);
       for (const name of names) await page.getByRole("button", { name: new RegExp(`^${name.replace(/[/()]/g, "\\$&")}`) }).click(); // several can be open at once
-      await expect(page.getByText(/^Some people /)).toHaveCount(4);
-      await expect(page.getByText("May suit:")).toHaveCount(0); // the detail sits behind Advanced
+      await expect(page.getByText("May suit:")).toHaveCount(4);
+      await expect(page.getByText(/unique exercises/)).toHaveCount(0); // the alternating-workouts note sits behind Advanced
       await page.getByRole("button", { name: "Advanced" }).first().click();
-      await expect(page.getByText("May suit:")).toHaveCount(1);
+      await expect(page.getByText(/unique exercises/)).toHaveCount(1);
       await expect(page.getByText(/recommended|suggested/i)).toHaveCount(0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
       await page.getByRole("button", { name: "Copy Push / pull / legs and edit it" }).click();
