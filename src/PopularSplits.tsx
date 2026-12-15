@@ -1,7 +1,7 @@
 // A guide to the splits people commonly follow and who each one tends to suit. It informs, it never recommends:
 // copying one puts an editable copy in the split builder.
 import { useState } from "react";
-import { Accordion, AccordionHeader, AccordionItem, AccordionPanel, Button } from "@fluentui/react-components";
+import { Accordion, AccordionHeader, AccordionItem, AccordionPanel, Button, tokens } from "@fluentui/react-components";
 import { TEMPLATES, type ExampleId } from "../lib/templates";
 import ConfirmDialog from "./ConfirmDialog";
 import { exampleDraft, loadDraft, saveDraft } from "./draft";
@@ -31,6 +31,27 @@ export default function PopularSplits() {
               <AccordionPanel>
                 <p style={{ margin: "4px 0 0" }}>{t.guide.start}</p>
                 <p style={row}>{t.guide.next}</p>
+                <Accordion collapsible>
+                  <AccordionItem value="advanced">
+                    <AccordionHeader size="large" expandIconPosition="end" expandIcon={{ style: { flex: "0 0 auto", color: tokens.colorBrandForeground1 } }} style={{ minHeight: 48 }}>
+                      <span style={{ flex: "1 1 0%", color: tokens.colorBrandForeground1, fontWeight: 700 }}>Advanced</span>
+                    </AccordionHeader>
+                    <AccordionPanel>
+                      <p style={row}>
+                        <strong>Sessions:</strong> {t.sessions.map((s) => s.name).join(", ")}
+                      </p>
+                      <p style={row}>
+                        <strong>Each muscle is trained:</strong> {t.guide.frequency}
+                      </p>
+                      <p style={row}>
+                        <strong>May suit:</strong> {t.guide.suits}
+                      </p>
+                      <p style={row}>
+                        <strong>Keep in mind:</strong> {t.guide.consider}
+                      </p>
+                    </AccordionPanel>
+                  </AccordionItem>
+                </Accordion>
                 <Button
                   size="large"
                   style={{ width: "100%", minHeight: 48, marginTop: 12 }}
