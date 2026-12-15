@@ -27,7 +27,12 @@ export default function PopularSplits() {
         <Accordion multiple collapsible>
           {TEMPLATES.map((t) => (
             <AccordionItem key={t.id} value={t.id} className={c.card} style={{ marginBottom: 12 }}>
-              <AccordionHeader size="extra-large" expandIconPosition="end" expandIcon={{ style: { flex: "0 0 auto" } }} style={{ minHeight: 56 }}>
+              <AccordionHeader
+                size="extra-large"
+                expandIconPosition="end"
+                expandIcon={{ style: { flex: "0 0 auto" } }}
+                style={{ minHeight: 56 }}
+              >
                 <span style={{ flex: "1 1 0%", minWidth: 0 }}>
                   <strong style={{ display: "block", fontSize: 18 }}>{t.name}</strong>
                   <span style={{ display: "block", fontWeight: 400, fontSize: 14, lineHeight: "20px" }}>{t.guide.short}</span>
@@ -45,7 +50,12 @@ export default function PopularSplits() {
                 </p>
                 <Accordion collapsible>
                   <AccordionItem value="advanced">
-                    <AccordionHeader size="large" expandIconPosition="end" expandIcon={{ style: { flex: "0 0 auto", color: tokens.colorBrandForeground1 } }} style={{ minHeight: 48 }}>
+                    <AccordionHeader
+                      size="large"
+                      expandIconPosition="end"
+                      expandIcon={{ style: { flex: "0 0 auto", color: tokens.colorBrandForeground1 } }}
+                      style={{ minHeight: 48 }}
+                    >
                       <span style={{ flex: "1 1 0%", color: tokens.colorBrandForeground1, fontWeight: 700 }}>Advanced</span>
                     </AccordionHeader>
                     <AccordionPanel>
@@ -56,7 +66,8 @@ export default function PopularSplits() {
                 <Button
                   size="large"
                   style={{ width: "100%", minHeight: 48, marginTop: 12 }}
-                  appearance="primary" aria-label={`Select ${t.name}`}
+                  appearance="primary"
+                  aria-label={`Select ${t.name}`}
                   onClick={() => (loadDraft()?.plan ? setReplace(t.id) : copy(t.id))}
                 >
                   Select {t.name}
