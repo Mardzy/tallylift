@@ -7,7 +7,7 @@ const ALL = [...SILO_TAGS, "untagged"];
 
 describe("which CI jobs a PR needs", () => {
   it("docs and editor config: lint only", () => {
-    expect(affected([".claude/settings.json", "README.md", "docs/data-format.md", "biome.json"])).toMatchObject({
+    expect(affected([".claude/settings.json", "README.md", "AGENTS.md", "CLAUDE.md", "docs/data-format.md", "biome.json"])).toMatchObject({
       app: false,
       e2e: [],
       visual: false,
