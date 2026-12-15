@@ -263,9 +263,9 @@ export default function Wizard({ store, library, revision, onChanged }: { store:
             <Button appearance="primary" size="large" style={{ flex: 2, minHeight: 56 }} disabled={busy || errors.length > 0} onClick={() => (hasProgram ? setConfirm(true) : void finish())}>{busy ? "Saving…" : "Start this split"}</Button>
           )}
         </div>
-        <div style={{ display: "flex", gap: 12 }}>
-          <Button as="a" href="#/today" appearance="transparent" size="large" style={{ flex: 1, minHeight: 48 }}>Save and exit</Button>
-          <Button appearance="transparent" size="large" style={{ flex: 1, minHeight: 48 }} onClick={() => setDiscard(true)}>Discard draft</Button>
+        <div style={{ display: "flex", gap: 16 }}>
+          <Button as="a" href="#/today" size="large" style={{ flex: 1, minHeight: 56 }}>Save and exit</Button>
+          <Button size="large" style={{ flex: 1, minHeight: 56 }} onClick={() => setDiscard(true)}>Discard draft</Button>
         </div>
       </div>
       {discard && <ConfirmDialog title="Discard this draft?" text="Your sessions and edits are lost." confirm="Discard" danger onCancel={() => setDiscard(false)} onConfirm={() => { clearDraft(); location.hash = "#/today"; }} />}
