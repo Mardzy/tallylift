@@ -28,9 +28,8 @@ is mirrored.
 A welcome screen, then a choice:
 
 - **Build my split**: a short builder that writes `program.md` and today's planned session. Either you know how you want
-  to train and make your own sessions, or you don't yet and start on full body: 3 sessions of 6 exercises, 18 different
-  ones. It never asks about experience and never recommends a split; `PopularSplits.tsx` explains the common ones and
-  who they may suit, and any of them can be copied and edited. A draft is saved on every change, so leaving at any step
+  to train and make your own sessions, or you don't yet and start on one full body workout of 8 exercises. It never asks about experience and never recommends a split; `PopularSplits.tsx` explains the common ones and
+  who they may suit, and any of them can be selected and then changed. A draft is saved on every change, so leaving at any step
   loses nothing.
 - **Start empty**.
 - **Try with sample data**.

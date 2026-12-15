@@ -22,26 +22,26 @@ test.describe("First run and wizard", { tag: "@first-run" }, () => {
       await expect(page.getByRole("button", { name: "Get started" })).toBeVisible();
     });
 
-    test("not sure yet: full body with 18 different exercises, swap one, land on Train with the first session ready", async ({ page }) => {
+    test("not sure yet: one full body workout of 8 exercises, swap one, land on Train with the first session ready", async ({ page }) => {
       await page.getByRole("button", { name: "Get started" }).click();
       await page.getByRole("button", { name: "Build my split" }).click();
       await expect(page.getByText(/new or returning|experience|days per week/i)).toHaveCount(0);
       await page.getByRole("radio", { name: /not sure yet/ }).click();
       await expect(page.locator("header")).toContainText("Step 1 of 3");
       await page.getByRole("button", { name: "Next" }).click();
-      const picks = page.getByLabel(/^Full body [ABC] exercise \d+ name$/);
-      await expect(picks).toHaveCount(18);
-      expect(new Set(await picks.evaluateAll((l) => l.map((x) => (x as HTMLSelectElement).value))).size).toBe(18);
-      await page.getByLabel("Full body A exercise 2 name").selectOption({ label: "Barbell Bench Press" });
+      const picks = page.getByLabel(/^Full body exercise \d+ name$/);
+      await expect(picks).toHaveCount(8);
+      expect(new Set(await picks.evaluateAll((l) => l.map((x) => (x as HTMLSelectElement).value))).size).toBe(8);
+      await page.getByLabel("Full body exercise 2 name").selectOption({ label: "Barbell Bench Press" });
       await page.getByRole("button", { name: "Next" }).click();
       await expect(page.getByRole("region", { name: "Sets per round" })).toContainText("chest");
       await expect(page.getByRole("region", { name: "Notes" })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
       await page.getByRole("button", { name: "Start this split" }).click();
-      await expect(page.locator("header")).toContainText("Full body A");
+      await expect(page.locator("header")).toContainText("Full body");
       await expect(page.locator("h3").first()).toContainText("Leg Press");
       await page.goto("/#/splits");
-      await expect(page.getByRole("region", { name: "Split" })).toContainText("Full body A → Full body B → Full body C");
+      await expect(page.getByRole("region", { name: "Split" })).toContainText("Full body");
     });
 
     test("wizard header stays on one line, each step opens at its top, and discarding asks first", async ({ page }) => {

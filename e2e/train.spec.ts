@@ -205,7 +205,7 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
       await page.getByRole("radio", { name: /not sure yet/ }).click();
       for (let i = 0; i < 2; i++) await page.getByRole("button", { name: "Next" }).click();
       await page.getByRole("button", { name: "Start this split" }).click();
-      await expect(page.locator("header")).toContainText("Full body A");
+      await expect(page.locator("header")).toContainText("Full body");
       // pretend that session was finished yesterday
       await page.evaluate(() => {
         const files = JSON.parse(localStorage.getItem("tallylift.demoFiles")!) as Record<string, string>;
@@ -219,18 +219,18 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
         localStorage.removeItem("tallylift.date");
       });
       await page.reload();
-      await expect(page.getByRole("heading", { name: "Up next: Full body B" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Up next: Full body" })).toBeVisible();
       // nothing is written until the tap, so opening the app on a rest day leaves no planned day behind
       const logs = () => page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("tallylift.demoFiles")!) as Record<string, string>).filter((k) => k.includes("/log/")).length);
       expect(await logs()).toBe(1);
-      await page.getByRole("button", { name: "Start Full body B" }).click();
-      await expect(page.locator("header")).toContainText("Full body B");
+      await page.getByRole("button", { name: "Start Full body" }).click();
+      await expect(page.locator("header")).toContainText("Full body");
       expect(await logs()).toBe(2);
-      await expect(heading(page)).toContainText("Seated Leg Curl");
+      await expect(heading(page)).toContainText("Leg Press");
       const day = page.getByLabel("Day");
       await expect(day.locator("option")).toHaveCount(2); // the day picker still reaches the earlier day
       await day.selectOption({ index: 0 });
-      await expect(page.locator("header")).toContainText("Full body A");
+      await expect(page.locator("header")).toContainText("Full body");
     });
   });
 });

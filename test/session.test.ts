@@ -430,12 +430,14 @@ describe("sample splits and the wizard", () => {
         for (const k of sess.slots) expect(lib[k.ex], `${t.id}: ${k.ex}`).toBeTruthy();
       }
     }
-    expect(TEMPLATES.map((t) => t.id)).toEqual(expect.arrayContaining(["full-body-3", "upper-lower-4", "ppl", "body-part-5"]));
+    expect(TEMPLATES.map((t) => t.id)).toEqual(expect.arrayContaining(["full-body", "upper-lower-4", "ppl", "body-part-5"]));
   });
-  test("the starter is full body: 3 sessions of 6 exercises, 18 different ones, and every main area each time", () => {
+  test("the starter is one full body workout of 8 different exercises, 2 sets each, covering every main area", () => {
     const plan = examplePlan(exampleFor(STARTER));
-    expect(plan.sessions.map((x) => x.slots.length)).toEqual([6, 6, 6]);
-    expect(new Set(plan.sessions.flatMap((x) => x.slots.map((k) => k.exercise))).size).toBe(18);
+    expect(plan.rotation).toEqual(["Full body"]);
+    expect(plan.sessions.map((x) => x.slots.length)).toEqual([8]);
+    expect(new Set(plan.sessions.flatMap((x) => x.slots.map((k) => k.exercise))).size).toBe(8);
+    expect(plan.sessions[0]!.slots.every((k) => k.sets === 2)).toBe(true);
     const areas = { legs: ["quadriceps", "hamstrings", "glutes"], chest: ["chest"], back: ["lats", "middle back"], shoulders: ["shoulders"], abs: ["abdominals"] };
     for (const sess of plan.sessions)
       for (const [area, muscles] of Object.entries(areas)) expect(sess.slots.some((k) => muscles.includes(lib[k.exercise]!.primaryMuscles![0]!)), `${sess.name}: ${area}`).toBe(true);

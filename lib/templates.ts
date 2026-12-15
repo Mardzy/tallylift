@@ -4,7 +4,7 @@
 import { NEW_PROGRAM, parseProgram, setRotation, setSession, setSplitInfo } from "./program.ts";
 import type { ExerciseNames } from "./types.ts";
 
-export type ExampleId = "full-body-3" | "upper-lower-4" | "ppl" | "body-part-5";
+export type ExampleId = "full-body" | "upper-lower-4" | "ppl" | "body-part-5";
 
 interface TSlot { ex: string; sets: number; reps: [number, number]; kg: number }
 interface TSession { name: string; description: string; slots: TSlot[] }
@@ -12,6 +12,8 @@ export interface Template {
   id: ExampleId;
   name: string;
   description: string;
+  /** How many exercises per session an example starts with; the rest of its list is offered by the + button. Defaults to 6. */
+  start?: number;
   /** For the guide to popular splits: a one-line summary, the muscles it trains, who it may suit, what to keep in mind, and an Advanced note. Options, never advice. */
   guide: { short: string; muscles: string; suits: string; consider: string; advanced: string };
   sessions: TSession[];
@@ -22,8 +24,8 @@ const s = (ex: string, sets: number, lo: number, hi: number, kg: number): TSlot 
 
 export const TEMPLATES: Template[] = [
   {
-    id: "full-body-3", name: "Full body",
-    description: "Three whole-body sessions with 18 different exercises, almost all on machines. Each session works legs, chest, back, shoulders and abs.",
+    id: "full-body", name: "Full body", start: 8,
+    description: "One whole-body workout of eight exercises, almost all on machines.",
     guide: {
       short: "The whole body each session",
       muscles: "Legs, chest, back, shoulders, arms and abs",
@@ -31,11 +33,9 @@ export const TEMPLATES: Template[] = [
       consider: "Each muscle gets only a few sets per session.",
       advanced: "Some people start with one workout of 6 to 10 exercises, 1 to 2 sets each, covering the whole body. Alternating 2 or 3 different full body workouts of 6 or 7 contrasting exercises, 2 sets each, covers more unique exercises and hits more muscles of the body without making any one session longer.",
     },
-    rotation: ["Full body A", "Full body B", "Full body C"],
+    rotation: ["Full body"],
     sessions: [
-      { name: "Full body A", description: "Leg press, chest press and pulldown, with side delts, biceps and abs.", slots: [s("Leg Press", 3, 8, 12, 40), s("Machine Chest Press", 3, 8, 12, 15), s("Underhand Lat Pulldown", 3, 8, 12, 25), s("Machine Lateral Raise", 3, 10, 15, 10), s("Machine Biceps Curl", 3, 10, 15, 10), s("Machine Crunch", 3, 10, 15, 15)] },
-      { name: "Full body B", description: "Hamstrings, incline press and row, with shoulders, triceps and abs.", slots: [s("Seated Leg Curl", 3, 10, 15, 20), s("Incline Hammer Strength Press", 3, 8, 12, 5), s("Machine Row", 3, 8, 12, 20), s("Machine Shoulder Press", 3, 8, 12, 10), s("Machine Triceps Extension", 3, 10, 15, 10), s("Dead Bug", 3, 8, 12, 0)] },
-      { name: "Full body C", description: "Quads, chest fly and a second pulldown, with rear delts, calves and abs.", slots: [s("Leg Extension", 3, 10, 15, 20), s("Technogym Chest Fly", 3, 10, 15, 15), s("Lat Pulldown", 3, 8, 12, 25), s("Machine Rear Delt Fly", 3, 10, 15, 10), s("Standing Calf Raise", 3, 10, 15, 20), s("Leg Raise", 3, 10, 15, 0)] },
+      { name: "Full body", description: "Legs, chest, back, shoulders, arms and abs on machines.", slots: [s("Leg Press", 2, 8, 12, 40), s("Machine Chest Press", 2, 8, 12, 15), s("Lat Pulldown", 2, 8, 12, 25), s("Seated Leg Curl", 2, 10, 15, 20), s("Machine Shoulder Press", 2, 8, 12, 10), s("Machine Row", 2, 8, 12, 20), s("Machine Biceps Curl", 2, 10, 15, 10), s("Machine Crunch", 2, 10, 15, 15), s("Machine Triceps Extension", 2, 10, 15, 10), s("Standing Calf Raise", 2, 10, 15, 20)] },
     ],
   },
   {
@@ -108,9 +108,9 @@ export const exampleFor = (id: ExampleId): Template => TEMPLATES.find((t) => t.i
  * What someone who doesn't know how to train yet starts on. Machines only, plus ab work on the floor: no free weights
  * or free-standing cables until they are comfortable with their strength.
  */
-export const STARTER: ExampleId = "full-body-3";
+export const STARTER: ExampleId = "full-body";
 
-/** Exercises an example starts with per session; the rest of its list is offered by the + button. */
+/** Exercises an example starts with per session unless it says otherwise; the rest of its list is offered by the + button. */
 const EXAMPLE_COUNT = 6;
 
 export interface PlanSlot { exercise: string; sets: number; reps: [number, number]; kg: number }
@@ -122,7 +122,7 @@ export function examplePlan(t: Template): Plan {
   const sessions = t.sessions.map((sess) => ({
     name: sess.name,
     description: sess.description,
-    slots: sess.slots.slice(0, EXAMPLE_COUNT).map((k): PlanSlot => ({ exercise: k.ex, sets: k.sets, reps: k.reps, kg: k.kg })),
+    slots: sess.slots.slice(0, t.start ?? EXAMPLE_COUNT).map((k): PlanSlot => ({ exercise: k.ex, sets: k.sets, reps: k.reps, kg: k.kg })),
   }));
   return { name: t.name, description: t.description, rotation: [...t.rotation], sessions };
 }
