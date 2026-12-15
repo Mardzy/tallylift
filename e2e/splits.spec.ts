@@ -111,7 +111,7 @@ test.describe("Splits and rotation", { tag: "@splits" }, () => {
     });
   });
 
-  test.describe("flexible splits, split management and one-offs", () => {
+  test.describe("flexible splits, split management and workouts on the spot", () => {
     test.beforeEach(async ({ page }) => { await page.setViewportSize({ width: 360, height: 740 }); });
     const next = (page: Page, n = 1) => (async () => { for (let i = 0; i < n; i++) await page.getByRole("button", { name: "Next" }).click(); })();
 
@@ -191,10 +191,10 @@ test.describe("Splits and rotation", { tag: "@splits" }, () => {
       await expect(page.locator("header")).toContainText("Push A");
     });
 
-    test("a one-off workout: build it, log it, it shows in Results, the split stays as it was", async ({ page }) => {
+    test("starting a workout on the spot: build it, log it, it shows in Results, the split stays as it was", async ({ page }) => {
       await page.goto("/#/today");
       await page.getByRole("button", { name: "Do a different session" }).waitFor();
-      await page.getByRole("link", { name: "Start a one-off workout" }).click();
+      await page.getByRole("link", { name: "Start a workout" }).click();
       await expect(page).toHaveURL(/#\/oneoff$/);
       await page.getByLabel("Workout name").fill("Legs with a friend");
       await page.getByLabel("Add an exercise").selectOption({ index: 1 });

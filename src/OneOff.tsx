@@ -16,7 +16,7 @@ const field = { display: "block", fontSize: 13, fontWeight: 600 } as const;
 export default function OneOff({ store, library, onChanged }: { store: WritableStore; library: ExerciseNames; onChanged: () => void }) {
   const [program, setProgram] = useState<Program | null>(null);
   const [athlete, setAthlete] = useState("");
-  const [name, setName] = useState("One-off workout");
+  const [name, setName] = useState("Workout");
   const [rows, setRows] = useState<Row[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [startedToday, setStartedToday] = useState(false);
@@ -33,7 +33,7 @@ export default function OneOff({ store, library, onChanged }: { store: WritableS
   const nameOf = (id: string) => library[id]?.name ?? id;
 
   const copy = (s: ProgramSession) => {
-    setName(`${s.name} (one-off)`);
+    setName(`${s.name} (today)`);
     setRows(s.sections.flatMap((x) => x.slots).map((k) => {
       const m = k.sets.match(/(\d+)\s*[x×]\s*(\d+)(?:\s*[–-]\s*(\d+))?/i);
       return { exercise: k.exercise, sets: m?.[1] ?? "3", reps: m ? (m[3] ? `${m[2]}-${m[3]}` : m[2]!) : "8-12" };
@@ -55,7 +55,7 @@ export default function OneOff({ store, library, onChanged }: { store: WritableS
     const session: ProgramSession = { name: name.trim(), description: "", extra: "", sections: [{ name: "", slots: rows.map((r) => ({ exercise: r.exercise, sets: `${r.sets} x ${formatReps(parseReps(r.reps)!)}`, rpe: "", notes: "" })) }] };
     const logs = await store.readLogs(athlete);
     const ok = await store.replaceDay(athlete, todayIso(), planText(session, logs, todayIso()));
-    if (!ok) return setError("Today already has logged sets. A one-off can start tomorrow.");
+    if (!ok) return setError("Today already has logged sets. A new workout can start tomorrow.");
     localStorage.removeItem("tallylift.date");
     onChanged();
     showToast(`${session.name} is ready`);
@@ -63,10 +63,10 @@ export default function OneOff({ store, library, onChanged }: { store: WritableS
   };
 
   return (
-    <Page title="One-off workout">
+    <Page title="Start a workout">
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         <p style={{ margin: 0 }}>A workout for today only. Your rotation and saved sessions stay as they are. You can save it as a session afterwards.</p>
-        {startedToday && <p role="alert" style={{ margin: 0, color: "crimson" }}>Today already has logged sets, so a one-off can't replace it.</p>}
+        {startedToday && <p role="alert" style={{ margin: 0, color: "crimson" }}>Today already has logged sets, so a new workout can't replace it.</p>}
         {program && program.sessions.length > 0 && (
           <label style={field}>Start from a copy of a session
             <Select aria-label="Copy a session" value="" onChange={(_, v) => { const s = program.sessions.find((x) => x.name === v.value); if (s) copy(s); }} size="large" style={{ width: "100%", minHeight: 48, marginTop: 4 }}>
