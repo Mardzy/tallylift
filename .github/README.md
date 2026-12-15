@@ -19,7 +19,7 @@ A PR runs only the jobs its files need. The first job, `changes`, lists the file
 
 | The PR changes | Jobs that run |
 |---|---|
-| Only docs or editor config (`README.md` files, `CONTRIBUTING.md`, `AGENTS.md`, `CLAUDE.md`, `docs/`, `.claude/`, `biome.json`) | `lint` |
+| Only docs or editor config (`README.md` files outside `sample-data/`, `CONTRIBUTING.md`, `AGENTS.md`, `CLAUDE.md`, `docs/`, `.claude/`, `biome.json`) | `lint` |
 | A screen or component only its own silo uses (`SILO_FILES` in the script), or that silo's spec | `lint`, `typecheck`, `unit`, `build`, that silo's e2e job plus `e2e (@shell)`, `visual` |
 | Anything else: `lib/`, `sample-data/`, shared pieces such as `Page.tsx`, `settings.ts`, `Shell.tsx`, `routes.tsx`, `e2e/helpers.ts`, a new file | every job except `cargo check` |
 | `src-tauri/` or `scripts/with-cargo.sh` | `lint`, `cargo check` |

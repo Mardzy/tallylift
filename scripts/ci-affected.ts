@@ -54,15 +54,18 @@ export const SILO_FILES: Record<string, string[]> = {
 
 const SILO_OF = new Map(Object.entries(SILO_FILES).flatMap(([tag, files]) => files.map((f) => [f, tag] as const)));
 
-// Not every .md: sample-data/ holds the markdown the demo (and so every e2e test) runs on.
+// Not every .md: sample-data/ holds the markdown the demo (and so every e2e test) runs on, so nothing under it is docs,
+// not even a README.md (src/data/sample.ts bundles every .md there).
 const isDocs = (f: string) =>
-  f.endsWith("README.md") ||
-  f === "CONTRIBUTING.md" ||
-  f === "AGENTS.md" ||
-  f === "CLAUDE.md" ||
-  f.startsWith("docs/") ||
-  f.startsWith(".claude/") ||
-  f === "LICENSE";
+  !f.startsWith("sample-data/") &&
+  (f === "README.md" ||
+    f.endsWith("/README.md") ||
+    f === "CONTRIBUTING.md" ||
+    f === "AGENTS.md" ||
+    f === "CLAUDE.md" ||
+    f.startsWith("docs/") ||
+    f.startsWith(".claude/") ||
+    f === "LICENSE");
 // Only the lint job reads it.
 const isLintConfig = (f: string) => f === "biome.json";
 const isCargo = (f: string) => f.startsWith("src-tauri/") || f === "scripts/with-cargo.sh";

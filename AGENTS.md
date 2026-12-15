@@ -22,12 +22,12 @@ This file is a map, not a manual: follow the links, read the code, and decide ho
 ## Checking your work
 
 CI is the bar. Every job has a local command in [.github/README.md](.github/README.md#checks); one silo's e2e is
-`pnpm e2e --grep @<tag>`.
+`pnpm e2e --grep @<tag>` (tags in [e2e/README.md](e2e/README.md#specs-by-silo)).
 
 ## Boundaries
 
 - No real training data in this repo: [Sample data](docs/data-format.md#sample-data).
 - Stay inside your issue's Scope. Anything another silo needs goes on that silo's issue.
-- A UI change's PR embeds before and after phone-size screenshots, plus a side-by-side, committed under
-  `docs/screenshots/<change>/`. Visual baselines change only through the `update-screenshots` label.
+- A UI change's PR embeds before and after screenshots, and visual baselines change only through the
+  `update screenshots` workflow: [CONTRIBUTING.md](CONTRIBUTING.md#how-to-work-an-issue).
 - The data format is shared with the coach plugin: changes follow [lib/store/CONTRACT.md](lib/store/CONTRACT.md).
