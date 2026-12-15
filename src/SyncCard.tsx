@@ -60,10 +60,10 @@ export default function SyncCard({ onChanged, onDisconnect }: { onChanged: () =>
           role="alert"
           style={{ borderLeft: "4px solid var(--colorBrandBackground, #d7262d)", padding: "6px 10px", margin: "0 0 10px" }}
         >
-          <div style={{ fontWeight: 600 }}>{short(path)} changed on GitHub and here</div>
+          <div style={{ fontWeight: 600 }}>{short(path)} wasn't synced</div>
           <small style={{ display: "block", margin: "2px 0 8px" }}>
-            Both edited the same lines. Pick which copy to use. If you keep GitHub's, this device's copy is set aside below so you can put
-            it back.
+            {state.reasons[path] ?? "Changed on GitHub and here, on the same lines."} Pick which copy to use. If you keep GitHub's, this
+            device's copy is set aside below so you can put it back.
           </small>
           <div style={{ display: "flex", gap: 8 }}>
             <Button size="large" style={{ flex: 1, minHeight: 48 }} onClick={() => void keep(path, "mine")}>

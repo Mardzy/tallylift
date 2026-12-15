@@ -21,6 +21,9 @@ Until the two are shared as a package, **a parser fix in one must be mirrored in
 | `store/fs-store.ts` | `TrainingStore` over a small `DataFs` interface (read, write, list, exists, mkdirp, remove) | 1 |
 | `store/memory-fs.ts` | `DataFs` in memory: the browser demo and tests | 1 |
 | `store/node-fs.ts` | `DataFs` over a folder with `node:fs`: tests and scripts | 1 |
+| `store/synced-fs.ts` | `DataFs` over a local copy, synced with a GitHub repo: queue, one-commit pushes, merges and conflicts | sync (#16) |
+| `store/sync-guards.ts` | Checks on log files before a merge result or a push is accepted (no doubled exercises, no damaged files) | sync (#16) |
+| `store/github-api.ts`, `store/merge3.ts`, `store/git-sha.ts` | GitHub REST calls, line-based three-way merge, git blob ids | sync (#16) |
 | `parse-log.ts` | Parse one day's log | 1 |
 | `log-set.ts` | Add, edit or delete a set in a day's `## Actual` | 1 |
 | `profile.ts` | The app's block in `profile.md` | 1 |
@@ -38,8 +41,8 @@ Until the two are shared as a package, **a parser fix in one must be mirrored in
 ## Store
 
 The app never reads files directly. Screens call hooks in [`src/data/`](../src/README.md#data), which use a
-`TrainingStore`, which talks only to `DataFs`. Today there are three `DataFs`: Tauri's fs plugin
-(`src/data/tauri-fs.ts`), memory and Node. **A cloud folder or GitHub store means writing another `DataFs` (or store),
+`TrainingStore`, which talks only to `DataFs`. Today there are four `DataFs`: Tauri's fs plugin
+(`src/data/tauri-fs.ts`), memory, Node and GitHub sync (`store/synced-fs.ts`, over one of the others). **A cloud folder or GitHub store means writing another `DataFs` (or store),
 nothing else.**
 
 ## Known limits

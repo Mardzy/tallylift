@@ -290,14 +290,89 @@ describe("GitHub sync", () => {
     expect(await again.sync()).toMatchObject({ ok: true, pushed: 1 });
   });
 
-  it("a file created here and on GitHub is a conflict, not a doubled file", async () => {
+  describe("a day started here and on GitHub (no common version)", () => {
+    /** The phone writes DAY before it has ever pulled it; GitHub has `theirs`. */
+    const both = async (mine: string, theirs: string) => {
+      const t = setup({ ".coach.json": COACH, [DAY]: theirs });
+      t.gh.offline = true;
+      await t.fs.sync();
+      await t.fs.writeText(DAY, mine);
+      t.gh.offline = false;
+      return { ...t, result: await t.fs.sync() };
+    };
+    const PHONE = "---\ndate: 2026-12-14\nsession: Session\nstatus: done\n---\n\n## Actual\n- Bench: 80x5, 80x5\n";
+
+    it("sets logged here go onto the plan written on GitHub", async () => {
+      const { gh, fs, result } = await both(PHONE, LOG);
+      expect(result).toMatchObject({ ok: true, pushed: 1, conflicts: [] });
+      const text = gh.file(DAY)!;
+      expect(text).toBe(LOG.replace("status: planned", "status: done") + "- Bench: 80x5, 80x5\n");
+      expect(await fs.readText(DAY)).toBe(text);
+    });
+
+    it("a plan made here with no sets gives way to GitHub's day, and is set aside", async () => {
+      const appPlan = LOG.replace("session: Push", "session: Pull");
+      const { gh, fs, result } = await both(appPlan, LOG);
+      expect(result).toMatchObject({ ok: true, pushed: 0, conflicts: [] });
+      expect(gh.file(DAY)).toBe(LOG);
+      expect(await fs.readText(DAY)).toBe(LOG);
+      expect((await fs.copies()).map((c) => c.path)).toEqual([DAY]);
+    });
+
+    it("both with sets logged: the person picks", async () => {
+      const coach = LOG.replace("status: planned", "status: done") + "- Row: 60x8\n";
+      const { gh, fs, result } = await both(PHONE, coach);
+      expect(result).toMatchObject({ ok: true, pushed: 0, conflicts: [DAY] });
+      expect(fs.state().reasons[DAY]).toMatch(/both have sets logged/);
+      expect(gh.file(DAY)).toBe(coach);
+      expect(await fs.readText(DAY)).toBe(PHONE);
+    });
+  });
+
+  it("a merge that would log an exercise on two lines is held, not pushed", async () => {
     const { gh, fs } = setup();
-    gh.offline = true;
     await fs.sync();
-    await fs.writeText(DAY, LOG + "- Bench: 80x5\n"); // before the first pull
-    gh.offline = false;
-    expect(await fs.sync()).toMatchObject({ ok: true, conflicts: [DAY] });
+    await fs.writeText(DAY, LOG + "- Leg Press: 200x10\n"); // the phone starts the line
+    gh.external({ [DAY]: LOG + "- Leg Press: 200x10, 200x10\n" }); // the coach writes the whole line
+    expect(await fs.sync()).toMatchObject({ ok: true, pushed: 0, conflicts: [DAY] });
+    expect(fs.state().reasons[DAY]).toMatch(/Leg Press on two lines/);
+    expect(gh.file(DAY)).toBe(LOG + "- Leg Press: 200x10, 200x10\n");
+  });
+
+  it("a damaged file is not pushed until the person says so", async () => {
+    const { gh, fs } = setup();
+    await fs.sync();
+    const cut = LOG.replace("status: planned", "status: done") + "- Bench: 80x5, 8"; // cut short mid-set
+    await fs.writeText(DAY, cut);
+    expect(await fs.sync()).toMatchObject({ ok: true, pushed: 0, conflicts: [DAY] });
+    expect(fs.state().reasons[DAY]).toMatch(/can't be read \("8"\)/);
     expect(gh.file(DAY)).toBe(LOG);
+    await fs.resolve(DAY, "mine"); // the person looked and wants it as it is
+    expect(await fs.sync()).toMatchObject({ ok: true, pushed: 1 });
+    expect(gh.file(DAY)).toBe(cut);
+  });
+
+  it("an empty file is never pushed silently", async () => {
+    const { gh, fs } = setup();
+    await fs.sync();
+    await fs.writeText(DAY, "");
+    expect(await fs.sync()).toMatchObject({ conflicts: [DAY] });
+    expect(fs.state().reasons[DAY]).toMatch(/empty/);
+    expect(gh.file(DAY)).toBe(LOG);
+  });
+
+  it("removing logged sets from a finished day waits for the person", async () => {
+    const { gh, fs, store } = setup();
+    await fs.sync();
+    await store.appendSet("me", "2026-12-14", "Bench", "80", "5");
+    await store.appendSet("me", "2026-12-14", "Bench", "80", "5");
+    await fs.sync();
+    await store.updateSet("me", "2026-12-14", "Bench", 1, null);
+    expect(await fs.sync()).toMatchObject({ ok: true, pushed: 0, conflicts: [DAY] });
+    expect(fs.state().reasons[DAY]).toMatch(/removes 1 logged set from a finished day/);
+    expect(gh.file(DAY)).toContain("- Bench: 80x5, 80x5");
+    await fs.resolve(DAY, "theirs"); // put the set back
+    expect(await fs.readText(DAY)).toContain("- Bench: 80x5, 80x5");
   });
 
   it("a delete is pushed as a delete", async () => {

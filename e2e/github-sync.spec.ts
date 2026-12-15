@@ -94,7 +94,7 @@ async function connect(page: Page) {
   await page.getByRole("button", { name: "Connect" }).click();
 }
 
-test("connect a repo, log a set offline-first, then sync it as one commit", { tag: "@sync" }, async ({ page }) => {
+test("connect a repo, log a set offline-first, then sync it as one commit", { tag: "@github-sync" }, async ({ page }) => {
   const gh = fakeGitHub({
     ".coach.json": '{ "schema": 1, "units": "kg", "default_athlete": "me", "athletes": { "me": { "name": "Me" } } }\n',
     "exercises.md": "| Exercise | Aliases |\n|---|---|\n| Bench Press | bench |\n",
@@ -126,7 +126,7 @@ test("connect a repo, log a set offline-first, then sync it as one commit", { ta
   ).not.toContain("coach-ui/render.mjs");
 });
 
-test("a bad token is refused with a clear message and nothing is saved", { tag: "@sync" }, async ({ page }) => {
+test("a bad token is refused with a clear message and nothing is saved", { tag: "@github-sync" }, async ({ page }) => {
   await page.route("https://api.github.com/**", (r) =>
     r.fulfill({
       status: 401,
@@ -140,7 +140,7 @@ test("a bad token is refused with a clear message and nothing is saved", { tag: 
   expect(await page.evaluate(() => localStorage.getItem("tallylift.github"))).toBeNull();
 });
 
-test("disconnect forgets the token but keeps unsynced sets; reconnecting pushes them", { tag: "@sync" }, async ({ page }) => {
+test("disconnect forgets the token but keeps unsynced sets; reconnecting pushes them", { tag: "@github-sync" }, async ({ page }) => {
   const gh = fakeGitHub({
     ".coach.json": '{ "default_athlete": "me" }\n',
     "exercises.md": "| Exercise | Aliases |\n|---|---|\n| Bench Press | bench |\n",
@@ -165,7 +165,7 @@ test("disconnect forgets the token but keeps unsynced sets; reconnecting pushes 
   expect(gh.file(`athletes/me/log/${today()}.md`)).toMatch(/: 80x5/);
 });
 
-test("a read-only or classic token is refused before anything is saved", { tag: "@sync" }, async ({ page }) => {
+test("a read-only or classic token is refused before anything is saved", { tag: "@github-sync" }, async ({ page }) => {
   const gh = fakeGitHub({ ".coach.json": "{}\n" });
   await page.route("https://api.github.com/**", (r) =>
     r.request().method() === "POST"

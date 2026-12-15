@@ -29,6 +29,25 @@ aside in `.tallylift/conflicts/` (local only, never synced) and Settings lists i
 If someone pushes between TallyLift's commit and its branch update, GitHub refuses the update (not a fast-forward) and
 TallyLift retries from the new head, up to three times. Any other error from that call is reported as it is.
 
+## Checks on coach data (from the storage deep dive)
+
+`lib/store/sync-guards.ts`, applied by the sync before it accepts a merge or pushes a file:
+
+- **No exercise counted twice.** After every merge of a day's log, the result is parsed again. If an exercise is on
+  more `## Actual` lines, or has more sets, than on either side alone, or the day is `done` with nothing logged, the
+  merge is not used and the file is held for the person.
+- **No damaged file is pushed.** A file that is empty, a day whose header isn't closed, a status the coach doesn't
+  read, an `## Actual` line with a set that can't be read (the usual sign of a file cut short), or JSON that doesn't
+  parse is held. So is a change that removes logged sets from a `done` day. Holding shows the reason in Settings;
+  **Keep mine** pushes that exact text anyway, **Keep GitHub's** sets this device's copy aside.
+- **A day started on both sides is combined by structure**, not by asking. A day the app created with no sets gives
+  way to GitHub's file (the app's copy is set aside). Sets logged here go into the `## Actual` of a plan written on
+  GitHub, and the day becomes `done`. Only when both have sets (or this copy has cardio or notes that GitHub's lacks)
+  does the person pick.
+
+Still open from the deep dive: when `program.md` conflicts after a split switch, save GitHub's version into `splits/`
+automatically; atomic writes on Android (temp file, then rename).
+
 ## Nothing is overwritten that the sync can't account for
 
 - Every local write bumps a per-file generation, and the app's writes and the sync's own overwrites of a file run one
