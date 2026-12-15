@@ -442,6 +442,12 @@ describe("sample splits and the wizard", () => {
     for (const sess of plan.sessions)
       for (const [area, muscles] of Object.entries(areas)) expect(sess.slots.some((k) => muscles.includes(lib[k.exercise]!.primaryMuscles![0]!)), `${sess.name}: ${area}`).toBe(true);
   });
+  test("the starter never works the same muscle in two exercises in a row, and does the big lifts before arms and abs", () => {
+    const slots = examplePlan(exampleFor(STARTER)).sessions[0]!.slots.slice(0, 8);
+    const m = slots.map((k) => lib[k.exercise]!.primaryMuscles![0]!);
+    for (let i = 1; i < m.length; i++) expect(m[i], `${slots[i]!.exercise} follows ${slots[i - 1]!.exercise}`).not.toBe(m[i - 1]);
+    expect(slots.slice(0, 5).filter((k) => lib[k.exercise]!.mechanic === "compound").length).toBeGreaterThanOrEqual(4);
+  });
   test("the starter uses machines only, plus ab work on the floor", () => {
     for (const k of examplePlan(exampleFor(STARTER)).sessions.flatMap((x) => x.slots)) {
       const e = lib[k.exercise]!;

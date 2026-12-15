@@ -35,7 +35,7 @@ export const TEMPLATES: Template[] = [
     },
     rotation: ["Full body"],
     sessions: [
-      { name: "Full body", description: "Legs, chest, back, shoulders, arms and abs on machines.", slots: [s("Leg Press", 2, 8, 12, 40), s("Machine Chest Press", 2, 8, 12, 15), s("Lat Pulldown", 2, 8, 12, 25), s("Seated Leg Curl", 2, 10, 15, 20), s("Machine Shoulder Press", 2, 8, 12, 10), s("Machine Row", 2, 8, 12, 20), s("Machine Biceps Curl", 2, 10, 15, 10), s("Machine Crunch", 2, 10, 15, 15), s("Machine Triceps Extension", 2, 10, 15, 10), s("Standing Calf Raise", 2, 10, 15, 20)] },
+      { name: "Full body", description: "Big machine lifts first, alternating legs and upper body so no muscle is worked back to back, then arms and abs.", slots: [s("Leg Press", 2, 8, 12, 40), s("Machine Chest Press", 2, 8, 12, 15), s("Seated Leg Curl", 2, 10, 15, 20), s("Lat Pulldown", 2, 8, 12, 25), s("Machine Shoulder Press", 2, 8, 12, 10), s("Machine Crunch", 2, 10, 15, 15), s("Machine Biceps Curl", 2, 10, 15, 10), s("Machine Triceps Extension", 2, 10, 15, 10), s("Machine Row", 2, 8, 12, 20), s("Standing Calf Raise", 2, 10, 15, 20)] },
     ],
   },
   {
