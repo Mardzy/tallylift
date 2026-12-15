@@ -80,7 +80,7 @@ export const TEMPLATES: Template[] = [
       short: "One muscle group per session",
       muscles: "One muscle group a session: chest, back, shoulders, arms and legs",
       suits: "People who enjoy long sessions on one muscle, or want to experiment after training for a while.",
-      consider: "Miss a session and that muscle waits a whole extra round.",
+      consider: "Each muscle group is trained once per round of the split, which leaves plenty of time between sessions for it to recover.",
       advanced: "Using different exercises for the same muscle group from one round to the next covers more unique exercises and hits more parts of each muscle.",
     },
     rotation: ["Chest day", "Back day", "Shoulder day", "Arm day", "Leg day"],
