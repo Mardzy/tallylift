@@ -440,6 +440,12 @@ describe("sample splits and the wizard", () => {
     for (const sess of plan.sessions)
       for (const [area, muscles] of Object.entries(areas)) expect(sess.slots.some((k) => muscles.includes(lib[k.exercise]!.primaryMuscles![0]!)), `${sess.name}: ${area}`).toBe(true);
   });
+  test("the starter uses machines only, plus ab work on the floor", () => {
+    for (const k of examplePlan(exampleFor(STARTER)).sessions.flatMap((x) => x.slots)) {
+      const e = lib[k.exercise]!;
+      expect(e.equipment === "machine" || (e.equipment === "body only" && e.primaryMuscles![0] === "abdominals"), k.exercise).toBe(true);
+    }
+  });
   test("every example explains who it suits", () => {
     for (const t of TEMPLATES) for (const text of Object.values(t.guide)) expect(text.length, t.id).toBeGreaterThan(5);
   });

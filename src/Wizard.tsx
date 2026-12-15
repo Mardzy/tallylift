@@ -135,7 +135,7 @@ export default function Wizard({ store, library, revision, onChanged }: { store:
           <>
             <div role="radiogroup" aria-label="How do you want to train?" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               <Choice label="I know how I want to train" hint="Name your sessions and pick every exercise, set and rep." checked={d.from === "own"} onClick={() => set({ from: "own" })} />
-              <Choice label="I'm not sure yet" hint="Start on full body: 3 sessions of 6 exercises, 18 different ones in all. You can change any of them." checked={d.from === STARTER} onClick={() => set({ from: STARTER })} />
+              <Choice label="I'm not sure yet" hint="Start on full body: 3 sessions of 6 exercises, 18 different ones in all, mostly on machines. You can change any of them." checked={d.from === STARTER} onClick={() => set({ from: STARTER })} />
               {template && template.id !== STARTER && <Choice label={`Copy of ${template.name}`} hint="From Popular splits." checked onClick={() => undefined} />}
             </div>
             <Button as="a" href="#/splits/~popular" size="large" style={{ minHeight: 48 }}>See popular splits</Button>

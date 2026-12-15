@@ -813,5 +813,126 @@
     "aliases": [
       "lying reverse crunch"
     ]
+  },
+  "Machine Chest Press": {
+    "name": "Machine Chest Press",
+    "kit": "",
+    "side": "",
+    "primaryMuscles": [
+      "chest"
+    ],
+    "equipment": "machine",
+    "level": "beginner",
+    "mechanic": "compound",
+    "category": "strength",
+    "aliases": [
+      "seated chest press"
+    ]
+  },
+  "Machine Row": {
+    "name": "Machine Row",
+    "kit": "",
+    "side": "",
+    "primaryMuscles": [
+      "middle back"
+    ],
+    "equipment": "machine",
+    "level": "beginner",
+    "mechanic": "compound",
+    "category": "strength",
+    "aliases": [
+      "seated row machine"
+    ]
+  },
+  "Machine Shoulder Press": {
+    "name": "Machine Shoulder Press",
+    "kit": "",
+    "side": "",
+    "primaryMuscles": [
+      "shoulders"
+    ],
+    "equipment": "machine",
+    "level": "beginner",
+    "mechanic": "compound",
+    "category": "strength",
+    "aliases": [
+      "seated shoulder press machine"
+    ]
+  },
+  "Machine Lateral Raise": {
+    "name": "Machine Lateral Raise",
+    "kit": "",
+    "side": "",
+    "primaryMuscles": [
+      "shoulders"
+    ],
+    "equipment": "machine",
+    "level": "beginner",
+    "mechanic": "isolation",
+    "category": "strength",
+    "aliases": [
+      "lateral raise machine"
+    ]
+  },
+  "Machine Rear Delt Fly": {
+    "name": "Machine Rear Delt Fly",
+    "kit": "",
+    "side": "",
+    "primaryMuscles": [
+      "shoulders"
+    ],
+    "equipment": "machine",
+    "level": "beginner",
+    "mechanic": "isolation",
+    "category": "strength",
+    "aliases": [
+      "reverse fly machine"
+    ]
+  },
+  "Machine Biceps Curl": {
+    "name": "Machine Biceps Curl",
+    "kit": "",
+    "side": "",
+    "primaryMuscles": [
+      "biceps"
+    ],
+    "equipment": "machine",
+    "level": "beginner",
+    "mechanic": "isolation",
+    "category": "strength",
+    "aliases": [
+      "preacher curl machine"
+    ]
+  },
+  "Machine Triceps Extension": {
+    "name": "Machine Triceps Extension",
+    "kit": "",
+    "side": "",
+    "primaryMuscles": [
+      "triceps"
+    ],
+    "equipment": "machine",
+    "level": "beginner",
+    "mechanic": "isolation",
+    "category": "strength",
+    "aliases": [
+      "triceps machine"
+    ]
+  },
+  "Machine Crunch": {
+    "name": "Machine Crunch",
+    "kit": "",
+    "side": "",
+    "primaryMuscles": [
+      "abdominals"
+    ],
+    "equipment": "machine",
+    "level": "beginner",
+    "mechanic": "isolation",
+    "category": "strength",
+    "aliases": [
+      "ab machine",
+      "ab crunch machine"
+    ]
   }
 }

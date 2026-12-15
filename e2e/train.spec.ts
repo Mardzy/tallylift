@@ -226,7 +226,7 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
       await page.getByRole("button", { name: "Start Full body B" }).click();
       await expect(page.locator("header")).toContainText("Full body B");
       expect(await logs()).toBe(2);
-      await expect(heading(page)).toContainText("Romanian Deadlift");
+      await expect(heading(page)).toContainText("Seated Leg Curl");
       const day = page.getByLabel("Day");
       await expect(day.locator("option")).toHaveCount(2); // the day picker still reaches the earlier day
       await day.selectOption({ index: 0 });

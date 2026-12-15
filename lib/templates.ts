@@ -23,7 +23,7 @@ const s = (ex: string, sets: number, lo: number, hi: number, kg: number): TSlot 
 export const TEMPLATES: Template[] = [
   {
     id: "full-body-3", name: "Full body",
-    description: "Three whole-body sessions with 18 different exercises. Each session works legs, chest, back, shoulders and abs with different exercises.",
+    description: "Three whole-body sessions with 18 different exercises, almost all on machines. Each session works legs, chest, back, shoulders and abs.",
     guide: {
       week: "2 or 3 sessions, with a day off between them",
       frequency: "Legs, chest, back, shoulders and abs every session, arms and calves in turn",
@@ -32,9 +32,9 @@ export const TEMPLATES: Template[] = [
     },
     rotation: ["Full body A", "Full body B", "Full body C"],
     sessions: [
-      { name: "Full body A", description: "Squat, flat press and pulldown, with side delts, biceps and abs.", slots: [s("Goblet Squat", 3, 8, 12, 12), s("Dumbbell Bench Press", 3, 8, 12, 12), s("Underhand Lat Pulldown", 3, 8, 12, 30), s("Dumbbell Lateral Raise", 3, 10, 15, 5), s("Dumbbell Curl", 3, 8, 12, 7.5), s("Cable Crunch", 3, 10, 15, 15)] },
-      { name: "Full body B", description: "Hinge, incline press and row, with rear delts, triceps and abs.", slots: [s("Romanian Deadlift", 3, 8, 10, 30), s("Incline Dumbbell Press", 3, 8, 12, 10), s("Single-Arm Cable Row", 3, 8, 12, 15), s("Cable Rear Delt Fly", 3, 12, 15, 5), s("V-Bar Pressdown", 3, 10, 15, 15), s("Dead Bug", 3, 8, 12, 0)] },
-      { name: "Full body C", description: "Leg press, overhead press and a wide row, with chest, calves and abs.", slots: [s("Leg Press", 3, 8, 12, 50), s("Dumbbell Shoulder Press", 3, 8, 12, 7.5), s("Wide Horseshoe-Bar Cable Row", 3, 8, 12, 25), s("Technogym Chest Fly", 3, 10, 15, 15), s("Standing Calf Raise", 3, 10, 15, 30), s("Reverse Crunch", 3, 10, 15, 0)] },
+      { name: "Full body A", description: "Leg press, chest press and pulldown, with side delts, biceps and abs.", slots: [s("Leg Press", 3, 8, 12, 40), s("Machine Chest Press", 3, 8, 12, 15), s("Underhand Lat Pulldown", 3, 8, 12, 25), s("Machine Lateral Raise", 3, 10, 15, 10), s("Machine Biceps Curl", 3, 10, 15, 10), s("Machine Crunch", 3, 10, 15, 15)] },
+      { name: "Full body B", description: "Hamstrings, incline press and row, with shoulders, triceps and abs.", slots: [s("Seated Leg Curl", 3, 10, 15, 20), s("Incline Hammer Strength Press", 3, 8, 12, 5), s("Machine Row", 3, 8, 12, 20), s("Machine Shoulder Press", 3, 8, 12, 10), s("Machine Triceps Extension", 3, 10, 15, 10), s("Dead Bug", 3, 8, 12, 0)] },
+      { name: "Full body C", description: "Quads, chest fly and a second pulldown, with rear delts, calves and abs.", slots: [s("Leg Extension", 3, 10, 15, 20), s("Technogym Chest Fly", 3, 10, 15, 15), s("New-Grip Lat Pulldown", 3, 8, 12, 25), s("Machine Rear Delt Fly", 3, 10, 15, 10), s("Standing Calf Raise", 3, 10, 15, 20), s("Reverse Crunch", 3, 10, 15, 0)] },
     ],
   },
   {
@@ -100,7 +100,10 @@ export function defaultKg(exercise: string): number | null {
 
 export const exampleFor = (id: ExampleId): Template => TEMPLATES.find((t) => t.id === id)!;
 
-/** What someone who doesn't know how to train yet starts on. */
+/**
+ * What someone who doesn't know how to train yet starts on. Machines only, plus ab work on the floor: no free weights
+ * or free-standing cables until they are comfortable with their strength.
+ */
 export const STARTER: ExampleId = "full-body-3";
 
 /** Exercises an example starts with per session; the rest of its list is offered by the + button. */

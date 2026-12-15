@@ -39,7 +39,7 @@ test.describe("First run and wizard", { tag: "@first-run" }, () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
       await page.getByRole("button", { name: "Start this split" }).click();
       await expect(page.locator("header")).toContainText("Full body A");
-      await expect(page.locator("h3").first()).toContainText("Goblet Squat");
+      await expect(page.locator("h3").first()).toContainText("Leg Press");
       await page.goto("/#/splits");
       await expect(page.getByRole("region", { name: "Split" })).toContainText("Full body A → Full body B → Full body C");
     });
