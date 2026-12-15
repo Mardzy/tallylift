@@ -134,9 +134,9 @@ test.describe("First run and wizard", { tag: "@first-run" }, () => {
       await page.getByRole("button", { name: "Get started" }).click();
       await page.getByRole("button", { name: "Start empty" }).click();
       await expect(page.getByText("Nothing planned yet")).toBeVisible();
-      await expect(page.getByRole("link", { name: "Add your first session" })).toBeVisible();
-      await page.getByRole("link", { name: "Log your first set" }).click();
-      await expect(page.locator("header")).toContainText("Quick add");
+      await expect(page.getByRole("link")).toHaveText([/^Build my split$/, /^Start a one-off workout$/, /^Train$/, /^Results$/]); // two next steps, not four that overlap
+      await page.getByRole("link", { name: "Start a one-off workout" }).click();
+      await expect(page.locator("header")).toContainText("One-off workout");
       await page.goto("/#/history");
       await expect(page.getByRole("link", { name: "Log your first set" })).toBeVisible();
       await page.goto("/#/splits/new");

@@ -159,13 +159,11 @@ export function NoSplit({ store, info, onChanged }: { store: WritableStore; info
       ) : (
         <>
           <h2 style={{ margin: 0 }}>Nothing planned yet</h2>
-          <p style={{ margin: 0 }}>Build a split with your sessions and exercises, or log a set on the spot.</p>
+          <p style={{ margin: 0 }}>Build a split to follow, or start a workout now.</p>
           <Button as="a" href="#/build" appearance="primary" size="large" style={{ minHeight: 52 }}>Build my split</Button>
-          <Button as="a" href="#/splits/new" size="large" style={{ minHeight: 52 }}>Add your first session</Button>
         </>
       )}
       <Button as="a" href="#/oneoff" size="large" style={{ minHeight: 52 }}>Start a one-off workout</Button>
-      <Button as="a" href="#/profile/quick-add" size="large" style={{ minHeight: 52 }}>Log your first set</Button>
     </main>
   );
 }
