@@ -23,18 +23,18 @@ const s = (ex: string, sets: number, lo: number, hi: number, kg: number): TSlot 
 export const TEMPLATES: Template[] = [
   {
     id: "full-body-3", name: "Full body",
-    description: "Three whole-body sessions with 18 different exercises. Each session works legs, chest, back and shoulders with different exercises.",
+    description: "Three whole-body sessions with 18 different exercises. Each session works legs, chest, back, shoulders and abs with different exercises.",
     guide: {
       week: "2 or 3 sessions, with a day off between them",
-      frequency: "Legs, chest, back and shoulders every session, smaller muscles in turn",
+      frequency: "Legs, chest, back, shoulders and abs every session, arms and calves in turn",
       suits: "Anyone starting out or coming back, and anyone who can only train two or three days. Missing a day costs little, because the next one covers everything again.",
       consider: "Each muscle gets only a few sets per session. Once you want more than that, sessions get long.",
     },
     rotation: ["Full body A", "Full body B", "Full body C"],
     sessions: [
-      { name: "Full body A", description: "Squat, flat press and pulldown, with side delts, hamstrings and biceps.", slots: [s("Goblet Squat", 3, 8, 12, 12), s("Dumbbell Bench Press", 3, 8, 12, 12), s("Underhand Lat Pulldown", 3, 8, 12, 30), s("Dumbbell Lateral Raise", 3, 10, 15, 5), s("Seated Leg Curl", 3, 10, 15, 20), s("Dumbbell Curl", 3, 8, 12, 7.5)] },
-      { name: "Full body B", description: "Hinge, incline press and row, with quads, rear delts and triceps.", slots: [s("Romanian Deadlift", 3, 8, 10, 30), s("Incline Dumbbell Press", 3, 8, 12, 10), s("Single-Arm Cable Row", 3, 8, 12, 15), s("Leg Extension", 3, 10, 15, 20), s("Cable Rear Delt Fly", 3, 12, 15, 5), s("V-Bar Pressdown", 3, 10, 15, 15)] },
-      { name: "Full body C", description: "Leg press, overhead press and a wide row, with chest, glutes and calves.", slots: [s("Leg Press", 3, 8, 12, 50), s("Dumbbell Shoulder Press", 3, 8, 12, 7.5), s("Wide Horseshoe-Bar Cable Row", 3, 8, 12, 25), s("Technogym Chest Fly", 3, 10, 15, 15), s("Hip Thrust", 3, 8, 12, 30), s("Standing Calf Raise", 3, 10, 15, 30)] },
+      { name: "Full body A", description: "Squat, flat press and pulldown, with side delts, biceps and abs.", slots: [s("Goblet Squat", 3, 8, 12, 12), s("Dumbbell Bench Press", 3, 8, 12, 12), s("Underhand Lat Pulldown", 3, 8, 12, 30), s("Dumbbell Lateral Raise", 3, 10, 15, 5), s("Dumbbell Curl", 3, 8, 12, 7.5), s("Cable Crunch", 3, 10, 15, 15)] },
+      { name: "Full body B", description: "Hinge, incline press and row, with rear delts, triceps and abs.", slots: [s("Romanian Deadlift", 3, 8, 10, 30), s("Incline Dumbbell Press", 3, 8, 12, 10), s("Single-Arm Cable Row", 3, 8, 12, 15), s("Cable Rear Delt Fly", 3, 12, 15, 5), s("V-Bar Pressdown", 3, 10, 15, 15), s("Dead Bug", 3, 8, 12, 0)] },
+      { name: "Full body C", description: "Leg press, overhead press and a wide row, with chest, calves and abs.", slots: [s("Leg Press", 3, 8, 12, 50), s("Dumbbell Shoulder Press", 3, 8, 12, 7.5), s("Wide Horseshoe-Bar Cable Row", 3, 8, 12, 25), s("Technogym Chest Fly", 3, 10, 15, 15), s("Standing Calf Raise", 3, 10, 15, 30), s("Reverse Crunch", 3, 10, 15, 0)] },
     ],
   },
   {

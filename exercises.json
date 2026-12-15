@@ -783,5 +783,35 @@
     "aliases": [
       "kneeling crunch"
     ]
+  },
+  "Dead Bug": {
+    "name": "Dead Bug",
+    "kit": "",
+    "side": "",
+    "primaryMuscles": [
+      "abdominals"
+    ],
+    "equipment": "body only",
+    "level": "beginner",
+    "mechanic": "isolation",
+    "category": "strength",
+    "aliases": [
+      "deadbug"
+    ]
+  },
+  "Reverse Crunch": {
+    "name": "Reverse Crunch",
+    "kit": "",
+    "side": "",
+    "primaryMuscles": [
+      "abdominals"
+    ],
+    "equipment": "body only",
+    "level": "beginner",
+    "mechanic": "isolation",
+    "category": "strength",
+    "aliases": [
+      "lying reverse crunch"
+    ]
   }
 }
