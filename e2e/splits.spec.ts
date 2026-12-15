@@ -120,7 +120,7 @@ test.describe("Splits and rotation", { tag: "@splits" }, () => {
       const nav = page.getByRole("navigation", { name: "Main" });
       await expect(nav).toBeVisible();
       await expect(page.getByRole("button", { name: "Next" })).toBeDisabled(); // nothing is chosen for you
-      await page.getByRole("radio", { name: /I know how I want to train/ }).click();
+      await page.getByRole("radio", { name: /Build my own/ }).click();
       await next(page);
       await page.getByRole("button", { name: "More sessions" }).click();
       await page.getByRole("link", { name: "Save and exit" }).click();
@@ -231,7 +231,7 @@ test.describe("Splits and rotation", { tag: "@splits" }, () => {
       await page.goto("/#/splits");
       await page.getByRole("button", { name: /Start a new split/ }).first().click();
       await page.getByRole("link", { name: "Build my split" }).click();
-      await page.getByRole("radio", { name: /I know how I want to train/ }).click();
+      await page.getByRole("radio", { name: /Build my own/ }).click();
       await next(page);
       await expect(page.getByLabel("Session 1 name")).toBeVisible();
       await next(page);

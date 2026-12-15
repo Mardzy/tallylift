@@ -81,7 +81,7 @@ test.describe("First run and wizard", { tag: "@first-run" }, () => {
         await page.reload();
         await page.getByRole("button", { name: "Get started" }).click();
         await page.getByRole("button", { name: "Build my split" }).click();
-        await page.getByRole("radio", { name: /I know how I want to train/ }).click();
+        await page.getByRole("radio", { name: /Build my own/ }).click();
         for (let i = 0; i < 2; i++) {
           expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
           for (const b of await page.getByRole("button").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(48);

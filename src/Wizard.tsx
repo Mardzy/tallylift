@@ -18,13 +18,10 @@ import { showToast } from "./toast";
 const LEAD: Record<StepId, string> = { start: "How do you want to train?", sessions: "Your sessions", edit: "Edit your sessions", check: "Check and save" };
 const field = { display: "block", fontSize: 13, fontWeight: 600 } as const;
 
-function Choice({ label, hint, checked, onClick }: { label: string; hint?: string; checked: boolean; onClick: () => void }) {
+function Choice({ label, checked, onClick }: { label: string; checked: boolean; onClick: () => void }) {
   return (
     <Button role="radio" aria-checked={checked} appearance={checked ? "primary" : "secondary"} size="large" onClick={onClick} style={{ width: "100%", minHeight: 56, justifyContent: "flex-start", textAlign: "left", height: "auto", padding: "8px 14px" }}>
-      <span style={{ display: "block" }}>
-        <span style={{ display: "block", fontWeight: 700 }}>{label}</span>
-        {hint && <span style={{ display: "block", fontSize: 13, fontWeight: 400, opacity: 0.85 }}>{hint}</span>}
-      </span>
+      <span style={{ fontWeight: 700 }}>{label}</span>
     </Button>
   );
 }
@@ -134,9 +131,9 @@ export default function Wizard({ store, library, revision, onChanged }: { store:
         {d.step === "start" && (
           <>
             <div role="radiogroup" aria-label="How do you want to train?" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              <Choice label="I know how I want to train" hint="Name your sessions and pick every exercise, set and rep." checked={d.from === "own"} onClick={() => set({ from: "own" })} />
-              <Choice label="I'm not sure yet" hint="Start on one full body workout of 8 exercises, mostly on machines. You can change any of them." checked={d.from === STARTER} onClick={() => set({ from: STARTER })} />
-              {template && template.id !== STARTER && <Choice label={`Copy of ${template.name}`} hint="From the popular workout splits." checked onClick={() => undefined} />}
+              <Choice label="Build my own" checked={d.from === "own"} onClick={() => set({ from: "own" })} />
+              <Choice label="I'm not sure yet" checked={d.from === STARTER} onClick={() => set({ from: STARTER })} />
+              {template && template.id !== STARTER && <Choice label={`Selected: ${template.name}`} checked onClick={() => undefined} />}
             </div>
             <Button as="a" href="#/splits/~popular" size="large" style={{ minHeight: 48 }}>View popular workout splits</Button>
           </>
