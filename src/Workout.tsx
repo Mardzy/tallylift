@@ -3,7 +3,7 @@
 // Logging a set keeps you on the same exercise and moves to its next set.
 import { useEffect, useRef, useState } from "react";
 import { Button, FluentProvider, Input, Select, makeStyles, makeStaticStyles, mergeClasses, tokens } from "@fluentui/react-components";
-import type { WritableStore } from "../lib/store/fs-store";
+import { StaleLogError, type WritableStore } from "../lib/store/fs-store";
 import type { SessionRow } from "../lib/types";
 import Header from "./components/Header";
 import { Kit, useStyles as usePhone } from "./components/PhoneSession";
@@ -106,6 +106,9 @@ const done = (r: SessionRow, manual: string[]) => manual.includes(r.id) || (r.di
 const split = (s: string | undefined): string[] => (s ?? "").split(" × ");
 const digits = (s: string | undefined): string => s?.match(/^\d+/)?.[0] ?? "";
 
+/** A logged set as the page shows it ("62.5 × 8"), for the store to check it is still the set at that number. */
+const shownSet = (did: string | undefined) => (did ? { load: split(did)[0] ?? "", reps: split(did)[1] ?? "" } : undefined);
+
 /** Start values for set `i`: the logged set when editing, else today's target, else the set before or last time. */
 function prefill(row: SessionRow, i: number): { load: string; reps: string } {
   const logged = row.did?.[i];
@@ -116,8 +119,8 @@ function prefill(row: SessionRow, i: number): { load: string; reps: string } {
   return { load: goal?.load ?? before[0] ?? last[0] ?? "", reps: digits(goal?.reps) || digits(before[1]) || digits(last[1]) };
 }
 
-/** "bw - 5" -> "BW-5": the form accepts spaces and lower case; the log format doesn't. */
-const normLoad = (load: string) => load.replace(/\s+/g, "").replace(/^bw/i, "BW");
+/** "bw - 5" -> "BW-5": the form accepts spaces and lower case; the log format doesn't. Quick add uses it too. */
+export const normLoad = (load: string) => load.replace(/\s+/g, "").replace(/^bw/i, "BW");
 
 function Stepper({ label, value, onChange, step, mode }: { label: string; value: string; onChange: (v: string) => void; step: number; mode: "decimal" | "numeric" }) {
   const s = useStyles();
@@ -162,7 +165,7 @@ function Entry({ row, index, editing, busy, hold, onSave, onDelete, onCancel }: 
       {editing && (
         <div className={s.actions} style={actionsStyle}>
           <Button size="large" style={{ flex: 1 }} onClick={onCancel}>Cancel</Button>
-          <Button size="large" style={{ flex: 1 }} disabled={busy} onClick={onDelete}>Delete set</Button>
+          <Button size="large" style={{ flex: 1 }} disabled={busy || hold} onClick={onDelete}>Delete set</Button>
         </div>
       )}
     </div>
@@ -215,9 +218,18 @@ export default function Workout({ store, onSaved, revision = 0, day }: { store: 
     const t = setTimeout(() => setCooldown(false), 400);
     return () => clearTimeout(t);
   }, [cooldown]);
+  // The day as shown when a save finished. Until the page has read the day again, the form still shows the old set
+  // number, so a tap would log the same set twice: hold the buttons until the new data arrives (at most 3 s).
+  const [shownAtSave, setShownAtSave] = useState<object | null>(null);
+  useEffect(() => {
+    if (!shownAtSave) return;
+    const t = setTimeout(() => setShownAtSave(null), 3000);
+    return () => clearTimeout(t);
+  }, [shownAtSave]);
   const [msg, setMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const theme = sessionTheme(session.data?.title, dark);
+  const hold = cooldown || (shownAtSave !== null && shownAtSave === session.data);
 
   useEffect(() => {
     if (!date) return;
@@ -265,8 +277,9 @@ export default function Workout({ store, onSaved, revision = 0, day }: { store: 
   const run = async (job: (athlete: string) => Promise<unknown>, ok: string) => {
     // A double tap must not log two sets: ignore taps while saving, and keep the button disabled for a
     // moment after, when the second tap would land on the next set's button.
-    if (!date || saving.current) return;
+    if (!date || saving.current || hold) return;
     saving.current = true;
+    const shown = session.data ?? null;
     open(row.id); // stay on this exercise, even once its sets are all logged
     setBusy(true);
     setError(null);
@@ -274,11 +287,14 @@ export default function Workout({ store, onSaved, revision = 0, day }: { store: 
       await job(await store.defaultAthlete());
       setMsg(ok);
       setCooldown(true);
+      setShownAtSave(shown);
       setEditing(null);
       markSetLogged();
       onSaved();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
+      // The set was changed elsewhere (the coach, another device): show the day as it is now.
+      if (e instanceof StaleLogError) session.refetch();
     } finally {
       saving.current = false;
       setBusy(false);
@@ -338,11 +354,11 @@ export default function Workout({ store, onSaved, revision = 0, day }: { store: 
                     index={at}
                     editing={editing !== null}
                     busy={busy}
-                    hold={cooldown}
+                    hold={hold}
                     onSave={(load, reps) =>
-                      void run((a) => (editing !== null ? store.updateSet(a, date ?? "", r.id, editing, { load, reps }) : store.appendSet(a, date ?? "", r.id, load, reps)), `${editing !== null ? "Updated" : "Saved"} set ${at + 1}: ${showLoad(load, units)} × ${reps}`)
+                      void run((a) => (editing !== null ? store.updateSet(a, date ?? "", r.id, editing, { load, reps }, shownSet(logged[editing])) : store.appendSet(a, date ?? "", r.id, load, reps)), `${editing !== null ? "Updated" : "Saved"} set ${at + 1}: ${showLoad(load, units)} × ${reps}`)
                     }
-                    onDelete={() => void run((a) => store.updateSet(a, date ?? "", r.id, at, null), `Deleted set ${at + 1}`)}
+                    onDelete={() => void run((a) => store.updateSet(a, date ?? "", r.id, at, null, shownSet(logged[at])), `Deleted set ${at + 1}`)}
                     onCancel={() => setEditing(null)}
                   />
                   {error && <p role="alert" className={s.error}>Not saved: {error}</p>}

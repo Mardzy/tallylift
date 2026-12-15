@@ -1,9 +1,10 @@
 // Spike screen: log one set (exercise, weight, reps) into a day's log file.
 import { storeLoad, weightUnit } from "../lib/units";
 import { useSettings } from "./settings";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { WritableStore } from "../lib/store/fs-store";
 import { section } from "../lib/parse-log";
+import { normLoad } from "./Workout";
 
 const today = () => {
   const d = new Date();
@@ -20,6 +21,9 @@ export default function LogSet({ store, dir, onSaved }: { store: WritableStore; 
   const [reps, setReps] = useState("");
   const [saved, setSaved] = useState<{ path: string; actual: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // A double tap on Save must not log the set twice.
+  const saving = useRef(false);
+  const [busy, setBusy] = useState(false);
 
   // Planned day? Start from its first exercise.
   useEffect(() => {
@@ -35,15 +39,21 @@ export default function LogSet({ store, dir, onSaved }: { store: WritableStore; 
   }, [store]);
 
   const save = async () => {
+    if (saving.current) return;
+    saving.current = true;
+    setBusy(true);
     setError(null);
     try {
       const athlete = await store.defaultAthlete();
-      const text = await store.appendSet(athlete, date, exercise, storeLoad(load.trim(), units), reps);
+      const text = await store.appendSet(athlete, date, exercise, storeLoad(normLoad(load), units), reps.trim());
       setSaved({ path: `${dir}/athletes/${athlete}/log/${date}.md`, actual: section(text, "Actual").trim() });
       onSaved();
     } catch (e) {
       setSaved(null);
       setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      saving.current = false;
+      setBusy(false);
     }
   };
 
@@ -58,7 +68,7 @@ export default function LogSet({ store, dir, onSaved }: { store: WritableStore; 
       </label>
       <label>Weight ({weightUnit(units)})<input style={field} inputMode="decimal" value={load} onChange={(e) => setLoad(e.target.value)} placeholder={units === "metric" ? "62.5" : "135"} /></label>
       <label>Reps<input style={field} inputMode="numeric" value={reps} onChange={(e) => setReps(e.target.value)} placeholder="8" /></label>
-      <button style={{ ...field, fontWeight: 700 }} onClick={() => void save()}>Save set</button>
+      <button style={{ ...field, fontWeight: 700 }} disabled={busy} onClick={() => void save()}>{busy ? "Saving…" : "Save set"}</button>
       {error && <p role="alert" style={{ color: "crimson" }}>{error}</p>}
       {saved && (
         <div role="status">
