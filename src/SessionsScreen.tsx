@@ -135,7 +135,7 @@ export function Splits({ store, revision, onChanged }: { store: WritableStore; r
                   <p style={{ margin: "0 0 10px" }}>{inactive ? "Your current split stays in Saved splits." : "Your current split moves to Saved splits. Nothing is deleted."}</p>
                   <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                     <Button as="a" href="#/build" appearance="primary" size="large" style={{ minHeight: 52 }}>Build my split</Button>
-                    <Button as="a" href="#/splits/~popular" size="large" style={{ minHeight: 52 }}>See popular splits</Button>
+                    <Button as="a" href="#/splits/~popular" size="large" style={{ minHeight: 52 }}>View popular workout splits</Button>
                   </div>
                 </section>
               )}

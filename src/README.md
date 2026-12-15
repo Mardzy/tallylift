@@ -21,7 +21,7 @@ is mirrored.
   (`#/profile/quick-add`: log a set on any day), **Splits** (`#/splits`: sessions, their exercises and the rotation),
   **Exercises** (`#/exercises`: search and edit the library), **About and credits** (`#/more/about`) and **Settings**
   (`#/profile/settings`: theme, units, left-handed mode, data folder).
-- `#/build` is the split builder and `#/splits/~popular` the guide to popular splits. The old `#/sessions` link redirects to Train.
+- `#/build` is the split builder and `#/splits/~popular` the guide to popular workout splits. The old `#/sessions` link redirects to Train.
 
 ### First run
 

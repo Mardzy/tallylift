@@ -88,7 +88,7 @@ test.describe("App shell and navigation", { tag: "@shell" }, () => {
       [`splits/${enc("Pull A")}/edit`, "Edit session", "More"],
       [`splits/${enc("Pull A")}/slot/0-0`, "Edit exercise", "More"],
       ["build", "Step 1 of 4", "More"],
-      ["splits/~popular", "Popular splits", "More"],
+      ["splits/~popular", "Popular workout splits", "More"],
       ["exercises", "Exercises", "More"],
       ["exercises/new", "Add exercise", "More"],
       [`exercises/${enc("Underhand Lat Pulldown")}`, "machine", "More"],

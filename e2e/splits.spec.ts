@@ -141,7 +141,7 @@ test.describe("Splits and rotation", { tag: "@splits" }, () => {
     test("popular splits say who they suit; copy one, edit it, and the rotation can repeat sessions", async ({ page }) => {
       await page.goto("/#/splits");
       await page.getByRole("button", { name: /Start a new split/ }).first().click();
-      await page.getByRole("link", { name: "See popular splits" }).click();
+      await page.getByRole("link", { name: "View popular workout splits" }).click();
       for (const name of ["Full body", "Upper / lower", "Push / pull / legs", "Body-part split (bro split)"]) await expect(page.getByRole("region", { name, exact: true })).toContainText("May suit:");
       await expect(page.getByText(/recommended|suggested/i)).toHaveCount(0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);

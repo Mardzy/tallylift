@@ -92,7 +92,7 @@ const SHOTS: Shot[] = [
     open: async (page) => {
       await page.goto("/#/splits");
       await page.getByRole("button", { name: /Start a new split/ }).first().click();
-      await expect(page.getByRole("link", { name: "See popular splits" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "View popular workout splits" })).toBeVisible();
     },
   },
   { name: "popular-splits", tag: "@splits", open: go("splits/~popular"), full: true },

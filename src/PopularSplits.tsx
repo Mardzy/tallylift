@@ -17,7 +17,7 @@ export default function PopularSplits() {
     location.hash = "#/build";
   };
   return (
-    <Page title="Popular splits" lead="How people commonly divide up their training. The best one is the one you'll keep doing.">
+    <Page title="Popular workout splits" lead="How people commonly divide up their training. The best one is the one you'll keep doing.">
       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         {TEMPLATES.map((t) => (
           <section key={t.id} className={c.card} aria-label={t.name}>
