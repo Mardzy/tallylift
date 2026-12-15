@@ -799,8 +799,8 @@
       "deadbug"
     ]
   },
-  "Reverse Crunch": {
-    "name": "Reverse Crunch",
+  "Leg Raise": {
+    "name": "Leg Raise",
     "kit": "",
     "side": "",
     "primaryMuscles": [
@@ -811,7 +811,7 @@
     "mechanic": "isolation",
     "category": "strength",
     "aliases": [
-      "lying reverse crunch"
+      "lying leg raise"
     ]
   },
   "Machine Chest Press": {
@@ -933,6 +933,21 @@
     "aliases": [
       "ab machine",
       "ab crunch machine"
+    ]
+  },
+  "Lat Pulldown": {
+    "name": "Lat Pulldown",
+    "kit": "",
+    "side": "",
+    "primaryMuscles": [
+      "lats"
+    ],
+    "equipment": "machine",
+    "level": "beginner",
+    "mechanic": "compound",
+    "category": "strength",
+    "aliases": [
+      "pulldown"
     ]
   }
 }

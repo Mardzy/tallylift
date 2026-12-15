@@ -34,7 +34,7 @@ export const TEMPLATES: Template[] = [
     sessions: [
       { name: "Full body A", description: "Leg press, chest press and pulldown, with side delts, biceps and abs.", slots: [s("Leg Press", 3, 8, 12, 40), s("Machine Chest Press", 3, 8, 12, 15), s("Underhand Lat Pulldown", 3, 8, 12, 25), s("Machine Lateral Raise", 3, 10, 15, 10), s("Machine Biceps Curl", 3, 10, 15, 10), s("Machine Crunch", 3, 10, 15, 15)] },
       { name: "Full body B", description: "Hamstrings, incline press and row, with shoulders, triceps and abs.", slots: [s("Seated Leg Curl", 3, 10, 15, 20), s("Incline Hammer Strength Press", 3, 8, 12, 5), s("Machine Row", 3, 8, 12, 20), s("Machine Shoulder Press", 3, 8, 12, 10), s("Machine Triceps Extension", 3, 10, 15, 10), s("Dead Bug", 3, 8, 12, 0)] },
-      { name: "Full body C", description: "Quads, chest fly and a second pulldown, with rear delts, calves and abs.", slots: [s("Leg Extension", 3, 10, 15, 20), s("Technogym Chest Fly", 3, 10, 15, 15), s("New-Grip Lat Pulldown", 3, 8, 12, 25), s("Machine Rear Delt Fly", 3, 10, 15, 10), s("Standing Calf Raise", 3, 10, 15, 20), s("Reverse Crunch", 3, 10, 15, 0)] },
+      { name: "Full body C", description: "Quads, chest fly and a second pulldown, with rear delts, calves and abs.", slots: [s("Leg Extension", 3, 10, 15, 20), s("Technogym Chest Fly", 3, 10, 15, 15), s("Lat Pulldown", 3, 8, 12, 25), s("Machine Rear Delt Fly", 3, 10, 15, 10), s("Standing Calf Raise", 3, 10, 15, 20), s("Leg Raise", 3, 10, 15, 0)] },
     ],
   },
   {

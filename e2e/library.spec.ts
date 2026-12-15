@@ -11,15 +11,15 @@ test.describe("Exercise library", { tag: "@library" }, () => {
     test.beforeEach(async ({ page }) => {
       await page.setViewportSize({ width: 360, height: 740 });
       await more(page, /^Exercises/);
-      await count(page, "60 of 60 exercises");
+      await count(page, "61 of 61 exercises");
     });
 
     test("search matches names, aliases and muscles", async ({ page }) => {
       const search = page.getByLabel("Search exercises");
       await search.fill("pulldown");
-      await count(page, "3 of 60 exercises");
+      await count(page, "4 of 61 exercises");
       await search.fill("pec deck"); // alias of Chest Fly
-      await count(page, "1 of 60 exercises");
+      await count(page, "1 of 61 exercises");
       await expect(page.getByRole("link", { name: "Open Chest Fly" })).toBeVisible();
       await search.fill("calves"); // muscle
       await expect(page.getByRole("link", { name: "Open Seated Calf Raise" })).toBeVisible();
@@ -35,24 +35,24 @@ test.describe("Exercise library", { tag: "@library" }, () => {
       await sheet.getByRole("button", { name: /Show/ }).click();
       await expect(sheet).toBeHidden();
       await expect(page.getByRole("button", { name: "Remove filter Machine" })).toBeVisible();
-      await count(page, "18 of 60 exercises");
+      await count(page, "19 of 61 exercises");
       await page.getByRole("button", { name: "Muscle" }).click();
       await page.getByRole("dialog", { name: "Muscle filter" }).getByRole("checkbox", { name: /Chest/ }).check();
       await page.getByRole("dialog", { name: "Muscle filter" }).getByRole("checkbox", { name: /Lats/ }).check(); // multi-select within a facet
       await page.getByRole("dialog").getByRole("button", { name: /Show/ }).click();
-      await count(page, "6 of 60 exercises"); // machine AND (chest OR lats)
+      await count(page, "7 of 61 exercises"); // machine AND (chest OR lats)
       await page.getByRole("button", { name: "Remove filter Machine" }).click();
       await expect(page.getByRole("button", { name: "Remove filter Machine" })).toHaveCount(0);
       await page.getByRole("button", { name: "Clear all" }).click();
-      await count(page, "60 of 60 exercises");
+      await count(page, "61 of 61 exercises");
     });
 
     test("clear empty state", async ({ page }) => {
       await page.getByLabel("Search exercises").fill("zzzz");
-      await count(page, "0 of 60 exercises");
+      await count(page, "0 of 61 exercises");
       await expect(page.getByText("No exercises match")).toBeVisible();
       await page.getByRole("button", { name: "Clear search and filters" }).click();
-      await count(page, "60 of 60 exercises");
+      await count(page, "61 of 61 exercises");
     });
 
     test("filter sheet works left-handed and in dark mode", async ({ page }) => {
@@ -115,7 +115,7 @@ test.describe("Exercise library", { tag: "@library" }, () => {
       await expect(page.getByRole("region", { name: "Instructions" })).toContainText("Pull to forehead");
       await expect(page.getByRole("link", { name: "Technique" })).toHaveAttribute("href", "https://example.com/face-pull");
       await page.getByRole("link", { name: "All exercises" }).click();
-      await expect(page.getByText("61 of 61 exercises")).toBeVisible();
+      await expect(page.getByText("62 of 62 exercises")).toBeVisible();
       await page.getByLabel("Search exercises").fill("rear delt pull"); // alias
       await expect(page.getByRole("link", { name: "Open Face Pull" })).toBeVisible();
       await page.goto("/#/profile/quick-add");
@@ -153,13 +153,13 @@ test.describe("Exercise library", { tag: "@library" }, () => {
       await expect(page.getByRole("status", { name: "Notification" })).toContainText("Archived Leg Press");
       await expect(page.getByText("Archived", { exact: true }).first()).toBeVisible();
       await page.getByRole("link", { name: "All exercises" }).click();
-      await expect(page.getByText("59 of 59 exercises")).toBeVisible();
+      await expect(page.getByText("60 of 60 exercises")).toBeVisible();
       await page.getByRole("button", { name: /Archived \(1\)/ }).click();
       await expect(page.getByRole("link", { name: "Open Leg Press" })).toContainText("archived");
       await page.getByRole("link", { name: "Open Leg Press" }).click();
       await page.getByRole("button", { name: "Restore" }).click();
       await page.getByRole("link", { name: "All exercises" }).click();
-      await expect(page.getByText("60 of 60 exercises")).toBeVisible();
+      await expect(page.getByText("61 of 61 exercises")).toBeVisible();
     });
 
     test("delete: only custom, unused exercises; confirmation first; Undo restores", async ({ page }) => {
@@ -173,7 +173,7 @@ test.describe("Exercise library", { tag: "@library" }, () => {
       await page.getByRole("button", { name: "Delete" }).click();
       await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
       await expect(page.getByRole("status", { name: "Notification" })).toContainText("Deleted Temp Move");
-      await expect(page.getByText("60 of 60 exercises")).toBeVisible();
+      await expect(page.getByText("61 of 61 exercises")).toBeVisible();
       await page.getByRole("button", { name: "Undo" }).click();
       await page.getByLabel("Search exercises").fill("temp move");
       await expect(page.getByRole("link", { name: "Open Temp Move" })).toBeVisible();
