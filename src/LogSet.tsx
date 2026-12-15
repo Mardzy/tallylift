@@ -24,6 +24,13 @@ export default function LogSet({ store, dir, onSaved }: { store: WritableStore; 
   // A double tap on Save must not log the set twice.
   const saving = useRef(false);
   const [busy, setBusy] = useState(false);
+  // ...nor a second tap just after it: keep Save off for a moment once a save is done.
+  const [cooldown, setCooldown] = useState(false);
+  useEffect(() => {
+    if (!cooldown) return;
+    const t = setTimeout(() => setCooldown(false), 400);
+    return () => clearTimeout(t);
+  }, [cooldown]);
 
   // Planned day? Start from its first exercise.
   useEffect(() => {
@@ -39,13 +46,14 @@ export default function LogSet({ store, dir, onSaved }: { store: WritableStore; 
   }, [store]);
 
   const save = async () => {
-    if (saving.current) return;
+    if (saving.current || cooldown) return;
     saving.current = true;
     setBusy(true);
     setError(null);
     try {
       const athlete = await store.defaultAthlete();
       const text = await store.appendSet(athlete, date, exercise, storeLoad(normLoad(load), units), reps.trim());
+      setCooldown(true);
       setSaved({ path: `${dir}/athletes/${athlete}/log/${date}.md`, actual: section(text, "Actual").trim() });
       onSaved();
     } catch (e) {
@@ -68,7 +76,7 @@ export default function LogSet({ store, dir, onSaved }: { store: WritableStore; 
       </label>
       <label>Weight ({weightUnit(units)})<input style={field} inputMode="decimal" value={load} onChange={(e) => setLoad(e.target.value)} placeholder={units === "metric" ? "62.5" : "135"} /></label>
       <label>Reps<input style={field} inputMode="numeric" value={reps} onChange={(e) => setReps(e.target.value)} placeholder="8" /></label>
-      <button style={{ ...field, fontWeight: 700 }} disabled={busy} onClick={() => void save()}>{busy ? "Saving…" : "Save set"}</button>
+      <button style={{ ...field, fontWeight: 700 }} disabled={busy || cooldown} onClick={() => void save()}>{busy ? "Saving…" : "Save set"}</button>
       {error && <p role="alert" style={{ color: "crimson" }}>{error}</p>}
       {saved && (
         <div role="status">

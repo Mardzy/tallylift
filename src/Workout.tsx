@@ -119,8 +119,8 @@ function prefill(row: SessionRow, i: number): { load: string; reps: string } {
   return { load: goal?.load ?? before[0] ?? last[0] ?? "", reps: digits(goal?.reps) || digits(before[1]) || digits(last[1]) };
 }
 
-/** "bw - 5" -> "BW-5": the form accepts spaces and lower case; the log format doesn't. Quick add uses it too. */
-export const normLoad = (load: string) => load.replace(/\s+/g, "").replace(/^bw/i, "BW");
+/** "bw - 5" -> "BW-5", "62,5" -> "62.5": the form accepts spaces, lower case and a decimal comma; the log format doesn't. Quick add uses it too. */
+export const normLoad = (load: string) => load.replace(/\s+/g, "").replace(/^bw/i, "BW").replace(/(\d),(\d)/g, "$1.$2");
 
 function Stepper({ label, value, onChange, step, mode }: { label: string; value: string; onChange: (v: string) => void; step: number; mode: "decimal" | "numeric" }) {
   const s = useStyles();
@@ -147,9 +147,12 @@ function Entry({ row, index, editing, busy, hold, onSave, onDelete, onCancel }: 
   const actionsStyle = leftHanded ? { flexDirection: "row-reverse" as const } : undefined;
   const { units } = useSettings();
   const start = prefill(row, index);
-  const [load, setLoad] = useState(showLoad(start.load, units));
+  const shownLoad = showLoad(start.load, units);
+  const [load, setLoad] = useState(shownLoad);
   const [reps, setReps] = useState(start.reps);
-  const ok = /^(BW(\s*[+-]\s*\d+(\.\d+)?)?|\d+(\.\d+)?)$/i.test(load.trim()) && /^\d+$/.test(reps.trim());
+  const ok = /^(BW(\s*[+-]\s*\d+([.,]\d+)?)?|\d+([.,]\d+)?)$/i.test(load.trim()) && /^\d+$/.test(reps.trim());
+  // An untouched weight goes back as it was in kg: converting the rounded lb value back would turn 62.5 into 62.51.
+  const toStore = () => (load === shownLoad && start.load ? start.load : storeLoad(normLoad(load), units));
   const goal = row.goals[index];
   return (
     <div className={s.entry}>
@@ -158,7 +161,7 @@ function Entry({ row, index, editing, busy, hold, onSave, onDelete, onCancel }: 
         <Stepper label={`Weight (${weightUnit(units)})`} value={load} onChange={setLoad} step={loadStep(units)} mode="decimal" />
         <Stepper label="Reps" value={reps} onChange={setReps} step={1} mode="numeric" />
       </div>
-      <Button appearance="primary" size="large" style={{ width: "100%", minHeight: 60, fontSize: 18 }} disabled={!ok || busy || hold} onClick={() => onSave(storeLoad(normLoad(load), units), reps.trim())}>
+      <Button appearance="primary" size="large" style={{ width: "100%", minHeight: 60, fontSize: 18 }} disabled={!ok || busy || hold} onClick={() => onSave(toStore(), reps.trim())}>
         {busy ? "Saving…" : editing ? `Update set ${index + 1}` : `Log set ${index + 1}`}
       </Button>
       {!ok && <small>Weight like 62.5 (or BW+10) and whole reps.</small>}
@@ -280,7 +283,10 @@ export default function Workout({ store, onSaved, revision = 0, day }: { store: 
     if (!date || saving.current || hold) return;
     saving.current = true;
     const shown = session.data ?? null;
-    open(row.id); // stay on this exercise, even once its sets are all logged
+    // Stay on this exercise, even once its sets are all logged. Not open(): that ends an edit, and a failed edit
+    // must stay an edit (with what was typed) so a retry updates the set rather than logging a new one.
+    setSelected(row.id);
+    write(`tallylift.ex.${date}`, row.id);
     setBusy(true);
     setError(null);
     try {

@@ -27,6 +27,14 @@ import { chip, more, openEx, heading, setRow, appHooks } from "./helpers";
 //  T20 Quick add logs a set on any day
 appHooks();
 
+/** The `## Actual` section of the sample session's day (2026-12-11), as written to the browser demo's files. */
+const actual = (page: import("@playwright/test").Page) =>
+  page.evaluate(() => {
+    const files = JSON.parse(localStorage.getItem("tallylift.demoFiles") ?? "{}") as Record<string, string>;
+    const file = Object.entries(files).find(([k]) => k.endsWith("/log/2026-12-11.md"))?.[1] ?? "";
+    return file.split("## Actual")[1]?.split(/^## /m)[0] ?? "";
+  });
+
 test.describe("Train: log a workout", { tag: "@train" }, () => {
   test("T2 looks like the app: session header, condensed headings, Last/Today/Did table, rules, credit", async ({ page }) => {
     const band = await page.locator("header").evaluate((e) => getComputedStyle(e).backgroundColor);
@@ -157,6 +165,22 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
     await expect(page.getByRole("status")).toContainText("## Actual");
   });
 
+  test("T20 a double tap on Quick add's Save logs one set", async ({ page }) => {
+    await more(page, /Quick add/);
+    await expect(page.locator("header")).toContainText("Quick add");
+    await page.getByLabel("Weight (kg)").fill("20,5"); // a decimal comma is read as a point
+    await page.getByLabel("Reps").fill("9");
+    const save = page.getByRole("button", { name: "Save set" });
+    await save.scrollIntoViewIfNeeded();
+    const box = (await save.boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await page.waitForTimeout(150);
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(page.getByRole("status")).toContainText("20.5x9");
+    await page.waitForTimeout(600);
+    expect((await page.getByRole("status").innerText()).match(/20\.5x9/g)).toHaveLength(1);
+  });
+
   test("T16 set-entry controls are thumb-sized and well separated (360 px wide)", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await expect(async () => {
@@ -257,19 +281,54 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
     await expect(page.getByText("Set 2 · target 50 × 10")).toBeVisible();
   });
 
-  test("T10 a failed save says 'Not saved' and keeps what you typed", async ({ page }) => {
-    await page.evaluate(() => {
-      const set = Storage.prototype.setItem;
-      Storage.prototype.setItem = function (k: string, v: string) {
-        if (k === "tallylift.demoFiles") throw new Error("disk full");
-        return set.call(this, k, v);
-      };
-    });
-    await page.getByLabel("Reps", { exact: true }).fill("9");
+  test("T10 a failed save says 'Not saved', keeps what you typed and writes nothing", async ({ page }) => {
+    await page.getByLabel("Reps", { exact: true }).fill("150"); // the form takes it, the store refuses it
     await page.getByRole("button", { name: "Log set 1" }).click();
-    await expect(page.getByRole("alert")).toContainText("Not saved: disk full");
-    await expect(page.getByLabel("Reps", { exact: true })).toHaveValue("9");
+    await expect(page.getByRole("alert")).toContainText("Not saved");
+    await expect(page.getByLabel("Reps", { exact: true })).toHaveValue("150");
     await expect(page.getByRole("button", { name: "Log set 1" })).toBeEnabled();
+    expect(await actual(page)).not.toContain("Underhand Lat Pulldown");
+  });
+
+  test("T10 a failed edit stays an edit, so a retry updates the set instead of logging a new one", async ({ page }) => {
+    await page.getByRole("button", { name: "Log set 1" }).click();
+    await page.getByRole("button", { name: "Edit set 1" }).click();
+    await page.getByLabel("Reps", { exact: true }).fill("150");
+    await page.getByRole("button", { name: "Update set 1" }).click();
+    await expect(page.getByRole("alert")).toContainText("Not saved");
+    await expect(page.getByText("Editing set 1")).toBeVisible();
+    await expect(page.getByLabel("Reps", { exact: true })).toHaveValue("150");
+    await page.getByLabel("Reps", { exact: true }).fill("6");
+    await page.getByRole("button", { name: "Update set 1" }).click();
+    await expect(setRow(page, 1)).toContainText("62.5 × 6");
+    expect(await actual(page)).toMatch(/Underhand Lat Pulldown: 62\.5 ?x ?6\s*$/m);
+  });
+
+  test("T7 a second tap just after the save logs nothing more", async ({ page }) => {
+    const log = page.getByRole("button", { name: "Log set 1" });
+    await log.scrollIntoViewIfNeeded();
+    const box = (await log.boundingBox())!;
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    await page.mouse.click(x, y);
+    await page.waitForTimeout(150); // the second tap lands where "Log set 2" appears
+    await page.mouse.click(x, y);
+    await expect(page.getByRole("button", { name: "Edit set 1" })).toBeVisible();
+    await page.waitForTimeout(600);
+    expect((await actual(page)).match(/62\.5 ?x ?8/g)).toHaveLength(1);
+  });
+
+  test("T4 in lb, a set keeps its exact kg weight, and saving it unchanged leaves the file as it was", async ({ page }) => {
+    await page.evaluate(() => localStorage.setItem("tallylift.settings", JSON.stringify({ units: "imperial" })));
+    await page.reload();
+    await page.getByRole("button", { name: "Log set 1" }).click();
+    await expect(setRow(page, 1)).toContainText("× 8");
+    const before = await actual(page);
+    expect(before).toMatch(/Underhand Lat Pulldown: 62\.5 ?x ?8\b/);
+    await page.getByRole("button", { name: "Edit set 1" }).click();
+    await page.getByRole("button", { name: "Update set 1" }).click();
+    await expect(page.getByText("Editing set 1")).toHaveCount(0);
+    expect(await actual(page)).toBe(before);
   });
 
   test("T13 logging every set of every exercise ends on 'Session complete'", async ({ page }) => {
