@@ -65,8 +65,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
-      # Biome lint + formatting check in one pass; findings show as annotations on the PR diff.
-      - run: pnpm exec biome ci --reporter=github --reporter=default
+      # ESLint findings show as annotations on the PR diff (setup-node registers its problem matcher for stylish output).
+      - run: pnpm lint
+      - run: pnpm format:check
+        if: success() || failure()
 
   typecheck:
     name: typecheck
@@ -120,7 +122,7 @@ jobs:
       matrix:
         silo: ${{ fromJSON(needs.changes.outputs.e2e) }}
     env:
-      SILOS: "@train|@shell|@profile|@library|@splits|@first-run|@results|@github-sync"
+      SILOS: '@train|@shell|@profile|@library|@splits|@first-run|@results|@github-sync'
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
