@@ -14,8 +14,8 @@ The bottom bar has **Train** (`#/today`) and **Results** (`#/history`), plus a m
 is mirrored.
 
 - **Train** shows the active workout: one in progress, else today's planned session, else the next session of the
-  split's rotation. The day picker opens any other day. From here you can also do a different session or start a
-  workout for today only (Start a workout), which never changes the rotation or the saved sessions.
+  split's rotation. The day picker opens any other day. From here you can also do a different session or log a
+  workout for today only (Log a workout), which never changes the rotation or the saved sessions.
 - **Results** lists every logged day, newest first; a day opens in the workout view.
 - **The menu** holds **Profile** (`#/profile`: details, bodyweight, body measurements), **Quick add**
   (`#/profile/quick-add`: log a set on any day), **Splits** (`#/splits`: sessions, their exercises and the rotation),

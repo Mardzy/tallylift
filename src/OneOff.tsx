@@ -63,7 +63,7 @@ export default function OneOff({ store, library, onChanged }: { store: WritableS
   };
 
   return (
-    <Page title="Start a workout">
+    <Page title="Log a workout">
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         <p style={{ margin: 0 }}>A workout for today only. Your rotation and saved sessions stay as they are. You can save it as a session afterwards.</p>
         {startedToday && <p role="alert" style={{ margin: 0, color: "crimson" }}>Today already has logged sets, so a new workout can't replace it.</p>}
@@ -105,7 +105,7 @@ export default function OneOff({ store, library, onChanged }: { store: WritableS
         {error && <p role="alert" style={{ color: "crimson", margin: 0 }}>{error}</p>}
         <div style={{ display: "flex", gap: 12 }}>
           <Button as="a" href="#/today" size="large" style={{ flex: 1, minHeight: 56 }}>Cancel</Button>
-          <Button appearance="primary" size="large" style={{ flex: 2, minHeight: 56 }} disabled={startedToday} onClick={() => void start()}>Start workout</Button>
+          <Button appearance="primary" size="large" style={{ flex: 2, minHeight: 56 }} disabled={startedToday} onClick={() => void start()}>Start logging</Button>
         </div>
       </div>
     </Page>

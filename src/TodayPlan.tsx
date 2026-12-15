@@ -1,4 +1,4 @@
-// Today's split controls: what is next up, doing a different session, starting a workout, and the
+// Today's split controls: what is next up, doing a different session, logging a workout, and the
 // "no active split" state. Today follows the active split only.
 import { useEffect, useState } from "react";
 import { Button, Input } from "@fluentui/react-components";
@@ -132,7 +132,7 @@ export function RotationCard({ store, info, date, sessionName, onChanged }: { st
       </div>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
         <Button size="large" style={{ minHeight: 48 }} onClick={() => setPicker(true)}>Do a different session</Button>
-        <Button as="a" href="#/oneoff" size="large" style={{ minHeight: 48 }}>Start a workout</Button>
+        <Button as="a" href="#/oneoff" size="large" style={{ minHeight: 48 }}>Log a workout</Button>
         {!inSplit && <Button size="large" style={{ minHeight: 48 }} onClick={() => setSave(true)}>Save as a session</Button>}
       </div>
       {picker && <SessionPicker store={store} info={info} date={todayIso()} started={info.logs[todayIso()]?.actual.some((a) => a.sets.length) ?? false} onClose={() => setPicker(false)} onDone={onChanged} />}
@@ -159,11 +159,11 @@ export function NoSplit({ store, info, onChanged }: { store: WritableStore; info
       ) : (
         <>
           <h2 style={{ margin: 0 }}>Nothing planned yet</h2>
-          <p style={{ margin: 0 }}>Build a split to follow, or start a workout now.</p>
+          <p style={{ margin: 0 }}>Build a split to follow, or log a workout now.</p>
           <Button as="a" href="#/build" appearance="primary" size="large" style={{ minHeight: 52 }}>Build my split</Button>
         </>
       )}
-      <Button as="a" href="#/oneoff" size="large" style={{ minHeight: 52 }}>Start a workout</Button>
+      <Button as="a" href="#/oneoff" size="large" style={{ minHeight: 52 }}>Log a workout</Button>
     </main>
   );
 }
@@ -200,7 +200,7 @@ export function UpNext({ store, info, plan, onChanged }: { store: WritableStore;
       </section>
       <Button appearance="primary" size="large" style={{ minHeight: 52 }} disabled={busy} onClick={() => void start()}>Start {day.session}</Button>
       <Button size="large" style={{ minHeight: 52 }} onClick={() => setPicker(true)}>Do a different session</Button>
-      <Button as="a" href="#/oneoff" size="large" style={{ minHeight: 52 }}>Start a workout</Button>
+      <Button as="a" href="#/oneoff" size="large" style={{ minHeight: 52 }}>Log a workout</Button>
       {picker && <SessionPicker store={store} info={info} date={plan.date} started={false} onClose={() => setPicker(false)} onDone={onChanged} />}
     </main>
   );

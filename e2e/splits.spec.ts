@@ -191,15 +191,15 @@ test.describe("Splits and rotation", { tag: "@splits" }, () => {
       await expect(page.locator("header")).toContainText("Push A");
     });
 
-    test("starting a workout on the spot: build it, log it, it shows in Results, the split stays as it was", async ({ page }) => {
+    test("logging a workout on the spot: build it, log it, it shows in Results, the split stays as it was", async ({ page }) => {
       await page.goto("/#/today");
       await page.getByRole("button", { name: "Do a different session" }).waitFor();
-      await page.getByRole("link", { name: "Start a workout" }).click();
+      await page.getByRole("link", { name: "Log a workout" }).click();
       await expect(page).toHaveURL(/#\/oneoff$/);
       await page.getByLabel("Workout name").fill("Legs with a friend");
       await page.getByLabel("Add an exercise").selectOption({ index: 1 });
       await page.getByLabel("Exercise 1 sets").fill("2");
-      await page.getByRole("button", { name: "Start workout" }).click();
+      await page.getByRole("button", { name: "Start logging" }).click();
       await expect(page.locator("header")).toContainText("Legs with a friend");
       await page.getByRole("button", { name: /^Log set 1/ }).click();
       await page.goto("/#/splits");
