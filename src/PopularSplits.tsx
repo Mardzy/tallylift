@@ -1,5 +1,5 @@
 // A guide to the splits people commonly follow and who each one tends to suit. It informs, it never recommends:
-// choosing one puts it in the split builder, where it can be changed.
+// selecting one puts it in the split builder, where it can be changed.
 import { useState } from "react";
 import { Accordion, AccordionHeader, AccordionItem, AccordionPanel, Button, tokens } from "@fluentui/react-components";
 import { TEMPLATES, type ExampleId } from "../lib/templates";
@@ -56,10 +56,10 @@ export default function PopularSplits() {
                 <Button
                   size="large"
                   style={{ width: "100%", minHeight: 48, marginTop: 12 }}
-                  appearance="primary" aria-label={`Choose ${t.name}`}
+                  appearance="primary" aria-label={`Select ${t.name}`}
                   onClick={() => (loadDraft()?.plan ? setReplace(t.id) : copy(t.id))}
                 >
-                  Choose {t.name}
+                  Select {t.name}
                 </Button>
               </AccordionPanel>
             </AccordionItem>
@@ -69,7 +69,7 @@ export default function PopularSplits() {
       {replace && (
         <ConfirmDialog
           title="Replace your unfinished split?"
-          text="You have a split you haven't finished setting up. Choosing this one replaces it."
+          text="You have a split you haven't finished setting up. Selecting this one replaces it."
           confirm="Replace"
           danger
           onCancel={() => setReplace(null)}

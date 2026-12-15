@@ -153,7 +153,7 @@ test.describe("Splits and rotation", { tag: "@splits" }, () => {
       await expect(page.getByText(/unique exercises/)).toHaveCount(1);
       await expect(page.getByText(/recommended|suggested/i)).toHaveCount(0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
-      await page.getByRole("button", { name: "Choose Push / pull / legs" }).click();
+      await page.getByRole("button", { name: "Select Push / pull / legs" }).click();
       await expect(page.locator("header")).toContainText("Step 2 of 3");
       await expect(page.getByLabel("Session 1 name")).toHaveValue("Push");
       await expect(page.getByRole("group", { name: /^Push exercise \d+$/ })).toHaveCount(6);
@@ -178,14 +178,14 @@ test.describe("Splits and rotation", { tag: "@splits" }, () => {
       await page.getByLabel("Split name").fill("Mine");
       await page.goto("/#/splits/~popular");
       await page.getByRole("button", { name: /^Upper \/ lower/ }).click();
-      await page.getByRole("button", { name: "Choose Upper / lower" }).click();
+      await page.getByRole("button", { name: "Select Upper / lower" }).click();
       const dlg = page.getByRole("alertdialog", { name: "Replace your unfinished split?" });
       await dlg.getByRole("button", { name: "Cancel" }).click();
       await page.getByRole("link", { name: "Back to Build my split" }).click();
       await expect(page.getByLabel("Split name")).toHaveValue("Mine");
       await page.goto("/#/splits/~popular");
       await page.getByRole("button", { name: /^Upper \/ lower/ }).click();
-      await page.getByRole("button", { name: "Choose Upper / lower" }).click();
+      await page.getByRole("button", { name: "Select Upper / lower" }).click();
       await dlg.getByRole("button", { name: "Replace" }).click();
       await expect(page.getByLabel("Session 1 name")).toHaveValue("Upper A");
     });
