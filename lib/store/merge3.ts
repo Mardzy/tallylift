@@ -65,10 +65,10 @@ function applyRange(base: string[], hunks: Hunk[], from: number, to: number): st
 export function merge3(base: string, mine: string, theirs: string): string | null {
   if (mine === theirs || theirs === base) return mine;
   if (mine === base) return theirs;
-  const b = base.split("\n");
+  const b = base.split('\n');
   const tagged = [
-    ...diff(b, mine.split("\n")).map((h) => ({ h, mine: true })),
-    ...diff(b, theirs.split("\n")).map((h) => ({ h, mine: false })),
+    ...diff(b, mine.split('\n')).map(h => ({ h, mine: true })),
+    ...diff(b, theirs.split('\n')).map(h => ({ h, mine: false })),
   ].sort((x, y) => x.h.start - y.h.start || x.h.end - y.h.end);
   const out: string[] = [];
   let pos = 0;
@@ -79,28 +79,28 @@ export function merge3(base: string, mine: string, theirs: string): string | nul
     let start = tagged[k]!.h.start;
     let end = tagged[k]!.h.end;
     k++;
-    while (k < tagged.length && group.some((g) => overlaps(g.h, tagged[k]!.h))) {
+    while (k < tagged.length && group.some(g => overlaps(g.h, tagged[k]!.h))) {
       const t = tagged[k++]!;
       group.push(t);
       start = Math.min(start, t.h.start);
       end = Math.max(end, t.h.end);
     }
     out.push(...b.slice(pos, start));
-    const mineHunks = group.filter((g) => g.mine).map((g) => g.h);
-    const theirHunks = group.filter((g) => !g.mine).map((g) => g.h);
+    const mineHunks = group.filter(g => g.mine).map(g => g.h);
+    const theirHunks = group.filter(g => !g.mine).map(g => g.h);
     const mineText = applyRange(b, mineHunks, start, end);
     if (!theirHunks.length) out.push(...mineText);
     else if (!mineHunks.length) out.push(...applyRange(b, theirHunks, start, end));
     else {
       const theirText = applyRange(b, theirHunks, start, end);
-      if (mineText.join("\n") === theirText.join("\n")) out.push(...mineText);
-      else if (group.every((g) => g.h.start === start && g.h.end === start)) {
+      if (mineText.join('\n') === theirText.join('\n')) out.push(...mineText);
+      else if (group.every(g => g.h.start === start && g.h.end === start)) {
         // Both only added lines at the same place (a set logged here, a line added by a coach chat): keep both, GitHub's first.
-        out.push(...theirHunks.flatMap((h) => h.lines), ...mineHunks.flatMap((h) => h.lines));
+        out.push(...theirHunks.flatMap(h => h.lines), ...mineHunks.flatMap(h => h.lines));
       } else return null;
     }
     pos = end;
   }
   out.push(...b.slice(pos));
-  return out.join("\n");
+  return out.join('\n');
 }

@@ -1,7 +1,7 @@
 // The few GitHub REST calls the sync needs: read a branch, list its files, read a blob, and write several files
 // in one commit (git data API: tree, commit, fast-forward the branch). `fetch` is injected so tests and the
 // Tauri HTTP plugin can stand in for the browser's.
-import { fromBase64 } from "./git-sha.ts";
+import { fromBase64 } from './git-sha.ts';
 
 export interface RepoRef {
   owner: string;
@@ -46,7 +46,7 @@ export class GitHubError extends Error {
 /** True for "no network" (fetch throws a TypeError), as opposed to GitHub saying no. */
 export const isOffline = (e: unknown): boolean => e instanceof TypeError;
 
-const API = "https://api.github.com";
+const API = 'https://api.github.com';
 
 /** "owner/repo" or a github.com URL → owner and repo; null when it doesn't look like one. */
 export function parseRepo(input: string): { owner: string; repo: string } | null {
@@ -67,22 +67,22 @@ export function githubApi(
     const res = await fetchFn(`${base}${path}`, {
       method,
       headers: {
-        Accept: "application/vnd.github+json",
+        Accept: 'application/vnd.github+json',
         Authorization: `Bearer ${token}`,
-        "X-GitHub-Api-Version": "2022-11-28",
-        ...(body ? { "Content-Type": "application/json" } : {}),
+        'X-GitHub-Api-Version': '2022-11-28',
+        ...(body ? { 'Content-Type': 'application/json' } : {}),
       },
       ...(body ? { body: JSON.stringify(body) } : {}),
-      cache: "no-store",
+      cache: 'no-store',
     });
     if (!res.ok) {
-      let detail = "";
+      let detail = '';
       try {
-        detail = ((await res.json()) as { message?: string }).message ?? "";
+        detail = ((await res.json()) as { message?: string }).message ?? '';
       } catch {
         /* no body */
       }
-      throw new GitHubError(`GitHub ${res.status}${detail ? `: ${detail}` : ""}`, res.status);
+      throw new GitHubError(`GitHub ${res.status}${detail ? `: ${detail}` : ''}`, res.status);
     }
     return (await res.json()) as T;
   }
@@ -96,70 +96,78 @@ export function githubApi(
         );
       let repo: { permissions?: { push?: boolean } };
       try {
-        repo = await call("GET", "");
+        repo = await call('GET', '');
       } catch (e) {
         if (e instanceof GitHubError && e.status === 401)
           throw new Error("GitHub didn't accept that token. Check it was copied in full and hasn't expired.");
         if (e instanceof GitHubError && e.status === 404)
-          throw new Error(`Can't see ${ref.owner}/${ref.repo}. Check the name, and that the token has access to that repository.`);
+          throw new Error(
+            `Can't see ${ref.owner}/${ref.repo}. Check the name, and that the token has access to that repository.`,
+          );
         if (isOffline(e)) throw new Error("Can't reach GitHub. Check your connection and try again.");
         throw e;
       }
-      if (repo.permissions && repo.permissions.push === false) throw new Error("Your GitHub account can't write to that repository.");
+      if (repo.permissions && repo.permissions.push === false)
+        throw new Error("Your GitHub account can't write to that repository.");
       try {
-        await call("GET", `/branches/${branch}`);
+        await call('GET', `/branches/${branch}`);
       } catch (e) {
-        if (e instanceof GitHubError && e.status === 404) throw new Error(`The repository has no branch called "${ref.branch}".`);
+        if (e instanceof GitHubError && e.status === 404)
+          throw new Error(`The repository has no branch called "${ref.branch}".`);
         throw e;
       }
       // `permissions` above is the account's role, not the token's. Prove the token can write: an empty blob needs
       // Contents: write and changes nothing (it is not referenced by any commit).
       try {
-        await call("POST", "/git/blobs", { content: "", encoding: "utf-8" });
+        await call('POST', '/git/blobs', { content: '', encoding: 'utf-8' });
       } catch (e) {
         if (e instanceof GitHubError && (e.status === 403 || e.status === 404))
-          throw new Error("That token can read the repository but not write to it. Give it Contents: Read and write.");
+          throw new Error('That token can read the repository but not write to it. Give it Contents: Read and write.');
         throw e;
       }
     },
 
     async head() {
-      const r = await call<{ object: { sha: string } }>("GET", `/git/ref/heads/${branch}`);
-      const c = await call<{ tree: { sha: string } }>("GET", `/git/commits/${r.object.sha}`);
+      const r = await call<{ object: { sha: string } }>('GET', `/git/ref/heads/${branch}`);
+      const c = await call<{ tree: { sha: string } }>('GET', `/git/commits/${r.object.sha}`);
       return { commit: r.object.sha, tree: c.tree.sha };
     },
 
     async tree(treeSha) {
       const t = await call<{ tree: { path: string; type: string; sha: string }[]; truncated: boolean }>(
-        "GET",
+        'GET',
         `/git/trees/${treeSha}?recursive=1`,
       );
-      if (t.truncated) throw new Error("The repository is too big to list in one go; sync needs a smaller repo.");
-      return new Map(t.tree.filter((e) => e.type === "blob").map((e) => [e.path, e.sha]));
+      if (t.truncated) throw new Error('The repository is too big to list in one go; sync needs a smaller repo.');
+      return new Map(t.tree.filter(e => e.type === 'blob').map(e => [e.path, e.sha]));
     },
 
     async blob(sha) {
-      const b = await call<{ content: string; encoding: string }>("GET", `/git/blobs/${sha}`);
-      if (b.encoding !== "base64") return b.content;
+      const b = await call<{ content: string; encoding: string }>('GET', `/git/blobs/${sha}`);
+      if (b.encoding !== 'base64') return b.content;
       return fromBase64(b.content);
     },
 
     async commit(parent, changes, message) {
-      const tree = await call<{ sha: string }>("POST", "/git/trees", {
+      const tree = await call<{ sha: string }>('POST', '/git/trees', {
         base_tree: parent.tree,
-        tree: changes.map((c) =>
+        tree: changes.map(c =>
           c.text === null
-            ? { path: c.path, mode: "100644", type: "blob", sha: null }
-            : { path: c.path, mode: "100644", type: "blob", content: c.text },
+            ? { path: c.path, mode: '100644', type: 'blob', sha: null }
+            : { path: c.path, mode: '100644', type: 'blob', content: c.text },
         ),
       });
-      const commit = await call<{ sha: string }>("POST", "/git/commits", { message, tree: tree.sha, parents: [parent.commit] });
+      const commit = await call<{ sha: string }>('POST', '/git/commits', {
+        message,
+        tree: tree.sha,
+        parents: [parent.commit],
+      });
       return commit.sha;
     },
 
     async moveBranch(commit) {
       try {
-        await call("PATCH", `/git/refs/heads/${branch}`, { sha: commit, force: false });
+        await call('PATCH', `/git/refs/heads/${branch}`, { sha: commit, force: false });
         return true;
       } catch (e) {
         if (e instanceof GitHubError && e.status === 422 && /fast.?forward/i.test(e.message)) return false; // the branch moved on

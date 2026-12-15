@@ -5,11 +5,11 @@
 // Conflicts: each queued file remembers the GitHub version it was based on. If GitHub's copy moved on since then,
 // the two edits are merged line by line (merge3). If both changed the same lines, the file is held as a conflict
 // (not pushed, not overwritten) until the user picks "keep mine" or "keep GitHub's".
-import type { DataFs } from "./fs-store.ts";
-import { gitBlobSha } from "./git-sha.ts";
-import { isOffline, type FileChange, type Head, type RepoApi } from "./github-api.ts";
-import { merge3 } from "./merge3.ts";
-import { combineNewDay, damage, isLogPath, lostSets, mergeProblem } from "./sync-guards.ts";
+import type { DataFs } from './fs-store.ts';
+import { gitBlobSha } from './git-sha.ts';
+import { isOffline, type FileChange, type Head, type RepoApi } from './github-api.ts';
+import { merge3 } from './merge3.ts';
+import { combineNewDay, damage, isLogPath, lostSets, mergeProblem } from './sync-guards.ts';
 
 export interface SyncState {
   /** The commit the local copy was last pulled from. */
@@ -33,7 +33,8 @@ export interface StateStore {
   save(state: SyncState): void;
 }
 
-export type SyncResult = { ok: true; pushed: number; pulled: number; conflicts: string[] } | { ok: false; offline: boolean; error: string };
+export type SyncResult =
+  { ok: true; pushed: number; pulled: number; conflicts: string[] } | { ok: false; offline: boolean; error: string };
 
 export interface Sync {
   /** Push queued files (one commit), then pull. Never throws: the result says what happened. */
@@ -42,7 +43,7 @@ export interface Sync {
   /** Called after any change: a local write, a pull that changed files, a status change. */
   subscribe(listener: () => void): () => void;
   /** Settle a conflict: keep this device's text (pushed next sync) or take GitHub's (this device's copy is kept in `copies()`). */
-  resolve(path: string, keep: "mine" | "theirs"): Promise<void>;
+  resolve(path: string, keep: 'mine' | 'theirs'): Promise<void>;
   /** This device's versions set aside by "keep GitHub's" or a conflict on a file the sync didn't know, newest first. Local only. */
   copies(): Promise<SavedCopy[]>;
   /** Put a set-aside copy back in place of the current file (it then syncs like any edit) and drop the copy. */
@@ -60,16 +61,20 @@ export interface SavedCopy {
 }
 
 /** Local-only folder for set-aside copies; outside the data scope, so it never syncs and the app never reads it as data. */
-export const COPIES = ".tallylift/conflicts";
-const copyName = (path: string, at: string) => `${at.replace(/:/g, "-")}__${path.replace(/\//g, "~")}`;
+export const COPIES = '.tallylift/conflicts';
+const copyName = (path: string, at: string) => `${at.replace(/:/g, '-')}__${path.replace(/\//g, '~')}`;
 const parseCopy = (file: string): SavedCopy | null => {
   const m = /^(\d{4}-\d{2}-\d{2}T\d{2})-(\d{2})-(\d{2}(?:\.\d+)?Z)__(.+)$/.exec(file);
-  return m ? { file, at: `${m[1]}:${m[2]}:${m[3]}`, path: m[4]!.replace(/~/g, "/") } : null;
+  return m ? { file, at: `${m[1]}:${m[2]}:${m[3]}`, path: m[4]!.replace(/~/g, '/') } : null;
 };
 
 /** The files the coach plugin keeps; the rest of the repo (code, docs, the coach UI) is left alone. */
 export const inDataScope = (path: string): boolean =>
-  path === ".coach.json" || path === "exercises.md" || path === "exercises.app.json" || path === "gym.md" || path.startsWith("athletes/");
+  path === '.coach.json' ||
+  path === 'exercises.md' ||
+  path === 'exercises.app.json' ||
+  path === 'gym.md' ||
+  path.startsWith('athletes/');
 
 const EMPTY: SyncState = {
   head: null,
@@ -91,14 +96,16 @@ export interface SyncedFsOptions {
 
 /** Commit message for a batch: the log days it touches, or a file count. */
 export function commitMessage(paths: string[], device?: string): string {
-  const days = [...new Set(paths.map((p) => /\/log\/(\d{4}-\d{2}-\d{2})\.md$/.exec(p)?.[1]).filter((d): d is string => !!d))].sort();
+  const days = [
+    ...new Set(paths.map(p => /\/log\/(\d{4}-\d{2}-\d{2})\.md$/.exec(p)?.[1]).filter((d): d is string => !!d)),
+  ].sort();
   const what =
     days.length && days.length === paths.length
-      ? `Log ${days.join(", ")}`
+      ? `Log ${days.join(', ')}`
       : days.length
-        ? `Log ${days.join(", ")} and ${paths.length - days.length} more file${paths.length - days.length === 1 ? "" : "s"}`
+        ? `Log ${days.join(', ')} and ${paths.length - days.length} more file${paths.length - days.length === 1 ? '' : 's'}`
         : `Update ${paths.length === 1 ? paths[0] : `${paths.length} files`}`;
-  return `${what}${device ? ` (TallyLift, ${device})` : " (TallyLift)"}`;
+  return `${what}${device ? ` (TallyLift, ${device})` : ' (TallyLift)'}`;
 }
 
 export function syncedFs(local: DataFs, api: RepoApi, store: StateStore, options: SyncedFsOptions = {}): DataFs & Sync {
@@ -109,10 +116,10 @@ export function syncedFs(local: DataFs, api: RepoApi, store: StateStore, options
   const save = (patch: Partial<SyncState>) => {
     state = { ...state, ...patch };
     store.save(state);
-    listeners.forEach((l) => l());
+    listeners.forEach(l => l());
   };
   /** Changes to the queue and conflicts are applied to the CURRENT state, never to a snapshot from before a network call. */
-  const editState = (f: (s: Pick<SyncState, "pending" | "conflicts" | "manifest" | "reasons" | "allowed">) => void) => {
+  const editState = (f: (s: Pick<SyncState, 'pending' | 'conflicts' | 'manifest' | 'reasons' | 'allowed'>) => void) => {
     const next = {
       pending: { ...state.pending },
       conflicts: { ...state.conflicts },
@@ -140,12 +147,12 @@ export function syncedFs(local: DataFs, api: RepoApi, store: StateStore, options
   };
 
   const markPending = (path: string) => {
-    if (!inScope(path) || path in state.pending || path in state.conflicts) return void listeners.forEach((l) => l());
-    editState((s) => void (s.pending[path] = s.manifest[path] ?? null));
+    if (!inScope(path) || path in state.pending || path in state.conflicts) return void listeners.forEach(l => l());
+    editState(s => void (s.pending[path] = s.manifest[path] ?? null));
   };
   const readLocal = async (path: string) => ((await local.exists(path)) ? local.readText(path) : null);
   const writeLocal = async (path: string, text: string) => {
-    const dir = path.split("/").slice(0, -1).join("/");
+    const dir = path.split('/').slice(0, -1).join('/');
     if (dir) await local.mkdirp(dir);
     await local.writeText(path, text);
   };
@@ -166,15 +173,16 @@ export function syncedFs(local: DataFs, api: RepoApi, store: StateStore, options
       const g = gen(path);
       const mineSha = await shaOf(await readLocal(path));
       if (mineSha === sha) {
-        editState((s) => void (s.manifest[path] = sha));
+        editState(s => void (s.manifest[path] = sha));
         continue;
       }
       if (mineSha !== null && mineSha !== (state.manifest[path] ?? null)) {
         // The local file changed in a way the sync has no record of (say, after a reconnect): never overwrite it.
         if (!busy(path))
-          editState((s) => {
+          editState(s => {
             s.conflicts[path] = sha;
-            s.reasons[path] = "This device's copy changed in a way the sync has no record of, and GitHub's copy changed too.";
+            s.reasons[path] =
+              "This device's copy changed in a way the sync has no record of, and GitHub's copy changed too.";
           });
         continue;
       }
@@ -182,7 +190,7 @@ export function syncedFs(local: DataFs, api: RepoApi, store: StateStore, options
       await withPath(path, async () => {
         if (gen(path) !== g || busy(path)) return; // written while downloading: the local edit wins, push merges later
         await writeLocal(path, text);
-        editState((s) => void (s.manifest[path] = sha));
+        editState(s => void (s.manifest[path] = sha));
         pulled++;
       });
     }
@@ -192,9 +200,9 @@ export function syncedFs(local: DataFs, api: RepoApi, store: StateStore, options
         if (busy(path)) return;
         const mine = await readLocal(path);
         if (mine !== null && (await gitBlobSha(mine)) !== state.manifest[path]) {
-          editState((s) => {
+          editState(s => {
             s.conflicts[path] = null;
-            s.reasons[path] = "Deleted on GitHub and changed here.";
+            s.reasons[path] = 'Deleted on GitHub and changed here.';
           });
           return;
         }
@@ -202,7 +210,7 @@ export function syncedFs(local: DataFs, api: RepoApi, store: StateStore, options
           await local.remove(path); // deleted on GitHub
           pulled++;
         }
-        editState((s) => void delete s.manifest[path]);
+        editState(s => void delete s.manifest[path]);
       });
     }
     save({ head: head.commit });
@@ -248,17 +256,19 @@ export function syncedFs(local: DataFs, api: RepoApi, store: StateStore, options
       // GitHub's copy changed since this device read it.
       const theirs = theirSha === null ? null : await api.blob(theirSha);
       let merged: string | null = null;
-      let reason = mine === null ? "Deleted here and changed on GitHub." : "Changed here and deleted on GitHub.";
+      let reason = mine === null ? 'Deleted here and changed on GitHub.' : 'Changed here and deleted on GitHub.';
       let yielded = false; // this device's copy gave way to GitHub's whole file: keep it aside
       if (mine !== null && theirs !== null && base !== null) {
         merged = merge3(await api.blob(base), mine, theirs);
-        reason = "Changed on GitHub and here, on the same lines.";
+        reason = 'Changed on GitHub and here, on the same lines.';
         const problem = merged === null ? null : mergeProblem(path, mine, theirs, merged);
         if (problem) [merged, reason] = [null, problem];
       } else if (mine !== null && theirs !== null) {
         // Created on both sides: no common version, so combine a day by its structure.
         merged = combineNewDay(path, mine, theirs);
-        reason = isLogPath(path) ? "This day was started here and on GitHub, and both have sets logged." : "Created here and on GitHub.";
+        reason = isLogPath(path)
+          ? 'This day was started here and on GitHub, and both have sets logged.'
+          : 'Created here and on GitHub.';
         yielded = merged === theirs;
         const problem = merged === null || yielded ? null : mergeProblem(path, mine, theirs, merged);
         if (problem) [merged, reason] = [null, problem];
@@ -282,11 +292,11 @@ export function syncedFs(local: DataFs, api: RepoApi, store: StateStore, options
       settled.push({ path, sha: mergedSha, gen: g });
     }
     const apply = (landed: boolean) =>
-      editState((s) => {
+      editState(s => {
         for (const [path, sha] of Object.entries(rebased)) if (path in s.pending) s.pending[path] = sha;
         for (const [path, sha] of Object.entries(found)) {
           s.conflicts[path] = sha;
-          s.reasons[path] = why[path] ?? "Changed on GitHub and here.";
+          s.reasons[path] = why[path] ?? 'Changed on GitHub and here.';
           delete s.pending[path];
         }
         if (!landed) return;
@@ -303,7 +313,7 @@ export function syncedFs(local: DataFs, api: RepoApi, store: StateStore, options
         head,
         changes,
         commitMessage(
-          changes.map((c) => c.path),
+          changes.map(c => c.path),
           options.device,
         ),
       );
@@ -329,7 +339,7 @@ export function syncedFs(local: DataFs, api: RepoApi, store: StateStore, options
       let pushed = 0;
       let conflicts: string[] = [];
       for (let attempt = 0; Object.keys(state.pending).length; attempt++) {
-        if (attempt === 3) throw new Error("GitHub kept changing while syncing. Try again in a minute.");
+        if (attempt === 3) throw new Error('GitHub kept changing while syncing. Try again in a minute.');
         const r = await pushOnce(await api.head());
         if (r) {
           pushed += r.pushed;
@@ -338,22 +348,26 @@ export function syncedFs(local: DataFs, api: RepoApi, store: StateStore, options
         }
       }
       const pulled = await pull(await api.head());
-      const held = Object.keys(state.conflicts).filter((p) => !conflicts.includes(p));
+      const held = Object.keys(state.conflicts).filter(p => !conflicts.includes(p));
       save({ lastSync: now().toISOString(), lastError: null });
       return { ok: true, pushed, pulled, conflicts: [...conflicts, ...held] };
     } catch (e) {
       const offline = isOffline(e);
-      const error = offline ? "Offline: changes are kept on this device and sync later." : e instanceof Error ? e.message : String(e);
+      const error = offline
+        ? 'Offline: changes are kept on this device and sync later.'
+        : e instanceof Error
+          ? e.message
+          : String(e);
       save({ lastError: error });
       return { ok: false, offline, error };
     }
   }
 
   const fs: DataFs & Sync = {
-    readText: (p) => local.readText(p),
-    list: (d) => local.list(d),
-    exists: (p) => local.exists(p),
-    mkdirp: (d) => local.mkdirp(d),
+    readText: p => local.readText(p),
+    list: d => local.list(d),
+    exists: p => local.exists(p),
+    mkdirp: d => local.mkdirp(d),
     writeText: (path, text) =>
       withPath(path, async () => {
         bump(path);
@@ -361,7 +375,7 @@ export function syncedFs(local: DataFs, api: RepoApi, store: StateStore, options
         bump(path);
         markPending(path);
       }),
-    remove: (path) =>
+    remove: path =>
       withPath(path, async () => {
         const had = await local.exists(path);
         bump(path);
@@ -382,8 +396,8 @@ export function syncedFs(local: DataFs, api: RepoApi, store: StateStore, options
         const theirSha = state.conflicts[path] ?? null;
         const mineNow = await readLocal(path);
         const mineSha = await shaOf(mineNow);
-        if (keep === "mine") {
-          editState((s) => {
+        if (keep === 'mine') {
+          editState(s => {
             delete s.conflicts[path];
             delete s.reasons[path];
             s.pending[path] = theirSha;
@@ -397,7 +411,7 @@ export function syncedFs(local: DataFs, api: RepoApi, store: StateStore, options
           if (mine !== null && mine !== theirs) await setAside(path, mine);
           if (theirs === null) await local.remove(path);
           else await writeLocal(path, theirs);
-          editState((s) => {
+          editState(s => {
             delete s.conflicts[path];
             delete s.reasons[path];
             if (theirSha === null) delete s.manifest[path];
@@ -419,7 +433,7 @@ export function syncedFs(local: DataFs, api: RepoApi, store: StateStore, options
     },
     async deleteCopy(file) {
       await local.remove(`${COPIES}/${file}`);
-      listeners.forEach((l) => l());
+      listeners.forEach(l => l());
     },
   };
   return fs;
