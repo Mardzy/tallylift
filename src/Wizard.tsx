@@ -20,8 +20,8 @@ const field = { display: "block", fontSize: 13, fontWeight: 600 } as const;
 
 function Choice({ label, checked, onClick }: { label: string; checked: boolean; onClick: () => void }) {
   return (
-    <Button role="radio" aria-checked={checked} appearance={checked ? "primary" : "secondary"} size="large" onClick={onClick} style={{ width: "100%", minHeight: 56, justifyContent: "flex-start", textAlign: "left", height: "auto", padding: "8px 14px" }}>
-      <span style={{ fontWeight: 700 }}>{label}</span>
+    <Button role="radio" aria-checked={checked} appearance={checked ? "primary" : "secondary"} size="large" onClick={onClick} style={{ width: "100%", minHeight: 56 }}>
+      {label}
     </Button>
   );
 }
@@ -127,15 +127,15 @@ export default function Wizard({ store, library, revision, onChanged }: { store:
   const notes = plan ? coverageNotes(sets) : [];
   return (
     <Page title="Build my split" subtitle={`Step ${at.n} of ${at.of}`} lead={LEAD[d.step]}>
-      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
         {d.step === "start" && (
           <>
-            <div role="radiogroup" aria-label="How do you want to train?" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            <div role="radiogroup" aria-label="How do you want to train?" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
               <Choice label="Build my own" checked={d.from === "own"} onClick={() => set({ from: "own" })} />
               <Choice label="I'm not sure yet" checked={d.from === STARTER} onClick={() => set({ from: STARTER })} />
               {template && template.id !== STARTER && <Choice label={`Selected: ${template.name}`} checked onClick={() => undefined} />}
             </div>
-            <Button as="a" href="#/splits/~popular" size="large" style={{ minHeight: 48 }}>View popular workout splits</Button>
+            <Button as="a" href="#/splits/~popular" size="large" style={{ width: "100%", minHeight: 56 }}>View popular workout splits</Button>
           </>
         )}
         {d.step === "sessions" && (
@@ -255,7 +255,7 @@ export default function Wizard({ store, library, revision, onChanged }: { store:
           </>
         )}
         {error && <p role="alert" style={{ color: "crimson" }}>{error}</p>}
-        <div style={{ display: "flex", gap: 12, marginTop: 6 }}>
+        <div style={{ display: "flex", gap: 16, marginTop: 8 }}>
           <Button size="large" style={{ flex: 1, minHeight: 56 }} disabled={d.step === "start"} onClick={() => go(-1)}>Back</Button>
           {d.step !== "check" ? (
             <Button appearance="primary" size="large" style={{ flex: 2, minHeight: 56 }} disabled={d.from === null || (d.step === "edit" && errors.length > 0)} onClick={() => go(1)}>Next</Button>
