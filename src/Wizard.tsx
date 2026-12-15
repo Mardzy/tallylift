@@ -127,10 +127,10 @@ export default function Wizard({ store, library, revision, onChanged }: { store:
   const notes = plan ? coverageNotes(sets) : [];
   return (
     <Page title="Build my split" subtitle={`Step ${at.n} of ${at.of}`} lead={LEAD[d.step]}>
-      <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
         {d.step === "start" && (
           <>
-            <div role="radiogroup" aria-label="How do you want to train?" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            <div role="radiogroup" aria-label="How do you want to train?" style={{ display: "flex", flexDirection: "column", gap: 24 }}>
               <Choice label="Build my own" checked={d.from === "own"} onClick={() => set({ from: "own" })} />
               <Choice label="I'm not sure yet" checked={d.from === STARTER} onClick={() => set({ from: STARTER })} />
               {template && template.id !== STARTER && <Choice label={`Selected: ${template.name}`} checked onClick={() => undefined} />}
@@ -258,9 +258,9 @@ export default function Wizard({ store, library, revision, onChanged }: { store:
         <div style={{ display: "flex", gap: 16, marginTop: 8 }}>
           <Button size="large" style={{ flex: 1, minHeight: 56 }} disabled={d.step === "start"} onClick={() => go(-1)}>Back</Button>
           {d.step !== "check" ? (
-            <Button appearance="primary" size="large" style={{ flex: 2, minHeight: 56 }} disabled={d.from === null || (d.step === "edit" && errors.length > 0)} onClick={() => go(1)}>Next</Button>
+            <Button appearance="primary" size="large" style={{ flex: 1, minHeight: 56 }} disabled={d.from === null || (d.step === "edit" && errors.length > 0)} onClick={() => go(1)}>Next</Button>
           ) : (
-            <Button appearance="primary" size="large" style={{ flex: 2, minHeight: 56 }} disabled={busy || errors.length > 0} onClick={() => (hasProgram ? setConfirm(true) : void finish())}>{busy ? "Saving…" : "Start this split"}</Button>
+            <Button appearance="primary" size="large" style={{ flex: 1, minHeight: 56 }} disabled={busy || errors.length > 0} onClick={() => (hasProgram ? setConfirm(true) : void finish())}>{busy ? "Saving…" : "Start this split"}</Button>
           )}
         </div>
         <div style={{ display: "flex", gap: 16 }}>
