@@ -14,7 +14,7 @@ these rules are tested (`pnpm test test/store`) and any change to them goes thro
 
 | File | Written by the app | How |
 |---|---|---|
-| `athletes/<id>/log/<date>.md` | Logging, editing and deleting a set; planning a day | Only the touched `## Actual` line and the `status:` line change, in the file's own line ending (LF or CRLF). Everything else stays byte for byte. A day left with nothing in it (no plan, sets, cardio or notes) is removed. |
+| `athletes/<id>/log/<date>.md` | Logging, editing and deleting a set; starting or swapping a day's session | Logging: only the touched `## Actual` line and the `status:` line change, in the file's own line ending (LF or CRLF). Everything else stays byte for byte. A day left with nothing in it (no plan, sets, cardio or notes) is removed. Starting a session (a tap on Train's **Start**, never just opening the screen) creates the day only if it has no file. Swapping a session (`replaceDay`) is refused once a set is logged; otherwise only `session:` and `## Plan` change, and `## Cardio`, `## Notes` and other front matter are kept. |
 | `athletes/<id>/program.md` | Splits screen | Only the edited session block, the rotation chain (the text after it on the line is kept), the title and description, or one `## Meta` line. A session saved unchanged is not rewritten. |
 | `athletes/<id>/splits/*.md` | Saved splits | Whole file (app-only folder; the coach ignores it). |
 | `athletes/<id>/profile.md` | Profile screen | Only the `<!-- tallylift:profile -->` block. A profile saved unchanged is not rewritten, and a coach-only profile gets no empty block. |
@@ -40,6 +40,12 @@ These differences are deliberate: the app reads hand-edited files without failin
 | ` - ` (single hyphen) before a note | Starts a note | Only `—`, `–` and `--` start a note |
 | `@rpe`, `(miss: ...)` | Ignored when reading (sets keep load and reps) | Parsed |
 | `## Cardio` | Ignored | Parsed |
+
+## Rotation
+
+"Next up" counts the days the coach counts as sessions (its `isLifting`): `status: done` with at least one set in
+`## Actual`. Sets on a `planned` or `skipped` day, and cardio-only days, don't move it (`lib/active.ts`
+`startedHistory`, tested in `test/plan-next-up.test.ts`).
 
 ## Known gaps
 

@@ -7,7 +7,7 @@
 //
 // Same layout as the coach plugin's data folder, so a folder works in both. The store only talks
 // to `DataFs`, so a cloud folder or GitHub store can be added later without touching the app.
-import { addSetToLog, isEmptyDay, setAt, updateSetInLog, type SetChange } from "../log-set.ts";
+import { addSetToLog, isEmptyDay, setAt, swapPlan, updateSetInLog, type SetChange } from "../log-set.ts";
 import { applyAliases, parseAliases, parseLog } from "../parse-log.ts";
 import { parseReview } from "../parse-review.ts";
 import { NEW_PROGRAM, parseProgram, setMetaLine, setSplitInfo, type SplitStatus } from "../program.ts";
@@ -40,7 +40,7 @@ export interface WritableStore extends TrainingStore {
   updateSet(athlete: string, date: string, exercise: string, index: number, change: SetChange | null, expected?: SetChange): Promise<string>;
   /** Create a planned day's log unless that day already has one. Returns whether it was created. */
   createDay(athlete: string, date: string, text: string): Promise<boolean>;
-  /** Swap a day's planned log for another, as long as no set has been logged on it. Returns whether it was written. */
+  /** Put another session on a day, as long as no set has been logged on it. Only `session:` and `## Plan` change; cardio, notes and other front matter are kept. Returns whether it was done. */
   replaceDay(athlete: string, date: string, text: string): Promise<boolean>;
   /** Create or replace an exercise (id = the name used in logs). Writes exercises.app.json and the coach exercises.md row. */
   saveExercise(id: string, exercise: ExerciseDisplay): Promise<void>;
@@ -173,7 +173,14 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
     async replaceDay(athlete, date, text) {
       const path = `${logDir(athlete)}/${date}.md`;
       return serial(path, async () => {
-        if (await fs.exists(path) && parseLog(await fs.readText(path)).actual.some((a) => a.sets.length)) return false;
+        if (await fs.exists(path)) {
+          const old = await fs.readText(path);
+          if (parseLog(old).actual.some((a) => a.sets.length)) return false;
+          // Keep the day's cardio, notes and other front matter; only the session and its plan change.
+          const next = swapPlan(old, text);
+          if (next !== old) await write(path, next);
+          return true;
+        }
         await fs.mkdirp(logDir(athlete));
         await write(path, text);
         return true;

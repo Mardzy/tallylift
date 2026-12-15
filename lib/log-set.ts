@@ -196,3 +196,46 @@ export function setAt(markdown: string, exercise: string, index: number): LogSet
   });
   return sets[index] ?? null;
 }
+
+/**
+ * Put another session's plan on a day that has no logged sets yet ("Do a different session", a one-off, the
+ * wizard's first day). Only the `session:` line and the `## Plan` section change; everything else on the day is
+ * kept as it was: `## Cardio` (a morning ride before an evening lift), `## Notes`, `status:` and any other front
+ * matter. `plan` is a whole day as `planText` writes it. A day with no front matter gets the plan's.
+ */
+export function swapPlan(markdown: string, plan: string): string {
+  const lines = toLines(markdown);
+  const next = toLines(plan);
+  const session = next.find((l) => /^session:/.test(l));
+  const planStart = next.findIndex((l) => /^## Plan\s*$/.test(l));
+  const planEnd = planStart === -1 ? -1 : next.findIndex((l, i) => i > planStart && /^## /.test(l));
+  const planLines = planStart === -1 ? [] : next.slice(planStart, planEnd === -1 ? next.length : planEnd);
+  while (planLines.length && !planLines.at(-1)!.trim()) planLines.pop();
+
+  let close = lines[0] === "---" ? lines.indexOf("---", 1) : -1;
+  if (close === -1) {
+    // No front matter: take the plan's.
+    const fm = next[0] === "---" ? next.slice(0, next.indexOf("---", 1) + 1) : [];
+    lines.unshift(...fm, ...(fm.length && lines.length ? [""] : []));
+    close = fm.length - 1;
+  } else if (session) {
+    const at = lines.findIndex((l, i) => i > 0 && i < close && /^session:/.test(l));
+    if (at === -1) lines.splice(close++, 0, session);
+    else lines[at] = session;
+  }
+
+  const head = lines.findIndex((l) => /^## Plan\s*$/.test(l));
+  if (head !== -1) {
+    let end = lines.findIndex((l, i) => i > head && /^## /.test(l));
+    if (end === -1) end = lines.length;
+    const blank = end < lines.length ? [""] : [];
+    lines.splice(head, end - head, ...planLines, ...blank);
+  } else if (planLines.length) {
+    // The coach's order: Plan comes first, right after the front matter.
+    const first = lines.findIndex((l, i) => i > close && /^## /.test(l));
+    const at = first === -1 ? lines.length : first;
+    const before = at > 0 && lines[at - 1]?.trim() ? [""] : [];
+    lines.splice(at, 0, ...before, ...planLines, ...(first === -1 ? [] : [""]));
+  }
+  return fromLines(lines, markdown);
+}

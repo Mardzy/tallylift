@@ -17,7 +17,14 @@ works in both: log a set in the app and `/coach:plan` sees it; plan a session wi
     reviews/<id>.md                   optional: /coach:review results
 ```
 
-This is the same layout as the coach plugin's data folder. The app reads and writes it only through the
+This is the same layout as the coach plugin's data folder.
+
+**Naming rules.** The coach plugin finds files by these exact names, so they are not renamed or given suffixes:
+
+- **The folder says what a file is**: `log/`, `reviews/`, `splits/`.
+- **The file name is its key**: a date (`YYYY-MM-DD`), a week, or a split's name.
+- **`.app.` marks a file only the app reads** (`exercises.app.json`); the coach ignores it. A new app-only file
+  follows the same rule. The app reads and writes it only through the
 [store](../lib/README.md#store).
 
 ## Files
@@ -46,8 +53,13 @@ Cyrillic `х` or `*`. A note starts at ` — `, ` – `, ` -- ` or ` - ` and nev
 extends that exercise's line under `## Actual` (before any note), or adds a line; if the day has no file yet, it is
 created with `status: done`.
 
-Logging onto a day whose `status` is `planned` leaves it `planned`, so "Previous" on later sessions ignores it until it
-is marked `done` (the same rule as coach-ui).
+Logging the first set onto a `planned` or `skipped` day marks it `done`, which is what `/coach:log` writes, because the
+coach only counts sets on a `done` day. Deleting every set turns it back to `planned`. The rotation ("Next up") counts
+the same days the coach does: `status: done` with at least one set. See [CONTRACT.md](../lib/store/CONTRACT.md).
+
+Train never writes a day just because it was opened: with nothing on today, it shows the split's next session and
+writes the planned day only when you tap **Start**. "Do a different session" changes only `session:` and `## Plan`,
+and keeps the day's cardio, notes and other front matter.
 
 **`program.md`**: `# Program: <split name>`, a description, `## Meta` (methodology, rotation), progression and deload
 rules, and `## Sessions` with one `### <session>` table per session (Exercise, Sets x Reps, Target RPE, Notes). See

@@ -1,6 +1,6 @@
 // Edge cases from the review of the data silo: status, RPE spellings, line endings, decimals.
 import { describe, expect, test } from "vitest";
-import { addSetToLog, updateSetInLog } from "../lib/log-set.ts";
+import { addSetToLog, swapPlan, updateSetInLog } from "../lib/log-set.ts";
 import { coachLogErrors, storeOver } from "./store-helpers.ts";
 
 const at = { date: "2026-12-14", exercise: "Squat" };
@@ -68,5 +68,45 @@ describe("line endings and decimals", () => {
   test("a comma decimal from the phone keyboard is written with a point", () => {
     expect(addSetToLog("## Actual\n", { ...at, load: "62,5", reps: "8" })).toBe("## Actual\n- Squat: 62.5x8\n");
     expect(updateSetInLog("## Actual\n- Squat: 60x8\n", "Squat", 0, { load: "62,5", reps: "8" })).toBe("## Actual\n- Squat: 62.5x8\n");
+  });
+});
+
+describe("putting another session on a day keeps what is already there", () => {
+  const plan = "---\ndate: 2026-12-14\nsession: Pull\nstatus: planned\n---\n\n## Plan\n- Pull-Up: BW x 6-10\n";
+
+  test("cardio, notes and extra front matter survive; only session and Plan change", () => {
+    const md =
+      "---\ndate: 2026-12-14\nsession: Legs\nstatus: done\nfeel: 4\n---\n\n## Plan\n- Squat: 100 x 5 — coach: depth first\n\n## Cardio\n- Spin 30 min @6\n\n## Notes\nKnee felt fine.\n";
+    const out = swapPlan(md, plan);
+    expect(out).toBe(
+      "---\ndate: 2026-12-14\nsession: Pull\nstatus: done\nfeel: 4\n---\n\n## Plan\n- Pull-Up: BW x 6-10\n\n## Cardio\n- Spin 30 min @6\n\n## Notes\nKnee felt fine.\n",
+    );
+    expect(coachLogErrors(out)).toEqual([]);
+  });
+
+  test("a cardio-only day with no Plan gets one before its other sections", () => {
+    const md = "---\ndate: 2026-12-14\nsession: Rest\nstatus: done\n---\n\n## Cardio\n- Hockey 60 min @8\n";
+    expect(swapPlan(md, plan)).toBe(
+      "---\ndate: 2026-12-14\nsession: Pull\nstatus: done\n---\n\n## Plan\n- Pull-Up: BW x 6-10\n\n## Cardio\n- Hockey 60 min @8\n",
+    );
+  });
+
+  test("CRLF files stay CRLF", () => {
+    const md =
+      "---\r\ndate: 2026-12-14\r\nsession: Legs\r\nstatus: planned\r\n---\r\n\r\n## Plan\r\n- Squat: 100 x 5\r\n\r\n## Notes\r\nx\r\n";
+    expect(swapPlan(md, plan)).toBe(
+      "---\r\ndate: 2026-12-14\r\nsession: Pull\r\nstatus: planned\r\n---\r\n\r\n## Plan\r\n- Pull-Up: BW x 6-10\r\n\r\n## Notes\r\nx\r\n",
+    );
+  });
+
+  test("through the store: replaceDay keeps the cardio, and still refuses a day with sets", async () => {
+    const cardio = "---\ndate: 2026-12-14\nsession: Rest\nstatus: done\n---\n\n## Cardio\n- Spin 30 min @6\n";
+    const { fs, store } = storeOver({ "athletes/alex/log/2026-12-14.md": cardio });
+    expect(await store.replaceDay("alex", "2026-12-14", plan)).toBe(true);
+    const out = await fs.readText("athletes/alex/log/2026-12-14.md");
+    expect(out).toContain("- Spin 30 min @6");
+    expect(out).toContain("session: Pull");
+    await store.appendSet("alex", "2026-12-14", "Pull-Up", "BW", "8");
+    expect(await store.replaceDay("alex", "2026-12-14", plan.replace("Pull", "Push"))).toBe(false);
   });
 });

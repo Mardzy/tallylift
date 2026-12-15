@@ -15,7 +15,7 @@ export function addDays(start: string, n: number): string {
 export function day(session: string, sets = 2, planned = 2, exercise = "Leg Press"): ParsedLog {
   const plan = Array.from({ length: planned }, () => "60 x 8-12").join(", ");
   const actual = sets ? `\n\n## Actual\n- ${exercise}: ${Array.from({ length: sets }, () => "60x10").join(", ")}` : "";
-  return parseLog(`---\nsession: ${session}\nstatus: planned\n---\n\n## Plan\n- ${exercise}: ${plan}${actual}\n`);
+  return parseLog(`---\nsession: ${session}\nstatus: ${sets ? "done" : "planned"}\n---\n\n## Plan\n- ${exercise}: ${plan}${actual}\n`);
 }
 
 /** The next `n` sessions, each one finished on its own day, starting from `logs`. */
@@ -42,7 +42,8 @@ export function runToday(programMd: string, n: number, start = "2026-12-01"): st
     if (!next) break;
     const planned = parseLog(next.text);
     out.push(planned.session);
-    logs[today] = parseLog(`${next.text}\n## Actual\n${planned.plan.map((p) => `- ${p.exercise}: ${p.sets.map(() => "10x10").join(", ")}`).join("\n")}\n`);
+    // Logging a set marks the day done (lib/log-set.ts).
+    logs[today] = parseLog(`${next.text.replace("status: planned", "status: done")}\n## Actual\n${planned.plan.map((p) => `- ${p.exercise}: ${p.sets.map(() => "10x10").join(", ")}`).join("\n")}\n`);
   }
   return out;
 }

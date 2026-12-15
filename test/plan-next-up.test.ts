@@ -1,6 +1,7 @@
 // Silo 2: what comes next after a finished, skipped, one-off or never-logged day. "Today" is always an argument.
 import { describe, expect, test } from "vitest";
 import { isComplete, nextUp, planNext, startedHistory } from "../lib/active.ts";
+import { parseLog } from "../lib/parse-log.ts";
 import { ageOn } from "../lib/dates.ts";
 import { parseProgram } from "../lib/program.ts";
 import { planToLog, customPlan } from "../lib/templates.ts";
@@ -74,6 +75,22 @@ describe("next up after a planned day that was never logged", () => {
   });
   test("Today keeps showing it on later days instead of planning another", () => {
     expect(planNext(logs, PPL, "2026-12-05")).toBeNull();
+  });
+});
+
+describe("only done days count, the same days the coach counts", () => {
+  const withStatus = (session: string, status: string) =>
+    parseLog(`---\nsession: ${session}\nstatus: ${status}\n---\n\n## Actual\n- Leg Press: 60x10\n`);
+  test("sets on a day still marked planned or skipped do not move the rotation", () => {
+    expect(startedHistory({ "2026-12-01": day("Push"), "2026-12-02": withStatus("Pull", "planned") })).toEqual(["Push"]);
+    expect(startedHistory({ "2026-12-01": day("Push"), "2026-12-02": withStatus("Pull", "skipped") })).toEqual(["Push"]);
+  });
+  test("a quoted done counts", () => {
+    expect(startedHistory({ "2026-12-01": withStatus("Push", '"done"') })).toEqual(["Push"]);
+  });
+  test("a done day with only cardio does not count", () => {
+    const cardio = parseLog("---\nsession: Push\nstatus: done\n---\n\n## Cardio\n- Spin 30 min\n");
+    expect(startedHistory({ "2026-12-01": cardio })).toEqual([]);
   });
 });
 
