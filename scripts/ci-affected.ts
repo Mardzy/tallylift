@@ -10,7 +10,7 @@
 // - A shared file, or any file not listed here, runs every e2e job: when in doubt, test everything.
 // The silo of each file comes from src/README.md and lib/README.md (Files by silo). Keep the two in step.
 
-import { pathToFileURL } from "node:url";
+import { pathToFileURL } from 'node:url';
 
 export type Affected = {
   /** typecheck, unit and build */
@@ -23,64 +23,75 @@ export type Affected = {
   reasons: string[];
 };
 
-export const SILO_TAGS = ["@train", "@shell", "@profile", "@library", "@splits", "@first-run", "@results", "@github-sync"];
+export const SILO_TAGS = [
+  '@train',
+  '@shell',
+  '@profile',
+  '@library',
+  '@splits',
+  '@first-run',
+  '@results',
+  '@github-sync',
+];
 
 // Exact paths owned by one silo's e2e tag.
 export const SILO_FILES: Record<string, string[]> = {
-  "@train": [
-    "src/Workout.tsx",
-    "src/TodayPlan.tsx",
-    "src/OneOff.tsx",
-    "src/LogSet.tsx",
-    "src/components/SessionSheet.tsx",
-    "src/components/ExerciseRow.tsx",
-    "src/components/SetCell.tsx",
-    "e2e/train.spec.ts",
+  '@train': [
+    'src/Workout.tsx',
+    'src/TodayPlan.tsx',
+    'src/OneOff.tsx',
+    'src/LogSet.tsx',
+    'src/components/SessionSheet.tsx',
+    'src/components/ExerciseRow.tsx',
+    'src/components/SetCell.tsx',
+    'e2e/train.spec.ts',
   ],
-  "@results": [
-    "src/HistoryScreen.tsx",
-    "src/pages/ReviewPage.tsx",
-    "src/components/Analysis.tsx",
-    "src/components/ReviewLifts.tsx",
-    "src/components/Proposals.tsx",
-    "e2e/results.spec.ts",
+  '@results': [
+    'src/HistoryScreen.tsx',
+    'src/pages/ReviewPage.tsx',
+    'src/components/Analysis.tsx',
+    'src/components/ReviewLifts.tsx',
+    'src/components/Proposals.tsx',
+    'e2e/results.spec.ts',
   ],
-  "@library": ["src/ExercisesScreen.tsx", "e2e/library.spec.ts"],
-  "@splits": ["src/SessionsScreen.tsx", "e2e/splits.spec.ts"],
-  "@first-run": ["src/Wizard.tsx", "e2e/first-run.spec.ts"],
-  "@profile": ["src/ProfileScreen.tsx", "src/SettingsScreen.tsx", "e2e/profile.spec.ts"],
-  "@shell": ["src/AboutScreen.tsx", "e2e/shell.spec.ts"],
-  "@github-sync": ["e2e/github-sync.spec.ts"],
+  '@library': ['src/ExercisesScreen.tsx', 'e2e/library.spec.ts'],
+  '@splits': ['src/SessionsScreen.tsx', 'e2e/splits.spec.ts'],
+  '@first-run': ['src/Wizard.tsx', 'e2e/first-run.spec.ts'],
+  '@profile': ['src/ProfileScreen.tsx', 'src/SettingsScreen.tsx', 'e2e/profile.spec.ts'],
+  '@shell': ['src/AboutScreen.tsx', 'e2e/shell.spec.ts'],
+  '@github-sync': ['e2e/github-sync.spec.ts'],
 };
 
-const SILO_OF = new Map(Object.entries(SILO_FILES).flatMap(([tag, files]) => files.map((f) => [f, tag] as const)));
+const SILO_OF = new Map(Object.entries(SILO_FILES).flatMap(([tag, files]) => files.map(f => [f, tag] as const)));
 
 // Not every .md: sample-data/ holds the markdown the demo (and so every e2e test) runs on, so nothing under it is docs,
 // not even a README.md (src/data/sample.ts bundles every .md there).
 const isDocs = (f: string) =>
-  !f.startsWith("sample-data/") &&
-  (f === "README.md" ||
-    f.endsWith("/README.md") ||
-    f === "CONTRIBUTING.md" ||
-    f === "AGENTS.md" ||
-    f === "CLAUDE.md" ||
-    f.startsWith("docs/") ||
-    f.startsWith(".claude/") ||
-    f === "LICENSE");
+  !f.startsWith('sample-data/') &&
+  (f === 'README.md' ||
+    f.endsWith('/README.md') ||
+    f === 'CONTRIBUTING.md' ||
+    f === 'AGENTS.md' ||
+    f === 'CLAUDE.md' ||
+    f.startsWith('docs/') ||
+    f.startsWith('.claude/') ||
+    f === 'LICENSE');
 // Only the lint job reads it.
-const isLintConfig = (f: string) => f === "biome.json";
-const isCargo = (f: string) => f.startsWith("src-tauri/") || f === "scripts/with-cargo.sh";
-const isUnitOnly = (f: string) => f.startsWith("test/");
-const isVisualOnly = (f: string) => f.startsWith("e2e/visual/");
+const isLintConfig = (f: string) =>
+  f === 'eslint.config.js' || f.startsWith('eslint-rules/') || f === 'prettier.config.js' || f === '.prettierignore';
+const isCargo = (f: string) => f.startsWith('src-tauri/') || f === 'scripts/with-cargo.sh';
+const isUnitOnly = (f: string) => f.startsWith('test/');
+const isVisualOnly = (f: string) => f.startsWith('e2e/visual/');
 // The CI definition itself and the tool versions: everything runs, cargo included.
 const isEverything = (f: string) =>
-  f === ".github/workflows/check.yml" ||
-  f.startsWith(".github/actions/") ||
-  f === "scripts/ci-affected.ts" ||
-  f === "package.json" ||
-  f === "pnpm-lock.yaml" ||
-  f === "pnpm-workspace.yaml" ||
-  f === ".nvmrc";
+  f === '.github/workflows/check.yml' ||
+  f.startsWith('.github/actions/') ||
+  f === 'scripts/ci-affected.ts' ||
+  f === 'package.json' ||
+  f === 'pnpm-lock.yaml' ||
+  f === 'pnpm-workspace.yaml' ||
+  f === '.pnpmfile.cjs' ||
+  f === '.nvmrc';
 
 export function affected(files: string[]): Affected {
   const tags = new Set<string>();
@@ -88,40 +99,40 @@ export function affected(files: string[]): Affected {
   const out: Affected = { app: false, e2e: [], visual: false, cargo: false, reasons: [] };
   const why = (f: string, what: string) => out.reasons.push(`${f}: ${what}`);
 
-  for (const f of files.map((x) => x.trim()).filter(Boolean)) {
+  for (const f of files.map(x => x.trim()).filter(Boolean)) {
     if (isDocs(f)) {
-      why(f, "docs or editor config, lint only");
+      why(f, 'docs or editor config, lint only');
     } else if (isLintConfig(f)) {
-      why(f, "lint config, lint only");
+      why(f, 'lint config, lint only');
     } else if (isEverything(f)) {
       all = true;
       out.cargo = true;
-      why(f, "CI or toolchain, everything");
+      why(f, 'CI or toolchain, everything');
     } else if (isCargo(f)) {
       out.cargo = true;
-      why(f, "native shell, cargo check");
+      why(f, 'native shell, cargo check');
     } else if (isUnitOnly(f)) {
       out.app = true;
-      why(f, "unit tests, typecheck/unit/build");
+      why(f, 'unit tests, typecheck/unit/build');
     } else if (isVisualOnly(f)) {
       out.app = true;
       out.visual = true;
-      why(f, "visual tests or baselines, visual");
+      why(f, 'visual tests or baselines, visual');
     } else if (SILO_OF.has(f)) {
       const tag = SILO_OF.get(f) as string;
       tags.add(tag);
       why(f, `silo file, e2e ${tag}`);
     } else {
       all = true;
-      why(f, "shared or not mapped to a silo, every e2e job");
+      why(f, 'shared or not mapped to a silo, every e2e job');
     }
   }
 
   if (all) {
-    out.e2e = [...SILO_TAGS, "untagged"];
+    out.e2e = [...SILO_TAGS, 'untagged'];
   } else if (tags.size > 0) {
-    tags.add("@shell");
-    out.e2e = SILO_TAGS.filter((t) => tags.has(t));
+    tags.add('@shell');
+    out.e2e = SILO_TAGS.filter(t => tags.has(t));
   }
   if (out.e2e.length > 0) {
     out.app = true;
@@ -132,8 +143,8 @@ export function affected(files: string[]): Affected {
 
 // CLI: changed file names on stdin, JSON on stdout.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  let input = "";
-  process.stdin.setEncoding("utf8");
+  let input = '';
+  process.stdin.setEncoding('utf8');
   for await (const chunk of process.stdin) input += chunk;
-  console.log(JSON.stringify(affected(input.split("\n"))));
+  console.log(JSON.stringify(affected(input.split('\n'))));
 }

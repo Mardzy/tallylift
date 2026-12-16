@@ -33,14 +33,14 @@ export interface ExerciseDisplay {
   /** Equipment line: machine, attachment or grip; "" for none. */
   kit: string;
   /** "L/R" when each arm is reported separately, otherwise "". */
-  side: "" | "L/R";
+  side: '' | 'L/R';
   /** Search aliases (optional). */
   aliases?: string[];
   /** Same vocabulary as free-exercise-db: primary muscles, equipment, level, mechanic, category. */
   primaryMuscles?: string[];
   equipment?: string;
-  level?: "beginner" | "intermediate" | "expert";
-  mechanic?: "compound" | "isolation";
+  level?: 'beginner' | 'intermediate' | 'expert';
+  mechanic?: 'compound' | 'isolation';
   category?: string;
   /** Hidden from pickers; kept so old logs still resolve. */
   archived?: boolean;
@@ -68,7 +68,7 @@ export interface SessionRow {
   id: string;
   name: string;
   kit: string;
-  side: ExerciseDisplay["side"];
+  side: ExerciseDisplay['side'];
   /** Last time's sets, formatted "85 × 8". Empty when never done before. */
   previous: string[];
   /** "21 Nov", or "" when never done before. */
@@ -106,7 +106,7 @@ export interface SessionIndex {
 /** One proposed programme change and what the athlete decided. */
 export interface Proposal {
   /** Point = load, reps, a swap or a deload. Structural = block, split, methodology. */
-  kind: "point" | "structural";
+  kind: 'point' | 'structural';
   change: string;
   why: string;
   /** "applied 2026-12-08", "declined", "undecided", ...; "undecided" when missing. */
@@ -131,14 +131,14 @@ export interface ParsedReview {
 export type Reviews = Record<string, ParsedReview>;
 
 /** Set 1 latest vs first time in the period, by estimated 1RM. "once": only one session. */
-export type Trend = "up" | "flat" | "down" | "once";
+export type Trend = 'up' | 'flat' | 'down' | 'once';
 
 /** One exercise on the review page. */
 export interface ReviewLift {
   id: string;
   name: string;
   kit: string;
-  side: ExerciseDisplay["side"];
+  side: ExerciseDisplay['side'];
   /** The session it was last done in ("Push A"). */
   session: string;
   /** Sessions it was done in during the period. */
@@ -160,7 +160,7 @@ export interface ReviewData {
   weeks: { week: string; sessions: number }[];
   /** Every exercise done in the period, grouped by session in split order. */
   lifts: ReviewLift[];
-  analysis: ParsedReview["analysis"];
+  analysis: ParsedReview['analysis'];
   proposals: Proposal[];
   report: string;
 }
