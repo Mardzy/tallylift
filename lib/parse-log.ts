@@ -22,6 +22,13 @@ const SET =
 /** A note starts at " — ", " – ", " -- " or " - " and never holds sets. */
 const NOTE = /\s+(?:—|–|--?)\s+/;
 
+/**
+ * The coach's miss marker, "(miss: 3rd at 60x5)" or "(срыв: ...)", only recognised at the end of the sets
+ * (before any note). It describes the line's last set and never holds sets of its own: the coach's validator
+ * strips it before reading the sets, and so does everything here.
+ */
+export const MISS = /\s*\((?:срыв|miss)\s*:[^)]*\)\s*$/i;
+
 /** A front-matter field, e.g. `session: Pull A`. */
 export function field(markdown: string, name: string): string | undefined {
   return markdown.match(new RegExp(`^${name}:\\s*(.+)$`, "m"))?.[1]?.trim();
@@ -33,10 +40,10 @@ export function section(markdown: string, name: string): string {
   return after.split(/^## /m)[0] ?? "";
 }
 
-/** The sets in the part of a line before any note. */
+/** The sets in the part of a line before any note and miss marker. */
 export function parseSets(text: string): LogSet[] {
   const sets: LogSet[] = [];
-  for (const [, load = "", reps = "", times] of (text.split(NOTE)[0] ?? "").matchAll(SET)) {
+  for (const [, load = "", reps = "", times] of (text.split(NOTE)[0] ?? "").replace(MISS, "").matchAll(SET)) {
     const set = { load: load.replace(/\s+/g, "").replace(/^bw/i, "BW"), reps };
     for (let i = 0; i < Number(times ?? 1); i++) sets.push({ ...set });
   }

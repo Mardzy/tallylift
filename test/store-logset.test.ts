@@ -1,6 +1,11 @@
 // Edge cases from the review of the data silo: status, RPE spellings, line endings, decimals.
 import { describe, expect, test } from "vitest";
-import { addSetToLog, swapPlan, updateSetInLog } from "../lib/log-set.ts";
+import { addSetToLog, setAt, swapPlan, updateSetInLog } from "../lib/log-set.ts";
+import { parseAliases } from "../lib/parse-log.ts";
+import { buildSession } from "../lib/session.ts";
+import { createFsStore, StaleLogError } from "../lib/store/fs-store.ts";
+import { memoryFs } from "../lib/store/memory-fs.ts";
+import type { ExerciseNames } from "../lib/types.ts";
 import { coachLogErrors, storeOver } from "./store-helpers.ts";
 
 const at = { date: "2026-12-14", exercise: "Squat" };
@@ -108,5 +113,108 @@ describe("putting another session on a day keeps what is already there", () => {
     expect(out).toContain("session: Pull");
     await store.appendSet("alex", "2026-12-14", "Pull-Up", "BW", "8");
     expect(await store.replaceDay("alex", "2026-12-14", plan.replace("Pull", "Push"))).toBe(false);
+  });
+});
+
+// #36 and #37: the page's set numbers (the session's `did`), setAt and updateSetInLog must agree, or an edit
+// checked against the shown set lands on another set or is refused for good.
+describe("editing a set the page shows", () => {
+  const NAMES: ExerciseNames = { "Bench Press": { name: "Bench press", kit: "", side: "" } };
+  const PATH = "athletes/alex/log/2026-12-14.md";
+  const open = (actual: string, files: Record<string, string> = {}) => {
+    const mem = memoryFs({
+      ".coach.json": '{"default_athlete":"alex"}',
+      [PATH]: day("done", `## Plan\n- Bench Press: 60 x 8, 60 x 8\n\n## Actual\n${actual}`),
+      ...files,
+    });
+    return { mem, store: createFsStore(mem, NAMES) };
+  };
+  const did = async (store: ReturnType<typeof open>["store"]) =>
+    buildSession(await store.readLogs("alex"), NAMES, "2026-12-14").rows[0]?.did;
+
+  describe("a line with a miss marker (#36)", () => {
+    const actual = "- Bench Press: 60x8, 60x8 (miss: 3rd at 60x5)\n- Bench Press: 70x3\n";
+
+    test("the marker holds no set: the page, setAt and updateSetInLog count the same sets", async () => {
+      const { store } = open(actual);
+      expect(await did(store)).toEqual(["60 × 8", "60 × 8", "70 × 3"]);
+      const md = `## Actual\n${actual}`;
+      expect(setAt(md, "Bench Press", 2)).toEqual({ load: "70", reps: "3" });
+      expect(setAt(md, "Bench Press", 3)).toBeNull();
+      expect(updateSetInLog(md, "Bench Press", 2, { load: "61", reps: "1" })).toBe(
+        "## Actual\n- Bench Press: 60x8, 60x8 (miss: 3rd at 60x5)\n- Bench Press: 61x1\n",
+      );
+    });
+
+    test("the issue's repro: an edit checked against 60×5 changes nothing and is refused", async () => {
+      const { mem, store } = open(actual);
+      const before = mem.files[PATH];
+      await expect(
+        store.updateSet("alex", "2026-12-14", "Bench Press", 2, { load: "61", reps: "1" }, { load: "60", reps: "5" }),
+      ).rejects.toBeInstanceOf(StaleLogError);
+      expect(mem.files[PATH]).toBe(before);
+    });
+
+    test("every shown set on such a line edits and deletes that set", async () => {
+      for (const [index, edited, deleted] of [
+        [
+          0,
+          "- Bench Press: 61x1, 60x8 (miss: 3rd at 60x5)\n- Bench Press: 70x3\n",
+          "- Bench Press: 60x8 (miss: 3rd at 60x5)\n- Bench Press: 70x3\n",
+        ],
+        [
+          1,
+          "- Bench Press: 60x8, 61x1 (miss: 3rd at 60x5)\n- Bench Press: 70x3\n",
+          "- Bench Press: 60x8 (miss: 3rd at 60x5)\n- Bench Press: 70x3\n",
+        ],
+        [2, "- Bench Press: 60x8, 60x8 (miss: 3rd at 60x5)\n- Bench Press: 61x1\n", "- Bench Press: 60x8, 60x8 (miss: 3rd at 60x5)\n"],
+      ] as const) {
+        const shown = (await did(open(actual).store))![index]!.split(" × ");
+        const expected = { load: shown[0]!, reps: shown[1]! };
+        const a = open(actual);
+        expect(await a.store.updateSet("alex", "2026-12-14", "Bench Press", index, { load: "61", reps: "1" }, expected)).toContain(
+          `## Actual\n${edited}`,
+        );
+        const b = open(actual);
+        expect(await b.store.updateSet("alex", "2026-12-14", "Bench Press", index, null, expected)).toContain(`## Actual\n${deleted}`);
+      }
+    });
+
+    test("a Cyrillic срыв marker is skipped too", () => {
+      expect(setAt("## Actual\n- Жим: 60x8 (срыв: 60x5)\n- Жим: 70x3\n", "Жим", 1)).toEqual({ load: "70", reps: "3" });
+    });
+  });
+
+  describe("sets written under an alias (#37)", () => {
+    const actual = "- Жим: 60x8, 60x7\n- Bench Press: 60x6\n";
+    const md = `## Actual\n${actual}`;
+    const exercisesMd = "| Exercise | Aliases | Equipment |\n|---|---|---|\n| Bench Press | Жим; bench | barbell |\n";
+
+    test("the issue's repro: set 1 is shown, edited and deleted where the coach wrote it", async () => {
+      const { store } = open(actual, { "exercises.md": exercisesMd });
+      expect(await did(store)).toEqual(["60 × 8", "60 × 7", "60 × 6"]);
+      const out = await store.updateSet("alex", "2026-12-14", "Bench Press", 0, { load: "62.5", reps: "8" }, { load: "60", reps: "8" });
+      expect(out).toContain("## Actual\n- Жим: 62.5x8, 60x7\n- Bench Press: 60x6\n");
+      const del = await store.updateSet("alex", "2026-12-14", "Bench Press", 1, null, { load: "60", reps: "7" });
+      expect(del).toContain("## Actual\n- Жим: 62.5x8\n- Bench Press: 60x6\n");
+      const last = await store.updateSet("alex", "2026-12-14", "Bench Press", 1, { load: "60", reps: "7" }, { load: "60", reps: "6" });
+      expect(last).toContain("## Actual\n- Жим: 62.5x8\n- Bench Press: 60x7\n");
+    });
+
+    test("without expected, the fallback check also counts the alias lines", async () => {
+      const { store } = open(actual, { "exercises.md": exercisesMd });
+      await store.readLogs("alex");
+      expect(await store.updateSet("alex", "2026-12-14", "Bench Press", 0, null)).toContain(
+        "## Actual\n- Жим: 60x7\n- Bench Press: 60x6\n",
+      );
+    });
+
+    test("setAt and updateSetInLog take the alias map; without it only the literal name matches", () => {
+      const aliases = parseAliases(exercisesMd);
+      expect(setAt(md, "Bench Press", 0, aliases)).toEqual({ load: "60", reps: "8" });
+      expect(setAt(md, "Bench Press", 2, aliases)).toEqual({ load: "60", reps: "6" });
+      expect(updateSetInLog(md, "Bench Press", 2, null, aliases)).toBe("## Actual\n- Жим: 60x8, 60x7\n");
+      expect(setAt(md, "Bench Press", 0)).toEqual({ load: "60", reps: "6" });
+    });
   });
 });

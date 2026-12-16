@@ -13,7 +13,7 @@
 //     the dash, the file's line endings (LF or CRLF), and every other line. Saving a set unchanged returns
 //     the text unchanged. A changed set drops its `@<rpe>`, which described the old set.
 // See lib/store/CONTRACT.md.
-import { parseSets, section } from "./parse-log.ts";
+import { MISS, parseSets, section } from "./parse-log.ts";
 import type { LogSet } from "./types.ts";
 
 export interface SetToLog {
@@ -27,8 +27,6 @@ export interface SetToLog {
 
 /** A note starts at " — ", " – ", " -- " or " - " (same rule as the parser). */
 const NOTE = /\s+(?:—|–|--?)\s+/;
-/** The coach's miss marker, only recognised at the end of the sets (before any note). */
-const MISS = /\s*\((?:срыв|miss)\s*:[^)]*\)\s*$/i;
 const LOAD = /^(?:\d+(?:\.\d+)?|BW(?:[+-]\d+(?:\.\d+)?)?)$/i;
 const MAX_LOAD = 1000;
 const MAX_REPS = 100;
@@ -134,6 +132,21 @@ export interface SetChange {
   reps: string;
 }
 
+/** Exercise names and aliases as lower-case name → canonical name (`parseAliases` of exercises.md). */
+export type Aliases = ReadonlyMap<string, string>;
+
+/**
+ * Whether a line written under `written` belongs to `exercise`, resolving aliases the way the session does
+ * (`applyAliases`), so a set the page shows can be found wherever the coach wrote it.
+ */
+function sameExercise(written: string, exercise: string, aliases?: Aliases): boolean {
+  const canonical = (n: string) => {
+    const key = n.trim().toLowerCase();
+    return (aliases?.get(key) ?? n.trim()).toLowerCase();
+  };
+  return written.trim().toLowerCase() === exercise.trim().toLowerCase() || canonical(written) === canonical(exercise);
+}
+
 /** One token as the sets it stands for, each as its own token ("80x5x3 @8" → three "80x5 @8"). */
 function expand(token: string): string[] {
   const sets = parseSets(token);
@@ -144,17 +157,17 @@ function expand(token: string): string[] {
 
 /**
  * Change or delete (`change` null) the Nth set (0-based, counted across all of an exercise's
- * lines in `## Actual`). Lines keep their notes, miss markers and untouched sets as written;
- * a line left with no sets is removed.
+ * lines in `## Actual`, including lines written under one of its aliases). Lines keep their names, notes,
+ * miss markers and untouched sets as written; a line left with no sets is removed.
  */
-export function updateSetInLog(markdown: string, exercise: string, index: number, change: SetChange | null): string {
+export function updateSetInLog(markdown: string, exercise: string, index: number, change: SetChange | null, aliases?: Aliases): string {
   const replacement = change ? formatSet(change.load, change.reps) : null;
   const lines = toLines(markdown);
   const range = actualRange(lines);
   let seen = 0;
   for (let i = (range?.[0] ?? 0) + 1; range && i < range[1]; i++) {
     const m = (lines[i] ?? "").match(LINE);
-    if (!m || (m[1] ?? "").trim().toLowerCase() !== exercise.trim().toLowerCase()) continue;
+    if (!m || !sameExercise(m[1] ?? "", exercise, aliases)) continue;
     const { tokens, miss, note } = splitBody(m[2] ?? "");
     const counts = tokens.map((t) => parseSets(t).length);
     const total = counts.reduce((a, b) => a + b, 0);
@@ -175,7 +188,6 @@ export function updateSetInLog(markdown: string, exercise: string, index: number
     tokens.splice(t, 1, ...parts);
     if (tokens.length) lines[i] = `- ${(m[1] ?? "").trim()}: ${joinBody(tokens, miss, note)}`;
     else lines.splice(i, 1);
-    // A day with no set left is not done any more (the coach rejects `done` with an empty Actual).
     // A day with no set left is not done any more (the coach rejects `done` with nothing logged), unless it has cardio.
     const out = fromLines(lines, markdown);
     if (!hasContent(out, "Actual") && !hasContent(out, "Cardio")) {
@@ -187,12 +199,11 @@ export function updateSetInLog(markdown: string, exercise: string, index: number
   throw new Error(`no set ${index + 1} of "${exercise}" in ## Actual`);
 }
 
-/** The Nth logged set of an exercise in `## Actual` (same counting as updateSetInLog), or null. */
-export function setAt(markdown: string, exercise: string, index: number): LogSet | null {
-  const name = exercise.trim().toLowerCase();
+/** The Nth logged set of an exercise in `## Actual` (same counting and alias matching as updateSetInLog), or null. */
+export function setAt(markdown: string, exercise: string, index: number, aliases?: Aliases): LogSet | null {
   const sets = section(markdown.replace(/\r\n?/g, "\n"), "Actual").split("\n").flatMap((l) => {
     const m = l.match(LINE);
-    return m && (m[1] ?? "").trim().toLowerCase() === name ? parseSets(m[2] ?? "") : [];
+    return m && sameExercise(m[1] ?? "", exercise, aliases) ? parseSets(m[2] ?? "") : [];
   });
   return sets[index] ?? null;
 }
