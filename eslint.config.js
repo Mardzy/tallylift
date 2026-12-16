@@ -153,9 +153,13 @@ const newCodeRules = {
   '@fluentui/ban-context-export': 'error',
   '@fluentui/no-context-default-value': ['error', { imports: ['react', '@fluentui/react-context-selector'] }],
   'no-restricted-syntax': ['error', ...newCodeSyntax],
+  // Replaces the core rule's list for new code, so it repeats the .only bans.
   'no-restricted-properties': [
     'error',
     { object: 'React', property: 'forwardRef', message: 'React 19 takes ref as a prop: no forwardRef.' },
+    { object: 'describe', property: 'only', message: 'describe.only should only be used during test development' },
+    { object: 'it', property: 'only', message: 'it.only should only be used during test development' },
+    { object: 'test', property: 'only', message: 'test.only should only be used during test development' },
   ],
   'react/forbid-dom-props': ['error', { forbid: [NO_STYLE] }],
   'react/forbid-component-props': ['error', { forbid: [NO_STYLE] }],
@@ -261,6 +265,17 @@ export default defineConfig(
   {
     files: TEST_FILES,
     rules: { 'react/jsx-no-bind': 'off', 'no-console': 'off', 'max-lines-per-function': 'off' },
+  },
+  {
+    // Tests next to the code render literal text and query it by name: the no-UI-text and no-style rules are for
+    // components. Imports, `.only` and the other rules still apply.
+    files: ['src/**/*.test.{ts,tsx}'],
+    rules: {
+      'react/jsx-no-literals': 'off',
+      'react/forbid-dom-props': 'off',
+      'react/forbid-component-props': 'off',
+      'no-restricted-syntax': ['error', newCodeSyntax[0]],
+    },
   },
   {
     files: ['scripts/**', '.claude/**'],
