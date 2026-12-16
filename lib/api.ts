@@ -6,14 +6,14 @@
 //   GET /__coach/api/reviews/:id      → ReviewData, or { error } with 404
 //
 // Framework-free so it can be tested directly and moved into any server.
-import { buildReview } from "./review.ts";
-import { buildSession, plannedDates } from "./session.ts";
-import type { TrainingStore } from "./store/types.ts";
-import type { ExerciseNames, Logs, ReviewData, Reviews, SessionIndex } from "./types.ts";
+import { buildReview } from './review.ts';
+import { buildSession, plannedDates } from './session.ts';
+import type { TrainingStore } from './store/types.ts';
+import type { ExerciseNames, Logs, ReviewData, Reviews, SessionIndex } from './types.ts';
 
-export const API_BASE = "/__coach/api";
+export const API_BASE = '/__coach/api';
 /** Dev-server event: the data changed, refetch. */
-export const DATA_CHANGED = "coach:data-changed";
+export const DATA_CHANGED = 'coach:data-changed';
 
 export interface SessionDataOptions {
   store: TrainingStore;
@@ -57,16 +57,19 @@ export function sessionIndex(logs: Logs, names: ExerciseNames, reviews: Reviews 
 }
 
 /** Answer one API request; `path` is relative to API_BASE (may include a query string). */
-export async function handleApiRequest(options: SessionDataOptions, path: string): Promise<{ status: number; body: unknown }> {
-  const route = path.split("?")[0]?.replace(/\/+$/, "") ?? "";
+export async function handleApiRequest(
+  options: SessionDataOptions,
+  path: string,
+): Promise<{ status: number; body: unknown }> {
+  const route = path.split('?')[0]?.replace(/\/+$/, '') ?? '';
   const date = route.match(/^\/sessions\/(\d{4}-\d{2}-\d{2})$/)?.[1];
   const review = route.match(/^\/reviews\/([\w.-]+)$/)?.[1];
-  if (route !== "/sessions" && !date && !review) return { status: 404, body: { error: `no such endpoint: ${route}` } };
+  if (route !== '/sessions' && !date && !review) return { status: 404, body: { error: `no such endpoint: ${route}` } };
   try {
     const [logs, names, reviews] = await readData(options);
     if (!date && !review) return { status: 200, body: sessionIndex(logs, names, reviews) };
     try {
-      const body = date ? buildSession(logs, names, date) : reviewPage(logs, names, reviews, review ?? "");
+      const body = date ? buildSession(logs, names, date) : reviewPage(logs, names, reviews, review ?? '');
       return { status: 200, body };
     } catch (e) {
       return { status: 404, body: { error: message(e) } };

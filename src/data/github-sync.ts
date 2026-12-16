@@ -4,33 +4,33 @@
 // browser build that is localStorage, readable by any script on the page's origin; on Android it is app-private.
 // The local copy is app storage in Tauri (Android, desktop) and localStorage in the browser.
 // Sync runs on start, when the app goes to the background, 10 minutes after the last change, and on "Sync now".
-import { isTauri } from "@tauri-apps/api/core";
-import { appDataDir, join } from "@tauri-apps/api/path";
-import { useSyncExternalStore } from "react";
-import type { DataFs } from "../../lib/store/fs-store";
-import { githubApi, type RepoRef } from "../../lib/store/github-api";
-import { memoryFs } from "../../lib/store/memory-fs";
-import { syncedFs, type Sync, type SyncState } from "../../lib/store/synced-fs";
-import { tauriFs } from "./tauri-fs";
+import { isTauri } from '@tauri-apps/api/core';
+import { appDataDir, join } from '@tauri-apps/api/path';
+import { useSyncExternalStore } from 'react';
+import type { DataFs } from '../../lib/store/fs-store';
+import { githubApi, type RepoRef } from '../../lib/store/github-api';
+import { memoryFs } from '../../lib/store/memory-fs';
+import { syncedFs, type Sync, type SyncState } from '../../lib/store/synced-fs';
+import { tauriFs } from './tauri-fs';
 
 export interface GitHubConfig extends RepoRef {
   token: string;
 }
 
-const CONFIG = "tallylift.github";
+const CONFIG = 'tallylift.github';
 /** Per repo and branch, so a disconnect keeps the queue and local copy, and another repo never mixes with them. */
 const repoId = (c: RepoRef) => `${c.owner}/${c.repo}@${c.branch}`;
 const STATE = (c: RepoRef) => `tallylift.githubSync:${repoId(c)}`;
 const FILES = (c: RepoRef) => `tallylift.githubFiles:${repoId(c)}`;
 /** The data-folder value in Shell for a synced store: "github:owner/repo@branch". */
 export const dirFor = (c: RepoRef): string => `github:${c.owner}/${c.repo}@${c.branch}`;
-export const isGitHubDir = (dir: string): boolean => dir.startsWith("github:");
+export const isGitHubDir = (dir: string): boolean => dir.startsWith('github:');
 const IDLE_MS = 10 * 60 * 1000;
 
 export function getConfig(): GitHubConfig | null {
   try {
-    const c = JSON.parse(localStorage.getItem(CONFIG) ?? "null") as GitHubConfig | null;
-    return c?.token && c.owner && c.repo ? { ...c, branch: c.branch || "main" } : null;
+    const c = JSON.parse(localStorage.getItem(CONFIG) ?? 'null') as GitHubConfig | null;
+    return c?.token && c.owner && c.repo ? { ...c, branch: c.branch || 'main' } : null;
   } catch {
     return null;
   }
@@ -55,28 +55,30 @@ export function disconnect(): void {
 /** A DataFs whose root is only known after an async call (Tauri's app data dir). */
 function lazyFs(make: Promise<DataFs>): DataFs {
   return {
-    readText: async (p) => (await make).readText(p),
+    readText: async p => (await make).readText(p),
     writeText: async (p, t) => (await make).writeText(p, t),
-    list: async (d) => (await make).list(d),
-    exists: async (p) => (await make).exists(p),
-    mkdirp: async (d) => (await make).mkdirp(d),
-    remove: async (p) => (await make).remove(p),
+    list: async d => (await make).list(d),
+    exists: async p => (await make).exists(p),
+    mkdirp: async d => (await make).mkdirp(d),
+    remove: async p => (await make).remove(p),
   };
 }
 
 function localCopy(c: RepoRef): DataFs {
   if (isTauri())
-    return lazyFs(appDataDir().then(async (d) => tauriFs(await join(d, "github", c.owner, c.repo, encodeURIComponent(c.branch)))));
-  const fs = memoryFs((JSON.parse(localStorage.getItem(FILES(c)) ?? "null") as Record<string, string> | null) ?? {});
+    return lazyFs(
+      appDataDir().then(async d => tauriFs(await join(d, 'github', c.owner, c.repo, encodeURIComponent(c.branch)))),
+    );
+  const fs = memoryFs((JSON.parse(localStorage.getItem(FILES(c)) ?? 'null') as Record<string, string> | null) ?? {});
   const keep = () => localStorage.setItem(FILES(c), JSON.stringify(fs.files));
   const write = fs.writeText;
   const remove = fs.remove;
   fs.writeText = async (p, t) => (await write(p, t), keep());
-  fs.remove = async (p) => (await remove(p), keep());
+  fs.remove = async p => (await remove(p), keep());
   return fs;
 }
 
-const device = (): string => (/android/i.test(navigator.userAgent) ? "Android" : isTauri() ? "desktop" : "browser");
+const device = (): string => (/android/i.test(navigator.userAgent) ? 'Android' : isTauri() ? 'desktop' : 'browser');
 
 interface Active {
   fs: DataFs & Sync;
@@ -94,33 +96,33 @@ export function githubFs(onPulled: () => void): (DataFs & Sync) | null {
     localCopy(config),
     githubApi(config, config.token),
     {
-      load: () => JSON.parse(localStorage.getItem(STATE(config)) ?? "null") as SyncState | null,
-      save: (s) => localStorage.setItem(STATE(config), JSON.stringify(s)),
+      load: () => JSON.parse(localStorage.getItem(STATE(config)) ?? 'null') as SyncState | null,
+      save: s => localStorage.setItem(STATE(config), JSON.stringify(s)),
     },
     { device: device() },
   );
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const run = () => void fs.sync().then((r) => r.ok && r.pulled && onPulled());
+  const run = () => void fs.sync().then(r => r.ok && r.pulled && onPulled());
   const unsub = fs.subscribe(() => {
     // Every local write (and status change) lands here: push 10 minutes after the last one.
     clearTimeout(timer);
     if (Object.keys(fs.state().pending).length) timer = setTimeout(run, IDLE_MS);
-    listeners.forEach((l) => l());
+    listeners.forEach(l => l());
   });
-  const hidden = () => document.visibilityState === "hidden" && Object.keys(fs.state().pending).length && run();
+  const hidden = () => document.visibilityState === 'hidden' && Object.keys(fs.state().pending).length && run();
   const online = () => run();
-  document.addEventListener("visibilitychange", hidden);
-  addEventListener("online", online);
-  addEventListener("pagehide", hidden);
+  document.addEventListener('visibilitychange', hidden);
+  addEventListener('online', online);
+  addEventListener('pagehide', hidden);
   run();
   active = {
     fs,
     stop: () => {
       clearTimeout(timer);
       unsub();
-      document.removeEventListener("visibilitychange", hidden);
-      removeEventListener("online", online);
-      removeEventListener("pagehide", hidden);
+      document.removeEventListener('visibilitychange', hidden);
+      removeEventListener('online', online);
+      removeEventListener('pagehide', hidden);
     },
   };
   return fs;
@@ -129,7 +131,7 @@ export function githubFs(onPulled: () => void): (DataFs & Sync) | null {
 /** Live sync status for the Settings card; null when sync isn't set up. */
 export function useSync(): { fs: DataFs & Sync; state: SyncState } | null {
   const state = useSyncExternalStore(
-    (cb) => (listeners.add(cb), () => void listeners.delete(cb)),
+    cb => (listeners.add(cb), () => void listeners.delete(cb)),
     () => active?.fs.state() ?? null,
   );
   return active && state ? { fs: active.fs, state } : null;

@@ -1,120 +1,124 @@
 // Silo 2: what comes next after a finished, skipped, one-off or never-logged day. "Today" is always an argument.
-import { describe, expect, test } from "vitest";
-import { isComplete, nextUp, planNext, startedHistory } from "../lib/active.ts";
-import { parseLog } from "../lib/parse-log.ts";
-import { ageOn } from "../lib/dates.ts";
-import { parseProgram } from "../lib/program.ts";
-import { planToLog, customPlan } from "../lib/templates.ts";
-import type { Logs } from "../lib/types.ts";
-import { day, program } from "./plan-helpers.ts";
+import { describe, expect, test } from 'vitest';
+import { isComplete, nextUp, planNext, startedHistory } from '../lib/active.ts';
+import { parseLog } from '../lib/parse-log.ts';
+import { ageOn } from '../lib/dates.ts';
+import { parseProgram } from '../lib/program.ts';
+import { planToLog, customPlan } from '../lib/templates.ts';
+import type { Logs } from '../lib/types.ts';
+import { day, program } from './plan-helpers.ts';
 
-const PPL = program(["Push", "Pull", "Legs"], ["Push", "Pull", "Legs", "Hockey"]);
+const PPL = program(['Push', 'Pull', 'Legs'], ['Push', 'Pull', 'Legs', 'Hockey']);
 const next = (logs: Logs, counting: string[] = []) => nextUp(parseProgram(PPL), logs, counting)?.name;
 const session = (text: string | undefined) => text?.match(/^session: (.*)$/m)?.[1];
 
-describe("next up after a finished day", () => {
-  test("moves one step on, and wraps round", () => {
-    expect(next({})).toBe("Push");
-    expect(next({ "2026-12-01": day("Push") })).toBe("Pull");
-    expect(next({ "2026-12-01": day("Push"), "2026-12-02": day("Pull"), "2026-12-03": day("Legs") })).toBe("Push");
+describe('next up after a finished day', () => {
+  test('moves one step on, and wraps round', () => {
+    expect(next({})).toBe('Push');
+    expect(next({ '2026-12-01': day('Push') })).toBe('Pull');
+    expect(next({ '2026-12-01': day('Push'), '2026-12-02': day('Pull'), '2026-12-03': day('Legs') })).toBe('Push');
   });
-  test("Today plans it the next day, dated with the given today", () => {
-    const out = planNext({ "2026-12-01": day("Push") }, PPL, "2026-12-02");
-    expect(out?.date).toBe("2026-12-02");
-    expect(out?.text).toContain("date: 2026-12-02");
-    expect(session(out?.text)).toBe("Pull");
+  test('Today plans it the next day, dated with the given today', () => {
+    const out = planNext({ '2026-12-01': day('Push') }, PPL, '2026-12-02');
+    expect(out?.date).toBe('2026-12-02');
+    expect(out?.text).toContain('date: 2026-12-02');
+    expect(session(out?.text)).toBe('Pull');
   });
-  test("a day finished today stays on screen until the given today moves on", () => {
-    const logs = { "2026-12-01": day("Push") };
-    expect(planNext(logs, PPL, "2026-12-01")).toBeNull();
-    expect(planNext(logs, PPL, "2026-12-02")).not.toBeNull();
+  test('a day finished today stays on screen until the given today moves on', () => {
+    const logs = { '2026-12-01': day('Push') };
+    expect(planNext(logs, PPL, '2026-12-01')).toBeNull();
+    expect(planNext(logs, PPL, '2026-12-02')).not.toBeNull();
   });
-  test("history is read in date order, not insertion order", () => {
-    expect(next({ "2026-12-02": day("Pull"), "2026-12-01": day("Push") })).toBe("Legs");
-  });
-});
-
-describe("next up after a skipped day", () => {
-  test("days off in between change nothing: the rotation goes by sessions, not the calendar", () => {
-    const logs = { "2026-12-01": day("Push") };
-    expect(session(planNext(logs, PPL, "2026-12-09")?.text)).toBe("Pull");
-    expect(planNext(logs, PPL, "2026-12-09")?.date).toBe("2026-12-09");
-  });
-  test("doing a different session from the rotation skips ahead to it", () => {
-    expect(next({ "2026-12-01": day("Push"), "2026-12-02": day("Legs") })).toBe("Push");
-  });
-  test("a day started but not finished still counts as done for the rotation", () => {
-    const logs = { "2026-12-01": day("Push", 1, 3) };
-    expect(isComplete(logs["2026-12-01"])).toBe(false);
-    expect(next(logs)).toBe("Pull");
-    expect(planNext(logs, PPL, "2026-12-02")).toBeNull(); // still in progress, so Today keeps it
+  test('history is read in date order, not insertion order', () => {
+    expect(next({ '2026-12-02': day('Pull'), '2026-12-01': day('Push') })).toBe('Legs');
   });
 });
 
-describe("next up after a one-off", () => {
-  test("a session outside the rotation does not move it", () => {
-    expect(next({ "2026-12-01": day("Push"), "2026-12-02": day("Legs with a friend") })).toBe("Pull");
+describe('next up after a skipped day', () => {
+  test('days off in between change nothing: the rotation goes by sessions, not the calendar', () => {
+    const logs = { '2026-12-01': day('Push') };
+    expect(session(planNext(logs, PPL, '2026-12-09')?.text)).toBe('Pull');
+    expect(planNext(logs, PPL, '2026-12-09')?.date).toBe('2026-12-09');
   });
-  test("a spare session in the split but not in the rotation does not move it either", () => {
-    expect(next({ "2026-12-01": day("Push"), "2026-12-02": day("Hockey") })).toBe("Pull");
+  test('doing a different session from the rotation skips ahead to it', () => {
+    expect(next({ '2026-12-01': day('Push'), '2026-12-02': day('Legs') })).toBe('Push');
+  });
+  test('a day started but not finished still counts as done for the rotation', () => {
+    const logs = { '2026-12-01': day('Push', 1, 3) };
+    expect(isComplete(logs['2026-12-01'])).toBe(false);
+    expect(next(logs)).toBe('Pull');
+    expect(planNext(logs, PPL, '2026-12-02')).toBeNull(); // still in progress, so Today keeps it
+  });
+});
+
+describe('next up after a one-off', () => {
+  test('a session outside the rotation does not move it', () => {
+    expect(next({ '2026-12-01': day('Push'), '2026-12-02': day('Legs with a friend') })).toBe('Pull');
+  });
+  test('a spare session in the split but not in the rotation does not move it either', () => {
+    expect(next({ '2026-12-01': day('Push'), '2026-12-02': day('Hockey') })).toBe('Pull');
   });
   test("after a finished one-off, Today plans the rotation's next session", () => {
-    const logs = { "2026-12-01": day("Push"), "2026-12-02": day("Legs with a friend") };
-    expect(session(planNext(logs, PPL, "2026-12-03")?.text)).toBe("Pull");
+    const logs = { '2026-12-01': day('Push'), '2026-12-02': day('Legs with a friend') };
+    expect(session(planNext(logs, PPL, '2026-12-03')?.text)).toBe('Pull');
   });
 });
 
-describe("next up after a planned day that was never logged", () => {
-  const logs = { "2026-12-01": day("Push"), "2026-12-02": day("Pull", 0) };
-  test("it does not count: the rotation still waits for that session", () => {
-    expect(startedHistory(logs)).toEqual(["Push"]);
-    expect(next(logs)).toBe("Pull");
+describe('next up after a planned day that was never logged', () => {
+  const logs = { '2026-12-01': day('Push'), '2026-12-02': day('Pull', 0) };
+  test('it does not count: the rotation still waits for that session', () => {
+    expect(startedHistory(logs)).toEqual(['Push']);
+    expect(next(logs)).toBe('Pull');
   });
   test("today's planned session is counted when asked, so Next up shows the one after it", () => {
-    expect(next(logs, ["Pull"])).toBe("Legs");
+    expect(next(logs, ['Pull'])).toBe('Legs');
   });
-  test("Today keeps showing it on later days instead of planning another", () => {
-    expect(planNext(logs, PPL, "2026-12-05")).toBeNull();
+  test('Today keeps showing it on later days instead of planning another', () => {
+    expect(planNext(logs, PPL, '2026-12-05')).toBeNull();
   });
 });
 
-describe("only done days count, the same days the coach counts", () => {
+describe('only done days count, the same days the coach counts', () => {
   const withStatus = (session: string, status: string) =>
     parseLog(`---\nsession: ${session}\nstatus: ${status}\n---\n\n## Actual\n- Leg Press: 60x10\n`);
-  test("sets on a day still marked planned or skipped do not move the rotation", () => {
-    expect(startedHistory({ "2026-12-01": day("Push"), "2026-12-02": withStatus("Pull", "planned") })).toEqual(["Push"]);
-    expect(startedHistory({ "2026-12-01": day("Push"), "2026-12-02": withStatus("Pull", "skipped") })).toEqual(["Push"]);
+  test('sets on a day still marked planned or skipped do not move the rotation', () => {
+    expect(startedHistory({ '2026-12-01': day('Push'), '2026-12-02': withStatus('Pull', 'planned') })).toEqual([
+      'Push',
+    ]);
+    expect(startedHistory({ '2026-12-01': day('Push'), '2026-12-02': withStatus('Pull', 'skipped') })).toEqual([
+      'Push',
+    ]);
   });
-  test("a quoted done counts", () => {
-    expect(startedHistory({ "2026-12-01": withStatus("Push", '"done"') })).toEqual(["Push"]);
+  test('a quoted done counts', () => {
+    expect(startedHistory({ '2026-12-01': withStatus('Push', '"done"') })).toEqual(['Push']);
   });
-  test("a done day with only cardio does not count", () => {
-    const cardio = parseLog("---\nsession: Push\nstatus: done\n---\n\n## Cardio\n- Spin 30 min\n");
-    expect(startedHistory({ "2026-12-01": cardio })).toEqual([]);
-  });
-});
-
-describe("Today only plans from an active split", () => {
-  test("a paused or ended split, or no program, plans nothing", () => {
-    expect(planNext({}, program(["Push", "Pull"], ["Push", "Pull"], "paused"), "2026-12-01")).toBeNull();
-    expect(planNext({}, program(["Push", "Pull"], ["Push", "Pull"], "ended"), "2026-12-01")).toBeNull();
-    expect(planNext({}, null, "2026-12-01")).toBeNull();
-  });
-  test("no rotation line falls back to the order the sessions are listed in", () => {
-    const md = program([], ["Upper", "Lower"]);
-    expect(nextUp(parseProgram(md), { "2026-12-01": day("Upper") })?.name).toBe("Lower");
+  test('a done day with only cardio does not count', () => {
+    const cardio = parseLog('---\nsession: Push\nstatus: done\n---\n\n## Cardio\n- Spin 30 min\n');
+    expect(startedHistory({ '2026-12-01': cardio })).toEqual([]);
   });
 });
 
-describe("dates are arguments, never the clock", () => {
-  test("planToLog dates the log with the date it is given", () => {
-    const plan = customPlan(["A"]);
-    plan.sessions[0]!.slots.push({ exercise: "Leg Press", sets: 2, reps: [8, 12], kg: 0 });
-    expect(planToLog(plan, "2031-02-03")).toContain("date: 2031-02-03\nsession: A");
-    expect(planToLog(plan, "2031-02-03")).toContain("- Leg Press: BW x 8-12, BW x 8-12");
+describe('Today only plans from an active split', () => {
+  test('a paused or ended split, or no program, plans nothing', () => {
+    expect(planNext({}, program(['Push', 'Pull'], ['Push', 'Pull'], 'paused'), '2026-12-01')).toBeNull();
+    expect(planNext({}, program(['Push', 'Pull'], ['Push', 'Pull'], 'ended'), '2026-12-01')).toBeNull();
+    expect(planNext({}, null, '2026-12-01')).toBeNull();
   });
-  test("ageOn needs the day to count to", () => {
-    expect(ageOn("1990-06-15", "2026-06-14")).toBe(35);
-    expect(ageOn("1990-06-15", "2026-06-15")).toBe(36);
+  test('no rotation line falls back to the order the sessions are listed in', () => {
+    const md = program([], ['Upper', 'Lower']);
+    expect(nextUp(parseProgram(md), { '2026-12-01': day('Upper') })?.name).toBe('Lower');
+  });
+});
+
+describe('dates are arguments, never the clock', () => {
+  test('planToLog dates the log with the date it is given', () => {
+    const plan = customPlan(['A']);
+    plan.sessions[0]!.slots.push({ exercise: 'Leg Press', sets: 2, reps: [8, 12], kg: 0 });
+    expect(planToLog(plan, '2031-02-03')).toContain('date: 2031-02-03\nsession: A');
+    expect(planToLog(plan, '2031-02-03')).toContain('- Leg Press: BW x 8-12, BW x 8-12');
+  });
+  test('ageOn needs the day to count to', () => {
+    expect(ageOn('1990-06-15', '2026-06-14')).toBe(35);
+    expect(ageOn('1990-06-15', '2026-06-15')).toBe(36);
   });
 });

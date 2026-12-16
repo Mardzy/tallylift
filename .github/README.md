@@ -19,7 +19,7 @@ A PR runs only the jobs its files need. The first job, `changes`, lists the file
 
 | The PR changes | Jobs that run |
 |---|---|
-| Only docs or editor config (`README.md` files outside `sample-data/`, `CONTRIBUTING.md`, `AGENTS.md`, `CLAUDE.md`, `docs/`, `.claude/`, `biome.json`) | `lint` |
+| Only docs or editor config (`README.md` files outside `sample-data/`, `CONTRIBUTING.md`, `AGENTS.md`, `CLAUDE.md`, `docs/`, `.claude/`, `eslint.config.js`, `eslint-rules/`, `prettier.config.js`, `.prettierignore`) | `lint` |
 | A screen or component only its own silo uses (`SILO_FILES` in the script), or that silo's spec | `lint`, `typecheck`, `unit`, `build`, that silo's e2e job plus `e2e (@shell)`, `visual` |
 | Anything else: `lib/`, `sample-data/`, shared pieces such as `Page.tsx`, `settings.ts`, `Shell.tsx`, `routes.tsx`, `e2e/helpers.ts`, a new file | every job except `cargo check` |
 | `src-tauri/` or `scripts/with-cargo.sh` | `lint`, `cargo check` |
@@ -42,7 +42,7 @@ When a silo gets a new screen or component that only it uses, add it to `SILO_FI
 
 | Check (job name) | What it catches | Run it locally |
 |---|---|---|
-| `lint` | Biome lint rules and formatting | `pnpm lint` and `pnpm format:check` (`pnpm format` fixes formatting; `pnpm exec biome ci` runs both like CI) |
+| `lint` | ESLint rules and Prettier formatting | `pnpm lint` and `pnpm format:check` (`pnpm format` fixes formatting, `pnpm lint --fix` fixes what ESLint can) |
 | `typecheck` | Type errors | `pnpm typecheck` |
 | `unit` | Vitest unit tests in `test/` | `pnpm test` |
 | `build` | Vite production build | `pnpm build` |
@@ -51,7 +51,7 @@ When a silo gets a new screen or component that only it uses, add it to `SILO_FI
 | `visual` | Screenshots against the baselines, in `mcr.microsoft.com/playwright:v1.63.0-noble` | `pnpm visual`; matches CI only inside that image (see below) |
 | `cargo check` | The Rust shell in `src-tauri` compiles for desktop Linux | `pnpm build && cd src-tauri && cargo check` |
 
-Before pushing: `pnpm exec biome ci && pnpm check && pnpm build && pnpm e2e`.
+Before pushing: `pnpm lint && pnpm format:check && pnpm check && pnpm build && pnpm e2e`.
 
 When a job fails, the PR shows the failing line as an annotation (lint, e2e, visual), and failed e2e and visual jobs
 upload their Playwright report as an artifact (`e2e-results-<silo>`, `visual-report`) on the run's summary page. The
@@ -59,17 +59,32 @@ visual report has the expected, actual and diff image for each screen.
 
 ### Lint and formatting
 
-Biome (`biome.json`) runs its recommended rules plus the React hooks rules. It is not ESLint because
-typescript-eslint does not support TypeScript 7 yet.
+ESLint (`eslint.config.js`, flat config) and Prettier (`prettier.config.js`), the same tools and settings Fluent UI
+v9 uses. The ESLint config follows Fluent's own (`@fluentui/eslint-plugin`'s `flat/react` in microsoft/fluentui):
+its core rules, `typescript-eslint` with type information (`no-floating-promises`, `no-deprecated`,
+`consistent-type-imports`), `react`, `react-hooks` with the React Compiler rules, `jsx-a11y`, and
+`@griffel/eslint-plugin`. Fluent's `ban-context-export` and `no-context-default-value` are copied into
+`eslint-rules/fluentui.js`, because Fluent's plugin is private to its monorepo and the npm copy is for ESLint 8.
+Prettier uses Fluent's settings: 120 columns, single quotes, trailing commas, `x => x` arrows.
 
-The config starts from what passes on today's code, so nobody had to fix other silos' files:
+Two levels, set once:
 
-- **Rules turned off** under `linter.rules` are ones today's code breaks (for example `useExhaustiveDependencies`,
-  `noNonNullAssertion`, a few a11y rules). `useHookAtTopLevel` is on. When a silo cleans up its files, turn a rule
-  back on for those files with an `overrides` entry, or for everyone once the whole codebase passes.
-- **Files not yet formatted** are listed as `!path` under `formatter.includes`. Every other file, including every
-  new file, must be formatted. To adopt a file: `pnpm exec biome format --write <file>`, then delete its line.
-  Markdown is not formatted.
+- **New code** in `src/app/`, `src/ui/`, `src/shared/` and `src/features/` passes every rule from day one, including
+  TallyLift's own: no `style` props, no text in JSX or in text props and `showToast(…)` (it comes from the feature's
+  `strings.ts`), no raw colours or sizes in `*.styles.ts`, `import * as React`, no `forwardRef`, functions under 80
+  lines, and imports that point down (`ui/` never imports `features/`, `shared/`, `app/` or `data/`).
+- **Legacy**: everything else. The rules today's code breaks (`react/jsx-no-bind`, `no-shadow`, `@griffel/styles-file`
+  and a few more) are off for it in the "Legacy quarantine" blocks. A cleanup moves files into the new folders rather
+  than editing that list; once no legacy file breaks a rule, delete its line.
+
+**Files not yet formatted** are listed in `.prettierignore`, below the generated paths. Every other file, including
+every new file, must be formatted. Formatting the rest waits for the lib fixes in #36 and #37. To adopt a file:
+`pnpm exec prettier --write <file>`, then delete its line. Markdown is not formatted.
+
+**TypeScript 7.** `typescript-eslint` needs TypeScript's JS API, which TypeScript 7 (the Go compiler `pnpm typecheck`
+uses) doesn't ship. `.pnpmfile.cjs` gives `typescript-eslint`'s packages TypeScript 6 of their own; drop it once
+`typescript-eslint` supports 7. ESLint is on 10, and `eslint-plugin-react` and `eslint-plugin-jsx-a11y` don't list 10
+as a peer yet, so they load through `@eslint/compat`'s `fixupPluginRules`.
 
 ## e2e tests and silo tags
 

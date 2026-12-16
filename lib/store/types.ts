@@ -1,7 +1,7 @@
 // Where training data comes from. Everything that reads data goes through this
 // interface, so the storage can change (markdown files today, a database or an
 // API later) without touching the page or the session logic.
-import type { ExerciseNames, Logs, Reviews } from "../types.ts";
+import type { ExerciseNames, Logs, Reviews } from '../types.ts';
 
 export interface TrainingStore {
   /** The athlete shown when none is named. */
