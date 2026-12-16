@@ -50,6 +50,8 @@ Work that is not a silo (docs, CI, sync) gets its own issue in the same shape.
 
 - **One feature branch and one PR into `main` per silo** (a big silo can be split into a few PRs; its issue says so).
   The PR says `Closes #<issue>`.
+- **Write code to the [Code rules](AGENTS.md#code-rules)** ([conventions](docs/conventions.md)). New code goes in
+  `src/app`, `src/ui`, `src/shared` or `src/features`, where lint enforces them; never copy patterns from legacy files.
 - **Touch only the files listed under Scope.** Anything another silo needs goes on that silo's issue.
 - CI (`check.yml`) must be green: lint and formatting, typecheck, unit tests, build, e2e per silo, visual and
   `cargo check`. Each runs locally with the command in [.github/README.md](.github/README.md).
@@ -60,7 +62,8 @@ Work that is not a silo (docs, CI, sync) gets its own issue in the same shape.
 - The PR for a UI change embeds before and after phone-size screenshots, plus a side-by-side, committed under
   `docs/screenshots/<change>/`.
 
-**Done means**: the acceptance criteria are ticked, the silo's own checks pass, and Paul has tried it on his phone.
+**Done means**: the acceptance criteria are ticked, the code follows the [Code rules](AGENTS.md#code-rules), the silo's
+own checks pass (CI is required to merge), and Paul has tried it on his phone.
 
 ## Data
 

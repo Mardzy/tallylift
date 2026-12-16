@@ -19,7 +19,7 @@ import fluentui from './eslint-rules/fluentui.js';
 
 const NEW_CODE = ['src/app/**', 'src/ui/**', 'src/shared/**', 'src/features/**'];
 const TEST_FILES = ['test/**', 'e2e/**', '**/*.test.{ts,tsx}', '**/*.spec.{ts,tsx}'];
-const NODE_FILES = ['scripts/**', '*.config.{js,ts}', 'eslint-rules/**', '.pnpmfile.cjs', ...TEST_FILES];
+const NODE_FILES = ['scripts/**', '.claude/**', '*.config.{js,ts}', 'eslint-rules/**', '.pnpmfile.cjs', ...TEST_FILES];
 
 /** Fluent core rules (configs/core.js). */
 const fluentCoreRules = {
@@ -263,7 +263,7 @@ export default defineConfig(
     rules: { 'react/jsx-no-bind': 'off', 'no-console': 'off', 'max-lines-per-function': 'off' },
   },
   {
-    files: ['scripts/**'],
+    files: ['scripts/**', '.claude/**'],
     rules: { 'no-console': 'off' },
   },
 

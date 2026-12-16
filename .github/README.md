@@ -35,21 +35,24 @@ once it merges. That guards against mistakes, not a hostile PR: on `pull_request
 the PR, so review changes under `.github/` and `scripts/` with care.
 Pushes to `main` and manual runs always run everything.
 
-When a silo gets a new screen or component that only it uses, add it to `SILO_FILES` to get the faster run. `pnpm test` checks the script (`test/ci-affected.test.ts`). To see what a branch would run:
+New code needs no list: a file under `src/features/<name>/` runs that feature's e2e job (`FEATURE_DIRS` in the script),
+and a test next to the code (`src/**/*.test.ts(x)`) runs typecheck, unit and build only. For a legacy screen or
+component that only one silo uses, add it to `SILO_FILES` to get the faster run. `pnpm test` checks the script (`test/ci-affected.test.ts`). To see what a branch would run:
 `git diff --name-only origin/main... | node scripts/ci-affected.ts`.
 
 ## Checks
 
 | Check (job name) | What it catches | Run it locally |
 |---|---|---|
-| `lint` | ESLint rules and Prettier formatting | `pnpm lint` and `pnpm format:check` (`pnpm format` fixes formatting, `pnpm lint --fix` fixes what ESLint can) |
+| `lint` | ESLint rules and Prettier formatting. Also writes the size and style metrics for `src/` (`scripts/code-metrics.ts`) to the run's summary page | `pnpm lint` and `pnpm format:check` (`pnpm format` fixes formatting, `pnpm lint --fix` fixes what ESLint can) |
 | `typecheck` | Type errors | `pnpm typecheck` |
-| `unit` | Vitest unit tests in `test/` | `pnpm test` |
+| `unit` | Vitest tests in `test/` and next to the code in `src/` | `pnpm test` |
 | `build` | Vite production build | `pnpm build` |
 | `e2e (@train)` … `e2e (@results)` | One silo's end-to-end tests: `@train`, `@shell`, `@profile`, `@library`, `@splits`, `@first-run`, `@results` | `pnpm e2e --grep @train` (any tag) |
 | `e2e (untagged)` | Any e2e test without one of those tags, so a new spec is never skipped | `pnpm e2e --grep-invert "@train\|@shell\|@profile\|@library\|@splits\|@first-run\|@results"` |
 | `visual` | Screenshots against the baselines, in `mcr.microsoft.com/playwright:v1.63.0-noble` | `pnpm visual`; matches CI only inside that image (see below) |
 | `cargo check` | The Rust shell in `src-tauri` compiles for desktop Linux | `pnpm build && cd src-tauri && cargo check` |
+| `ci` | Waits for every job above and fails if one failed or was cancelled (a skipped job is fine). The one check to require | runs on GitHub only |
 
 Before pushing: `pnpm lint && pnpm format:check && pnpm check && pnpm build && pnpm e2e`.
 
@@ -116,7 +119,7 @@ next push to the branch does (or run `check` by hand from Actions). Review the n
 
 ## Branch protection for `main` (Paul)
 
-Today the `Main` ruleset only blocks deleting `main` and force-pushes: no checks or reviews are required, and the
-checks above are read from the PR's list. If you add a required-checks rule, require only jobs that run on every
-PR (`changes`, `lint`, `typecheck`, `unit`, `build`). Don't require a job such as `e2e (@train)` or `visual`: a PR
-that doesn't need one never reports it, so GitHub would wait for it forever.
+The `Main` ruleset applies to the default branch and requires a pull request (no approvals, since PRs are opened under
+Paul's account) and these checks: `changes`, `lint`, `typecheck`, `unit`, `build`, and `ci` once it is on `main`.
+`ci` stands in for the e2e, visual and cargo jobs: a PR that doesn't need one of those never reports it, so requiring
+it directly would make GitHub wait forever. It also blocks deleting `main` and force-pushes.
