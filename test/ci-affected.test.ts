@@ -41,6 +41,30 @@ describe('which CI jobs a PR needs', () => {
     expect(affected(['e2e/smoke.spec.ts'])).toMatchObject({ app: true, e2e: [], visual: false, cargo: false });
   });
 
+  it('a feature folder: that feature, @shell and visual, with no list to update', () => {
+    expect(affected(['src/features/train/WorkoutContainer.tsx'])).toMatchObject({
+      app: true,
+      e2e: ['@train', '@shell'],
+      visual: true,
+    });
+    expect(affected(['src/features/first-run/wizard/steps/EditStep.tsx']).e2e).toEqual(['@shell', '@first-run']);
+    expect(affected(['src/features/about/AboutScreen.tsx']).e2e).toEqual(['@shell']);
+  });
+
+  it('a test next to the code: typecheck, unit and build only', () => {
+    expect(affected(['src/features/first-run/wizard/planEdits.test.ts'])).toMatchObject({
+      app: true,
+      e2e: [],
+      visual: false,
+    });
+  });
+
+  it('new shared folders run every e2e job', () => {
+    for (const f of ['src/ui/Stepper/Stepper.tsx', 'src/shared/strings.ts', 'src/app/Shell.tsx']) {
+      expect(affected([f]).e2e).toEqual(ALL);
+    }
+  });
+
   it('a shared or unknown file: every e2e job', () => {
     for (const f of [
       'lib/types.ts',

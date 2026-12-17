@@ -69,6 +69,9 @@ jobs:
       - run: pnpm lint
       - run: pnpm format:check
         if: success() || failure()
+      # Size and style metrics for src/ on the run's summary page. Information only.
+      - run: node scripts/code-metrics.ts >> "$GITHUB_STEP_SUMMARY"
+        if: success() || failure()
 
   typecheck:
     name: typecheck
@@ -218,3 +221,22 @@ jobs:
       - run: mkdir -p dist && echo '<!doctype html><title>TallyLift</title>' > dist/index.html
       - working-directory: src-tauri
         run: cargo check --locked
+
+  # One check to require in the Main ruleset. e2e and visual only run when a PR needs them, so they can't be
+  # required themselves; this job waits for every job and fails if any of them failed or was cancelled.
+  # A skipped job is fine: ci-affected.ts decided the PR doesn't need it.
+  ci:
+    name: ci
+    needs: [changes, lint, typecheck, unit, build, e2e, smoke, visual, cargo]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Every job passed or was skipped
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Job results: $RESULTS"
+          for r in $RESULTS; do
+            if [ "$r" = failure ] || [ "$r" = cancelled ]; then exit 1; fi
+          done

@@ -11,6 +11,9 @@ Both run the real UI in Chromium (touch) against the browser demo's sample data 
 | `pnpm visual` | Looks: screenshots compared with the baselines in `visual/__screenshots__/` |
 | `pnpm visual --grep @train` | One silo's screenshots |
 
+Specs find elements by role and visible text, written out literally. Don't import a feature's `strings.ts` into a spec:
+the literal text is what catches an unintended wording change.
+
 ## Specs by silo
 
 | Spec | Tag | Silo |

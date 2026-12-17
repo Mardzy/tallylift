@@ -3,6 +3,11 @@
 The React UI (Fluent UI components, themed in `theme.ts`). It gets all its data through [`data/`](#data) and never
 touches files itself. Pure logic lives in [`lib/`](../lib/README.md).
 
+**Layout is changing** ([#41](https://github.com/Mardzy/tallylift/issues/41)). New code goes in `app/`, `ui/`, `shared/`
+and `features/<name>/` and follows the [Code rules](../AGENTS.md#code-rules) and [conventions](../docs/conventions.md).
+The flat files described below are legacy: each cleanup slice rebuilds one feature under `features/` and deletes the
+files it replaces. Don't add to them or copy their patterns.
+
 ## Screens and routes
 
 Hash routes, so deep links and the back button work with no router library. Every screen is one row in
