@@ -1,0 +1,37 @@
+name: Epic
+description: A larger goal split into task issues.
+labels: ['epic']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        An epic is never `agent-ready` itself: its task issues are. Each task follows the Task form.
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What is true when the epic is done, and why it matters.
+    validations:
+      required: true
+  - type: textarea
+    id: tasks
+    attributes:
+      label: Tasks
+      description: One line per task issue, in the order they can merge. Note dependencies.
+      placeholder: |
+        - [ ] #123 ...
+        - [ ] #124 ... (after #123)
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: How to tell the whole epic is finished.
+    validations:
+      required: true
+  - type: textarea
+    id: out
+    attributes:
+      label: Out of scope
+      description: What this epic deliberately leaves out.
