@@ -13,7 +13,7 @@
 //     the dash, the file's line endings (LF or CRLF), and every other line. Saving a set unchanged returns
 //     the text unchanged. A changed set drops its `@<rpe>`, which described the old set.
 // See lib/store/CONTRACT.md.
-import { MISS, parseSets, section } from "./parse-log.ts";
+import { parseSets, section, splitLine } from "./parse-log.ts";
 import type { LogSet } from "./types.ts";
 
 export interface SetToLog {
@@ -25,8 +25,6 @@ export interface SetToLog {
   reps: string;
 }
 
-/** A note starts at " — ", " – ", " -- " or " - " (same rule as the parser). */
-const NOTE = /\s+(?:—|–|--?)\s+/;
 const LOAD = /^(?:\d+(?:\.\d+)?|BW(?:[+-]\d+(?:\.\d+)?)?)$/i;
 const MAX_LOAD = 1000;
 const MAX_REPS = 100;
@@ -48,12 +46,8 @@ export function formatSet(load: string, reps: string): string {
 
 /** Split an Actual line's body into set tokens, the miss marker and the note, so each can be kept. */
 function splitBody(body: string): { tokens: string[]; miss: string; note: string } {
-  const at = body.match(NOTE)?.index;
-  const note = at === undefined ? "" : body.slice(at);
-  let sets = at === undefined ? body : body.slice(0, at);
-  const miss = sets.match(MISS)?.[0] ?? "";
-  if (miss) sets = sets.slice(0, sets.length - miss.length);
-  return { tokens: sets.split(",").map((t) => t.trim()).filter(Boolean), miss: miss.trim(), note };
+  const { sets, miss, note } = splitLine(body);
+  return { tokens: sets.split(",").map((t) => t.trim()).filter(Boolean), miss, note };
 }
 
 const joinBody = (tokens: string[], miss: string, note: string) => `${tokens.join(", ")}${miss ? ` ${miss}` : ""}${note}`;
@@ -144,7 +138,8 @@ function sameExercise(written: string, exercise: string, aliases?: Aliases): boo
     const key = n.trim().toLowerCase();
     return (aliases?.get(key) ?? n.trim()).toLowerCase();
   };
-  return written.trim().toLowerCase() === exercise.trim().toLowerCase() || canonical(written) === canonical(exercise);
+  // Page ids are already canonical, so this is exactly applyAliases' rename (a row name that is also another row's alias goes to that row).
+  return canonical(written) === exercise.trim().toLowerCase();
 }
 
 /** One token as the sets it stands for, each as its own token ("80x5x3 @8" → three "80x5 @8"). */

@@ -28,6 +28,27 @@ const NOTE = /\s+(?:—|–|--?)\s+/;
  * strips it before reading the sets, and so does everything here.
  */
 export const MISS = /\s*\((?:срыв|miss)\s*:[^)]*\)\s*$/i;
+/** A miss marker anywhere, so one with " - " inside ("(miss: 60x5 - grinder)") is not cut by the note rule. */
+const MISS_AT = /\s*\((?:срыв|miss)\s*:[^)]*\)/i;
+
+/**
+ * A line's body split into its sets, the miss marker and the note (each as written, note with its dash).
+ * A marker is the end of the sets when only a note or nothing follows it; a dash inside it starts no note.
+ */
+export function splitLine(body: string): { sets: string; miss: string; note: string } {
+  const m = body.match(MISS_AT);
+  if (m?.index !== undefined) {
+    const before = body.slice(0, m.index);
+    const after = body.slice(m.index + m[0].length);
+    if (!NOTE.test(before) && (!after.trim() || after.search(NOTE) === 0)) return { sets: before, miss: m[0].trim(), note: after.trim() ? after : "" };
+  }
+  const at = body.match(NOTE)?.index;
+  let sets = at === undefined ? body : body.slice(0, at);
+  const note = at === undefined ? "" : body.slice(at);
+  const miss = sets.match(MISS)?.[0] ?? "";
+  if (miss) sets = sets.slice(0, sets.length - miss.length);
+  return { sets, miss: miss.trim(), note };
+}
 
 /** A front-matter field, e.g. `session: Pull A`. */
 export function field(markdown: string, name: string): string | undefined {
@@ -43,7 +64,7 @@ export function section(markdown: string, name: string): string {
 /** The sets in the part of a line before any note and miss marker. */
 export function parseSets(text: string): LogSet[] {
   const sets: LogSet[] = [];
-  for (const [, load = "", reps = "", times] of (text.split(NOTE)[0] ?? "").replace(MISS, "").matchAll(SET)) {
+  for (const [, load = "", reps = "", times] of splitLine(text).sets.matchAll(SET)) {
     const set = { load: load.replace(/\s+/g, "").replace(/^bw/i, "BW"), reps };
     for (let i = 0; i < Number(times ?? 1); i++) sets.push({ ...set });
   }

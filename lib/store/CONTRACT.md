@@ -8,7 +8,7 @@ these rules are tested (`pnpm test test/store`) and any change to them goes thro
 | `test/store-roundtrip.test.ts` | With nothing changed, every file in `sample-data/` and in the coach fixtures comes back byte for byte: logs, `program.md`, `profile.md`, `exercises.md`, directly and through the store. |
 | `test/store-contract.test.ts` | Reading what the coach writes, and writing what the coach would write for the same set, checked against a copy of the coach's own log grammar. Fixtures in `test/fixtures/coach/` are anonymised copies of the shapes in the `training` repo (athlete "alex", made-up numbers). |
 | `test/store-concurrency.test.ts` | A day's file that changed since the app read it never loses that change. |
-| `test/store-logset.test.ts` | Status changes, RPE spellings, CRLF files, comma decimals. |
+| `test/store-logset.test.ts` | Status changes, RPE spellings, CRLF files, comma decimals, miss markers (with a dash inside too), sets under an alias. |
 
 ## Files
 

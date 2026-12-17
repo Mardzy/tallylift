@@ -205,6 +205,25 @@ describe('editing a set the page shows', () => {
     test('a Cyrillic срыв marker is skipped too', () => {
       expect(setAt('## Actual\n- Жим: 60x8 (срыв: 60x5)\n- Жим: 70x3\n', 'Жим', 1)).toEqual({ load: '70', reps: '3' });
     });
+
+    test('a dash inside the marker starts no note: its set is not counted, and an edit keeps the line valid', async () => {
+      const line = '- Bench Press: 60x8 (miss: 60x5 - grinder)\n';
+      const { store } = open(line);
+      expect(await did(store)).toEqual(['60 × 8']);
+      const md = day('done', `## Actual\n${line}`);
+      expect(setAt(md, 'Bench Press', 1)).toBeNull();
+      const out = updateSetInLog(md, 'Bench Press', 0, { load: '61', reps: '1' });
+      expect(out).toContain('- Bench Press: 61x1 (miss: 60x5 - grinder)\n');
+      expect(coachLogErrors(out)).toEqual([]);
+      expect(
+        updateSetInLog(
+          day('done', '## Actual\n- Bench Press: 60x8, 60x8 (miss: 60x5 - grinder) — felt slow\n'),
+          'Bench Press',
+          1,
+          null,
+        ),
+      ).toContain('- Bench Press: 60x8 (miss: 60x5 - grinder) — felt slow\n');
+    });
   });
 
   describe('sets written under an alias (#37)', () => {
@@ -251,6 +270,17 @@ describe('editing a set the page shows', () => {
       expect(setAt(md, 'Bench Press', 2, aliases)).toEqual({ load: '60', reps: '6' });
       expect(updateSetInLog(md, 'Bench Press', 2, null, aliases)).toBe('## Actual\n- Жим: 60x8, 60x7\n');
       expect(setAt(md, 'Bench Press', 0)).toEqual({ load: '60', reps: '6' });
+    });
+
+    test("a row name that is also another row's alias goes to that row, as on the page", async () => {
+      const both = '| Exercise | Aliases |\n|---|---|\n| Incline Bench | Bench Press |\n| Bench Press | bp |\n';
+      const lines = '- Bench Press: 60x8\n- bp: 70x3\n';
+      const { store } = open(lines, { 'exercises.md': both });
+      const actual = (await store.readLogs('alex'))['2026-12-14']!.actual;
+      expect(actual.filter(l => l.exercise === 'Bench Press').flatMap(l => l.sets)).toEqual([
+        { load: '70', reps: '3' },
+      ]);
+      expect(setAt(`## Actual\n${lines}`, 'Bench Press', 0, parseAliases(both))).toEqual({ load: '70', reps: '3' });
     });
   });
 });
