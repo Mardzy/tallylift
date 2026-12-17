@@ -1,0 +1,78 @@
+name: Task
+description: A feature, test or other change, written so an agent can pick it up.
+labels: ['type:feature']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Write it so it can be worked without asking questions. Before adding `agent-ready`, check the
+        [agent-ready checklist](https://github.com/Mardzy/tallylift/blob/main/CONTRIBUTING.md#agent-ready).
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: The problem or goal, in a few sentences. Link the epic if there is one.
+    validations:
+      required: true
+  - type: dropdown
+    id: silo
+    attributes:
+      label: Silo
+      description: The silo that owns the files under Scope ([CONTRIBUTING.md](https://github.com/Mardzy/tallylift/blob/main/CONTRIBUTING.md#silos)). Whoever triages adds the matching `silo:*` label.
+      options:
+        - 0 Test harness and visual regression (silo:0-harness)
+        - 1 Data and storage (silo:1-data)
+        - 2 Plan engine (silo:2-plan)
+        - 3 Train (silo:3-train)
+        - 4 Results and review (silo:4-results)
+        - 5 Library, splits and first run (silo:5-library)
+        - 6 Profile, settings and units (silo:6-profile)
+        - 7 App shell and navigation (silo:7-shell)
+        - 8 Native shell (silo:8-native)
+        - 9 Nutrition (silo:9-nutrition)
+        - Not a silo (docs, CI, sync)
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: The files and folders this issue may touch, one per line. Anything else goes on another issue.
+      placeholder: |
+        - `src/screens/Train.tsx`
+        - `e2e/train.spec.ts`
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: A checklist of testable outcomes. The PR ticks each one.
+      placeholder: |
+        - [ ] ...
+        - [ ] ...
+    validations:
+      required: true
+  - type: textarea
+    id: verify
+    attributes:
+      label: How to verify
+      description: The commands that prove it works, and any check on the phone.
+      placeholder: |
+        pnpm e2e --grep @train
+      render: sh
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Depends on
+      description: Issues or PRs that must merge first, or "None".
+      placeholder: None
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Design links, screenshots, decisions already made.
