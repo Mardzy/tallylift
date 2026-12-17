@@ -65,6 +65,23 @@ Work that is not a silo (docs, CI, sync) gets its own issue in the same shape.
 **Done means**: the acceptance criteria are ticked, the code follows the [Code rules](AGENTS.md#code-rules), the silo's
 own checks pass (CI is required to merge), and Paul has tried it on his phone.
 
+## Trunk rules
+
+`main` is the trunk: it is always green and always shippable, and everything reaches it through a PR.
+
+- **Small PRs, one issue each.** A PR does one thing, says `Closes #<issue>`, and is small enough to review in one
+  sitting. Split a big issue into several PRs rather than one large one.
+- **Short-lived branches.** Branch from the latest `main` and merge within a day or two. GitHub requires the branch to
+  be up to date with `main` before merge: use **Update branch** on the PR, or merge `main` into it.
+- **CI is the gate.** A PR merges only when the `ci` check is green. Never skip, disable or loosen a test to get green.
+- **Squash merge only.** One PR becomes one commit on `main`, titled with the PR title. The branch is deleted after
+  merge.
+- **Revert first when `main` breaks.** If something on `main` is broken (CI red, the app broken on the phone), revert
+  the PR that broke it straight away (**Revert** on the merged PR opens the revert PR), then fix it forward on a new
+  branch. Don't stack fixes on a broken `main`.
+- **No direct pushes, no force-pushes,** for anyone, admins included. The rules and the break-glass procedure are in
+  [Branch protection for `main`](.github/README.md#branch-protection-for-main-paul).
+
 ## Data
 
 Tests and the demo run on fake data only. Before adding any data or fixtures, read

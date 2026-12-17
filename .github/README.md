@@ -119,7 +119,49 @@ next push to the branch does (or run `check` by hand from Actions). Review the n
 
 ## Branch protection for `main` (Paul)
 
-The `Main` ruleset applies to the default branch and requires a pull request (no approvals, since PRs are opened under
-Paul's account) and these checks: `changes`, `lint`, `typecheck`, `unit`, `build`, and `ci` once it is on `main`.
-`ci` stands in for the e2e, visual and cargo jobs: a PR that doesn't need one of those never reports it, so requiring
-it directly would make GitHub wait forever. It also blocks deleting `main` and force-pushes.
+The `Main` ruleset (Settings > Rules > Rulesets > Main) applies to the default branch, with no bypass list, so it
+binds admins too. It:
+
+- requires a pull request to change `main` (no approvals, since PRs are opened under Paul's account), which also
+  blocks direct pushes;
+- requires the `ci` check, with the branch up to date with `main` before merge ("Require branches to be up to date");
+- allows squash merge only;
+- blocks force-pushes and deleting `main`;
+- keeps the code coverage rule (80% minimum).
+
+`ci` is the only required check. It waits for every job in `check.yml` and fails if one failed or was cancelled, so it
+stands in for all of them. Don't require a job such as `e2e (@train)` or `visual` directly: a PR that doesn't need one
+never reports it, so GitHub would wait for it forever.
+
+The repository settings (Settings > General > Pull Requests) allow squash merging only, titled with the PR title and
+described by its body, and delete head branches automatically.
+
+To apply all of this from a terminal (an admin token; the same calls show the current state without `-X`):
+
+```sh
+gh api -X PATCH repos/Mardzy/tallylift \
+  -F allow_squash_merge=true -F allow_merge_commit=false -F allow_rebase_merge=false \
+  -F delete_branch_on_merge=true -f squash_merge_commit_title=PR_TITLE -f squash_merge_commit_message=PR_BODY
+id=$(gh api repos/Mardzy/tallylift/rulesets --jq '.[] | select(.name == "Main") | .id')
+gh api repos/Mardzy/tallylift/rulesets/$id | jq '{name, target, enforcement, conditions, bypass_actors,
+  rules: (.rules | map(
+    if .type == "pull_request" then .parameters.allowed_merge_methods = ["squash"]
+    elif .type == "required_status_checks" then .parameters.strict_required_status_checks_policy = true
+      | .parameters.required_status_checks = [{context: "ci", integration_id: 15368}]
+    else . end))}' | gh api -X PUT repos/Mardzy/tallylift/rulesets/$id --input -
+```
+
+`integration_id` 15368 is GitHub Actions, so only a `ci` check reported by Actions counts.
+
+### Break-glass
+
+When `main` must change and a PR can't do it (CI itself is broken on `main` and the revert can't pass, or GitHub
+Actions is down):
+
+1. Open an issue saying what is broken and why the normal path can't work.
+2. Settings > Rules > Rulesets > Main, set **Enforcement status** to **Disabled** and save, or
+   `gh api -X PUT repos/Mardzy/tallylift/rulesets/<id> -f enforcement=disabled`.
+3. Make the smallest change that fixes it (a revert if possible), and push it.
+4. Set the ruleset back to **Active** straight away (`-f enforcement=active`), and link the commit in the issue.
+
+Never force-push `main`, even with the ruleset off.
