@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: How issues and silos work
+    url: https://github.com/Mardzy/tallylift/blob/main/CONTRIBUTING.md#issues
+    about: Read this before writing an issue.
