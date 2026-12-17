@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { affected, SILO_FILES, SILO_TAGS } from '../scripts/ci-affected.ts';
+import { affected, SILO_FILES, SILO_TAGS, SMOKE_SPEC } from '../scripts/ci-affected.ts';
 
 const ALL = [...SILO_TAGS, 'untagged'];
 
@@ -35,6 +35,34 @@ describe('which CI jobs a PR needs', () => {
       cargo: false,
     });
     expect(affected(['src/HistoryScreen.tsx', 'e2e/library.spec.ts']).e2e).toEqual(['@shell', '@library', '@results']);
+  });
+
+  it('the smoke spec: typecheck, no silo e2e (the smoke job runs it on every PR)', () => {
+    expect(affected(['e2e/smoke.spec.ts'])).toMatchObject({ app: true, e2e: [], visual: false, cargo: false });
+  });
+
+  it('a feature folder: that feature, @shell and visual, with no list to update', () => {
+    expect(affected(['src/features/train/WorkoutContainer.tsx'])).toMatchObject({
+      app: true,
+      e2e: ['@train', '@shell'],
+      visual: true,
+    });
+    expect(affected(['src/features/first-run/wizard/steps/EditStep.tsx']).e2e).toEqual(['@shell', '@first-run']);
+    expect(affected(['src/features/about/AboutScreen.tsx']).e2e).toEqual(['@shell']);
+  });
+
+  it('a test next to the code: typecheck, unit and build only', () => {
+    expect(affected(['src/features/first-run/wizard/planEdits.test.ts'])).toMatchObject({
+      app: true,
+      e2e: [],
+      visual: false,
+    });
+  });
+
+  it('new shared folders run every e2e job', () => {
+    for (const f of ['src/ui/Stepper/Stepper.tsx', 'src/shared/strings.ts', 'src/app/Shell.tsx']) {
+      expect(affected([f]).e2e).toEqual(ALL);
+    }
   });
 
   it('a shared or unknown file: every e2e job', () => {
@@ -74,8 +102,8 @@ describe('which CI jobs a PR needs', () => {
     expect(affected(['e2e/visual/__screenshots__/train-light.png'])).toMatchObject({ e2e: [], visual: true });
   });
 
-  it('every e2e spec in the repo is mapped to its own silo', () => {
-    for (const spec of readdirSync('e2e').filter(f => f.endsWith('.spec.ts'))) {
+  it('every e2e spec in the repo is mapped to its own silo (the smoke spec has its own job)', () => {
+    for (const spec of readdirSync('e2e').filter(f => f.endsWith('.spec.ts') && `e2e/${f}` !== SMOKE_SPEC)) {
       const tag = `@${spec.replace('.spec.ts', '')}`;
       expect(affected([`e2e/${spec}`]).e2e, spec).toContain(tag);
       expect(affected([`e2e/${spec}`]).e2e, spec).not.toContain('untagged');

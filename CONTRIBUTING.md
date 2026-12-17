@@ -46,10 +46,29 @@ Every silo issue has the same sections:
 
 Work that is not a silo (docs, CI, sync) gets its own issue in the same shape.
 
+New issues start from a form (**Task**, **Bug** or **Epic**); blank issues are off. The forms ask for each section and
+the silo, and whoever triages adds the matching `silo:*` label.
+
+### Agent-ready
+
+An issue gets the `agent-ready` label only when all of these hold. If one doesn't, fix the issue or label it `blocked`.
+
+- [ ] **Scope lists files**: the exact files or folders the work may touch, inside one silo.
+- [ ] **No open decisions**: nothing in it waits on a choice from Paul (design, naming, behaviour). Decisions already
+      made are written in the issue.
+- [ ] **Acceptance criteria are testable**: each item can be checked by a test, a command or a screenshot, not by taste.
+- [ ] **Verify commands are given**: How to verify names the commands to run (for example `pnpm e2e --grep @train`).
+- [ ] **Dependencies are merged**: every issue or PR it depends on is closed or merged.
+- [ ] **Silo label set**: one `silo:*` label, or none for work that is not a silo.
+
+Epics are never `agent-ready`; their task issues are.
+
 ## How to work an issue
 
 - **One feature branch and one PR into `main` per silo** (a big silo can be split into a few PRs; its issue says so).
   The PR says `Closes #<issue>`.
+- **Write code to the [Code rules](AGENTS.md#code-rules)** ([conventions](docs/conventions.md)). New code goes in
+  `src/app`, `src/ui`, `src/shared` or `src/features`, where lint enforces them; never copy patterns from legacy files.
 - **Touch only the files listed under Scope.** Anything another silo needs goes on that silo's issue.
 - CI (`check.yml`) must be green: lint and formatting, typecheck, unit tests, build, e2e per silo, visual and
   `cargo check`. Each runs locally with the command in [.github/README.md](.github/README.md).
@@ -60,7 +79,8 @@ Work that is not a silo (docs, CI, sync) gets its own issue in the same shape.
 - The PR for a UI change embeds before and after phone-size screenshots, plus a side-by-side, committed under
   `docs/screenshots/<change>/`.
 
-**Done means**: the acceptance criteria are ticked, the silo's own checks pass, and Paul has tried it on his phone.
+**Done means**: the acceptance criteria are ticked, the code follows the [Code rules](AGENTS.md#code-rules), the silo's
+own checks pass (CI is required to merge), and Paul has tried it on his phone.
 
 ## Data
 
