@@ -1,0 +1,183 @@
+# Code conventions
+
+How TallyLift code is written. The short version is the Code rules in [AGENTS.md](../AGENTS.md#code-rules); this page
+gives the reasons and examples. It follows [Fluent UI v9](https://github.com/microsoft/fluentui/tree/master/packages/react-components)'s
+own conventions, adapted for an app instead of a published library. The cleanup that moves the old code to this shape
+is epic [#41](https://github.com/Mardzy/tallylift/issues/41).
+
+**These conventions beat existing code.** Files outside `src/app`, `src/ui`, `src/shared` and `src/features` are legacy
+waiting to be replaced. Don't copy their patterns, even in a small fix.
+
+## Folders
+
+```
+src/
+  app/          shell, routes, providers
+  ui/           component library: generic, no domain words, no data, text only from props
+  shared/       domain pieces used by two or more features (plan editor, onboarding), shared strings
+  features/     one folder per feature: train, results, library, splits, first-run, profile, about, sync
+  data/         where data comes from (DataFs, sources)
+lib/            pure parsers, store and plan engine; no React
+```
+
+Imports point down: `app` → `features` → `shared` → `ui` → Fluent. A feature never imports another feature. Code two
+features need moves down to `shared/` (domain) or `ui/` (generic) when the second one needs it, not before. ESLint and
+`test/code-rules.test.ts` enforce this.
+
+Each feature folder maps to one e2e job (`scripts/ci-affected.ts`, `FEATURE_DIRS`), so a PR inside one feature runs
+only that feature's tests.
+
+## Components: state hook, context, container, presentational
+
+Fluent's `Menu` is the model: a state hook, a hook that builds the context value, a provider, and render components
+that read from it ([Menu.tsx](https://github.com/microsoft/fluentui/blob/master/packages/react-components/react-menu/library/src/components/Menu/Menu.tsx),
+[menuContext.ts](https://github.com/microsoft/fluentui/blob/master/packages/react-components/react-menu/library/src/contexts/menuContext.ts)).
+For a screen called Wizard:
+
+| File | Role |
+| --- | --- |
+| `useWizardState.ts` | All state and effects: TanStack Query reads and mutations, a `useReducer` over pure functions. The only place with `await`, store calls and `try`/`catch` |
+| `useWizardContextValues.ts` | Picks and memoizes what the presentational components need |
+| `wizardContext.ts` | `createContext(undefined)` from `@fluentui/react-context-selector`. Exports `WizardProvider` and `useWizardContext(selector)` |
+| `WizardContainer.tsx` | Calls the two hooks and renders `<WizardProvider value={…}><Wizard /></WizardProvider>`. No other markup |
+| `Wizard.tsx`, `steps/EditStep.tsx`, `SlotEditor.tsx` | Presentational: render from props and `useWizardContext(s => s.slot)` |
+
+Why:
+
+- **Testable.** Pure functions are tested with no DOM; the state hook with `renderHook` against the in-memory store;
+  presentational components by rendering them inside a provider with a fake value.
+- **No prop drilling.** A slot editor four levels down reads the one slice it needs. No prop passes through more than
+  two levels.
+- **No wasted renders.** With `react-context-selector`, a consumer re-renders only when its selected slice changes.
+
+Rules for the context file, from Fluent's ESLint plugin: never export the context object (`ban-context-export`), and
+create it with `undefined` (`no-context-default-value`). Unlike Fluent, the consumer hook throws outside its provider,
+because an app component used outside its screen is a bug.
+
+### Size
+
+One component per file. A component file stays under about 150 lines and a function under 80 (ESLint). No `.map()`
+inside a `.map()` in JSX: the inner item is its own component.
+
+### React
+
+`import * as React from 'react'` (Fluent's style). React 19 takes `ref` as a normal prop, so no `forwardRef`. Use
+Fluent's `useEventCallback`, `useMergedRefs` and `useId` from `@fluentui/react-components` where they fit.
+
+## Styles
+
+Griffel, as Fluent writes it ([useButtonStyles.styles.ts](https://github.com/microsoft/fluentui/blob/master/packages/react-components/react-button/library/src/components/Button/useButtonStyles.styles.ts)):
+
+```ts
+// useStepperStyles.styles.ts
+import { makeResetStyles, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
+import { tapTarget } from '../tokens';
+
+export const stepperClassNames = { root: 'tl-Stepper', value: 'tl-Stepper__value' };
+
+const useRootBaseClassName = makeResetStyles({
+  display: 'flex',
+  alignItems: 'center',
+  gap: tokens.spacingHorizontalS,
+});
+
+const useStyles = makeStyles({
+  mirrored: { flexDirection: 'row-reverse' },
+  value: { minWidth: tapTarget, textAlign: 'center', fontWeight: tokens.fontWeightSemibold },
+});
+
+export function useStepperStyles(props: { mirrored: boolean; className?: string }) {
+  const base = useRootBaseClassName();
+  const classes = useStyles();
+  return {
+    root: mergeClasses(stepperClassNames.root, base, props.mirrored && classes.mirrored, props.className),
+    value: mergeClasses(stepperClassNames.value, classes.value),
+  };
+}
+```
+
+- No `style` props. The one exception is a continuous value, such as a bar's height in a chart: set a CSS custom
+  property in `style` and read it in `makeStyles`, with an `eslint-disable-next-line` comment that says why.
+- Modes (left-handed, selected, disabled) are classes joined with `mergeClasses`, never inline values.
+- Every colour, spacing, font size and weight, radius, stroke, shadow and duration is a Fluent token. Find one with the
+  `token-lookup` skill. A value with no token (48 px and 56 px tap targets, the bottom bar's height) is a named constant
+  in `src/ui/tokens.ts`.
+- `ui/` components handle `@media (forced-colors: active)` where colour carries meaning, and
+  `@media (prefers-reduced-motion: reduce)` for any transition. High contrast matters on Windows, where Tauri runs in
+  WebView2.
+- The caller's `className` goes last in `mergeClasses`.
+
+## Fluent components first
+
+Before writing a component, use Fluent's: `Field` (label, hint and `validationMessage` around an input), `Body1`,
+`Caption1` and the other typography components (not `fontSize` in a style), `Divider`, `MessageBar` (errors and
+notices), `RadioGroup`, `SpinButton`, `Toaster` and `useToastController`, `Dialog`. Then `src/ui/`. Build a new
+component only when neither has one.
+
+## Text
+
+No UI text in components. Every visible or announced string comes from the feature's `strings.ts`: text, `aria-label`,
+`label`, `title`, `placeholder`, `hint`, `validationMessage`, toasts and errors.
+
+```ts
+// src/features/first-run/strings.ts
+export const strings = {
+  title: 'Build my split',
+  stepOf: ({ step, of }: { step: number; of: number }) => `Step ${step} of ${of}`,
+  moveUp: ({ name }: { name: string }) => `Move ${name} up`,
+  exercises: ({ count }: { count: number }) => (count === 1 ? '1 exercise' : `${count} exercises`),
+  planErrors: {
+    noName: 'Every session needs a name',
+    duplicateName: ({ name }: { name: string }) => `Two sessions are called "${name}"`,
+  } satisfies Record<PlanErrorCode, unknown>,
+};
+```
+
+- Values are strings, or functions taking one named-params object. That maps one to one onto an ICU message, so
+  moving to i18n later turns `strings.moveUp({ name })` into `t('moveUp', { name })`.
+- `lib/` returns error codes, never sentences, and the UI maps them with a `Record<Code, …>`, as Fluent's DatePicker
+  does with `defaultDatePickerErrorStrings`.
+- Strings shared by several features (Back, Next, Cancel, Remove) live in `src/shared/strings.ts`.
+- `ui/` components have no strings: all text arrives through props.
+- e2e specs keep the literal text on purpose, so a wording change shows up as a failing test.
+
+ESLint reports text in JSX, text props and `showToast(…)` calls; `test/code-rules.test.ts` checks that every
+`strings.ts` holds only strings and functions.
+
+## State
+
+| State | Where |
+| --- | --- |
+| Data-folder content (logs, program, profile, library) | TanStack Query: `useQuery` to read, `useMutation` plus `invalidateQueries` to write. Never copied into other state |
+| One screen's working state (a draft, a form) | The screen's state hook (`useReducer` over pure functions) and its context |
+| App settings, sync status | The small external stores in `settings.ts` and `data/github-sync.ts` (moving to `src/shared/` with the app foundation slice) |
+| The store instance and data folder | `StoreProvider` in `src/app/`, read through `useStore()` in state hooks only |
+
+`lib/store` stays the single source of truth for the data folder. No new global store without an issue that says why.
+
+## Tests
+
+| What | Where | How |
+| --- | --- | --- |
+| Pure functions | Next to the code: `planEdits.test.ts` | Vitest, no DOM |
+| State hooks | Next to the code: `useWizardState.test.ts(x)` | `renderHook` from React Testing Library, in-memory store (`lib/store/memory-fs.ts`), no mocks |
+| Components | Next to the code: `Stepper.test.tsx` | `render` from React Testing Library, queried by role and accessible name |
+| `lib/` | `test/` | Vitest, no DOM |
+| Screens end to end, visuals | `e2e/` | Playwright, by e2e tag |
+
+`.tsx` tests run in happy-dom, `.ts` tests in Node (`vite.config.ts`).
+
+## Guard rails
+
+| Rule | Checked by |
+| --- | --- |
+| Formatting | Prettier (`pnpm format:check`) |
+| No `style` props, no hardcoded text, tokens in styles files, function length, import direction, context rules, no `forwardRef`, React hooks, accessibility, async mistakes | ESLint (`pnpm lint`), strict for `src/app`, `src/ui`, `src/shared` and `src/features` |
+| No feature imports another, `strings.ts` shape | `test/code-rules.test.ts` |
+| Size and style metrics | `scripts/code-metrics.ts`, on each CI run's summary page |
+| Merging | The `Main` ruleset requires a PR and passing checks |
+| While an agent writes | `.claude/hooks/lint-edited.mjs` lints each edited file and returns the errors |
+| Starting a component | The `new-component`, `token-lookup` and `lint-check` skills in `.claude/skills/` |
+
+Everything else (where a split between container and presentational falls, when to promote to `ui/`, which Fluent
+component fits) is judgement, made in review against this page.

@@ -64,6 +64,22 @@ export const SILO_FILES: Record<string, string[]> = {
 
 const SILO_OF = new Map(Object.entries(SILO_FILES).flatMap(([tag, files]) => files.map(f => [f, tag] as const)));
 
+// New code (cleanup epic #41): each folder under src/features/ is one feature and runs its own e2e job, with no list
+// of files to keep up to date. Lint forbids a feature importing another, so a folder prefix is enough.
+export const FEATURE_DIRS: Record<string, string> = {
+  'src/features/train/': '@train',
+  'src/features/results/': '@results',
+  'src/features/library/': '@library',
+  'src/features/splits/': '@splits',
+  'src/features/first-run/': '@first-run',
+  'src/features/profile/': '@profile',
+  'src/features/about/': '@shell',
+  'src/features/sync/': '@github-sync',
+};
+const featureOf = (f: string) => Object.entries(FEATURE_DIRS).find(([dir]) => f.startsWith(dir))?.[1];
+// Tests next to the code (src/**/*.test.ts(x)) need typecheck, unit and build, like test/.
+const isColocatedTest = (f: string) => f.startsWith('src/') && /\.test\.tsx?$/.test(f);
+
 // Not every .md: sample-data/ holds the markdown the demo (and so every e2e test) runs on, so nothing under it is docs,
 // not even a README.md (src/data/sample.ts bundles every .md there).
 const isDocs = (f: string) =>
@@ -111,13 +127,17 @@ export function affected(files: string[]): Affected {
     } else if (isCargo(f)) {
       out.cargo = true;
       why(f, 'native shell, cargo check');
-    } else if (isUnitOnly(f)) {
+    } else if (isUnitOnly(f) || isColocatedTest(f)) {
       out.app = true;
       why(f, 'unit tests, typecheck/unit/build');
     } else if (isVisualOnly(f)) {
       out.app = true;
       out.visual = true;
       why(f, 'visual tests or baselines, visual');
+    } else if (featureOf(f)) {
+      const tag = featureOf(f) as string;
+      tags.add(tag);
+      why(f, `feature folder, e2e ${tag}`);
     } else if (SILO_OF.has(f)) {
       const tag = SILO_OF.get(f) as string;
       tags.add(tag);

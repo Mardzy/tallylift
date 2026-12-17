@@ -16,5 +16,14 @@ export default defineConfig({
     ...(host ? { hmr: { protocol: 'ws', host, port: 5174 } } : {}),
   },
   build: { chunkSizeWarningLimit: 2048 },
-  test: { include: ['test/**/*.test.ts'] },
+  test: {
+    // Pure tests (.ts) run in Node. Hook and component tests (.tsx) get a DOM from happy-dom.
+    projects: [
+      { extends: true, test: { name: 'unit', include: ['test/**/*.test.ts', 'src/**/*.test.ts'] } },
+      {
+        extends: true,
+        test: { name: 'dom', include: ['test/**/*.test.tsx', 'src/**/*.test.tsx'], environment: 'happy-dom' },
+      },
+    ],
+  },
 });

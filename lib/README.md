@@ -4,6 +4,9 @@ Everything here is plain TypeScript with no UI: it turns the [data folder](../do
 screens show, and writes changes back. Most files are pure functions (text in, text or data out) so they are easy to
 test; only `store/` touches files.
 
+Nothing here returns text for the screen. Results the UI explains (a plan's validation problems, for example) are
+codes, and each feature's `strings.ts` turns them into words ([conventions](../docs/conventions.md#text)).
+
 ## Relation to `training/coach-ui/lib`
 
 `lib/` started as a copy of the `training` repo's `coach-ui/lib` (no changes were made to the original). The shared
