@@ -8,7 +8,7 @@ these rules are tested (`pnpm test test/store`) and any change to them goes thro
 | `test/store-roundtrip.test.ts` | With nothing changed, every file in `sample-data/` and in the coach fixtures comes back byte for byte: logs, `program.md`, `profile.md`, `exercises.md`, directly and through the store. |
 | `test/store-contract.test.ts` | Reading what the coach writes, and writing what the coach would write for the same set, checked against a copy of the coach's own log grammar. Fixtures in `test/fixtures/coach/` are anonymised copies of the shapes in the `training` repo (athlete "alex", made-up numbers). |
 | `test/store-concurrency.test.ts` | A day's file that changed since the app read it never loses that change. |
-| `test/store-logset.test.ts` | Status changes, RPE spellings, CRLF files, comma decimals. |
+| `test/store-logset.test.ts` | Status changes, RPE spellings, CRLF files, comma decimals, miss markers (with a dash inside too), sets under an alias. |
 
 ## Files
 
@@ -27,6 +27,7 @@ The plugin's grammar lives in its `scripts/lib/parse-sets.mjs` and `scripts/lib/
 
 - **Sets** are written `<load>x<reps>`: plain Latin `x`, no spaces (`80x5`, `BW+10x8`). A comma decimal from a phone keyboard (`62,5`) is written `62.5`. Reps are a whole number from 1 to 100; load is a number up to 1000 or `BW`, `BW+n`, `BW-n`. The app refuses anything else (`AMRAP`, `8+`, `8.5`) with an error instead of writing a line the coach's `validate` rejects.
 - **Status**: the coach only counts sets on a `done` day. Logging a set on a `planned` or `skipped` day (quoted or not) sets `status: done` (what `/coach:log` writes). Deleting every set sets it back to `planned`, because the coach rejects `done` with nothing logged; a day with `## Cardio` entries stays `done`, so its cardio still counts. If the day is then empty (an app-created day whose only set was deleted), the store removes its file.
+- **Editing or deleting a set** counts an exercise's sets the way the page shows them: across every `## Actual` line written under its name or one of its `exercises.md` aliases (`- Жим: 60x8` is a Bench Press line when the row lists `Жим`), and never counting a set written inside a `(miss: ...)` marker, which describes the line's last set (the coach's `validate` strips it the same way). The edited line keeps the name the coach wrote.
 - **A new day** gets `date`, `session: Session` and `status: done` front matter and an `## Actual` section. A missing `## Actual` is added before `## Notes`, the coach's section order.
 - **Kept as written**: `x<count>` shorthands and `@<rpe>` on sets the app does not touch (`100x5x3 @8` is only split into three sets when one of them is edited; the untouched ones keep `@8` in any spelling the coach accepts, `@8`, ` @ 8`, written back as ` @8`; the edited set drops it, since it described the old set), a trailing `(miss: ...)` marker (a set added after one goes on a new line, so the marker stays on the set it belongs to), the note after the dash, `## Cardio`, `## Notes` and extra front matter (`duration_min`, `feel`, ...).
 
@@ -38,7 +39,7 @@ These differences are deliberate: the app reads hand-edited files without failin
 |---|---|---|
 | Plan targets `9+`, `AMRAP`, `max`, `12–20` | Read as the planned reps | Not validated (Plan is free text for the coach) |
 | ` - ` (single hyphen) before a note | Starts a note | Only `—`, `–` and `--` start a note |
-| `@rpe`, `(miss: ...)` | Ignored when reading (sets keep load and reps) | Parsed |
+| `@rpe`, `(miss: ...)` | Ignored when reading (sets keep load and reps; a set written inside the marker is not a set) | Parsed |
 | `## Cardio` | Ignored | Parsed |
 
 ## Rotation

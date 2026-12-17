@@ -87,8 +87,8 @@ export class StaleLogError extends Error {
 }
 
 /** An exercise's logged sets in a log text, as one comparable string. */
-const setsIn = (markdown: string, exercise: string): string =>
-  JSON.stringify(parseLog(markdown).actual.filter((a) => a.exercise.toLowerCase() === exercise.trim().toLowerCase()).flatMap((a) => a.sets));
+const setsIn = (markdown: string, exercise: string, aliases: Map<string, string>): string =>
+  JSON.stringify(applyAliases(parseLog(markdown), aliases).actual.filter((a) => a.exercise.toLowerCase() === exercise.trim().toLowerCase()).flatMap((a) => a.sets));
 
 export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableStore {
   const logDir = (athlete: string) => `athletes/${athlete}/log`;
@@ -125,6 +125,8 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
     await fs.writeText(path, text);
     seen.set(path, text);
   };
+  /** exercises.md's names and aliases, resolved the same way for reading logs and for editing sets. */
+  const readAliases = async () => ((await fs.exists("exercises.md")) ? parseAliases(await fs.readText("exercises.md")) : new Map<string, string>());
   const readSidecar = async (): Promise<ExerciseNames> => ((await fs.exists(SIDECAR)) ? (JSON.parse(await fs.readText(SIDECAR)) as ExerciseNames) : {});
   return {
     async defaultAthlete() {
@@ -136,7 +138,7 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
     async readLogs(athlete) {
       const dir = logDir(athlete);
       if (!(await fs.exists(dir))) return {}; // a new athlete has no log folder yet
-      const aliases = (await fs.exists("exercises.md")) ? parseAliases(await fs.readText("exercises.md")) : new Map<string, string>();
+      const aliases = await readAliases();
       const logs: Logs = {};
       for (const file of (await fs.list(dir)).sort()) {
         const date = file.replace(/\.md$/, "");
@@ -304,19 +306,21 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
       const path = `${logDir(athlete)}/${date}.md`;
       return serial(path, async () => {
         const current = await fs.readText(path);
+        // The page counts an exercise's sets across lines written under any of its aliases (readLogs); so does the edit.
+        const aliases = await readAliases();
         // The set number came from the page. Changes to anything else are fine (the edit is applied to the
         // current text), but if the set there is not the one the page showed, the edit could hit another set.
         if (expected) {
-          const there = setAt(current, exercise, index);
+          const there = setAt(current, exercise, index, aliases);
           const same = (a: string, b: string) => a.trim().replace(/\s+/g, "").toLowerCase() === b.trim().replace(/\s+/g, "").toLowerCase();
           if (!there || !same(there.load, expected.load) || !same(there.reps, expected.reps)) throw new StaleLogError(path, exercise);
         } else {
           // Without the shown set, fall back to the text last read for the page: refused if that exercise's sets
           // changed since. Weaker (any screen's read counts), so callers should pass `expected`.
           const shown = seen.get(path);
-          if (shown !== undefined && shown !== current && setsIn(shown, exercise) !== setsIn(current, exercise)) throw new StaleLogError(path, exercise);
+          if (shown !== undefined && shown !== current && setsIn(shown, exercise, aliases) !== setsIn(current, exercise, aliases)) throw new StaleLogError(path, exercise);
         }
-        const after = updateSetInLog(current, exercise, index, change);
+        const after = updateSetInLog(current, exercise, index, change, aliases);
         // A day left with nothing at all (no plan, sets, cardio or notes) is removed rather than kept as an empty file.
         if (isEmptyDay(after)) {
           await fs.remove(path);
