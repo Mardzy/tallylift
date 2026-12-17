@@ -69,6 +69,9 @@ jobs:
       - run: pnpm lint
       - run: pnpm format:check
         if: success() || failure()
+      # Size and style metrics for src/ on the run's summary page. Information only.
+      - run: node scripts/code-metrics.ts >> "$GITHUB_STEP_SUMMARY"
+        if: success() || failure()
 
   typecheck:
     name: typecheck
@@ -105,7 +108,7 @@ jobs:
 
   # One job per silo tag, so a red job names the silo. "untagged" runs any spec without one of these tags,
   # so a new spec is never skipped (tag it to give it its own job). The tags to run come from the changes job;
-  # SILO_TAGS in scripts/ci-affected.ts must match SILOS here.
+  # SILOS here is SILO_TAGS in scripts/ci-affected.ts plus @smoke, which the smoke job runs.
   # Runs in the Playwright image, which ships Chromium and its system libraries: no browser download and no apt,
   # which on the hosted runners sometimes stalls for many minutes.
   e2e:
@@ -122,7 +125,7 @@ jobs:
       matrix:
         silo: ${{ fromJSON(needs.changes.outputs.e2e) }}
     env:
-      SILOS: '@train|@shell|@profile|@library|@splits|@first-run|@results|@github-sync'
+      SILOS: '@train|@shell|@profile|@library|@splits|@first-run|@results|@github-sync|@smoke'
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
@@ -142,6 +145,28 @@ jobs:
         if: failure()
         with:
           name: ${{ steps.name.outputs.value }}
+          path: |
+            playwright-report/
+            test-results/
+
+  # The core journey (open the demo, log a set, reload) on every PR, whatever it touches, so a change in one silo
+  # can't break logging without any e2e running. One spec (e2e/smoke.spec.ts), so it stays under a minute.
+  # No `needs: changes`: it starts at once and never skips.
+  smoke:
+    name: smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    container:
+      image: mcr.microsoft.com/playwright:v1.63.0-noble
+      options: --init
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - run: pnpm e2e --grep @smoke
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e2e-results-smoke
           path: |
             playwright-report/
             test-results/
@@ -196,3 +221,22 @@ jobs:
       - run: mkdir -p dist && echo '<!doctype html><title>TallyLift</title>' > dist/index.html
       - working-directory: src-tauri
         run: cargo check --locked
+
+  # One check to require in the Main ruleset. e2e and visual only run when a PR needs them, so they can't be
+  # required themselves; this job waits for every job and fails if any of them failed or was cancelled.
+  # A skipped job is fine: ci-affected.ts decided the PR doesn't need it.
+  ci:
+    name: ci
+    needs: [changes, lint, typecheck, unit, build, e2e, smoke, visual, cargo]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Every job passed or was skipped
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Job results: $RESULTS"
+          for r in $RESULTS; do
+            if [ "$r" = failure ] || [ "$r" = cancelled ]; then exit 1; fi
+          done
