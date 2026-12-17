@@ -48,13 +48,13 @@ When a silo gets a new screen or component that only it uses, add it to `SILO_FI
 | `build` | Vite production build | `pnpm build` |
 | `e2e (@train)` … `e2e (@results)` | One silo's end-to-end tests: `@train`, `@shell`, `@profile`, `@library`, `@splits`, `@first-run`, `@results` | `pnpm e2e --grep @train` (any tag) |
 | `e2e (untagged)` | Any e2e test without one of those tags, so a new spec is never skipped | `pnpm e2e --grep-invert "@train\|@shell\|@profile\|@library\|@splits\|@first-run\|@results"` |
-| `visual` | Screenshots against the baselines, in `mcr.microsoft.com/playwright:v1.63.0-noble` | `pnpm visual`; matches CI only inside that image (see below) |
+| `visual (phone)` … `visual (wide)` | One form factor's screenshots against its baselines, in `mcr.microsoft.com/playwright:v1.63.0-noble` | `pnpm exec playwright test --project=visual-phone` (any size), or `pnpm visual` for all; matches CI only inside that image (see below) |
 | `cargo check` | The Rust shell in `src-tauri` compiles for desktop Linux | `pnpm build && cd src-tauri && cargo check` |
 
 Before pushing: `pnpm lint && pnpm format:check && pnpm check && pnpm build && pnpm e2e`.
 
 When a job fails, the PR shows the failing line as an annotation (lint, e2e, visual), and failed e2e and visual jobs
-upload their Playwright report as an artifact (`e2e-results-<silo>`, `visual-report`) on the run's summary page. The
+upload their Playwright report as an artifact (`e2e-results-<silo>`, `visual-report-<size>`) on the run's summary page. The
 visual report has the expected, actual and diff image for each screen.
 
 ### Lint and formatting
@@ -103,15 +103,16 @@ finds the old server's PID in Vite's lock and refuses to start.
 Baselines must be made in the Playwright image the `visual` job uses; fonts render differently on a Mac. To accept
 an intended visual change on a PR:
 
-- **Actions > update screenshots > Run workflow**, choose the PR's branch under "Use workflow from", or
-  `gh workflow run "update screenshots" --ref <branch>`; or
-- add the label **update-screenshots** to the PR.
+- add the label **update-screenshots** to the PR (every screen at every size); or
+- **Actions > update screenshots > Run workflow**, choose the PR's branch under "Use workflow from", and optionally
+  narrow it to some `sizes` and `screens`, or `gh workflow run "update screenshots" --ref <branch> -f sizes="tablet
+  laptop" -f screens=@train`. `fresh` remakes a size from scratch, dropping baselines of removed screens.
 
 The manual run uses the branch's own copy of `screenshots.yml`, so a branch made before the manual trigger
 reached `main` fails with "does not have a workflow_dispatch trigger": merge `main` into it first, or use the label.
 
-It regenerates every baseline in the image, compares once more, commits to the branch as `github-actions[bot]` and
-removes the label. It refuses to run on `main` and on forks. GitHub does not start `check` for that bot push; the
+It makes each size in its own job in the image, compares once more, commits only the images that differ to the branch
+in one commit as `github-actions[bot]` (refusing if the branch moved meanwhile) and removes the label. It refuses to run on `main` and on forks. GitHub does not start `check` for that bot push; the
 next push to the branch does (or run `check` by hand from Actions). Review the new images in the PR diff.
 
 ## Branch protection for `main` (Paul)

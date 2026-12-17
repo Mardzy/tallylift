@@ -147,9 +147,10 @@ jobs:
             test-results/
 
   # Screenshots are compared inside the same Playwright image that makes the baselines
-  # (see screenshots.yml), so fonts and rendering match exactly.
+  # (see screenshots.yml), so fonts and rendering match exactly. One job per form factor, in parallel, so a red job
+  # names the size and the whole check takes about as long as one size. The sizes must match e2e/visual/sizes.ts.
   visual:
-    name: visual
+    name: visual (${{ matrix.size }})
     needs: changes
     if: needs.changes.outputs.visual == 'true'
     runs-on: ubuntu-latest
@@ -157,15 +158,29 @@ jobs:
     container:
       image: mcr.microsoft.com/playwright:v1.63.0-noble
       options: --init
+    strategy:
+      fail-fast: false
+      matrix:
+        size: [phone, phone-landscape, tablet, tablet-landscape, laptop, desktop, wide]
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
-      - run: pnpm visual
+      - run: pnpm exec playwright test --project=visual-${{ matrix.size }}
+      - name: How to accept the change
+        if: failure()
+        run: |
+          {
+            echo "### visual (${{ matrix.size }}) differs from its baselines"
+            echo
+            echo "The \`visual-report-${{ matrix.size }}\` artifact has the expected, actual and diff image of each screen."
+            echo "If the change is intended, add the \`update-screenshots\` label to the PR, or run **Actions > update screenshots**"
+            echo "on the branch with sizes \`${{ matrix.size }}\` (or \`all\`)."
+          } >> "$GITHUB_STEP_SUMMARY"
       # The HTML report shows expected, actual and diff for each failed screenshot.
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: visual-report
+          name: visual-report-${{ matrix.size }}
           path: |
             playwright-report/
             test-results/

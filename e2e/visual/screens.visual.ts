@@ -1,5 +1,7 @@
-// Visual regression: one screenshot per screen at phone width, in light and in dark + left-handed.
-// Baselines live in e2e/visual/__screenshots__/ and are made on Linux in the Playwright Docker image
+// Visual regression: one screenshot per screen, in light and in dark + left-handed, at every size in sizes.ts.
+// Phone portrait takes every screen and state; the other sizes take the key screens (tagged @key, picked by the
+// project's grep in playwright.config.ts), which between them use every layout and sheet style.
+// Baselines live in e2e/visual/__screenshots__/<size>/ and are made on Linux in the Playwright Docker image
 // (the "update screenshots" workflow), never on a Mac: font rendering differs between systems.
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { heading, startSample } from "../helpers";
@@ -12,11 +14,20 @@ const MODES = {
 /** Frozen clock on the sample data's planned day, so "today" never moves. */
 const NOW = new Date("2026-12-11T09:00:00");
 
-/** `full`: capture the whole scrolled page, not just the first 740 px. `part`: capture only this element. */
-type Shot = { name: string; tag: string; open: (page: Page) => Promise<void>; full?: boolean; part?: (page: Page) => Locator };
+/**
+ * `full`: capture the whole scrolled page, not just the first screen. `part`: capture only this element.
+ * `key`: also capture it at every other size, not just phone portrait.
+ */
+type Shot = { name: string; tag: string; open: (page: Page) => Promise<void>; full?: boolean; part?: (page: Page) => Locator; key?: true };
+
+/** Tags for a test: its silo, plus @key when every size takes it. */
+const tags = (tag: string, key?: true) => (key ? [tag, "@key"] : [tag]);
 
 const go = (hash: string) => async (page: Page) => {
   await page.goto(`/#/${hash}`);
+  // A hash change keeps the window's scroll from the screen before (Today, scrolled by the clicks that start the
+  // sample on a short window, as in phone landscape), so each screen starts at its top.
+  await page.evaluate(() => window.scrollTo(0, 0));
 };
 const more = async (page: Page) => {
   await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "More" }).click();
@@ -25,7 +36,7 @@ const more = async (page: Page) => {
 
 const SHOTS: Shot[] = [
   // Silo 3: Train
-  { name: "train-planned", tag: "@train", open: go("today"), full: true },
+  { name: "train-planned", key: true, tag: "@train", open: go("today"), full: true },
   {
     name: "train-set-logged", tag: "@train", full: true,
     open: async (page) => {
@@ -35,7 +46,7 @@ const SHOTS: Shot[] = [
     },
   },
   {
-    name: "train-complete", tag: "@train", full: true,
+    name: "train-complete", key: true, tag: "@train", full: true,
     open: async (page) => {
       await page.getByRole("button", { name: "Mark exercise done" }).click();
       await page.locator("ol[aria-label=Exercises] > li").nth(1).getByRole("button").first().click();
@@ -64,13 +75,13 @@ const SHOTS: Shot[] = [
   },
 
   // Silo 4: Results
-  { name: "results", tag: "@results", open: go("history") },
-  { name: "results-past-day", tag: "@results", open: go("history/2026-12-08"), full: true },
-  { name: "results-review", tag: "@results", open: go("history/review/2026-W50"), full: true },
+  { name: "results", key: true, tag: "@results", open: go("history") },
+  { name: "results-past-day", key: true, tag: "@results", open: go("history/2026-12-08"), full: true },
+  { name: "results-review", key: true, tag: "@results", open: go("history/review/2026-W50"), full: true },
   // Silo 5: library, splits, first run
-  { name: "exercises", tag: "@library", open: go("exercises") },
+  { name: "exercises", key: true, tag: "@library", open: go("exercises") },
   {
-    name: "exercises-filter-sheet", tag: "@library",
+    name: "exercises-filter-sheet", key: true, tag: "@library",
     open: async (page) => {
       await page.goto("/#/exercises");
       await page.getByRole("button", { name: "Equipment" }).click();
@@ -78,13 +89,13 @@ const SHOTS: Shot[] = [
     },
   },
   {
-    name: "exercise-detail", tag: "@library", full: true,
+    name: "exercise-detail", key: true, tag: "@library", full: true,
     open: go("exercises/" + encodeURIComponent("Underhand Lat Pulldown")),
   },
-  { name: "exercise-form", tag: "@library", open: go("exercises/new"), full: true },
-  { name: "splits", tag: "@splits", open: go("splits"), full: true },
-  { name: "split-session", tag: "@splits", open: go("splits/" + encodeURIComponent("Pull A")), full: true },
-  { name: "split-form", tag: "@splits", open: go("splits/~edit"), full: true },
+  { name: "exercise-form", key: true, tag: "@library", open: go("exercises/new"), full: true },
+  { name: "splits", key: true, tag: "@splits", open: go("splits"), full: true },
+  { name: "split-session", key: true, tag: "@splits", open: go("splits/" + encodeURIComponent("Pull A")), full: true },
+  { name: "split-form", key: true, tag: "@splits", open: go("splits/~edit"), full: true },
   { name: "session-form", tag: "@splits", open: go("splits/new"), full: true },
   { name: "slot-form", tag: "@splits", open: go("splits/" + encodeURIComponent("Pull A") + "/slot/0-0"), full: true },
   {
@@ -96,7 +107,7 @@ const SHOTS: Shot[] = [
     },
   },
   { name: "popular-splits", tag: "@splits", open: go("splits/~popular"), full: true },
-  { name: "wizard", tag: "@first-run", open: go("build"), full: true },
+  { name: "wizard", key: true, tag: "@first-run", open: go("build"), full: true },
   {
     name: "wizard-sessions", tag: "@first-run",
     open: async (page) => {
@@ -115,14 +126,14 @@ const SHOTS: Shot[] = [
     },
   },
   // Silo 6: profile and settings
-  { name: "profile", tag: "@profile", open: go("profile"), full: true },
+  { name: "profile", key: true, tag: "@profile", open: go("profile"), full: true },
   { name: "profile-edit", tag: "@profile", open: go("profile/edit"), full: true },
-  { name: "settings", tag: "@profile", open: go("profile/settings"), full: true },
+  { name: "settings", key: true, tag: "@profile", open: go("profile/settings"), full: true },
   // Silo 7: shell
   { name: "bar", tag: "@shell", open: go("today"), part: (page) => page.getByRole("navigation", { name: "Main" }) },
   { name: "bar-more-active", tag: "@shell", open: go("splits"), part: (page) => page.getByRole("navigation", { name: "Main" }) },
-  { name: "menu-open", tag: "@shell", open: async (page) => { await page.goto("/#/today"); await more(page); } },
-  { name: "about", tag: "@shell", open: go("more/about") },
+  { name: "menu-open", key: true, tag: "@shell", open: async (page) => { await page.goto("/#/today"); await more(page); } },
+  { name: "about", key: true, tag: "@shell", open: go("more/about") },
 ];
 
 for (const [mode, settings] of Object.entries(MODES)) {
@@ -132,7 +143,7 @@ for (const [mode, settings] of Object.entries(MODES)) {
       await page.addInitScript((s) => localStorage.setItem("tallylift.settings", JSON.stringify(s)), settings);
     });
 
-    test(`welcome ${mode}`, { tag: "@first-run" }, async ({ page }) => {
+    test(`welcome ${mode}`, { tag: tags("@first-run", true) }, async ({ page }) => {
       await page.goto("/");
       await expect(page.getByRole("button", { name: "Get started" })).toBeVisible();
       await expect(page).toHaveScreenshot(`welcome-${mode}.png`);
@@ -146,7 +157,7 @@ for (const [mode, settings] of Object.entries(MODES)) {
     });
 
     for (const s of SHOTS) {
-      test(`${s.name} ${mode}`, { tag: s.tag }, async ({ page }) => {
+      test(`${s.name} ${mode}`, { tag: tags(s.tag, s.key) }, async ({ page }) => {
         await page.goto("/");
         await startSample(page);
         await expect(heading(page)).toContainText("Underhand Lat Pulldown");
@@ -155,8 +166,9 @@ for (const [mode, settings] of Object.entries(MODES)) {
         if (s.full) {
           // Grow the window to the page's height instead of using fullPage, which would paint the
           // fixed bottom bar in the middle of a long page.
+          const viewport = page.viewportSize()!;
           const height = await page.evaluate(() => document.documentElement.scrollHeight);
-          await page.setViewportSize({ width: 360, height: Math.max(740, height) });
+          await page.setViewportSize({ width: viewport.width, height: Math.max(viewport.height, height) });
         }
         await expect(s.part ? s.part(page) : page).toHaveScreenshot(`${s.name}-${mode}.png`);
       });
