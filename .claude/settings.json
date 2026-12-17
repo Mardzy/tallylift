@@ -6,5 +6,15 @@
   },
   "enabledPlugins": {
     "workbench@workbench": true
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|MultiEdit|Write",
+        "hooks": [
+          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/lint-edited.mjs\"", "timeout": 60 }
+        ]
+      }
+    ]
   }
 }
