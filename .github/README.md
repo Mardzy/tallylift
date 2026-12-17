@@ -16,6 +16,7 @@ A new push to a PR cancels that PR's run still in progress, so only the latest c
 
 A PR runs only the jobs its files need. The first job, `changes`, lists the files the PR changes and passes them to
 `scripts/ci-affected.ts`, which decides. The run's summary page shows what it picked and why, file by file.
+`smoke` isn't picked: it runs on every PR, whatever the PR changes, on top of the jobs below.
 
 | The PR changes | Jobs that run |
 |---|---|
@@ -47,7 +48,8 @@ When a silo gets a new screen or component that only it uses, add it to `SILO_FI
 | `unit` | Vitest unit tests in `test/` | `pnpm test` |
 | `build` | Vite production build | `pnpm build` |
 | `e2e (@train)` … `e2e (@results)` | One silo's end-to-end tests: `@train`, `@shell`, `@profile`, `@library`, `@splits`, `@first-run`, `@results` | `pnpm e2e --grep @train` (any tag) |
-| `e2e (untagged)` | Any e2e test without one of those tags, so a new spec is never skipped | `pnpm e2e --grep-invert "@train\|@shell\|@profile\|@library\|@splits\|@first-run\|@results"` |
+| `smoke` | The core journey on every PR, even a docs-only one: open the demo, log a set, it shows as logged and survives a reload (`e2e/smoke.spec.ts`, `@smoke`) | `pnpm e2e --grep @smoke` |
+| `e2e (untagged)` | Any e2e test without one of those tags or `@smoke`, so a new spec is never skipped | `pnpm e2e --grep-invert "@train\|@shell\|@profile\|@library\|@splits\|@first-run\|@results"` |
 | `visual` | Screenshots against the baselines, in `mcr.microsoft.com/playwright:v1.63.0-noble` | `pnpm visual`; matches CI only inside that image (see below) |
 | `cargo check` | The Rust shell in `src-tauri` compiles for desktop Linux | `pnpm build && cd src-tauri && cargo check` |
 
@@ -90,7 +92,8 @@ as a peer yet, so they load through `@eslint/compat`'s `fixupPluginRules`.
 
 Each silo's spec tags its `describe` with its silo (`{ tag: "@train" }`), and the `e2e` job runs one matrix entry
 per tag, so a red job names the silo. A spec with none of the tags runs in `e2e (untagged)`. To give a new silo its
-own job, add its tag to `matrix.silo` and to `SILOS` in `check.yml`.
+own job, add its tag to `matrix.silo` and to `SILOS` in `check.yml`. `@smoke` is in `SILOS` but not in the matrix: the
+`smoke` job runs it on every PR. Keep it to one fast test; behaviour detail belongs in the silo specs.
 
 The e2e and visual jobs run in `mcr.microsoft.com/playwright:v1.63.0-noble`, which ships Chromium and its system
 libraries, so nothing is downloaded or apt-installed per run (the image is the browser cache). When `@playwright/test`

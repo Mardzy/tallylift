@@ -23,6 +23,7 @@ Both run the real UI in Chromium (touch) against the browser demo's sample data 
 | `profile.spec.ts` | `@profile` | 6 Profile, settings and units |
 | `shell.spec.ts` | `@shell` | 7 App shell and navigation |
 | `github-sync.spec.ts` | `@github-sync` | GitHub sync (#16), against a fake GitHub API via `page.route` |
+| `smoke.spec.ts` | `@smoke` | Not a silo: one fast test of the core journey (open the demo, log a set, reload), run by the `smoke` CI job on every PR |
 
 `helpers.ts` holds the shared locators and `appHooks()`: each test starts on the sample data, and any console error fails it.
 
