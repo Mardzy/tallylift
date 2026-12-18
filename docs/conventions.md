@@ -150,10 +150,27 @@ ESLint reports text in JSX, text props and `showToast(…)` calls; `test/code-ru
 | --- | --- |
 | Data-folder content (logs, program, profile, library) | TanStack Query: `useQuery` to read, `useMutation` plus `invalidateQueries` to write. Never copied into other state |
 | One screen's working state (a draft, a form) | The screen's state hook (`useReducer` over pure functions) and its context |
-| App settings, sync status | The small external stores in `settings.ts` and `data/github-sync.ts` (moving to `src/shared/` with the app foundation slice) |
+| App settings, sync status | The small zustand stores in `settings.ts` and `data/github-sync.ts` (moving to `src/shared/` with the app foundation slice) |
+| Feature flags | `src/shared/flags/` (see [Feature flags](#feature-flags)) |
 | The store instance and data folder | `StoreProvider` in `src/app/`, read through `useStore()` in state hooks only |
 
 `lib/store` stays the single source of truth for the data folder. No new global store without an issue that says why.
+
+## Feature flags
+
+Work lands on `main` in small PRs, so a screen can be half built there. Hide it behind a flag until it is ready,
+instead of keeping a long-lived branch.
+
+- **Define** the flag in `src/shared/flags/flags.ts` with its default (almost always `false`), the issue that owns it,
+  the date it was added and a one-line description.
+- **Read** it with `useFlag('name')` in components, or `isFlagOn('name')` outside React. Nothing else reads flags.
+- **Gate a route** by adding `flag: 'name'` to its row in `src/routes.tsx`: while the flag is off, the link falls through
+  as if the route didn't exist. **Gate a menu entry** with the fourth item of its `MENU` row in `Shell.tsx`.
+- **Turn it on** for one device at `#/profile/settings/developer` (Settings > Feature flags, not linked from any menu).
+  The choice is saved in `localStorage` under `tallylift.flags` (a zustand store, like settings). In e2e, set it before
+  the page loads: `page.addInitScript(() => localStorage.setItem('tallylift.flags', JSON.stringify({ state: { overrides: { name: true } }, version: 1 })))`.
+- **Remove** the flag, its checks and any `flag:` entries in the PR that ships the feature. `pnpm flags` lists flags
+  older than 60 days; CI shows the same list as warnings on the lint job, and never fails on it.
 
 ## Tests
 
@@ -175,6 +192,7 @@ ESLint reports text in JSX, text props and `showToast(…)` calls; `test/code-ru
 | No `style` props, no hardcoded text, tokens in styles files, function length, import direction, context rules, no `forwardRef`, React hooks, accessibility, async mistakes | ESLint (`pnpm lint`), strict for `src/app`, `src/ui`, `src/shared` and `src/features` |
 | No feature imports another, `strings.ts` shape | `test/code-rules.test.ts` |
 | Size and style metrics | `scripts/code-metrics.ts`, on each CI run's summary page |
+| Every flag has an owner issue and a date; old flags listed | `src/shared/flags/flags.test.ts`; `scripts/flags.ts` (`pnpm flags`), on each CI run's summary page |
 | Merging | The `Main` ruleset requires a PR and passing checks |
 | While an agent writes | `.claude/hooks/lint-edited.mjs` lints each edited file and returns the errors |
 | Starting a component | The `new-component`, `token-lookup` and `lint-check` skills in `.claude/skills/` |

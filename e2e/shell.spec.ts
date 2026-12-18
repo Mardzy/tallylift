@@ -243,4 +243,35 @@ test.describe("App shell and navigation", { tag: "@shell" }, () => {
       });
     }
   });
+
+  test.describe("feature flags", () => {
+    const nav = (page: Page) => page.getByRole("navigation", { name: "Main" });
+    test("a flagged route and its menu entry stay hidden until the flag is turned on in Settings > Feature flags", async ({ page }) => {
+      await page.goto("/#/more/flag-example");
+      await expect(page.locator("header")).not.toContainText("Flag example"); // off by default: the link falls through
+      await nav(page).getByRole("button", { name: "More" }).click();
+      await expect(page.getByRole("dialog", { name: "More" }).getByRole("link", { name: /^Flag example/ })).toHaveCount(0);
+      await page.keyboard.press("Escape");
+
+      await page.goto("/#/profile/settings/developer");
+      await expect(page.locator("header")).toContainText("Feature flags");
+      await page.getByRole("switch", { name: "flagExample" }).click();
+      await more(page, /^Flag example/);
+      await expect(page.getByText("This screen is behind the flagExample feature flag")).toBeVisible();
+
+      await page.reload(); // the choice is kept on the device
+      await expect(page.getByText("This screen is behind the flagExample feature flag")).toBeVisible();
+      await page.goto("/#/profile/settings/developer");
+      await page.getByRole("button", { name: "Reset all to defaults" }).click();
+      await page.goto("/#/more/flag-example");
+      await expect(page.locator("header")).not.toContainText("Flag example");
+    });
+
+    test("e2e can turn a flag on before the app loads", async ({ page }) => {
+      await page.addInitScript(() => localStorage.setItem("tallylift.flags", JSON.stringify({ state: { overrides: { flagExample: true } }, version: 1 })));
+      await page.goto("/#/more/flag-example");
+      await page.reload(); // a hash change alone doesn't reload the page, so the init script needs a reload
+      await expect(page.locator("header")).toContainText("Flag example");
+    });
+  });
 });

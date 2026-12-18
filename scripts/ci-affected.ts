@@ -76,6 +76,7 @@ export const FEATURE_DIRS: Record<string, string> = {
   'src/features/profile/': '@profile',
   'src/features/about/': '@shell',
   'src/features/sync/': '@github-sync',
+  'src/features/developer/': '@shell',
 };
 const featureOf = (f: string) => Object.entries(FEATURE_DIRS).find(([dir]) => f.startsWith(dir))?.[1];
 // Tests next to the code (src/**/*.test.ts(x)) need typecheck, unit and build, like test/.

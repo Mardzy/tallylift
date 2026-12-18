@@ -46,7 +46,7 @@ component that only one silo uses, add it to `SILO_FILES` to get the faster run.
 
 | Check (job name) | What it catches | Run it locally |
 |---|---|---|
-| `lint` | ESLint rules and Prettier formatting. Also writes the size and style metrics for `src/` (`scripts/code-metrics.ts`) to the run's summary page | `pnpm lint` and `pnpm format:check` (`pnpm format` fixes formatting, `pnpm lint --fix` fixes what ESLint can) |
+| `lint` | ESLint rules and Prettier formatting. Also writes the size and style metrics for `src/` (`scripts/code-metrics.ts`) and feature flags older than 60 days (`scripts/flags.ts`, as warnings) to the run's summary page | `pnpm lint` and `pnpm format:check` (`pnpm format` fixes formatting, `pnpm lint --fix` fixes what ESLint can) |
 | `typecheck` | Type errors | `pnpm typecheck` |
 | `unit` | Vitest tests in `test/` and next to the code in `src/` | `pnpm test` |
 | `build` | Vite production build | `pnpm build` |
