@@ -23,12 +23,15 @@ type Shot = { name: string; tag: string; open: (page: Page) => Promise<void>; fu
 /** Tags for a test: its silo, plus @key when every size takes it. */
 const tags = (tag: string, key?: true) => (key ? [tag, "@key"] : [tag]);
 
-const go = (hash: string) => async (page: Page) => {
+/**
+ * Open a screen at its top. A hash change keeps the window's scroll from the screen before (Today, scrolled by the
+ * clicks that start the sample on a short window, as in phone landscape), which made screenshots differ between runs.
+ */
+const goto = async (page: Page, hash: string) => {
   await page.goto(`/#/${hash}`);
-  // A hash change keeps the window's scroll from the screen before (Today, scrolled by the clicks that start the
-  // sample on a short window, as in phone landscape), so each screen starts at its top.
   await page.evaluate(() => window.scrollTo(0, 0));
 };
+const go = (hash: string) => (page: Page) => goto(page, hash);
 const more = async (page: Page) => {
   await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "More" }).click();
   await expect(page.getByRole("dialog", { name: "More" })).toBeVisible();
@@ -68,7 +71,7 @@ const SHOTS: Shot[] = [
         localStorage.setItem("tallylift.demoFiles", JSON.stringify(files));
         localStorage.removeItem("tallylift.date");
       });
-      await page.goto("/#/today");
+      await goto(page, "today");
       await page.reload();
       await expect(page.getByRole("heading", { name: /^Up next: / })).toBeVisible();
     },
@@ -83,7 +86,7 @@ const SHOTS: Shot[] = [
   {
     name: "exercises-filter-sheet", key: true, tag: "@library",
     open: async (page) => {
-      await page.goto("/#/exercises");
+      await goto(page, "exercises");
       await page.getByRole("button", { name: "Equipment" }).click();
       await expect(page.getByRole("dialog", { name: "Equipment filter" })).toBeVisible();
     },
@@ -101,7 +104,7 @@ const SHOTS: Shot[] = [
   {
     name: "new-split", tag: "@splits", full: true,
     open: async (page) => {
-      await page.goto("/#/splits");
+      await goto(page, "splits");
       await page.getByRole("button", { name: /Start a new split/ }).first().click();
       await expect(page.getByRole("link", { name: "View popular workout splits" })).toBeVisible();
     },
@@ -111,7 +114,7 @@ const SHOTS: Shot[] = [
   {
     name: "wizard-sessions", tag: "@first-run",
     open: async (page) => {
-      await page.goto("/#/build");
+      await goto(page, "build");
       await page.getByRole("radio", { name: /not sure yet/ }).click();
       await expect(page.locator("header")).toContainText("Step 2 of 3");
     },
@@ -119,7 +122,7 @@ const SHOTS: Shot[] = [
   {
     name: "wizard-check", tag: "@first-run", full: true,
     open: async (page) => {
-      await page.goto("/#/build");
+      await goto(page, "build");
       await page.getByRole("radio", { name: /not sure yet/ }).click();
       await page.getByRole("button", { name: "Next" }).click();
       await expect(page.locator("header")).toContainText("Step 3 of 3");
@@ -132,7 +135,7 @@ const SHOTS: Shot[] = [
   // Silo 7: shell
   { name: "bar", tag: "@shell", open: go("today"), part: (page) => page.getByRole("navigation", { name: "Main" }) },
   { name: "bar-more-active", tag: "@shell", open: go("splits"), part: (page) => page.getByRole("navigation", { name: "Main" }) },
-  { name: "menu-open", key: true, tag: "@shell", open: async (page) => { await page.goto("/#/today"); await more(page); } },
+  { name: "menu-open", key: true, tag: "@shell", open: async (page) => { await goto(page, "today"); await more(page); } },
   { name: "about", key: true, tag: "@shell", open: go("more/about") },
 ];
 
@@ -165,7 +168,8 @@ for (const [mode, settings] of Object.entries(MODES)) {
         await page.evaluate(() => document.fonts.ready);
         if (s.full) {
           // Grow the window to the page's height instead of using fullPage, which would paint the
-          // fixed bottom bar in the middle of a long page.
+          // fixed bottom bar in the middle of a long page. Measured once: a layout sized to 100vh would keep
+          // growing with the window, so don't loop this.
           const viewport = page.viewportSize()!;
           const height = await page.evaluate(() => document.documentElement.scrollHeight);
           await page.setViewportSize({ width: viewport.width, height: Math.max(viewport.height, height) });

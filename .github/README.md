@@ -118,8 +118,13 @@ The manual run uses the branch's own copy of `screenshots.yml`, so a branch made
 reached `main` fails with "does not have a workflow_dispatch trigger": merge `main` into it first, or use the label.
 
 It makes each size in its own job in the image, compares once more, commits only the images that differ to the branch
-in one commit as `github-actions[bot]` (refusing if the branch moved meanwhile) and removes the label. It refuses to run on `main` and on forks. GitHub does not start `check` for that bot push; the
-next push to the branch does (or run `check` by hand from Actions). Review the new images in the PR diff.
+in one commit as `github-actions[bot]` (refusing if the branch moved meanwhile) and removes the label. It refuses to
+run on `main` and on forks. Only the commit job gets a write token. GitHub does not start `check` for that bot push;
+the next push to the branch does (or run `check` by hand from Actions). Review the new images in the PR diff.
+
+The bot commit is unattributed, so the `main` ruleset asks for an extra approval: the PR shows as blocked and the
+`check` and `tauri` runs on that commit wait at "action required" until Paul approves them (Approve and run on the
+PR) or approves the PR. Expect this after every label or manual re-baseline.
 
 ## Branch protection for `main` (Paul)
 
