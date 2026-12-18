@@ -8,6 +8,7 @@
 //   Only files used inside their own silo are listed (test/ci-affected.test.ts checks the imports); a file other
 //   silos import, such as Page.tsx or settings.ts, is shared.
 // - A shared file, or any file not listed here, runs every e2e job: when in doubt, test everything.
+// - The smoke spec (e2e/smoke.spec.ts, @smoke) runs in its own `smoke` job on every PR, so it isn't picked here.
 // The silo of each file comes from src/README.md and lib/README.md (Files by silo). Keep the two in step.
 
 import { pathToFileURL } from 'node:url';
@@ -98,6 +99,8 @@ const isLintConfig = (f: string) =>
 const isCargo = (f: string) => f.startsWith('src-tauri/') || f === 'scripts/with-cargo.sh';
 const isUnitOnly = (f: string) => f.startsWith('test/');
 const isVisualOnly = (f: string) => f.startsWith('e2e/visual/');
+// The `smoke` job runs it on every PR anyway; typecheck still needs to see it.
+export const SMOKE_SPEC = 'e2e/smoke.spec.ts';
 // The CI definition itself and the tool versions: everything runs, cargo included.
 const isEverything = (f: string) =>
   f === '.github/workflows/check.yml' ||
@@ -130,6 +133,9 @@ export function affected(files: string[]): Affected {
     } else if (isUnitOnly(f) || isColocatedTest(f)) {
       out.app = true;
       why(f, 'unit tests, typecheck/unit/build');
+    } else if (f === SMOKE_SPEC) {
+      out.app = true;
+      why(f, 'smoke spec, runs in the smoke job on every PR; typecheck/unit/build');
     } else if (isVisualOnly(f)) {
       out.app = true;
       out.visual = true;
