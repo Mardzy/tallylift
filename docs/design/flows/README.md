@@ -1,62 +1,149 @@
 # User flows: clickable mockups
 
-First draft of the journey map for [#47](https://github.com/Mardzy/tallylift/issues/47), to work through with Paul in the joint session. Design docs only: nothing under `src/` changes.
+Draft of the journey map for [#47](https://github.com/Mardzy/tallylift/issues/47), to work through with Paul in the joint session. Design docs only: nothing under `src/` changes.
 
 **Open [`index.html`](index.html) in a browser.** It is one self-contained file with no build and no network.
 
-- **Journeys** (left): one per flow issue. Pick one and step through with Next; a yellow outline marks the next tap. You can also click around freely.
+- **Journeys** (left): one or more per flow issue. Pick one and step through with Next; a yellow outline marks the tap that leads to the next step, and the note shows the step's route. You can also click around freely.
 - **Size**: phone 360 portrait and landscape, tablet portrait and landscape, laptop 1280, desktop 1440, wide 1920.
-- **Theme**, **State** (normal, loading, empty, error, offline) and **Left-handed** apply to every screen. Units switch in Settings.
+- **Theme**, **State** (normal, loading, empty, error, offline), **Left-handed** and **+40% text** (every label made 40% longer, for the i18n check) apply to every screen. Units switch in Settings.
+- A dashed **Proposal** pill marks what the app doesn't do today. Everything else follows `src/` as of this draft.
 
 All data is fake, like `sample-data/`.
 
-## Journeys covered
+## Journey map
 
-| Journey | Issue | Steps |
+Entry, steps, branches and exit for each journey. Every step is clickable in the mockup.
+
+| Journey | Issue | Entry | Steps | Branches | Exit |
+|---|---|---|---|---|---|
+| First run: sample data | #48 | Welcome | Start, Train, first set, profile card | Not now, Add details, Add bodyweight | Settings, Stop using sample data, back to Welcome |
+| First run: build my split | #48, #51 | Start | Builder in the shell: how to train, sessions, edit, check | Not sure or a popular split skips Sessions (3 steps); Save and exit leaves a draft | Train with the first-session hint, or Train with Continue / Discard draft |
+| First run: GitHub or a folder | #48, #55 | Start | Repo, branch, token; connecting | Classic token refused; desktop folder without coach data | Train |
+| Log today's workout | #49 | Train | Inline entry, Log set, Undo, rest, AMRAP set 3, extra set, Next | Tap a logged set to edit or delete; Mark exercise done | Workout done, then Results |
+| Different session, one-off, past day | #49 | Train | Up next, session picker, `…` menu, Log a workout, week strip | Different session blocked once sets are logged | Results day, or back to Train |
+| Results and a review | #50 | Results | Done day, edit a set, missed day, weekly review | Log it now; Bump (proposal) | Back to Results |
+| Splits | #51 | More | Splits, session, slot, edit split, pause, saved split | New session, remove (confirm), popular, Build a new split (confirm) | Train paused with Resume, or the builder |
+| Exercise library | #52 | More | Search and filters, detail, new or edit | No results; archive | Back to the list |
+| Profile | #53 | More | Profile, bodyweight entry, measurements, edit | Imperial height in feet and inches; validation errors | Back to Profile |
+| Settings | #54 | More | Theme, left-handed, units, data folder | Change data folder (confirm) | Welcome |
+| Sync | #55 | More | Synced, waiting, unreachable, conflict, set-aside copy | Keep mine or Keep GitHub's; Put back or Delete | Disconnect (confirm), Welcome |
+| Shared states | #56 | Any tab | Offline, loading, error, empty Results, empty Train | Try again | The screen it came from |
+
+## Route coverage
+
+Every route in `src/routes.tsx` and every screen outside the router, with where it is in the mockup.
+
+| Route or screen | Mockup | Status |
 |---|---|---|
-| First run: try sample data | #48 | Welcome, Start, Train with first-session hint and optional profile card, leave the demo |
-| First run: build my split | #48, #51 | Start, builder (how to train, sessions, rotation, check and save), Train |
-| First run: GitHub or a folder | #48, #55 | Repo and token with error state, connecting; desktop folder pick with error state |
-| Log today's workout | #49 | Train, log-set sheet, saved toast with Undo, pick another exercise, workout done |
-| Different session, one-off, past day | #49 | Train menu (different session, log a workout, overview, skip), week strip, past day |
-| Results and a review | #50 | Results by month, done day, missed day, weekly review with proposals |
-| Splits: switch, pause, edit | #51 | Current split, sessions, session slots, remove dialog, popular splits |
-| Exercise library | #52 | Search and list, detail, new and edit form |
-| Profile, weight, measurements | #53 | Profile, bodyweight sheet, edit profile with validation (#58) |
-| Settings | #54 | Theme, left-handed, units, data folder, reset or leave the demo |
-| Sync, conflicts, offline, shared states | #55, #56 | Sync status, conflict with set-aside copy, offline banner, loading, error, empty |
+| Welcome, Start (`FirstRun.tsx`) | `welcome`, `start` | Drawn. "Use an existing data folder" only at desktop sizes, as in `FirstRun.tsx` |
+| Folder picker | `folder` | Drawn. Checking the folder first is a proposal |
+| GitHub setup (`GitHubSetup.tsx`) | `github`, `connecting` | Drawn, with branch and the classic-token error |
+| `#/today` | `today` | Drawn: active, Up next, No active split with Resume, empty, draft card, first-session hint, profile card |
+| `#/today` Overview | `overview` | Drawn, moved into the `…` menu |
+| `#/oneoff` | `oneoff` | Drawn, with Save as spare or Add to rotation |
+| `#/history`, `#/history/:day`, `#/history/review/:id` | `history`, `day`, `review` | Drawn. Review is read-only, as today |
+| `#/splits`, `~edit`, `~popular`, `new`, `:session`, `:session/edit`, `:session/slot/:slot` | `splits`, `splitedit`, `popular`, `sessionedit`, `session`, `slot` | Drawn |
+| `#/build` | `wiz` | Drawn with the real steps (3 or 4) |
+| `#/exercises`, `new`, `:id`, `:id/edit` | `exercises`, `exnew`, `exdetail`, `exedit` | Drawn. Filter menus are placeholders |
+| `#/profile`, `edit`, `weight/:date`, `measurements/:date` | `profile`, `profileedit`, `weight`, `measure` | Drawn |
+| `#/profile/settings` | `settings` | Drawn |
+| `#/profile/quick-add` (`LogSet.tsx`) | `quickadd` | Drawn |
+| `#/more/*` (About) | `about` | Drawn |
+| More screen | `more` | **Proposal**: today More is a popup menu (`Shell.tsx`) |
+| Sync screen | `sync` | **Proposal**: today a card in Settings (`SyncCard.tsx`); same states and actions |
+| Confirm dialogs, toasts | dialogs, toast | Drawn: remove session, delete, discard draft, start new split, change folder, disconnect, stop sample data |
+| Calendar view, measurements chart | none | Deferred until the flows are signed off |
 
 ## Information architecture (proposal)
 
-Three tabs, as today: **Train**, **Results**, **More**.
+Today the bottom bar has **Train** and **Results** plus a menu button that opens a popup (`Shell.tsx`). The proposal keeps the two tabs and turns the menu into a **More** screen:
 
-- **Train**: the active workout. Less common actions move into a `…` menu on the title bar: do a different session, log a workout (one-off), overview, skip today. The calendar icon opens a week strip; past days open in Results.
-- **Results**: logged days and reviews in one list, grouped by month, with a filter (All, Workouts, Reviews).
-- **More**: a GitHub-style grouped list. *You*: Profile, Quick add. *Training*: Splits, Exercises. *App*: Settings, GitHub sync, About. A *Demo* group appears only on sample data.
+- **Train**: the active workout. Less common actions move into a `…` menu on the title bar: do a different session (only before any set is logged, as today), log a workout, overview, and bump to the next slot (#29, proposal). The calendar icon opens a week strip; past days open in Results.
+- **Results**: logged days and reviews in one list, grouped by month. A filter (All, Workouts, Reviews) is a proposal.
+- **More**: a GitHub-style grouped list. *You*: Profile, Quick add. *Training*: Splits, Exercises. *App*: Settings, GitHub sync (when connected), About. It needs its own `#/more` route, since `#/more` renders About today.
 
-Navigation by size: bottom bar under 600 px, a narrow rail from 600 px (tablet, phone landscape), a labelled sidebar from 1024 px. From 1024 px, Results and More are list and detail side by side, and sheets become centred dialogs from 600 px. Left-handed mode mirrors the bar, rail, panes, steppers and button rows.
+Navigation by size: bottom bar under 600 px, a rail from 600 px (tablet, phone landscape), a labelled sidebar from 1024 px with every More item listed. From 1024 px, Results and More show list and detail side by side; picking another item replaces the detail, and Back only shows when there is somewhere to go back to. Sheets become centred dialogs from 600 px. Left-handed mode mirrors the bar, rail, panes, steppers and button rows.
 
 ## Dead ends, duplicate paths, unclear back (decisions to confirm)
 
-From a read of the current code; walk each one in the running app before deciding.
-
-| Today | Proposal |
+| Today (evidence) | Proposal |
 |---|---|
-| Quick add is in the menu and the log-set sheet does the same job | Keep Quick add for "a set on another day" only; today's sets go through Train |
-| Settings is under Profile (`#/profile/settings`), so back from Settings lands on Profile | Settings sits directly under More; route becomes `#/more/settings` (old link redirects) |
-| The day picker on Train shows past days inside Train, with "Back to today's workout" | Past days open in Results (`#/history/:day`), so back goes to Results |
-| Leaving the demo is only possible through "Change data folder" | Settings and More get Reset demo data and Leave the demo while on sample data |
-| A missed planned day is a dead end in History | Missed day offers Log it now or Bump to next slot (#29) |
-| The builder has no way back to the welcome screen on first run | Back on step 1 returns to Start; the draft is kept |
+| The day picker shows past days inside Train, with "Back to today's workout" (`Workout.tsx:319`) | Past days open in Results (`#/history/:day`), so Back goes to Results |
+| Settings lives at `#/profile/settings` but opens from the menu (`Shell.tsx:31`) | Route it as `#/more/settings`; the old link redirects |
+| Stopping the sample data means going through "Change data folder" (`SettingsScreen.tsx`) | Settings gets Reset sample data and Stop using sample data while on sample data |
+| A planned day that wasn't done shows as "planned · 0/2" in Results, with nothing to do about it | Offer Log it now and, with #29, Bump to next slot |
+| Sync status only shows inside Settings (`SyncCard.tsx`) | A GitHub sync row in More and Settings, with a count when a file needs a choice |
 
 ## Token plan (proposal)
 
-The CSS variables at the top of `index.html` are the plan, each commented with the Fluent UI v9 token it maps to in `src/theme.ts`: neutrals for background, surface, three text levels and two strokes; **one accent** (TallyLift red); success, warning and danger; an icon-tile palette (red, blue, green, orange, purple, yellow, slate, pink, teal) shared by both themes; radius 6, 12 and 16; spacing 4 to 24. Session colours become icon-tile colours instead of whole-screen header bands.
+The CSS variables at the top of `index.html` are the plan, each commented with the Fluent UI v9 token it maps to in `src/theme.ts`:
+
+- **Neutrals**: background, surface, three text levels, two strokes.
+- **One accent**: TallyLift red, darkened to `#c21f26` light and `#c9302c` dark so white text passes AA.
+- **Status**: success, warning, danger. Danger is darker than the accent and always comes with an icon and an outline, so it doesn't read as the accent.
+- **Selected segments** use a neutral fill, not the accent.
+- **Focus ring**: its own token, used on every control.
+- **Icon tiles**: red, blue, green, orange, purple, yellow, slate, pink and teal, the same in both themes. Session colours become tile colours instead of whole-screen header bands.
+- **Sizes**: radius 6, 12 and 16; spacing 4 to 24; a 48 px minimum target.
 
 ## Components the mockups use
 
-Large title bar with icon actions; section header; grouped list with icon-tile rows; segmented control; switch; stepper; card; message bar (info, warning, error); bottom sheet (dialog from 600 px); confirm dialog; toast with Undo; empty state with action; skeleton rows; bottom bar, rail and sidebar.
+- **Bars and lists**: large title bar with icon actions, section header, grouped list with icon-tile rows (a chevron only when the row does something).
+- **Controls**: segmented control that wraps, switch, stepper with a typed value.
+- **Containers**: card, message bar (info, warning, error), bottom sheet with a sticky action row (a dialog from 600 px), confirm dialog.
+- **Feedback**: toast with a real Undo, rest timer (proposal), empty state with action, skeleton rows.
+- **Navigation**: bottom bar, rail and sidebar.
 
-## Not in this draft
+## Adversarial review, round 1
 
-Exact type scale, i18n stress test at +40 % label length, the full calendar, and the measurements and slot edit forms. Those follow once the flows are signed off.
+An adversarial reviewer went through the first draft against #47 to #56 and `src/`. It returned 20 findings.
+
+**Fixed in this round:**
+
+1. Every list-row action was dead (a click-handler bug). Every journey step and every button on it is now click-tested in a script at four sizes.
+2. **Log set** went back to today's one-tap inline entry, with typed values, prefilled from the target. Also:
+   - the actual set shows in green, and tapping it edits or deletes it;
+   - extra sets;
+   - "Next: exercise" after the last set;
+   - a real Undo;
+   - AMRAP set 3 prefilled from last time;
+   - the toast moved to the top, away from the button.
+3. **Phone landscape**: a compact title, and the entry sits beside the set table.
+4. **Missing screens**, now drawn:
+   - Splits: split edit, session edit and new, slot edit, saved splits (Use, Duplicate, Delete);
+   - Profile: measurements;
+   - Train: draft resume, Up next with Start, No active split with Resume;
+   - Exercises: filters, no results, archive;
+   - Sync: waiting, syncing and error states.
+5. **Sync** now matches `docs/github-sync.md`:
+   - a conflict holds the file until you choose Keep mine or Keep GitHub's;
+   - set-aside copies offer Put back or Delete;
+   - setup asks for a branch;
+   - disconnecting goes back to the welcome screen.
+6. **Review**: read-only again, showing each proposal's kind and decision. Accepting in the app would change the coach contract.
+7. The README's claims about today's app are corrected, with file references.
+8. **Train rules** follow `Onboarding.tsx` and `TodayPlan.tsx`:
+   - the first-session hint only shows after the builder;
+   - the profile card only shows after the first set, and now sits below the exercises;
+   - "Different session" is blocked once sets are logged.
+9. **Accessibility**: a focus ring, 48 px targets, AA contrast for the accent, danger distinct from the accent, and a neutral selected segment.
+10. **i18n**: a +40% text toggle. Segments and button rows wrap.
+11. **List and detail**: no more phantom Back entry, one selection in the sidebar, and every More item in the sidebar.
+12. **Fake data**: each day has its own session data, and the invented workout duration is removed.
+
+**Kept, with the reason:**
+
+- **The rest timer** stays, marked Proposal: #49 asks for rest on the log-set screen, and the set 3 rest is the moment it matters.
+- **Bump to next slot** stays, marked Proposal and linked to #29: #29 is open and asks for exactly that.
+- **The More screen and the sync screen** stay as proposals: GitHub's mobile layout is the reference in #47, and sync needs a visible home.
+
+**Deferred to the joint session:**
+
+- A second Train column (next exercise or rest) at 1280 px and wider.
+- Whether filter menus in Exercises are chips or a sheet.
+- The full calendar.
+
+**Corrected outside this folder:**
+
+- #47 calls `LogSet.tsx` "the log-set sheet". It is Quick add. Worth fixing in the issue.
