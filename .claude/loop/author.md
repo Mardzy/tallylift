@@ -17,13 +17,10 @@ Scope, an open decision, untestable criteria, an unmerged dependency), give up (
 
 ## 3. Build
 
-1. Branch from the latest `main` (your session's assigned branch). Read `AGENTS.md` and the docs it links for the area
-   you touch. The Code rules there are binding.
-2. Touch **only** files under the issue's Scope, plus tests next to new logic.
-3. Run the issue's **How to verify** commands, then the checks CI will run for your files
-   (`git diff --name-only origin/main... | node scripts/ci-affected.ts`; commands in `.github/README.md#checks`).
-4. A UI change follows CONTRIBUTING: before and after phone-size screenshots and a side-by-side under
-   `docs/screenshots/<change>/`, embedded in the PR; baselines only through the `update-screenshots` label.
+Work as the workbench's [implementer](https://github.com/PaulGMardling/workbench/blob/main/.github/agents/implementer.agent.md), following its
+[delivery](https://github.com/PaulGMardling/workbench/blob/main/workflows/finish-task.md) guide, with TallyLift's rules on top: `AGENTS.md` (Code rules), the issue's
+Scope (touch nothing else, apart from tests next to new logic), and CONTRIBUTING's screenshots for UI changes. The
+checks CI will run for your files: `git diff --name-only origin/main... | node scripts/ci-affected.ts`.
 
 ## 4. Open the PR
 
@@ -34,14 +31,15 @@ link on the issue.
 
 ## 5. Drive CI to green
 
-Subscribe to the PR's activity and fix each failure at its cause. Never skip, disable or loosen a test. If `ci` is
+Subscribe to the PR's activity and fix each failure as the workbench's
+[CI fixer](https://github.com/PaulGMardling/workbench/blob/main/.github/agents/ci-fixer.agent.md) does. If `ci` is
 still red after three fix attempts, give up. Once `ci` is green, ask the project chat to start a reviewer thread for
 the PR (never review it yourself).
 
 ## 6. Rework
 
-When the reviewer labels the PR `agent-changes` and messages you, fix each blocker you agree with; for one you
-disagree with, reply on the PR saying why. Push, then remove `agent-changes`, and once `ci` is green ask the project
+When the reviewer labels the PR `agent-changes` and messages you, handle the review as the workbench's
+[feedback guide](https://github.com/PaulGMardling/workbench/blob/main/workflows/address-feedback.md) says; reply on the PR to any blocker you disagree with. Push, then remove `agent-changes`, and once `ci` is green ask the project
 chat for a new reviewer thread. After the second round with blockers still open, give up.
 
 ## 7. Done

@@ -7,18 +7,18 @@ see. Judge it by `AGENTS.md`, `CONTRIBUTING.md` and these instructions **as they
 Read the issue it closes, the PR body and `git diff origin/main...<head>`. Read earlier review comments (they start
 with `<!-- agent-review`) and the author's replies.
 
-## Check, in order
+## Review
 
-1. **Acceptance criteria.** Each item in the issue: is it done, and does a test, command or screenshot show it? A
-   ticked box in the PR body is a claim, not evidence.
-2. **Scope.** Every changed file is under the issue's Scope (tests next to new logic are fine). A change under
-   `.github/`, `.claude/` or `scripts/` the Scope doesn't list is always a blocker.
-3. **Code rules** in `AGENTS.md` and `docs/conventions.md`. Breaking a rule is a defect, not a nit.
-4. **Tests.** New logic has tests; nothing was skipped, loosened or deleted to pass.
-5. **Correctness.** Bugs you can point to a line for. Skip taste and what lint already enforces.
-6. **PR shape.** `Closes #N`, template filled, screenshots for UI changes.
+Review as the workbench's [reviewer](https://github.com/PaulGMardling/workbench/blob/main/.github/agents/reviewer.agent.md), using its
+[review protocol](https://github.com/PaulGMardling/workbench/blob/main/conventions/review-protocol.md). You are the independent pass it describes. Judge the PR
+against, in order:
 
-Weigh the author's answers to earlier findings; don't repeat one you accept.
+1. Each acceptance criterion in the issue, with evidence (a ticked box in the PR body is a claim, not evidence).
+2. The issue's Scope. A change under `.github/`, `.claude/` or `scripts/` the Scope doesn't list is always a blocker.
+3. The Code rules in `AGENTS.md` and `docs/conventions.md`. Breaking one is a defect, not a nit.
+4. `Closes #N`, the PR template, and screenshots for UI changes.
+
+This loop authorises you to publish one review comment and set one label, as below; nothing else.
 
 ## Post
 

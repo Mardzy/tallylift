@@ -2,7 +2,8 @@
 
 How an `agent-ready` issue becomes a reviewed PR (#67). Every agent is a Claude thread in Paul's Claude project for
 TallyLift; nothing runs in GitHub Actions except CI. GitHub holds the state, in labels, so any thread can pick up where
-another stopped.
+another stopped. How each role works (implementing, fixing CI, reviewing, handling feedback) comes from the
+[workbench](https://github.com/PaulGMardling/workbench/blob/main/readme.md); these files add only TallyLift's pipeline: dispatch, claiming, labels and limits.
 
 | Step | Who | GitHub state after |
 |---|---|---|
