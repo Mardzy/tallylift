@@ -16,10 +16,10 @@ thread with the note: "Work issue #N in Mardzy/tallylift as the author in the ag
 
 ## Dispatch a review
 
-When an author thread asks for a review, or Paul does. For PR P with head commit `<sha>` (`pulls/P` → `head.sha`):
+For **every** PR into `main`, not only `agent` ones: when the thread that opened it asks, or Paul does. For PR P with head commit `<sha>` (`pulls/P` → `head.sha`):
 
 1. Dispatch only if all hold:
-   - P is open and labelled `agent`, not `agent-reviewing` or `agent-failed`;
+   - P is open, targets `main`, and isn't labelled `agent-reviewing` or `agent-failed`;
    - `<sha>` hasn't been reviewed: no `<!-- agent-review <sha>` review (`pulls/P/reviews`), and `<sha>` isn't a clean
      merge of `main` on top of a reviewed commit (README, Reviews and pushes). Go by the marker for the current head,
      never by the `agent-reviewed` label: if the label is on but the head isn't reviewed, remove it;
@@ -43,14 +43,29 @@ When the reviewer returns its findings for PR P at `<sha>`, just before posting:
 2. Verdict `cannot-review`: remove `agent-reviewing` and tell Paul why, with links. Publish nothing.
 3. Otherwise post one PR review (`pulls/P/reviews`) with event `COMMENT` and `commit_id` = `<sha>`, body
    `<!-- agent-review <sha> <verdict> -->` followed by the reviewer's body as returned, unedited.
-4. `pass`: swap `agent-reviewing` for `agent-reviewed` and tell Paul the PR is ready to merge.
-5. `changes`: count the PR's `changes` reviews, this one included (README, Rework rounds). Up to two, swap
+4. `pass`: swap `agent-reviewing` for `agent-reviewed`, then merge (below).
+5. `changes`: for an `agent` PR, count its `changes` reviews, this one included (README, Rework rounds). Up to two, swap
    `agent-reviewing` for `agent-changes` and send the author thread named in the PR body the review link. On the
    third, give up on the author's behalf as `author.md` describes (close the PR, `agent-failed` on issue and PR, the
-   reason) and tell Paul and the author.
+   reason) and tell Paul and the author. For any other PR, label it `agent-changes` and send the review to the thread
+   that opened it.
 
 A reviewer thread that ends without findings, or hasn't returned within a day: remove `agent-reviewing`, say so in a
 PR comment, and dispatch again.
+
+## Merge
+
+Paul decided (2026-12-18) that a `pass` merges the PR without him. Merge PR P only when, re-read just before:
+
+- P's head is the reviewed `<sha>`, or a clean merge of `main` on it (README, Reviews and pushes), and has a
+  `<!-- agent-review <sha> pass -->` review;
+- the latest `ci` run on the head is `completed` with `success`;
+- P isn't a draft, has no `agent-failed`, and has no comment from Paul after the review asking to hold or change it.
+
+Then squash-merge with `PUT pulls/P/merge`, `merge_method=squash` and `sha` = the head you checked (GitHub refuses if
+the head moved). If GitHub refuses because the branch is behind `main`, update it (`PUT pulls/P/update-branch`), and
+merge once `ci` is green on the new head. A conflict goes back to the thread that opened P. Then tell Paul in one line,
+with the link. Never merge in any other case, and never approve.
 
 ## Recover an abandoned claim
 

@@ -48,7 +48,8 @@ lints each file as you write it, and `pnpm lint` must pass before a PR.
 
 ## Checking your work
 
-CI is the bar. Every job has a local command in [.github/README.md](.github/README.md#checks); one silo's e2e is
+CI is the bar, plus an adversarial review: after opening a PR and getting `ci` green, ask the project chat for a review;
+a `pass` merges it ([.claude/loop/](.claude/loop/README.md)). Every job has a local command in [.github/README.md](.github/README.md#checks); one silo's e2e is
 `pnpm e2e --grep @<tag>` (tags in [e2e/README.md](e2e/README.md#specs-by-silo)).
 
 ## Boundaries

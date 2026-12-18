@@ -60,7 +60,8 @@ count as a round. Remove `agent-reviewed` when you push, and ask for a review of
 
 ## 7. Done
 
-Your work ends when Paul merges. Don't merge, approve or enable auto-merge.
+Your work ends when the PR merges: the project chat squash-merges it after a `pass` review of the head. Don't merge
+or approve it yourself.
 
 ## Give up
 
