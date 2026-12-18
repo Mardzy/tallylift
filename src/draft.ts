@@ -1,5 +1,7 @@
 // The split builder autosaves here, so it can be left at any step and picked up again.
-import { useEffect, useState } from 'react';
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import { legacyJsonStorage } from './shared/storage/legacyJsonStorage';
 import { STARTER, customPlan, exampleFor, examplePlan, type ExampleId, type Plan } from '../lib/templates';
 
 export type StepId = 'start' | 'sessions' | 'edit' | 'check';
@@ -42,34 +44,37 @@ export function withPlan(d: Draft): Draft {
 /** A draft that is a copy of an example, ready to edit. */
 export const exampleDraft = (id: ExampleId): Draft => withPlan({ ...freshDraft(), from: id, step: 'edit' });
 
-const KEY = 'tallylift.draft';
-const EVENT = 'tallylift-draft';
+export const DRAFT_KEY = 'tallylift.draft';
+
+/** A saved draft that can be continued, or null. Drafts from the old question wizard numbered their steps. */
+export function toDraft(saved: unknown): Draft | null {
+  const d = saved as Draft | null;
+  return d && typeof d === 'object' && stepsFor(d.from).includes(d.step) && Array.isArray(d.customNames) ? d : null;
+}
+
+export const useDraftStore = create<{ draft: Draft | null }>()(
+  persist(() => ({ draft: null as Draft | null }), {
+    name: DRAFT_KEY,
+    version: 1,
+    storage: legacyJsonStorage<{ draft: Draft | null }>(),
+    // Version 0 is the bare draft saved before zustand.
+    migrate: saved => ({ draft: toDraft(saved) }),
+    merge: (saved, current) => ({ ...current, draft: toDraft((saved as { draft?: unknown } | null)?.draft) }),
+  }),
+);
 
 export function loadDraft(): Draft | null {
-  try {
-    const d = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Draft | null;
-    // Drafts from the old question wizard numbered their steps; they can't be continued here.
-    return d && stepsFor(d.from).includes(d.step) && Array.isArray(d.customNames) ? d : null;
-  } catch {
-    return null;
-  }
+  return useDraftStore.getState().draft;
 }
 export function saveDraft(d: Draft): void {
-  localStorage.setItem(KEY, JSON.stringify(d));
-  window.dispatchEvent(new Event(EVENT));
+  useDraftStore.setState({ draft: d });
 }
 export function clearDraft(): void {
-  localStorage.removeItem(KEY);
-  window.dispatchEvent(new Event(EVENT));
+  useDraftStore.setState({ draft: null });
+  void useDraftStore.persist.clearStorage();
 }
 /** Whether a draft is waiting, and which step it is on. */
 export function useDraftStep(): { n: number; of: number } | null {
-  const [, tick] = useState(0);
-  useEffect(() => {
-    const f = () => tick(n => n + 1);
-    window.addEventListener(EVENT, f);
-    return () => window.removeEventListener(EVENT, f);
-  }, []);
-  const d = loadDraft();
+  const d = useDraftStore(s => s.draft);
   return d && stepNumber(d);
 }

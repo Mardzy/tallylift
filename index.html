@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <script>
       try {
-        var s = JSON.parse(localStorage.getItem('tallylift.settings') || '{}'),
+        var v = JSON.parse(localStorage.getItem('tallylift.settings') || '{}') || {},
+          s = v.state || v,
           r = document.documentElement,
           d = s.theme === 'dark' || (s.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
         r.dataset.theme = s.theme || 'light';

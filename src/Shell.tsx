@@ -8,7 +8,7 @@ import { createFsStore, type DataFs } from "../lib/store/fs-store";
 import { memoryFs } from "../lib/store/memory-fs";
 import type { ExerciseNames } from "../lib/types";
 import FirstRun, { COACH } from "./FirstRun";
-import { FIRST } from "./Onboarding";
+import { setFirstRun } from "./Onboarding";
 import { ToastHost } from "./toast";
 import { useSettings } from "./settings";
 import useDarkMode from "./useDarkMode";
@@ -102,7 +102,7 @@ export default function Shell() {
       <FirstRun
         canPickFolder={isTauri()}
         onStart={async (files, kind) => {
-          localStorage.setItem(FIRST, kind);
+          setFirstRun(kind);
           if (!isTauri()) {
             localStorage.setItem(DEMO, JSON.stringify(files));
             setDir(BROWSER);
@@ -120,7 +120,7 @@ export default function Shell() {
           if (kind === "wizard") location.hash = "#/build";
         }}
         onSample={async () => {
-          localStorage.removeItem(FIRST);
+          setFirstRun(null);
           if (!isTauri()) {
             localStorage.removeItem(DEMO);
             return setDir(BROWSER);
@@ -138,7 +138,7 @@ export default function Shell() {
             throw new Error(r.error);
           }
           if (synced && !(await synced.exists(".coach.json"))) await synced.writeText(".coach.json", COACH("me")); // an empty repo becomes a data folder
-          localStorage.setItem(FIRST, "empty");
+          setFirstRun("empty");
           setDir(dirFor(config));
         }}
         onFolder={async () => {
