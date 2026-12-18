@@ -1,11 +1,12 @@
 # CI
 
-Three workflows and one shared setup step.
+Four workflows and one shared setup step.
 
 | File | Runs | What |
 |---|---|---|
 | `workflows/check.yml` | every PR, every push to `main`, manual | All checks below, each its own job, in parallel |
 | `workflows/tauri.yml` | PRs and pushes to `main` that touch `src-tauri/`, `package.json` or the lockfile | `cargo check` of the Rust shell for Android (aarch64); not required, since it doesn't run on every PR |
+| `workflows/auto-revert.yml` | when a `check` run on a push to `main` fails | Re-runs the failed jobs once; if they fail again, opens a PR that reverts that commit (see [When main goes red](#when-main-goes-red)) |
 | `workflows/screenshots.yml` | manual, or the `update-screenshots` PR label | Regenerates visual baselines and commits them to the branch |
 | `actions/setup/action.yml` | used by the jobs | Node from `.nvmrc`, pnpm from `package.json` via corepack, cached pnpm store, `pnpm install --frozen-lockfile` |
 
@@ -201,3 +202,27 @@ Actions is down):
    in the issue.
 
 Never force-push `main`, even with the ruleset off.
+
+## When main goes red
+
+Revert first, fix later. `workflows/auto-revert.yml` watches every `check` run on a push to `main`:
+
+1. **First failure:** it re-runs only the failed jobs, to rule out a flake. If they pass, nothing else happens.
+2. **Second failure on the same commit:** it pushes a branch `revert/<short sha>` with `git revert` of that one commit
+   (a merge commit is reverted against its first parent), opens a PR labelled `revert` that links the original PR and
+   mentions its author, and comments on the original PR.
+3. The revert PR goes through CI like any other and a human merges it. A PR opened with the workflow's own token
+   doesn't start workflows, so the job starts `check` on the branch by dispatch; its results land on the PR's head
+   commit.
+
+It does nothing when a later commit on `main` has already passed `check`, when the failing commit is itself a revert,
+or when `revert/<short sha>` already exists. It never reverts more than one commit, never pushes to `main` and never
+touches tags. If the revert conflicts with later commits it opens no PR and asks the author, on the original PR, to fix
+`main` by hand.
+
+The revert commit is made by `github-actions[bot]`, so like a screenshot update its runs may wait at "action
+required" until Paul approves them. For the workflow to open PRs at all, Settings > Actions > General > Workflow
+permissions must have "Allow GitHub Actions to create and approve pull requests" ticked.
+
+To try it: on a scratch repo or fork with this workflow, merge a commit that fails a unit test. Within a few minutes
+the failed jobs re-run, fail again, and a revert PR appears.
