@@ -4,11 +4,14 @@
 # - any other PR passes, and the summary lists the protected files it changes.
 # See docs/factory.md.
 #
-# pull_request_target runs this file from the default branch, and the step checks out the default branch too, so a PR
-# can't edit the guard to pass. It never checks out or runs the PR's code: it only reads the PR's file list from the API.
+# It runs on pull_request, not pull_request_target: GitHub blocks pull_request_target on public repositories by
+# default (startup_failure). So this workflow file comes from the PR, but the step checks out the default branch and
+# runs main's copy of scripts/agent-guard.ts, and the project chat's merge rule runs main's copy of the guard again
+# (.claude/loop/dispatch.md), so a PR that edits this file still can't merge on it. It never checks out or runs the
+# PR's code: it only reads the PR's file list from the API.
 name: agent guard
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened, labeled, unlabeled]
 concurrency:
   group: agent-guard-${{ github.event.pull_request.number }}
