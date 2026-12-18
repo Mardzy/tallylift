@@ -35,13 +35,14 @@ link on the issue.
 ## 5. Drive CI to green
 
 Subscribe to the PR's activity and fix each failure at its cause. Never skip, disable or loosen a test. If `ci` is
-still red after three fix attempts, give up.
+still red after three fix attempts, give up. Once `ci` is green, ask the project chat to start a reviewer thread for
+the PR (never review it yourself).
 
 ## 6. Rework
 
 When the reviewer labels the PR `agent-changes` and messages you, fix each blocker you agree with; for one you
-disagree with, reply on the PR saying why. Push, then remove `agent-changes` so the next check sends it for review
-again. After the second round with blockers still open, give up.
+disagree with, reply on the PR saying why. Push, then remove `agent-changes`, and once `ci` is green ask the project
+chat for a new reviewer thread. After the second round with blockers still open, give up.
 
 ## 7. Done
 

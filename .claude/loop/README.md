@@ -6,10 +6,10 @@ another stopped.
 
 | Step | Who | GitHub state after |
 |---|---|---|
-| 1. Dispatch | The project chat, on its hourly check ([dispatch.md](dispatch.md)) or when Paul says "start N" | — |
+| 1. Dispatch | The project chat, when Paul says "start N" ([dispatch.md](dispatch.md)). The label alone starts nothing | — |
 | 2. Claim | A new **author** thread ([author.md](author.md)) | issue: `agent-working`, comment linking the thread |
 | 3. Build | The author thread: branch, change, checks, PR, CI to green | PR: `agent`, `Closes #N` |
-| 4. Review | A new **reviewer** thread ([reviewer.md](reviewer.md)), once `ci` is green | PR: review comment, `agent-reviewed` or `agent-changes` |
+| 4. Review | A new **reviewer** thread ([reviewer.md](reviewer.md)), started by the project chat when the author reports `ci` green | PR: review comment, `agent-reviewed` or `agent-changes` |
 | 5. Rework | The author thread, when the reviewer asks for changes (at most 2 rounds) | back to 4 |
 | 6. Merge | **Paul** | issue closed by the PR |
 | Give up | Any agent, at any step | issue: `agent-failed`, comment with the reason |
