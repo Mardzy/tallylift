@@ -1,19 +1,68 @@
 # Agent loop: dispatch
 
-For the project chat (the coordinator). Nothing runs on a schedule: Paul decided (2026-12-18) that work starts only
-when he asks, for example "start 67". Read [README.md](README.md) first. Check with `gh api` against
-`Mardzy/tallylift`.
+For the project chat (the coordinator). Read [README.md](README.md) first; check and change state with `gh api`
+against `Mardzy/tallylift`. Nothing runs on a schedule: Paul decided (2026-12-18) that work starts only when he asks,
+for example "start 67", and that "start N" authorises the whole loop on that issue. Handle one request at a time, and
+re-read GitHub state just before each change: this chat is the only dispatcher, so checking first is what keeps
+threads from doubling up.
 
-1. **"start N".** If issue N is labelled `agent-ready` and not `agent-working`, `blocked` or `epic`, start one author
-   thread with the note: "Work issue #N in
-   Mardzy/tallylift as the author in the agent loop. Follow `.claude/loop/author.md` on `main`."
-   If it isn't `agent-ready`, tell Paul which [agent-ready](../../CONTRIBUTING.md#agent-ready) item is missing instead.
-   "start" with no number: list the open `agent-ready` issues and ask which.
-2. **Reviews.** When an author thread reports its PR green, or Paul asks for a review: take each open PR labelled `agent`
-   without `agent-reviewed`, `agent-changes` or `agent-failed`, whose head commit's `ci` check run is `success` and
-   that has no review comment for that head commit (the comment starts with `<!-- agent-review <sha> -->`). For each,
-   start one reviewer thread with the note: "Review PR #P in
-   Mardzy/tallylift as the reviewer in the agent loop. Follow `.claude/loop/reviewer.md` on `main`." Never send the
+## Start an issue
+
+On "start N": if issue N is labelled `agent-ready` and not `agent-working`, `blocked` or `epic`, start one author
+thread with the note: "Work issue #N in Mardzy/tallylift as the author in the agent loop. Follow
+`.claude/loop/author.md` on `main`." If it isn't `agent-ready`, tell Paul which
+[agent-ready](../../CONTRIBUTING.md#agent-ready) item is missing. If it is `agent-working`, check the claim instead
+(below). "start" with no number: list the open `agent-ready` issues and ask which.
+
+## Dispatch a review
+
+When an author thread asks for a review, or Paul does. For PR P with head commit `<sha>` (`pulls/P` → `head.sha`):
+
+1. Dispatch only if all hold:
+   - P is open and labelled `agent`, not `agent-reviewing` or `agent-failed`;
+   - `<sha>` hasn't been reviewed: no `<!-- agent-review <sha>` review (`pulls/P/reviews`), and `<sha>` isn't a clean
+     merge of `main` on top of a reviewed commit (README, Reviews and pushes). Go by the marker for the current head,
+     never by the `agent-reviewed` label: if the label is on but the head isn't reviewed, remove it;
+   - the **latest** `ci` check run on `<sha>` (`commits/<sha>/check-runs?check_name=ci`, newest `started_at`) is
+     `completed` with `success`. A run still queued or in progress, or a re-run under way, means wait: say so and
+     dispatch when the author asks again;
+   - P has no `<!-- agent-review-dispatched <sha>` comment (`issues/P/comments`).
+2. Remove `agent-changes` if present, add `agent-reviewing`, and comment
+   `<!-- agent-review-dispatched <sha> <thread link> -->` with "Review of <short sha> started: <thread link>".
+3. Start one reviewer thread with the note: "Review PR #P at commit <sha> in Mardzy/tallylift as the reviewer in the
+   agent loop. Follow `.claude/loop/reviewer.md` on `main`. Return your findings to me; post nothing." Never send a
    review to the thread that wrote the PR.
-3. **Stalled.** When Paul asks for status, flag an issue `agent-working` for more than a day with no PR, or a PR `agent-changes` for more than a day
-   with no new commit, in one line each, with links.
+
+## Publish a review
+
+When the reviewer returns its findings for PR P at `<sha>`, just before posting:
+
+1. Re-read P's head and the latest `ci` run on it. If the head is no longer `<sha>` (and not a clean merge of `main` on
+   it), or `ci` on it isn't green, publish nothing: remove `agent-reviewing`, tell the author, and dispatch again for
+   the new head once its `ci` is green.
+2. Verdict `cannot-review`: remove `agent-reviewing` and tell Paul why, with links. Publish nothing.
+3. Otherwise post one PR review (`pulls/P/reviews`) with event `COMMENT` and `commit_id` = `<sha>`, body
+   `<!-- agent-review <sha> <verdict> -->` followed by the reviewer's body as returned, unedited.
+4. `pass`: swap `agent-reviewing` for `agent-reviewed` and tell Paul the PR is ready to merge.
+5. `changes`: count the PR's `changes` reviews, this one included (README, Rework rounds). Up to two, swap
+   `agent-reviewing` for `agent-changes` and send the author thread named in the PR body the review link. On the
+   third, give up on the author's behalf as `author.md` describes (close the PR, `agent-failed` on issue and PR, the
+   reason) and tell Paul and the author.
+
+A reviewer thread that ends without findings, or hasn't returned within a day: remove `agent-reviewing`, say so in a
+PR comment, and dispatch again.
+
+## Recover an abandoned claim
+
+When "start N" hits an `agent-working` issue, or Paul asks for status:
+
+1. Find the owning thread from the winning claim comment (README, Marker comments) and read its state, the issue's
+   open PR (if any) and their latest activity.
+2. The claim is **live** if the thread is working or waiting on Paul, or its PR or thread had activity in the last
+   day. Tell Paul it is in progress, with links, and do nothing else.
+3. Otherwise it is **abandoned** (the thread stopped, failed or finished without a PR, can't be read, or nothing moved
+   for a day and a message to it gets no answer). Tell Paul what you found and ask whether to release it.
+4. Only on Paul's yes: comment `<!-- agent-release -->` with "Claim released by Paul: <reason>", swap
+   `agent-working` for `agent-ready`, and remove `agent-reviewing` / `agent-changes` from its PR. Leave an open PR
+   open: the next author thread adopts it (its branch and PR) instead of starting a second one, and says so in its
+   claim comment. Then start it if Paul said "start N".

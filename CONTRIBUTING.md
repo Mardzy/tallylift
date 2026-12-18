@@ -65,11 +65,12 @@ Epics are never `agent-ready`; their task issues are.
 
 ### Agent loop
 
-When Paul says "start N", an `agent-ready` issue is picked up by Claude threads in Paul's Claude project: an author thread claims it (label
-`agent-working`), opens a PR labelled `agent` and drives CI to green; a separate reviewer thread then reviews it against
-the acceptance criteria and the Code rules and labels it `agent-reviewed` or `agent-changes`. Paul merges. An agent that
-gives up labels the issue `agent-failed` with the reason. The steps, labels and each agent's instructions are in
-[.claude/loop/](.claude/loop/README.md).
+When Paul says "start N", an `agent-ready` issue is picked up by Claude threads in Paul's Claude project (nothing starts
+on the label alone): an author thread claims it (label `agent-working`), opens a PR labelled `agent` and drives CI to
+green; a separate, read-only reviewer thread reviews it against the acceptance criteria and the Code rules, and the
+project chat publishes that review and labels the PR `agent-reviewed` or `agent-changes`. Paul merges. An issue that
+turns out not ready goes to `blocked`; an agent that gives up closes its PR and labels the issue `agent-failed` with
+the reason. The steps, labels and each agent's instructions are in [.claude/loop/](.claude/loop/README.md).
 
 ## How to work an issue
 
