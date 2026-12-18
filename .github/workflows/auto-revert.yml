@@ -1,0 +1,151 @@
+# Revert first, fix later: when `check` fails on a push to main, re-run the failed jobs once to rule out a flake, and if
+# they fail again, open a PR that reverts that one commit. The revert PR goes through CI like any other and a human
+# merges it. See "When main goes red" in .github/README.md.
+#
+# workflow_run fires for every completed `check` run, including the re-run (run_attempt 2), so one workflow handles
+# both steps. It always runs from main's copy of this file, never a PR's.
+name: auto revert
+on:
+  workflow_run:
+    workflows: [check]
+    types: [completed]
+    branches: [main]
+# One decision per commit at a time.
+concurrency:
+  group: auto-revert-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  # First failure: re-run only the failed jobs. A pass on the re-run ends it here.
+  rerun:
+    if: >-
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      actions: write
+    steps:
+      - name: Re-run the failed jobs once
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/rerun-failed-jobs"
+          echo "Re-ran the failed jobs of run $RUN_ID to rule out a flake." >> "$GITHUB_STEP_SUMMARY"
+
+  # Second failure on the same commit: open a revert PR for it.
+  revert:
+    if: >-
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.run_attempt >= 2
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # push the revert branch (never main, never tags)
+      pull-requests: write # open the revert PR, comment on the original
+      issues: write # create and add the `revert` label
+      actions: write # start `check` on the revert branch (a GITHUB_TOKEN PR doesn't start it)
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+      RUN_URL: ${{ github.event.workflow_run.html_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 50
+
+      - name: Decide whether to revert
+        id: decide
+        run: |
+          skip() { echo "skip=true" >> "$GITHUB_OUTPUT"; echo "Not reverting: $1" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; }
+          short=${SHA:0:7}
+          branch="revert/$short"
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+          echo "short=$short" >> "$GITHUB_OUTPUT"
+
+          git merge-base --is-ancestor "$SHA" HEAD || skip "$short is no longer on main."
+          subject=$(git log -1 --format=%s "$SHA")
+          case "$subject" in Revert*) skip "$short is itself a revert; a human looks at it." ;; esac
+
+          # A later commit on main already passed `check`: main is green again, nothing to revert.
+          green=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/check.yml/runs?branch=main&event=push&status=success&per_page=1" \
+            --jq '.workflow_runs[0].head_sha // empty')
+          if [ -n "$green" ] && [ "$green" != "$SHA" ] && git merge-base --is-ancestor "$SHA" "$green" 2>/dev/null; then
+            skip "a later commit (${green:0:7}) already passed check on main."
+          fi
+
+          # One revert PR per commit.
+          if git ls-remote --exit-code --heads origin "$branch" > /dev/null; then
+            skip "branch $branch already exists."
+          fi
+
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/pulls" --jq '[.[] | select(.merged_at != null)][0] // empty | "\(.number) \(.user.login)"')
+          echo "pr=${pr%% *}" >> "$GITHUB_OUTPUT"
+          echo "author=${pr##* }" >> "$GITHUB_OUTPUT"
+          echo "subject=$subject" >> "$GITHUB_OUTPUT"
+
+      - name: Revert that one commit
+        id: revert
+        if: steps.decide.outputs.skip != 'true'
+        env:
+          BRANCH: ${{ steps.decide.outputs.branch }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$BRANCH"
+          parents=$(git rev-list --parents -n 1 "$SHA" | wc -w)
+          # A merge commit (two parents) is reverted against its first parent, main. Never more than one commit.
+          if [ "$parents" -gt 2 ]; then args="-m 1"; else args=""; fi
+          if ! git revert --no-edit $args "$SHA"; then
+            git revert --abort || true
+            echo "conflict=true" >> "$GITHUB_OUTPUT"
+            echo "The revert of ${SHA:0:7} conflicts with later commits; no PR opened." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git push origin "HEAD:refs/heads/$BRANCH"
+
+      - name: Open the revert PR
+        if: steps.decide.outputs.skip != 'true' && steps.revert.outputs.conflict != 'true'
+        env:
+          BRANCH: ${{ steps.decide.outputs.branch }}
+          SHORT: ${{ steps.decide.outputs.short }}
+          PR: ${{ steps.decide.outputs.pr }}
+          AUTHOR: ${{ steps.decide.outputs.author }}
+          SUBJECT: ${{ steps.decide.outputs.subject }}
+        run: |
+          gh label create revert --color B60205 --description 'Automatic revert of a commit that broke main' 2>/dev/null || true
+          origin="commit $SHORT"
+          [ -n "$PR" ] && origin="#$PR"
+          mention=""
+          [ -n "$AUTHOR" ] && mention="@$AUTHOR "
+          body=$(printf '%s\n\n%s\n\n%s\n\n%s\n' \
+            "Reverts $origin ($SUBJECT) because \`check\` failed on \`main\` twice for $SHA, the second time on a re-run: $RUN_URL" \
+            "${mention}main is red, so this puts it back to the last commit before yours. Fix forward on a new PR that re-applies the change." \
+            "This PR goes through CI like any other; a human merges it." \
+            "Opened by \`.github/workflows/auto-revert.yml\`.")
+          url=$(gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="Revert \"$SUBJECT\"" -f head="$BRANCH" -f base=main \
+            -f body="$body" --jq .html_url)
+          number=${url##*/}
+          gh api "repos/$GITHUB_REPOSITORY/issues/$number/labels" -f 'labels[]=revert' > /dev/null
+          # A PR opened with GITHUB_TOKEN doesn't start workflows; a dispatch does, and its checks land on the PR's
+          # head commit, which is what the ruleset looks at.
+          gh workflow run check.yml --ref "$BRANCH"
+          if [ -n "$PR" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
+              -f body="${mention}\`check\` failed on \`main\` after this merged, and again on a re-run ($RUN_URL). Revert PR: $url" > /dev/null
+          fi
+          echo "Opened $url" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Tell the author the revert conflicts
+        if: steps.revert.outputs.conflict == 'true' && steps.decide.outputs.pr != ''
+        env:
+          PR: ${{ steps.decide.outputs.pr }}
+          AUTHOR: ${{ steps.decide.outputs.author }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
+            -f body="@$AUTHOR \`check\` failed on \`main\` after this merged, and again on a re-run ($RUN_URL). An automatic revert conflicts with later commits, so main needs a fix by hand." > /dev/null
