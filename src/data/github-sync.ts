@@ -6,11 +6,13 @@
 // Sync runs on start, when the app goes to the background, 10 minutes after the last change, and on "Sync now".
 import { isTauri } from '@tauri-apps/api/core';
 import { appDataDir, join } from '@tauri-apps/api/path';
-import { useSyncExternalStore } from 'react';
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
 import type { DataFs } from '../../lib/store/fs-store';
 import { githubApi, type RepoRef } from '../../lib/store/github-api';
 import { memoryFs } from '../../lib/store/memory-fs';
 import { syncedFs, type Sync, type SyncState } from '../../lib/store/synced-fs';
+import { legacyJsonStorage } from '../shared/storage/legacyJsonStorage';
 import { tauriFs } from './tauri-fs';
 
 export interface GitHubConfig extends RepoRef {
@@ -27,19 +29,34 @@ export const dirFor = (c: RepoRef): string => `github:${c.owner}/${c.repo}@${c.b
 export const isGitHubDir = (dir: string): boolean => dir.startsWith('github:');
 const IDLE_MS = 10 * 60 * 1000;
 
+/** A saved config with a token, owner and repo, or null. The branch defaults to main. */
+export function toConfig(saved: unknown): GitHubConfig | null {
+  const c = saved as Partial<GitHubConfig> | null;
+  return c && typeof c === 'object' && c.token && c.owner && c.repo
+    ? { ...c, token: c.token, owner: c.owner, repo: c.repo, branch: c.branch || 'main' }
+    : null;
+}
+
+/** The token stays in this device's localStorage under the same key as before zustand. */
+export const useGitHubConfigStore = create<{ config: GitHubConfig | null }>()(
+  persist(() => ({ config: null as GitHubConfig | null }), {
+    name: CONFIG,
+    version: 1,
+    storage: legacyJsonStorage<{ config: GitHubConfig | null }>(),
+    // Version 0 is the bare config saved before zustand.
+    migrate: saved => ({ config: toConfig(saved) }),
+    merge: (saved, current) => ({ ...current, config: toConfig((saved as { config?: unknown } | null)?.config) }),
+  }),
+);
+
 export function getConfig(): GitHubConfig | null {
-  try {
-    const c = JSON.parse(localStorage.getItem(CONFIG) ?? 'null') as GitHubConfig | null;
-    return c?.token && c.owner && c.repo ? { ...c, branch: c.branch || 'main' } : null;
-  } catch {
-    return null;
-  }
+  return useGitHubConfigStore.getState().config;
 }
 
 /** Check the token can push to the repo, then save it. Throws a readable error. */
 export async function connect(config: GitHubConfig): Promise<void> {
   await githubApi(config, config.token).checkAccess();
-  localStorage.setItem(CONFIG, JSON.stringify(config));
+  useGitHubConfigStore.setState({ config });
 }
 
 /**
@@ -47,9 +64,11 @@ export async function connect(config: GitHubConfig): Promise<void> {
  * syncs them, and a file the sync can't account for is shown as a conflict, never overwritten.
  */
 export function disconnect(): void {
-  localStorage.removeItem(CONFIG);
+  useGitHubConfigStore.setState({ config: null });
+  void useGitHubConfigStore.persist.clearStorage();
   active?.stop();
   active = null;
+  useSyncStore.setState({ state: null });
 }
 
 /** A DataFs whose root is only known after an async call (Tauri's app data dir). */
@@ -85,7 +104,8 @@ interface Active {
   stop: () => void;
 }
 let active: Active | null = null;
-const listeners = new Set<() => void>();
+/** The running sync's status, for the Settings card. Memory only: the queue itself is saved by syncedFs. */
+const useSyncStore = create<{ state: SyncState | null }>()(() => ({ state: null }));
 
 /** The synced DataFs for the saved config (one per app run), with its sync schedule running. */
 export function githubFs(onPulled: () => void): (DataFs & Sync) | null {
@@ -107,14 +127,13 @@ export function githubFs(onPulled: () => void): (DataFs & Sync) | null {
     // Every local write (and status change) lands here: push 10 minutes after the last one.
     clearTimeout(timer);
     if (Object.keys(fs.state().pending).length) timer = setTimeout(run, IDLE_MS);
-    listeners.forEach(l => l());
+    useSyncStore.setState({ state: fs.state() });
   });
   const hidden = () => document.visibilityState === 'hidden' && Object.keys(fs.state().pending).length && run();
   const online = () => run();
   document.addEventListener('visibilitychange', hidden);
   addEventListener('online', online);
   addEventListener('pagehide', hidden);
-  run();
   active = {
     fs,
     stop: () => {
@@ -125,14 +144,13 @@ export function githubFs(onPulled: () => void): (DataFs & Sync) | null {
       removeEventListener('pagehide', hidden);
     },
   };
+  useSyncStore.setState({ state: fs.state() });
+  run();
   return fs;
 }
 
 /** Live sync status for the Settings card; null when sync isn't set up. */
 export function useSync(): { fs: DataFs & Sync; state: SyncState } | null {
-  const state = useSyncExternalStore(
-    cb => (listeners.add(cb), () => void listeners.delete(cb)),
-    () => active?.fs.state() ?? null,
-  );
+  const state = useSyncStore(s => s.state);
   return active && state ? { fs: active.fs, state } : null;
 }

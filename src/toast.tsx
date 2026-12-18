@@ -1,6 +1,7 @@
 // One global toast, optionally with an action such as Undo. It survives route changes.
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect } from "react";
 import { Button } from "@fluentui/react-components";
+import { create } from "zustand";
 import { useSettings } from "./settings";
 
 interface Toast {
@@ -8,26 +9,23 @@ interface Toast {
   text: string;
   action?: { label: string; run: () => void | Promise<void> };
 }
-let current: Toast | null = null;
 let next = 1;
-const listeners = new Set<() => void>();
-const emit = () => listeners.forEach((l) => l());
+/** Memory only: a toast never outlives the app run. */
+export const useToastStore = create<{ toast: Toast | null }>()(() => ({ toast: null }));
 
 export function showToast(text: string, action?: Toast["action"]): void {
-  current = action ? { id: next++, text, action } : { id: next++, text };
-  emit();
+  useToastStore.setState({ toast: action ? { id: next++, text, action } : { id: next++, text } });
 }
 export function dismissToast(): void {
-  current = null;
-  emit();
+  useToastStore.setState({ toast: null });
 }
 
 export function ToastHost({ dark, bottom }: { dark: boolean; bottom: string }) {
-  const toast = useSyncExternalStore((cb) => (listeners.add(cb), () => void listeners.delete(cb)), () => current);
+  const toast = useToastStore((s) => s.toast);
   const { leftHanded } = useSettings();
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => current?.id === toast.id && dismissToast(), 7000);
+    const t = setTimeout(() => useToastStore.getState().toast?.id === toast.id && dismissToast(), 7000);
     return () => clearTimeout(t);
   }, [toast]);
   if (!toast) return null;
