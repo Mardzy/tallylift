@@ -104,7 +104,8 @@ they merge; if one is broken, revert first.
   head passes and the checks in [the merge rule](.claude/loop/dispatch.md#merge) are green, the project chat
   squash-merges it, so Paul doesn't have to; PRs that touch the files `agent-guard` protects (`docs/factory.md`) he
   merges himself. The PR body names its author thread (`Author thread: <link>`). Never skip, disable or loosen a test to get green.
-  The Android `cargo-check` (`tauri.yml`) is outside the gate: on a PR that touches `src-tauri/`, check it is green too.
+  The Android `cargo-check` (`tauri.yml`) is outside the gate: on a PR that touches `src-tauri/`, `package.json` or
+  `pnpm-lock.yaml` (the files that start it), check it is green too.
 - **Squash merge only.** One PR becomes one commit on `main`, titled with the PR title. The branch is deleted after
   merge.
 - **Revert first when `main` breaks.** If something on `main` is broken (CI red, the app broken on the phone), revert
