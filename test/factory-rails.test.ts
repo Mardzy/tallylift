@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { blockedFiles, report as guardReport } from '../scripts/agent-guard.ts';
-import { median, report, revertedNumbers, summarize, type AgentPr } from '../scripts/factory-metrics.ts';
+import {
+  changesReviews,
+  median,
+  parseDays,
+  report,
+  revertedNumbers,
+  summarize,
+  type AgentPr,
+} from '../scripts/factory-metrics.ts';
 
 describe('agent guard', () => {
   it('blocks workflows, CI setup, the guard itself, signing config, keys and the loop rules', () => {
@@ -19,6 +27,17 @@ describe('agent guard', () => {
       'release/upload.jks',
       '.claude/settings.json',
       '.claude/loop/author.md',
+      '.claude/skills/new-component/SKILL.md',
+      'src-tauri/gen/android/app/src/main/AndroidManifest.xml',
+      'eslint.config.js',
+      'eslint-rules/fluentui.js',
+      '.pnpmfile.cjs',
+      'tsconfig.json',
+      'vite.config.ts',
+      'playwright.config.ts',
+      'AGENTS.md',
+      'CONTRIBUTING.md',
+      'docs/conventions.md',
     ];
     expect(blockedFiles(blocked).map(b => b.file)).toEqual(blocked);
   });
@@ -29,10 +48,10 @@ describe('agent guard', () => {
       'src-tauri/src/lib.rs',
       'lib/store/index.ts',
       'test/session.test.ts',
-      'docs/factory.md',
       '.github/README.md',
       '.github/pull_request_template.md',
-      '.claude/skills/new-component/SKILL.md',
+      'docs/data-format.md',
+      'src/features/train/README.md',
       'scripts/flags.ts',
     ];
     expect(blockedFiles(allowed)).toEqual([]);
@@ -43,6 +62,7 @@ describe('agent guard', () => {
       '- .github/workflows/check.yml: CI and release workflows',
     );
     expect(guardReport([])).toBe('agent-guard: no protected files changed.');
+    expect(guardReport(blockedFiles(['AGENTS.md']), true)).toContain('not an `agent` PR, so this passes');
   });
 });
 
@@ -63,6 +83,24 @@ describe('factory metrics', () => {
     expect(revertedNumbers('Reverts Mardzy/tallylift#12')).toEqual([12]);
     expect(revertedNumbers('Reverts #7 (Add flags) because `check` failed')).toEqual([7]);
     expect(revertedNumbers('Fixes #3')).toEqual([]);
+  });
+
+  it('counts published changes reviews as rework rounds', () => {
+    expect(
+      changesReviews([
+        '<!-- agent-review ccf44fa945a1af095f58ff6454845d53704df660 changes -->\n**Review**',
+        '<!-- agent-review 1234567 pass -->',
+        'Looks good, but changes needed',
+      ]),
+    ).toBe(1);
+  });
+
+  it('accepts only whole days from 1 to 366', () => {
+    expect(parseDays(undefined)).toBe(7);
+    expect(parseDays('14')).toBe(14);
+    expect(parseDays('abc')).toBeUndefined();
+    expect(parseDays('0')).toBeUndefined();
+    expect(parseDays('1.5')).toBeUndefined();
   });
 
   it('takes the median of odd and even lists', () => {

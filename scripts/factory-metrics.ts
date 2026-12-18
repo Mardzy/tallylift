@@ -15,7 +15,7 @@ export type AgentPr = {
   closedAt: string | null;
   /** Commits on the PR whose `ci` check failed. */
   ciFailures: number;
-  /** Times the reviewer labelled it `agent-changes`. */
+  /** Published reviews with verdict `changes` (`<!-- agent-review <sha> changes -->`, .claude/loop/README.md). */
   reworkRounds: number;
 };
 
@@ -48,8 +48,19 @@ export function revertedNumbers(body: string): number[] {
   return [...body.matchAll(/\bReverts (?:[\w.-]+\/[\w.-]+)?#(\d+)/g)].map(m => Number(m[1]));
 }
 
+/** Rework rounds: the PR's published reviews with verdict `changes`. */
+export function changesReviews(bodies: string[]): number {
+  return bodies.filter(b => /^\s*<!-- agent-review [0-9a-f]{7,40} changes -->/.test(b)).length;
+}
+
+/** `--days`: a whole number of days from 1 to 366, or undefined when it isn't one. */
+export function parseDays(value: string | undefined): number | undefined {
+  const days = Number(value ?? 7);
+  return Number.isInteger(days) && days >= 1 && days <= 366 ? days : undefined;
+}
+
 /**
- * The week's numbers. `reverted` is the agent PR numbers reverted by a revert PR opened in the window. CI failures and
+ * The week's numbers. `reverted` is the agent PR numbers reverted by a revert PR merged in the window. CI failures and
  * rework rounds are averaged over the PRs that finished (merged or closed) in the window, so a PR counts once.
  */
 export function summarize(prs: AgentPr[], reverted: number[], since: Date, until: Date): Metrics {
@@ -116,15 +127,15 @@ function ciFailures(repo: string, pr: number): number {
   const commits = gh<{ sha: string }[]>(`repos/${repo}/pulls/${pr}/commits?per_page=100`);
   return commits.filter(c => {
     const runs = gh<{ check_runs: { conclusion: string | null }[] }>(
-      `repos/${repo}/commits/${c.sha}/check-runs?check_name=ci&per_page=100`,
+      `repos/${repo}/commits/${c.sha}/check-runs?check_name=ci&filter=all&per_page=100`,
     ).check_runs;
     return runs.some(r => r.conclusion === 'failure');
   }).length;
 }
 
 function reworkRounds(repo: string, pr: number): number {
-  const events = gh<{ event: string; label?: { name: string } }[]>(`repos/${repo}/issues/${pr}/events?per_page=100`);
-  return events.filter(e => e.event === 'labeled' && e.label?.name === 'agent-changes').length;
+  const reviews = gh<{ body: string | null }[]>(`repos/${repo}/pulls/${pr}/reviews?per_page=100`);
+  return changesReviews(reviews.map(r => r.body ?? ''));
 }
 
 const isAgent = (p: { labels: { name: string }[] }) => p.labels.some(l => l.name === 'agent');
@@ -140,7 +151,7 @@ function collect(repo: string, since: Date, until: Date): Metrics {
     reworkRounds: reworkRounds(repo, p.number),
   }));
   const reverted = pulls
-    .filter(p => inWindow(p.created_at, since, until) && /^Revert\b/.test(p.title))
+    .filter(p => inWindow(p.merged_at, since, until) && /^Revert\b/.test(p.title))
     .flatMap(p => revertedNumbers(p.body ?? ''))
     .filter(n => {
       const known = pulls.find(p => p.number === n);
@@ -154,7 +165,11 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     const i = process.argv.indexOf(name);
     return i > 0 ? process.argv[i + 1] : undefined;
   };
-  const days = Number(arg('--days') ?? 7);
+  const days = parseDays(arg('--days'));
+  if (days === undefined) {
+    console.error('--days takes a whole number of days from 1 to 366.');
+    process.exit(2);
+  }
   const repo = arg('--repo') ?? process.env.GITHUB_REPOSITORY ?? 'Mardzy/tallylift';
   const until = new Date();
   const since = new Date(until.getTime() - days * 86_400_000);

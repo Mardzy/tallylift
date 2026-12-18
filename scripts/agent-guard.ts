@@ -1,8 +1,10 @@
 // Safety rail for the agent loop (#68): a PR labelled `agent` must not change the files that decide what CI checks,
 // what agents may do, or how the app is signed and released. Humans change those. See docs/factory.md.
 //
-// `.github/workflows/agent-guard.yml` runs this on every agent PR, always from main's copy (pull_request_target), so a
-// PR can't edit the guard to let itself through. Locally: `git diff --name-only origin/main... | node scripts/agent-guard.ts`.
+// `.github/workflows/agent-guard.yml` runs this on every PR, always from main's copy (pull_request_target), so a PR
+// can't edit the guard to let itself through. It fails an agent PR that touches a protected file; for any other PR it
+// lists them and passes (`--warn`), because a human changes those on purpose.
+// Locally: `git diff --name-only origin/main... | node scripts/agent-guard.ts [--warn]`.
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
@@ -21,7 +23,21 @@ export const PROTECTED: Rule[] = [
   { pattern: /^src-tauri\/capabilities\//, reason: 'native permissions' },
   { pattern: /^src-tauri\/gen\/android\/.*\.gradle(?:\.kts)?$/, reason: 'Android build and signing config' },
   { pattern: /(?:^|\/)(?:keystore\.properties|[^/]+\.(?:keystore|jks|p12|pfx|pem|key))$/i, reason: 'signing keys' },
-  { pattern: /^\.claude\/(?:settings(?:\.local)?\.json$|hooks\/|loop\/)/, reason: "the agents' own rules and hooks" },
+  { pattern: /^src-tauri\/gen\/android\/.*AndroidManifest\.xml$/, reason: 'native Android permissions' },
+  { pattern: /^(?:eslint\.config\.js$|eslint-rules\/)/, reason: 'lint rules that enforce the Code rules' },
+  {
+    pattern: /^(?:\.pnpmfile\.cjs|pnpm-workspace\.yaml|\.npmrc|tsconfig(?:\.[\w-]+)?\.json)$/,
+    reason: 'install and compiler settings CI runs with',
+  },
+  { pattern: /^(?:vite|vitest|playwright)\.config\.[cm]?[jt]s$/, reason: 'build and test runner config' },
+  {
+    pattern: /^(?:AGENTS\.md|CLAUDE\.md|CONTRIBUTING\.md|docs\/conventions\.md|docs\/factory\.md)$/,
+    reason: 'the rules authors and reviewers follow',
+  },
+  {
+    pattern: /^\.claude\/(?:settings(?:\.local)?\.json$|hooks\/|loop\/|skills\/)/,
+    reason: "the agents' own rules, hooks and skills",
+  },
 ];
 
 /** Files an agent PR may not change, each with the reason. Empty when the PR is allowed. */
@@ -32,12 +48,21 @@ export function blockedFiles(files: string[], rules: Rule[] = PROTECTED): Blocke
   });
 }
 
-export function report(blocked: Blocked[]): string {
+/** `warn`: not an agent PR, so list the files without failing. */
+export function report(blocked: Blocked[], warn = false): string {
   if (blocked.length === 0) return 'agent-guard: no protected files changed.';
+  const files = blocked.map(b => `- ${b.file}: ${b.reason}`);
+  if (warn) {
+    return [
+      'agent-guard: not an `agent` PR, so this passes. It changes protected files, which a human must have meant to change (docs/factory.md):',
+      '',
+      ...files,
+    ].join('\n');
+  }
   return [
     'agent-guard: this agent PR changes files only a human may change (docs/factory.md):',
     '',
-    ...blocked.map(b => `- ${b.file}: ${b.reason}`),
+    ...files,
     '',
     'Move these changes to a human PR, or drop them. Removing the `agent` label is a human decision, not a fix.',
   ].join('\n');
@@ -48,7 +73,8 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     .split('\n')
     .map(f => f.trim())
     .filter(Boolean);
+  const warn = process.argv.includes('--warn');
   const blocked = blockedFiles(files);
-  console.log(report(blocked));
-  process.exitCode = blocked.length > 0 ? 1 : 0;
+  console.log(report(blocked, warn));
+  process.exitCode = blocked.length > 0 && !warn ? 1 : 0;
 }

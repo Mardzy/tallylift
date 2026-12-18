@@ -11,40 +11,48 @@ An **agent PR** is a PR with the `agent` label (the loop's author thread adds it
 |---|---|
 | `.github/workflows/`, `.github/actions/` | CI decides what "green" means, and release workflows ship the app |
 | `.github/CODEOWNERS`, `scripts/agent-guard.ts`, `scripts/ci-affected.ts`, `scripts/factory-metrics.ts` | The rails themselves, which checks a PR runs, and how agents are measured |
-| `src-tauri/tauri*.conf.json`, `src-tauri/capabilities/`, `src-tauri/gen/android/**/*.gradle(.kts)` | App identity, bundling, signing and native permissions |
+| `eslint.config.js`, `eslint-rules/` | The lint rules that enforce the Code rules: loosening one would turn a red CI green |
+| `.pnpmfile.cjs`, `pnpm-workspace.yaml`, `.npmrc`, `tsconfig*.json`, `vite.config.*`, `vitest.config.*`, `playwright.config.*` | Install, compiler, build and test runner settings CI runs with |
+| `src-tauri/tauri*.conf.json`, `src-tauri/capabilities/`, `src-tauri/gen/android/**` gradle files and `AndroidManifest.xml` | App identity, bundling, signing and native permissions |
 | Key files anywhere (`*.keystore`, `*.jks`, `*.p12`, `*.pfx`, `*.pem`, `*.key`, `keystore.properties`) | Signing keys never belong in the repo |
-| `.claude/settings.json`, `.claude/hooks/`, `.claude/loop/` | The agents' own rules and hooks |
+| `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `docs/conventions.md`, `docs/factory.md` | The rules authors and reviewers follow |
+| `.claude/settings*.json`, `.claude/hooks/`, `.claude/loop/`, `.claude/skills/` | The agents' own rules, hooks and skills |
 
 Not files, and also human only: repository settings, rulesets, secrets, labels other than the loop's, release tags and
-releases, merging and approving. The loop's rules already say so ([Rules for every agent](../.claude/loop/README.md)).
+releases, merging and approving. The loop's rules already say so ([Who may do what](../.claude/loop/README.md#who-may-do-what)).
 
 The list lives in `PROTECTED` in [`scripts/agent-guard.ts`](../scripts/agent-guard.ts); `.github/CODEOWNERS` mirrors it.
 Change both together, in a human PR.
 
 ## How it is enforced
 
-| Rail | Stops | Where |
+| Rail | Stops | State today |
 |---|---|---|
-| `agent-guard` check | An agent PR that changes a protected file | `.github/workflows/agent-guard.yml`, required in the Main ruleset |
-| Main ruleset | Any push to `main` without a PR and a green `ci` | [Branch protection](../.github/README.md#branch-protection-for-main-paul) |
-| Session push limits | A Claude thread pushing anything but its own branch (so no tags, no `main`) | Claude's own git proxy |
-| CODEOWNERS | Nothing by itself; requests Paul's review on protected paths and documents ownership | `.github/CODEOWNERS` |
-| Release tag ruleset | Creating, moving or deleting `v*` tags without admin rights | Repository rulesets (Paul applies it, below) |
+| `agent-guard` check | An agent PR that changes a protected file | Reports on every PR once this is on `main`; blocks a merge only after Paul makes it a required check (step 1 below). Until then the project chat's merge rule (`.claude/loop/`) is what waits for it |
+| Main ruleset | Any push to `main` without a PR and a green `ci` | Live ([Branch protection](../.github/README.md#branch-protection-for-main-paul)) |
+| Session push limits | A Claude thread pushing anything but its own branch (so no tags, no `main`) | Live, in Claude's own git proxy |
+| Release tag ruleset | Creating, moving or deleting `v*` tags without admin rights | After Paul applies step 2 |
+| CODEOWNERS | Nothing by itself: it records who owns protected paths | Live; code owner review stays off (step 4) |
 
-`agent-guard` runs on `pull_request_target`, so GitHub always runs main's copy of the workflow and script: a PR can't
-edit the guard to let itself through. It reads only the PR's file list from the API and never runs the PR's code. It
-re-runs when labels change, so adding `agent` to a PR checks it at once. A PR without the label passes.
+`agent-guard` runs on `pull_request_target` for **every** PR, so the check always reports. GitHub runs the workflow
+from the default branch, and the step checks out the default branch, so a PR, into any branch, can't edit the guard
+to let itself through. It reads only the PR's file list from the API and never runs the PR's code. An `agent` PR that
+touches a protected file fails. Any other PR passes, and the check's summary lists the protected files it changes, so
+a human sees them before merging. The check re-runs when labels change, so adding `agent` checks a PR at once. A PR
+with more files than the API lists (3,000) fails.
 
 **Limit: one identity.** Agent threads act through Paul's GitHub account, so GitHub can't tell an agent's push from
-Paul's. The label is what marks agent work, and removing it is a human decision (the reviewer checks the label is still
-there). This guards against an agent overstepping by mistake, not against a hostile one. Giving agents their own GitHub
-identity would let CODEOWNERS reviews and ruleset bypass lists tell them apart; that is a later step, if ever needed.
+Paul's. The `agent` label is what marks agent work, and an agent PR without it gets only the warning summary. Nothing
+checks the label yet; a follow-up for the loop's guides (protected, so a human PR) can make dispatch refuse to review
+an author's PR that lacks it. This guards against an agent overstepping by mistake, not against a hostile one. Giving
+agents their own GitHub identity would let CODEOWNERS reviews and ruleset bypass lists tell them apart.
 
 ## Settings Paul applies
 
 None of this is applied by an agent. Each needs an admin token (`gh` signed in as Paul).
 
-1. **Require `agent-guard`** in the Main ruleset, after this lands on `main` (the check doesn't exist before):
+1. **Require `agent-guard`** in the Main ruleset, after this lands on `main` and the check has reported on a PR (it
+   doesn't exist before). It passes for every PR that isn't labelled `agent`, so it never blocks a human PR:
 
    ```sh
    id=$(gh api repos/Mardzy/tallylift/rulesets --jq '.[] | select(.name == "Main") | .id')
@@ -72,7 +80,7 @@ None of this is applied by an agent. Each needs an admin token (`gh` signed in a
    to `v*` tags, not as repository secrets, so only a release job Paul approves can read them.
 
 4. **Leave "Require review from Code Owners" off.** Every PR is opened under Paul's account, and an author can't approve
-   their own PR, so it would block every PR that touches a protected path. `agent-guard` is the gate.
+   their own PR, so it would block every PR that touches a protected path. `agent-guard` is the gate for agent PRs.
 
 5. **Check the Claude GitHub App's permissions** (Settings > Integrations > GitHub Apps > Claude > Configure): it needs
    contents, pull requests, issues and checks, and should not have administration or secrets.
@@ -88,9 +96,9 @@ and writes the table to the run's summary page.
 | Agent PRs opened | `agent` PRs created in the window |
 | Merged | `agent` PRs merged in the window |
 | Closed unmerged | `agent` PRs closed without merging in the window (given up or replaced) |
-| Reverted | `agent` PRs named by a revert PR (`Reverts #N`, from `auto-revert.yml` or GitHub's revert button) opened in the window |
-| CI failures per PR | Commits on the PR whose `ci` check failed, averaged over PRs merged or closed in the window |
-| Rework rounds per PR | Times the reviewer labelled the PR `agent-changes`, same average |
+| Reverted | `agent` PRs named by a revert PR (`Reverts #N`, from `auto-revert.yml` or GitHub's revert button) merged in the window |
+| CI failures per PR | Commits on the PR with a failed `ci` run, re-runs included, averaged over PRs merged or closed in the window |
+| Rework rounds per PR | Published `<!-- agent-review <sha> changes -->` reviews on the PR ([Rework rounds](../.claude/loop/README.md#rework-rounds)), same average |
 | Median hours to merge | From PR opened to merged, for PRs merged in the window |
 
 ## Thresholds
@@ -118,6 +126,6 @@ Start with docs-only and test-only PRs, then one silo at a time.
 
 ## Depends on the loop (#67)
 
-The rails key on the loop's labels: `agent` (PR) for the guard and the metrics, `agent-changes` for rework rounds. If
-#67 renames them, change `.github/workflows/agent-guard.yml`, `scripts/factory-metrics.ts` and this page with
-it. Until the loop opens its first PR, the metrics read zero.
+The rails key on the loop's `agent` PR label (guard and metrics) and its `<!-- agent-review <sha> changes -->` review
+marker (rework rounds). If the loop renames them, change `.github/workflows/agent-guard.yml`,
+`scripts/factory-metrics.ts` and this page with it. Until the loop opens its first PR, the metrics read zero.
