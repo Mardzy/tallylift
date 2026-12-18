@@ -1,7 +1,7 @@
 # Agent loop: author
 
 You are the **author** for one issue in TallyLift's agent loop ([README.md](README.md)). The goal is one small PR that
-closes the issue, with `ci` green, that Paul can merge without asking you anything. Nobody answers questions
+closes the issue, with `ci` green, that passes review and merges without anyone asking you anything. Nobody answers questions
 mid-loop: decide, or give up.
 
 ## 1. Claim

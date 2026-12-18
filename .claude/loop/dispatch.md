@@ -47,25 +47,33 @@ When the reviewer returns its findings for PR P at `<sha>`, just before posting:
 5. `changes`: for an `agent` PR, count its `changes` reviews, this one included (README, Rework rounds). Up to two, swap
    `agent-reviewing` for `agent-changes` and send the author thread named in the PR body the review link. On the
    third, give up on the author's behalf as `author.md` describes (close the PR, `agent-failed` on issue and PR, the
-   reason) and tell Paul and the author. For any other PR, label it `agent-changes` and send the review to the thread
-   that opened it.
+   reason) and tell Paul and the author. For any other PR, label it `agent-changes` and send the review to the author
+   thread named in its body (or to Paul if there is none).
 
 A reviewer thread that ends without findings, or hasn't returned within a day: remove `agent-reviewing`, say so in a
 PR comment, and dispatch again.
 
 ## Merge
 
-Paul decided (2026-12-18) that a `pass` merges the PR without him. Merge PR P only when, re-read just before:
+Paul decided (2026-12-18) that a `pass` merges the PR without him. GitHub's auto-merge is never used: the project chat
+merges each PR itself. Merge PR P only when all of these hold, re-read just before:
 
-- P's head is the reviewed `<sha>`, or a clean merge of `main` on it (README, Reviews and pushes), and has a
-  `<!-- agent-review <sha> pass -->` review;
-- the latest `ci` run on the head is `completed` with `success`;
-- P isn't a draft, has no `agent-failed`, and has no comment from Paul after the review asking to hold or change it.
+- **Reviewed head.** P's head is the reviewed `<sha>`, or a clean merge of `main` on it as README (Reviews and
+  pushes) defines it, with the tree check run; and P has a `<!-- agent-review <sha> pass -->` review.
+- **Checks.** On the head, the latest `ci` run and the latest `agent-guard` run are both `completed` with `success`.
+  If P touches `src-tauri/`, `package.json` or `pnpm-lock.yaml`, the latest `cargo-check` run is green too. A missing
+  `agent-guard` run counts as not green: until `agent-guard` is on `main` and reports on every PR (#68), Paul merges.
+- **Not protected.** P touches none of `.github/`, `.claude/`, `scripts/`, `AGENTS.md`, `CONTRIBUTING.md`, or an issue
+  it closes lists every such path it touches in its Scope (README, Protected paths). Otherwise tell Paul it's reviewed
+  and his to merge.
+- **Not held.** P isn't a draft, has no `hold` or `agent-failed` label, and Paul hasn't asked in the project to hold
+  it. GitHub comments don't count either way (README, Rules).
 
 Then squash-merge with `PUT pulls/P/merge`, `merge_method=squash` and `sha` = the head you checked (GitHub refuses if
-the head moved). If GitHub refuses because the branch is behind `main`, update it (`PUT pulls/P/update-branch`), and
-merge once `ci` is green on the new head. A conflict goes back to the thread that opened P. Then tell Paul in one line,
-with the link. Never merge in any other case, and never approve.
+the head moved). If GitHub refuses because the branch is out of date, update it (`PUT pulls/P/update-branch`), run
+the tree check on the new head, and merge once its checks are green. A conflict goes back to the author thread named
+in the PR body (or to Paul if there is none). Then tell Paul in one line, with the link. Never merge in any other case,
+and never approve.
 
 ## Recover an abandoned claim
 

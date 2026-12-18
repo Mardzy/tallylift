@@ -89,7 +89,8 @@ the reason. The steps, labels and each agent's instructions are in [.claude/loop
   `docs/screenshots/<change>/`.
 
 **Done means**: the acceptance criteria are ticked, the code follows the [Code rules](AGENTS.md#code-rules), the silo's
-own checks pass (CI is required to merge), and Paul has tried it on his phone.
+own checks pass (CI is required to merge), and the adversarial review passed. Paul tries UI changes on his phone after
+they merge; if one is broken, revert first.
 
 ## Trunk rules
 
@@ -97,11 +98,12 @@ own checks pass (CI is required to merge), and Paul has tried it on his phone.
 
 - **Small PRs, one issue each.** A PR does one thing, says `Closes #<issue>`, and is small enough to review in one
   sitting. Split a big issue into several PRs rather than one large one.
-- **Short-lived branches.** Branch from the latest `main` and merge within a day or two. GitHub requires the branch to
-  be up to date with `main` before merge: use **Update branch** on the PR, or merge `main` into it.
+- **Short-lived branches.** Branch from the latest `main` and merge within a day or two. When GitHub says the branch is
+  out of date with `main`, use **Update branch** on the PR, or merge `main` into it.
 - **CI and review are the gate.** Every PR gets an adversarial review from a reviewer thread, and merges only when the
   `ci` check is green and that review of its head passes; the project chat then squash-merges it, so Paul doesn't have
-  to ([.claude/loop/](.claude/loop/README.md)). Never skip, disable or loosen a test to get green.
+  to, except PRs touching `.github/`, `.claude/`, `scripts/`, `AGENTS.md` or `CONTRIBUTING.md`, which he merges
+  ([.claude/loop/](.claude/loop/README.md)). The PR body names its author thread (`Author thread: <link>`). Never skip, disable or loosen a test to get green.
   The Android `cargo-check` (`tauri.yml`) is outside the gate: on a PR that touches `src-tauri/`, check it is green too.
 - **Squash merge only.** One PR becomes one commit on `main`, titled with the PR title. The branch is deleted after
   merge.
