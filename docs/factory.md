@@ -38,9 +38,11 @@ Main ruleset ([Updating screenshots](../.github/README.md#updating-screenshots))
 | Release tag ruleset | Creating, moving or deleting `v*` tags without admin rights | After Paul applies step 2 |
 | CODEOWNERS | Nothing by itself: it records who owns protected paths | Live; code owner review stays off (step 4) |
 
-`agent-guard` runs on `pull_request_target` for **every** PR, so the check always reports. GitHub runs the workflow
-from the default branch, and the step checks out the default branch, so a PR, into any branch, can't edit the guard
-to let itself through. It reads only the PR's file list from the API and never runs the PR's code. An agent PR that
+`agent-guard` runs on `pull_request` for **every** PR, so the check always reports. The step checks out the default
+branch and runs main's copy of the script, whatever the PR changes. The workflow file itself comes from the PR
+(GitHub blocks `pull_request_target` on public repositories by default), so an agent PR could edit it; that edit is a
+protected path, and the project chat's merge rule runs main's copy of the guard itself before merging
+([dispatch.md](../.claude/loop/dispatch.md#merge)), so it still can't merge. It reads only the PR's file list from the API and never runs the PR's code. An agent PR that
 touches a protected file fails. An agent PR is one labelled `agent` now or at any time before (from the PR's label
 events), so removing the label doesn't turn a red run green; if GitHub can't answer, the check fails. Any other PR passes, and the check's summary lists the protected files it changes, so
 a human sees them before merging. The check re-runs when labels change, so adding `agent` checks a PR at once. A PR

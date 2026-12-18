@@ -1,8 +1,8 @@
 // Safety rail for the agent loop (#68): a PR labelled `agent` must not change the files that decide what CI checks,
 // what agents may do, or how the app is signed and released. Humans change those. See docs/factory.md.
 //
-// `.github/workflows/agent-guard.yml` runs this on every PR, always from main's copy (pull_request_target), so a PR
-// can't edit the guard to let itself through. It fails an agent PR that touches a protected file; for any other PR it
+// `.github/workflows/agent-guard.yml` runs this on every PR, always main's copy, so a PR can't edit the script to let
+// itself through. It fails an agent PR that touches a protected file; for any other PR it
 // lists them and passes (`--warn`), because a human changes those on purpose.
 // Locally: `git diff --name-only origin/main... | node scripts/agent-guard.ts [--warn]`.
 import { readFileSync } from 'node:fs';
