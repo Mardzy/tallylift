@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TallyLift user flows: clickable mockups</title>
+<!--
+  Clickable mockups of TallyLift's user journeys for epic #47 (journey maps and a GitHub-style restyle).
+  One self-contained file, no build, no network: open it in a browser.
+  Design docs only. Nothing here is app code: the CSS variables below are the proposed token plan
+  (see README.md next to this file), named after the Fluent UI v9 token each one maps to.
+-->
+<style>
+/* ---------- Token plan (proposal). Comment = Fluent v9 token it maps to. ---------- */
+.light {
+  --bg: #f6f8fa;            /* colorNeutralBackground2 */
+  --surface: #ffffff;       /* colorNeutralBackground1 */
+  --surface-2: #f6f8fa;     /* colorNeutralBackground1Hover */
+  --ink: #1f2328;           /* colorNeutralForeground1 */
+  --ink-2: #59636e;         /* colorNeutralForeground2 */
+  --ink-3: #818b98;         /* colorNeutralForeground3 */
+  --line: #d1d9e0;          /* colorNeutralStroke2 */
+  --line-soft: #e6eaef;     /* colorNeutralStroke3 */
+  --accent: #d7262d;        /* colorBrandBackground (the one accent) */
+  --accent-ink: #ffffff;    /* colorNeutralForegroundOnBrand */
+  --accent-text: #c21f26;   /* colorBrandForeground1 */
+  --ok: #1a7f37;            /* colorStatusSuccessForeground1 */
+  --warn: #9a6700;          /* colorStatusWarningForeground1 */
+  --warn-bg: #fff8c5;       /* colorStatusWarningBackground1 */
+  --err: #cf222e;           /* colorStatusDangerForeground1 */
+  --err-bg: #ffebe9;        /* colorStatusDangerBackground1 */
+  --scrim: rgba(31,35,40,.45);
+  --shadow: 0 8px 24px rgba(31,35,40,.16); /* shadow16 */
+}
+.dark {
+  --bg: #010409;
+  --surface: #0d1117;
+  --surface-2: #151b23;
+  --ink: #f0f6fc;
+  --ink-2: #9198a1;
+  --ink-3: #6e7681;
+  --line: #3d444d;
+  --line-soft: #262c36;
+  --accent: #e5484d;
+  --accent-ink: #ffffff;
+  --accent-text: #ff7b80;
+  --ok: #3fb950;
+  --warn: #d29922;
+  --warn-bg: #2b2111;
+  --err: #f85149;
+  --err-bg: #2d1214;
+  --scrim: rgba(0,0,0,.6);
+  --shadow: 0 8px 24px rgba(0,0,0,.5);
+}
+/* Icon-tile palette: one colour per kind of thing, same in both themes. */
+:root {
+  --t-red:#d7262d; --t-blue:#1f6feb; --t-green:#1a7f37; --t-orange:#e16f24; --t-purple:#8250df;
+  --t-yellow:#bf8700; --t-slate:#57606a; --t-pink:#bf3989; --t-teal:#0f8a8a;
+  --r-s:6px; --r-m:12px; --r-l:16px;  /* borderRadiusMedium, XLarge, 2XLarge */
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px; /* spacingXS..XL */
+  --display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --body: Barlow, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+/* ---------- Mockup chrome (not part of the design) ---------- */
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { font: 14px/1.4 system-ui, sans-serif; background: #e9ecef; color: #1f2328; display: grid; grid-template-columns: 300px 1fr; grid-template-rows: auto 1fr; }
+body.chrome-dark { background: #1b1f24; color: #e6edf3; }
+#toolbar { grid-column: 1 / 3; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 8px 12px; background: #24292f; color: #fff; }
+#toolbar b { font-size: 15px; margin-right: 8px; }
+#toolbar .grp { display: flex; gap: 2px; align-items: center; }
+#toolbar .grp span { opacity: .7; margin-right: 4px; font-size: 12px; }
+#toolbar button { background: #32383f; color: #fff; border: 0; padding: 5px 9px; border-radius: 6px; cursor: pointer; font-size: 12px; }
+#toolbar button.on { background: #d7262d; }
+#journeys { overflow: auto; padding: 12px; background: #fff; border-right: 1px solid #d0d7de; }
+body.chrome-dark #journeys { background: #0d1117; border-color: #30363d; }
+#journeys h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: #6e7781; margin: 14px 0 6px; }
+#journeys .j { border: 1px solid #d0d7de; border-radius: 8px; margin-bottom: 6px; }
+body.chrome-dark #journeys .j { border-color: #30363d; }
+#journeys .j > button { all: unset; display: block; width: 100%; padding: 7px 10px; cursor: pointer; font-weight: 600; box-sizing: border-box; }
+#journeys .j .issue { font-weight: 400; color: #6e7781; font-size: 12px; }
+#journeys ol { margin: 0; padding: 0 10px 8px 30px; display: none; }
+#journeys .j.open ol { display: block; }
+#journeys li { cursor: pointer; padding: 2px 0; color: #57606a; }
+body.chrome-dark #journeys li { color: #9198a1; }
+#journeys li.on { color: #d7262d; font-weight: 600; }
+#note { margin: 0 0 10px; padding: 10px; border-radius: 8px; background: #fff8c5; color: #3b2e00; font-size: 13px; min-height: 40px; }
+#note .nav { display: flex; gap: 6px; margin-top: 8px; }
+#note button { border: 1px solid #bf8700; background: #fff; border-radius: 6px; padding: 3px 10px; cursor: pointer; }
+#stage { overflow: hidden; display: flex; align-items: center; justify-content: center; position: relative; }
+#frameWrap { position: relative; }
+#frame { position: absolute; top: 0; left: 0; transform-origin: 0 0; border-radius: 18px; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,.25); border: 8px solid #111; }
+#sizeLabel { position: absolute; bottom: -22px; left: 0; font-size: 12px; color: #6e7781; }
+
+/* ---------- The app ---------- */
+.app { container-type: inline-size; width: 100%; height: 100%; background: var(--bg); color: var(--ink); font: 15px/1.45 var(--body); position: relative; overflow: hidden; display: flex; }
+.app button { font: inherit; color: inherit; }
+.main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.panes { flex: 1; display: flex; min-height: 0; }
+.pane { flex: 1; overflow: auto; min-width: 0; }
+.pane.master { flex: 0 0 380px; border-right: 1px solid var(--line-soft); }
+.inner { max-width: 760px; margin: 0 auto; padding: 0 var(--s4) 96px; }
+.titlebar { max-width: 792px; margin: 0 auto; display: flex; align-items: center; gap: var(--s2); padding: var(--s4) var(--s4) var(--s2); position: sticky; top: 0; background: var(--bg); z-index: 2; }
+.titlebar h1 { font: 700 30px/1.1 var(--display); margin: 0; flex: 1; min-width: 0; }
+.titlebar .sub { display: block; font: 500 14px/1.3 var(--body); color: var(--ink-2); margin-top: 2px; }
+.ib { all: unset; width: 40px; height: 40px; border-radius: 20px; display: grid; place-items: center; cursor: pointer; color: var(--ink-2); flex: none; }
+.ib:hover { background: var(--surface-2); }
+.ib svg { width: 22px; height: 22px; }
+.hot { outline: 3px solid #f2c21b; outline-offset: 2px; border-radius: 8px; animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { outline-color: rgba(242,194,27,.25); } }
+
+/* Grouped list */
+.sec { font: 600 13px/1.2 var(--body); color: var(--ink-2); margin: var(--s5) var(--s1) var(--s2); display: flex; justify-content: space-between; }
+.sec a { color: var(--accent-text); font-weight: 500; cursor: pointer; }
+.group { background: var(--surface); border: 1px solid var(--line-soft); border-radius: var(--r-m); overflow: hidden; }
+.row { display: flex; align-items: center; gap: var(--s3); padding: 10px var(--s3); min-height: 52px; cursor: pointer; width: 100%; text-align: left; background: none; border: 0; }
+.row + .row { border-top: 1px solid var(--line-soft); }
+.row:hover { background: var(--surface-2); }
+.row.sel { background: var(--surface-2); box-shadow: inset 3px 0 var(--accent); }
+.row.dis { opacity: .5; cursor: default; }
+.row .txt { flex: 1; min-width: 0; }
+.row .t { font-weight: 600; display: block; }
+.row .d { color: var(--ink-2); font-size: 13px; display: block; }
+.row .end { color: var(--ink-2); font-size: 13px; text-align: right; white-space: nowrap; }
+.row .chev { color: var(--ink-3); width: 16px; height: 16px; flex: none; }
+.tile { width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; color: #fff; flex: none; }
+.tile svg { width: 18px; height: 18px; }
+.tile.lg { width: 44px; height: 44px; border-radius: 12px; }
+
+/* Buttons and fields */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 8px 16px; border-radius: var(--r-s); border: 1px solid var(--line); background: var(--surface); font-weight: 600; cursor: pointer; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+.btn.block { width: 100%; }
+.btn.subtle { border-color: transparent; background: transparent; color: var(--accent-text); }
+.btn.danger { color: var(--err); }
+.btns { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s4); }
+.field { margin-top: var(--s3); }
+.field label { display: block; font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+.field .hint { color: var(--ink-2); font-size: 12px; margin-top: 4px; }
+.field .error { color: var(--err); font-size: 12px; margin-top: 4px; }
+.input { width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--surface); color: var(--ink); font: inherit; }
+.input.bad { border-color: var(--err); }
+.seg { display: flex; border: 1px solid var(--line); border-radius: var(--r-s); overflow: hidden; background: var(--surface); }
+.seg button { flex: 1; border: 0; background: none; padding: 8px 6px; cursor: pointer; min-height: 40px; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.switch { width: 44px; height: 26px; border-radius: 13px; background: var(--line); position: relative; flex: none; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 10px; background: #fff; transition: left .15s; }
+.switch.on { background: var(--accent); }
+.switch.on::after { left: 21px; }
+.card { background: var(--surface); border: 1px solid var(--line-soft); border-radius: var(--r-m); padding: var(--s4); }
+.card + .card { margin-top: var(--s3); }
+.muted { color: var(--ink-2); }
+.small { font-size: 13px; }
+.msg { display: flex; gap: var(--s2); align-items: flex-start; padding: 10px 12px; border-radius: var(--r-s); margin-top: var(--s3); font-size: 14px; }
+.msg.warn { background: var(--warn-bg); color: var(--ink); border: 1px solid var(--warn); }
+.msg.err { background: var(--err-bg); color: var(--ink); border: 1px solid var(--err); }
+.msg.info { background: var(--surface); border: 1px solid var(--line); }
+.msg .grow { flex: 1; }
+.msg > svg { width: 20px; height: 20px; flex: none; margin-top: 1px; }
+.banner svg { width: 18px; height: 18px; flex: none; }
+.pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--line); color: var(--ink-2); }
+.pill.ok { color: var(--ok); border-color: var(--ok); }
+.pill.accent { color: var(--accent-text); border-color: var(--accent-text); }
+
+/* Train */
+.hero { display: flex; align-items: center; gap: var(--s3); }
+.progress { height: 6px; border-radius: 3px; background: var(--line-soft); margin-top: var(--s3); overflow: hidden; }
+.progress > div { height: 100%; background: var(--accent); }
+.ex { background: var(--surface); border: 1px solid var(--line-soft); border-radius: var(--r-m); margin-top: var(--s3); overflow: hidden; }
+.ex.now { border: 2px solid var(--accent); }
+.ex .head { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4); cursor: pointer; }
+.ex .name { font: 700 21px/1.15 var(--display); }
+.ex .eq { color: var(--ink-2); font-size: 13px; }
+.label { font: 700 11px/1 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--accent-text); }
+table.sets { width: 100%; border-collapse: collapse; }
+table.sets th { font: 600 11px var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); text-align: left; padding: 6px var(--s4); border-bottom: 1px solid var(--line-soft); }
+table.sets td { padding: 8px var(--s4); border-bottom: 1px solid var(--line-soft); }
+table.sets tr.cur td { background: var(--surface-2); }
+table.sets tr.cur td:first-child { box-shadow: inset 3px 0 var(--accent); }
+.big { font: 700 22px/1 var(--display); }
+.done-set { color: var(--ok); font: 700 22px/1 var(--display); }
+.ex .foot { padding: var(--s3) var(--s4); display: flex; gap: var(--s2); flex-wrap: wrap; }
+.ex .foot .btn { flex: 1 1 140px; }
+.check { width: 24px; height: 24px; border-radius: 12px; border: 2px solid var(--line); display: grid; place-items: center; flex: none; }
+.check.on { background: var(--ok); border-color: var(--ok); color: #fff; }
+.check svg { width: 14px; height: 14px; }
+.stepper { display: grid; grid-template-columns: 56px 1fr 56px; gap: var(--s2); }
+.stepper button { min-height: 56px; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--surface); font-size: 24px; cursor: pointer; }
+.stepper .val { min-height: 56px; border: 1px solid var(--line); border-radius: var(--r-s); display: grid; place-items: center; font: 700 30px var(--display); background: var(--surface); }
+.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+.week .day { padding: 8px 0; border-radius: var(--r-s); cursor: pointer; border: 1px solid transparent; }
+.week .day b { display: block; font: 700 20px var(--display); }
+.week .day.today { border-color: var(--accent); }
+.week .day.sel { background: var(--accent); color: var(--accent-ink); }
+.dot { width: 6px; height: 6px; border-radius: 3px; display: inline-block; }
+
+/* Nav: bottom bar (phone), rail (tablet), sidebar (laptop+) */
+.bottombar { position: absolute; left: 0; right: 0; bottom: 0; display: flex; background: var(--surface); border-top: 1px solid var(--line-soft); z-index: 5; }
+.bottombar button { flex: 1; border: 0; background: none; padding: 8px 0 10px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; color: var(--ink-2); cursor: pointer; }
+.bottombar button.on { color: var(--accent-text); font-weight: 700; }
+.bottombar svg, .rail svg { width: 24px; height: 24px; }
+.rail { display: none; flex-direction: column; align-items: stretch; gap: 4px; width: 80px; padding: 12px 6px; background: var(--surface); border-right: 1px solid var(--line-soft); flex: none; }
+.rail .brand { font: 700 18px var(--display); text-align: center; color: var(--accent-text); padding: 6px 0 14px; }
+.rail button { border: 0; background: none; border-radius: var(--r-m); padding: 8px 4px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; color: var(--ink-2); cursor: pointer; }
+.rail button.on { background: var(--surface-2); color: var(--accent-text); font-weight: 700; }
+.rail .sub-nav { display: none; }
+@container (min-width: 600px) {
+  .bottombar { display: none; }
+  .rail { display: flex; }
+  .inner { padding-bottom: var(--s6); }
+  .sheet { left: 50% !important; right: auto !important; width: 480px; transform: translateX(-50%); bottom: auto !important; top: 10%; border-radius: var(--r-l) !important; }
+}
+@container (min-width: 1024px) {
+  .rail { width: 240px; padding: 16px 12px; }
+  .rail .brand { text-align: left; padding: 4px 12px 16px; font-size: 24px; }
+  .rail button { flex-direction: row; gap: 12px; padding: 8px 12px; font-size: 15px; }
+  .rail .sub-nav { display: block; border-top: 1px solid var(--line-soft); margin-top: 8px; padding-top: 8px; }
+  .rail .sub-nav button { font-size: 14px; padding: 6px 12px; }
+  .rail .sub-nav svg { width: 18px; height: 18px; }
+  .twocol { display: grid; grid-template-columns: 1.4fr 1fr; gap: var(--s5); align-items: start; }
+}
+.app.left { flex-direction: row-reverse; }
+.app.left .rail { border-right: 0; border-left: 1px solid var(--line-soft); }
+.app.left .bottombar { flex-direction: row-reverse; }
+.app.left .stepper { direction: rtl; }
+.app.left .ex .foot, .app.left .btns { flex-direction: row-reverse; }
+.app.left .pane.master { order: 2; border-right: 0; border-left: 1px solid var(--line-soft); }
+
+@container (min-width: 1600px) { .inner { max-width: 1100px; } .titlebar { max-width: 1132px; } }
+.pane.master .titlebar { max-width: none; }
+
+/* Overlays */
+.scrim { position: absolute; inset: 0; background: var(--scrim); z-index: 10; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--surface); border-radius: var(--r-l) var(--r-l) 0 0; z-index: 11; max-height: 88%; overflow: auto; padding: var(--s2) var(--s4) var(--s5); box-shadow: var(--shadow); }
+.sheet .grab { width: 40px; height: 4px; border-radius: 2px; background: var(--line); margin: 0 auto var(--s3); }
+.sheet h2 { font: 700 24px/1.1 var(--display); margin: 0 0 4px; }
+.dialog { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: min(360px, 88%); background: var(--surface); border-radius: var(--r-l); padding: var(--s5); z-index: 11; box-shadow: var(--shadow); }
+.dialog h2 { font: 600 18px/1.3 var(--body); margin: 0 0 8px; }
+.toast { position: absolute; left: 50%; transform: translateX(-50%); bottom: 76px; background: var(--ink); color: var(--bg); padding: 10px 14px; border-radius: var(--r-m); display: flex; gap: 14px; align-items: center; z-index: 12; box-shadow: var(--shadow); white-space: nowrap; font-size: 14px; }
+.toast a { color: var(--bg); font-weight: 700; text-decoration: underline; cursor: pointer; }
+@container (min-width: 600px) { .toast { bottom: 24px; } }
+.banner { padding: 8px var(--s4); background: var(--warn-bg); border-bottom: 1px solid var(--warn); font-size: 13px; display: flex; gap: 8px; align-items: center; }
+
+/* First run */
+.center { min-height: 100%; display: flex; flex-direction: column; justify-content: center; padding: var(--s6); max-width: 480px; margin: 0 auto; }
+.logo { font: 800 52px/1 var(--display); color: var(--accent-text); letter-spacing: -.5px; }
+.steps { display: flex; gap: 6px; margin: var(--s2) 0 var(--s4); }
+.steps i { flex: 1; height: 4px; border-radius: 2px; background: var(--line-soft); }
+.steps i.on { background: var(--accent); }
+
+/* States */
+.skel { background: linear-gradient(90deg, var(--line-soft), var(--surface-2), var(--line-soft)); background-size: 200% 100%; animation: sh 1.2s infinite; border-radius: 6px; height: 14px; }
+@keyframes sh { to { background-position: -200% 0; } }
+.empty { text-align: center; padding: 48px var(--s4); }
+.empty .tile { margin: 0 auto var(--s3); }
+.empty h3 { margin: 0 0 6px; font-size: 18px; }
+.spark { width: 100%; height: 64px; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font-weight: 600; text-align: right; }
+.search { position: relative; }
+.search svg { position: absolute; left: 10px; top: 10px; width: 20px; height: 20px; color: var(--ink-3); }
+.search .input { padding-left: 38px; }
+.placeholder { height: 100%; display: grid; place-items: center; color: var(--ink-3); }
+</style>
+</head>
+<body>
+<div id="toolbar">
+  <b>TallyLift user flows</b>
+  <div class="grp" id="ffs"><span>Size</span></div>
+  <div class="grp" id="themes"><span>Theme</span></div>
+  <div class="grp" id="states"><span>State</span></div>
+  <div class="grp"><button id="leftBtn">Left-handed</button><button id="resetBtn">Restart</button></div>
+</div>
+<aside id="journeys">
+  <div id="note">Pick a journey to step through it, or click around the app freely. Yellow outlines show the next tap.</div>
+  <div id="jlist"></div>
+</aside>
+<main id="stage"><div id="frameWrap"><div id="frame"><div class="app light" id="app"></div></div><div id="sizeLabel"></div></div></main>
+
+<script>
+/* ================= Icons ================= */
+const P = {
+  dumbbell: 'M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12',
+  chart: 'M5 20V10M12 20V4M19 20v-7',
+  menu: 'M4 7h16M4 12h16M4 17h16',
+  gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
+  person: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
+  plus: 'M12 5v14M5 12h14',
+  cal: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
+  search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4',
+  sync: 'M20 11a8 8 0 0 0-14.5-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5L20 16M20 20v-4h-4',
+  folder: 'M3 6h6l2 2h10v11H3z',
+  info: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16v-5M12 8h.01',
+  list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
+  scale: 'M4 20h16l-2-14H6zM9 10a3 3 0 0 1 6 0',
+  ruler: 'M3 17 17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2',
+  chev: 'M9 6l6 6-6 6',
+  back: 'M15 6l-6 6 6 6',
+  check: 'M5 12l5 5 9-10',
+  x: 'M6 6l12 12M18 6 6 18',
+  more: 'M5 12h.01M12 12h.01M19 12h.01',
+  bolt: 'M13 2 4 14h7l-1 8 9-12h-7z',
+  cloud: 'M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 19 10a4 4 0 0 1 0 8z',
+  edit: 'M4 20h4L19 9l-4-4L4 16zM14 6l4 4',
+  swap: 'M7 4 3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7',
+  flask: 'M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3',
+  star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z',
+  book: 'M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-6M20 4v14h-6',
+  wifi: 'M2 2l20 20M8.5 16.5a5 5 0 0 1 7 0M5 12.6a10 10 0 0 1 5-2.5M19 12.6a10 10 0 0 0-2-1.5M12 20h.01',
+  trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
+};
+const ic = (n, cls='') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${P[n]}"/></svg>`;
+const tile = (n, c, lg) => `<span class="tile${lg?' lg':''}" style="background:var(--t-${c})">${ic(n)}</span>`;
+
+/* ================= Sample data (fake, like sample-data/) ================= */
+const SESS = { 'Pull A': 'red', 'Push A': 'blue', 'Legs': 'orange', 'Review': 'slate' };
+const TODAY = [
+  { name: 'Underhand Lat Pulldown', eq: 'Technogym', last: '8 Dec', sets: [[60,10,62.5,'8+'],[50,10,50,'10'],[50,7,50,'max']], note: '30 s rest before set 3' },
+  { name: 'Seated Cable Row', eq: 'V-bar', last: '8 Dec', sets: [[55,10,57.5,'8+'],[45,10,47.5,'10']] },
+  { name: 'Cable Curl', eq: 'Flat bar', last: '8 Dec', sets: [[20,9,20,'10'],[15,10,15,'10']] },
+];
+const DAYS = [
+  { d: '2026-12-18', label: 'Fri 18 Dec', s: 'Pull A', st: 'today', n: '1 of 3' },
+  { d: '2026-12-16', label: 'Wed 16 Dec', s: 'Push A', st: 'done', n: '3 of 3' },
+  { d: 'W50', label: 'Week 50 review', s: 'Review', st: 'review', n: '2 changes' },
+  { d: '2026-12-14', label: 'Mon 14 Dec', s: 'Legs', st: 'done', n: '4 of 4' },
+  { d: '2026-12-11', label: 'Fri 11 Dec', s: 'Pull A', st: 'done', n: '3 of 3', pr: true },
+  { d: '2026-12-09', label: 'Wed 9 Dec', s: 'Push A', st: 'missed', n: '0 of 3' },
+  { d: '2026-12-08', label: 'Tue 8 Dec', s: 'Pull A', st: 'done', n: '3 of 3' },
+  { d: '2026-11-30', label: 'Mon 30 Nov', s: 'Legs', st: 'done', n: '4 of 4', month: 'November' },
+  { d: '2026-11-27', label: 'Fri 27 Nov', s: 'Push A', st: 'done', n: '3 of 3', month: 'November' },
+];
+const EXS = [
+  ['Back Squat','Barbell','Legs','orange'],['Cable Curl','Cable','Arms','pink'],['Leg Press','Machine','Legs','orange'],
+  ['Romanian Deadlift','Barbell','Legs','orange'],['Seated Cable Row','Cable','Back','red'],['Technogym Chest Fly','Machine','Chest','blue'],
+  ['Underhand Lat Pulldown','Cable','Back','red'],['V-Bar Pressdown','Cable','Arms','pink'],
+];
+const SPLIT = { 'Pull A': ['Underhand Lat Pulldown','Seated Cable Row','Cable Curl'], 'Push A': ['Technogym Chest Fly','V-Bar Pressdown','Incline Press'], 'Legs': ['Back Squat','Leg Press','Romanian Deadlift','Calf Raise'] };
+
+/* ================= State ================= */
+const init = () => ({
+  stack: [{ s: 'welcome' }], ff: 'phone', theme: 'light', left: false, mode: 'normal',
+  units: 'kg', done: { 0: [0] }, exDone: {}, cur: 0, sheet: null, dialog: null, toast: null,
+  data: 'sample', hint: true, profileCard: true, synced: false, conflict: false, wiz: 'own',
+  journey: null, step: 0, hotspot: null, w: 50, r: 10, folderErr: false, ghErr: false,
+});
+let S = init();
+const top_ = () => S.stack[S.stack.length - 1];
+function go(s, p = {}, replace) { const e = { s, ...p }; if (replace) S.stack[S.stack.length - 1] = e; else S.stack.push(e); S.sheet = null; S.dialog = null; render(); }
+function root(s, p = {}) { S.stack = [{ s, ...p }]; S.sheet = null; S.dialog = null; S.toast = null; render(); }
+function back() { if (S.sheet || S.dialog) { S.sheet = S.dialog = null; } else if (S.stack.length > 1) S.stack.pop(); render(); }
+const W = kg => S.units === 'kg' ? kg : Math.round(kg * 2.2046 / 2.5) * 2.5;
+const U = () => S.units;
+
+/* ================= Screens =================
+   Each: tab (train | results | more | null for first run), title, sub, back, master, actions, body. */
+const row = (o) => `<button class="row${o.sel?' sel':''}${o.dis?' dis':''}" ${o.go?`data-go="${o.go}"`:''} ${o.id?`data-id="${o.id}"`:''}>${o.tile||''}<span class="txt"><span class="t">${o.t}</span>${o.d?`<span class="d">${o.d}</span>`:''}</span>${o.end?`<span class="end">${o.end}</span>`:''}${o.dis?'':ic('chev','chev')}</button>`;
+const group = (rows) => `<div class="group">${rows.join('')}</div>`;
+const sec = (t, a) => `<div class="sec"><span>${t}</span>${a||''}</div>`;
+const steps = (n, of) => `<div class="steps">${Array.from({length: of}, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div>`;
+
+const SCREENS = {
+/* ---------- #48 First run and setup ---------- */
+welcome: { tab: null, body: () => `<div class="center">
+  <div class="logo">TallyLift</div>
+  <p style="font-size:18px;margin:8px 0 28px">Log sets fast. Your data stays yours.</p>
+  <button class="btn primary block" data-go="start">Get started</button>
+  <button class="btn subtle block" data-go="github" style="margin-top:8px">I already sync with GitHub</button>
+  <p class="small muted" style="margin-top:24px">Your sessions and logs are plain markdown files in a folder you own. Nothing personal is sent anywhere.</p></div>` },
+start: { tab: null, title: 'How do you want to start?', sub: 'Pick one. You can change everything later.', back: true, body: () => `
+  ${group([
+    row({ tile: tile('bolt','red'), t: 'Build my split', d: 'Make your own sessions, or start on one full body workout', go: 'wiz1' }),
+    row({ tile: tile('flask','purple'), t: 'Try with sample data', d: 'A small demo split. Reset or leave it any time', id: 'sample' }),
+    row({ tile: tile('plus','slate'), t: 'Start empty', d: 'Log workouts as you go, add a split later', id: 'empty' }),
+  ])}
+  ${sec('Already have data')}
+  ${group([
+    row({ tile: tile('cloud','green'), t: 'Sync with GitHub', d: 'Keep your data in your own training repo', go: 'github' }),
+    row({ tile: tile('folder','yellow'), t: 'Use an existing data folder', d: 'Desktop app only', go: 'folder' }),
+    row({ tile: tile('swap','teal'), t: 'Import a shared split', d: 'Coming soon', dis: true }),
+  ])}` },
+folder: { tab: null, title: 'Choose your data folder', sub: 'Desktop app only', back: true, body: () => `
+  <div class="card"><p style="margin-top:0">Pick a folder that holds <code>.coach.json</code> and <code>athletes/</code>. TallyLift reads and writes it in place.</p>
+  <div class="field"><label>Folder</label><div style="display:flex;gap:8px"><input class="input${S.folderErr?' bad':''}" value="${S.folderErr?'~/Documents/Downloads':'~/dev/training'}" readonly><button class="btn" id="pickFolder">Browse…</button></div>
+  ${S.folderErr?'<div class="error">No coach data here: .coach.json is missing. Pick the folder above athletes/.</div>':'<div class="hint">Found athlete “paul”, 142 logged days.</div>'}</div>
+  <div class="btns"><button class="btn primary" ${S.folderErr?'disabled style="opacity:.5"':'id="useFolder"'}>Use this folder</button></div></div>
+  <div class="msg info small">${ic('info')}<span class="grow">On Android and in the browser demo the data lives in app storage, so this step is skipped. Change it later in Settings, Data folder.</span></div>` },
+github: { tab: null, title: 'Sync with GitHub', sub: 'Your data stays in your own repo', back: true, body: () => `
+  <div class="card">
+  <div class="field"><label>Repository</label><input class="input" value="me/training"><div class="hint">owner/name, for example me/training</div></div>
+  <div class="field"><label>Token</label><input class="input${S.ghErr?' bad':''}" type="password" value="github_pat_xxxxxxxx"><div class="${S.ghErr?'error':'hint'}">${S.ghErr?'GitHub said the token can’t write to me/training. Give it Contents: read and write.':'A fine-grained token with Contents: read and write on that repo only.'}</div></div>
+  <div class="btns"><button class="btn primary" id="connect">Connect</button><button class="btn" id="ghFail">Show error</button></div></div>
+  <div class="msg info small">${ic('info')}<span class="grow">The token stays on this device. Sync works offline: changes queue and go up in one commit.</span></div>` },
+connecting: { tab: null, body: () => `<div class="center" style="text-align:center"><div class="logo" style="font-size:36px">Connecting…</div><p class="muted">Reading me/training. 142 days, 3 sessions, 1 review.</p><div class="progress"><div style="width:65%"></div></div><div class="btns" style="justify-content:center"><button class="btn primary" id="connected">Done (simulate)</button></div></div>` },
+wiz1: { tab: null, title: 'Build my split', back: true, body: () => `${steps(1,4)}
+  <h2 style="font:700 24px var(--display);margin:0 0 8px">How do you want to train?</h2>
+  ${group([
+    row({ tile: tile('edit','red'), t: 'Build my own', d: 'You pick the sessions, exercises, sets and reps', id: 'wizOwn', sel: S.wiz==='own' }),
+    row({ tile: tile('star','purple'), t: 'I’m not sure yet', d: 'Start on one full body workout of 8 exercises', id: 'wizFb', sel: S.wiz==='fb' }),
+  ])}
+  <div class="btns"><button class="btn subtle" data-go="popular">View popular workout splits</button></div>
+  <div class="btns"><button class="btn primary block" data-go="wiz2">Continue</button></div>` },
+wiz2: { tab: null, title: 'Build my split', back: true, body: () => `${steps(2,4)}
+  <h2 style="font:700 24px var(--display);margin:0 0 4px">Your sessions</h2><p class="muted small" style="margin:0">Every main muscle group gets work. Starting weights are placeholders.</p>
+  ${Object.entries(S.wiz==='fb' ? { 'Full Body': ['Back Squat','Technogym Chest Fly','Underhand Lat Pulldown','Romanian Deadlift','Seated Cable Row','Leg Press','V-Bar Pressdown','Cable Curl'] } : SPLIT).map(([n, xs]) => `${sec(n, '<a>Edit</a>')}${group(xs.map(x => row({ tile: tile('dumbbell', SESS[n]||'red'), t: x, d: '3 × 8–12', end: '' })).concat([row({ tile: tile('plus','slate'), t: 'Add an exercise…' })]))}`).join('')}
+  <div class="btns"><button class="btn">Add session</button><button class="btn primary" data-go="wiz3" style="flex:1">Continue</button></div>` },
+wiz3: { tab: null, title: 'Build my split', back: true, body: () => `${steps(3,4)}
+  <h2 style="font:700 24px var(--display);margin:0 0 4px">Rotation</h2><p class="muted small" style="margin:0">How many different sessions do you have? They come round in this order.</p>
+  ${sec('Rotation order')}${group((S.wiz==='fb'?['Full Body']:['Pull A','Push A','Legs']).map((n,i) => row({ tile: tile('list', SESS[n]||'red'), t: `${i+1}. ${n}`, end: 'Drag' })))}
+  <div class="field"><label>Sets per round</label><div class="seg"><button>2</button><button class="on">3</button><button>4</button></div><div class="hint">Sets each time you go through the split</div></div>
+  <div class="btns"><button class="btn primary block" data-go="wiz4">Continue</button></div>` },
+wiz4: { tab: null, title: 'Build my split', back: true, body: () => `${steps(4,4)}
+  <h2 style="font:700 24px var(--display);margin:0 0 8px">Check and save</h2>
+  <div class="card"><dl class="kv"><dt>Split name</dt><dd>${S.wiz==='fb'?'Full body':'Pull, push, legs'}</dd><dt>Sessions</dt><dd>${S.wiz==='fb'?'1':'3'}</dd><dt>Today</dt><dd>${S.wiz==='fb'?'Full Body':'Pull A'}</dd></dl></div>
+  <p class="muted small">You can change any of this later in Splits. A draft is saved on every change, so leaving loses nothing.</p>
+  <div class="btns"><button class="btn primary block" id="startSplit">Start this split</button><button class="btn block">Save and exit</button></div>` },
+
+/* ---------- #49 Train ---------- */
+today: { tab: 'train', title: () => S.data === 'empty' ? 'Train' : 'Pull A', sub: () => S.data === 'empty' ? 'Fri 18 Dec' : 'Fri 18 Dec · 5 easy warm-up reps, every set to failure',
+  actions: () => S.data === 'empty' ? [] : [['cal','daypicker','Pick a day'],['more','trainmenu','More actions']], body: trainBody },
+oneoff: { tab: 'train', title: 'Log a workout', sub: 'For today only. Your split and rotation stay as they are.', back: true, body: () => `
+  <div class="search">${ic('search')}<input class="input" placeholder="Add an exercise"></div>
+  ${sec('Added')}${group([row({ tile: tile('dumbbell','pink'), t: 'Cable Curl', d: '2 sets logged · 20 × 10, 15 × 10', end: 'Add set' })])}
+  ${sec('Recent')}${group(EXS.slice(4,8).map(e => row({ tile: tile('dumbbell', e[3]), t: e[0], d: e[1], end: '+' })))}
+  <div class="btns"><button class="btn primary block" id="finishOneoff">Finish workout</button></div>` },
+complete: { tab: 'train', title: 'Workout done', sub: 'Pull A · Fri 18 Dec', body: () => `
+  <div class="card" style="text-align:center">${tile('check','green',true)}<h2 style="font:700 28px var(--display);margin:12px 0 4px">7 sets · 3 exercises</h2><p class="muted" style="margin:0">42 minutes. Next up: Push A.</p></div>
+  ${sec('New records')}${group([row({ tile: tile('star','yellow'), t: 'Underhand Lat Pulldown', d: `${W(62.5)} ${U()} × 8, up from ${W(60)} × 10` })])}
+  ${sec('Progress next time')}${group([row({ tile: tile('chart','green'), t: 'Seated Cable Row set 2', d: `10 clean reps: goes to ${W(50)} ${U()}` })])}
+  <div class="btns"><button class="btn primary" data-go="day" data-p="2026-12-18">View in Results</button><button class="btn" id="toToday">Back to Train</button></div>` },
+
+/* ---------- #50 Results ---------- */
+history: { tab: 'results', title: 'Results', actions: () => [['search',null,'Search'],['cal',null,'Calendar']], master: true, body: historyBody },
+day: { tab: 'results', master: 'history', back: true, title: () => dayOf().label, sub: () => `${dayOf().s} · ${dayOf().st === 'today' ? 'in progress' : dayOf().st}`, actions: () => [['edit',null,'Edit']], body: dayBody },
+review: { tab: 'results', master: 'history', back: true, title: 'Week 50 review', sub: '7 to 13 Dec · 3 sessions', body: () => `
+  <div class="twocol"><div>
+  ${sec('What grew')}${group([row({ tile: tile('chart','green'), t: 'Underhand Lat Pulldown', d: `${W(60)} → ${W(62.5)} ${U()} top set` }), row({ tile: tile('chart','green'), t: 'Leg Press', d: '+2 reps at the same weight' })])}
+  ${sec('What stalled')}${group([row({ tile: tile('chart','yellow'), t: 'Technogym Chest Fly', d: '3 sessions at 9 reps' })])}</div><div>
+  ${sec('Proposed changes')}<div class="card"><b>1. Swap Chest Fly for Pec Deck</b><p class="muted small">Stalled 3 sessions; same pattern, finer weight steps.</p><div class="btns" style="margin-top:8px"><button class="btn primary">Accept</button><button class="btn">Skip</button></div></div>
+  <div class="card"><b>2. Add a third set to Cable Curl</b><p class="muted small">Arms are a goal in your profile.</p><div class="btns" style="margin-top:8px"><button class="btn primary">Accept</button><button class="btn">Skip</button></div></div></div></div>` },
+
+/* ---------- More (#54) and children ---------- */
+more: { tab: 'more', title: 'More', master: true, body: () => `
+  ${sec('You')}${group([
+    row({ tile: tile('person','blue'), t: 'Profile', d: 'Details, bodyweight, measurements', go: 'profile', sel: isSel('profile') }),
+    row({ tile: tile('plus','green'), t: 'Quick add', d: 'Log a set on any day', go: 'quickadd', sel: isSel('quickadd') }),
+  ])}
+  ${sec('Training')}${group([
+    row({ tile: tile('list','red'), t: 'Splits', d: 'Your sessions and the rotation', go: 'splits', sel: isSel('splits') }),
+    row({ tile: tile('dumbbell','orange'), t: 'Exercises', d: 'Search and edit the library', go: 'exercises', sel: isSel('exercises') }),
+  ])}
+  ${sec('App')}${group([
+    row({ tile: tile('gear','slate'), t: 'Settings', d: 'Theme, units, left-handed mode', go: 'settings', sel: isSel('settings') }),
+    row({ tile: tile('cloud','green'), t: 'GitHub sync', d: S.synced ? (S.conflict ? 'Needs a look' : 'Synced 2 min ago') : 'Not connected', end: S.conflict ? '<span class="pill accent">1</span>' : '', go: 'sync', sel: isSel('sync') }),
+    row({ tile: tile('info','purple'), t: 'About and credits', d: 'Data sources and thanks', go: 'about', sel: isSel('about') }),
+  ])}
+  ${S.data==='sample'?`${sec('Demo')}${group([row({ tile: tile('flask','purple'), t: 'You’re using sample data', d: 'Reset it, or leave the demo and set up', go: 'settings' })])}`:''}` },
+
+/* ---------- #53 Profile ---------- */
+profile: { tab: 'more', master: 'more', back: true, title: 'Profile', actions: () => [['edit','profileedit','Edit']], body: () => `<div class="twocol"><div>
+  ${sec('About you')}<div class="card"><dl class="kv"><dt>Name</dt><dd>Sam</dd><dt>Age</dt><dd>34</dd><dt>Height</dt><dd>${S.units==='kg'?'180 cm':'5 ft 11 in'}</dd><dt>Goal</dt><dd>Pull-up × 10</dd></dl></div>
+  ${sec('Bodyweight', '<a data-sheet="weight">Add</a>')}<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="big">${W(80)} ${U()}</span><span class="muted small">−1.2 ${U()} in 30 days</span></div>
+  <svg class="spark" viewBox="0 0 300 64" preserveAspectRatio="none"><polyline fill="none" stroke="var(--accent)" stroke-width="2.5" points="0,18 40,22 80,20 120,30 160,28 200,38 240,40 300,46"/></svg></div>
+  ${group([row({ t: 'Tue 1 Dec', end: `${W(80)} ${U()}`, id: 'wsheet' }), row({ t: 'Sun 22 Nov', end: `${W(80.6)} ${U()}`, id: 'wsheet' })])}</div><div>
+  ${sec('Measurements', '<a>Add</a>')}${group([row({ tile: tile('ruler','teal'), t: 'Waist', end: S.units==='kg'?'84 cm':'33 in' }), row({ tile: tile('ruler','teal'), t: 'Arm', end: S.units==='kg'?'37 cm':'14.5 in' }), row({ tile: tile('ruler','teal'), t: 'Chest', end: S.units==='kg'?'104 cm':'41 in' })])}</div></div>` },
+profileedit: { tab: 'more', master: 'more', back: true, title: 'Edit profile', body: () => `<div class="card">
+  <div class="field"><label>Name</label><input class="input" value="Sam"></div>
+  <div class="field"><label>Age</label><input class="input" value="34" inputmode="numeric"></div>
+  <div class="field"><label>Height (${S.units==='kg'?'cm':'in'})</label><input class="input bad" value="1800"><div class="error">That’s taller than anyone has been. Check the number.</div></div>
+  <div class="field"><label>Goals</label><input class="input" value="Pull-up × 10"><div class="hint">One per line</div></div>
+  <div class="btns"><button class="btn primary" id="saveProfile">Save</button><button class="btn" data-back>Cancel</button></div></div>
+  <p class="small muted">Form fields follow React Hook Form with zod (#58): errors show under the field on blur and on save.</p>` },
+quickadd: { tab: 'more', master: 'more', back: true, title: 'Quick add', sub: 'Log a set on any day', body: () => `<div class="card">
+  <div class="field"><label>Day</label><input class="input" value="Thu 17 Dec"></div>
+  <div class="field"><label>Exercise</label><input class="input" value="Cable Curl"></div>
+  <div class="field"><label>Weight (${U()})</label><div class="stepper"><button>−</button><div class="val">${W(20)}</div><button>+</button></div></div>
+  <div class="field"><label>Reps</label><div class="stepper"><button>−</button><div class="val">10</div><button>+</button></div></div>
+  <div class="btns"><button class="btn primary block" id="qaSave">Log set</button></div></div>` },
+
+/* ---------- #51 Splits ---------- */
+splits: { tab: 'more', master: 'more', back: true, title: 'Splits', actions: () => [['plus','wiz1','Build a new split']], body: () => `
+  ${sec('Current split')}<div class="card"><b style="font:700 22px var(--display)">Pull, push, legs</b><p class="muted small" style="margin:4px 0 8px">Rotation: Pull A → Push A → Legs. Next: Push A.</p><div class="btns" style="margin-top:0"><button class="btn" id="pause">Pause split</button><button class="btn" data-go="wiz1">Switch split</button></div></div>
+  ${sec('Sessions', '<a>Edit order</a>')}${group(Object.entries(SPLIT).map(([n, xs]) => row({ tile: tile('dumbbell', SESS[n]), t: n, d: `${xs.length} exercises`, go: 'session', p: n, id: 'sess:' + n })))}
+  ${sec('Saved splits')}${group([row({ tile: tile('list','slate'), t: 'Upper lower', d: 'Last used October' })])}
+  ${sec('Ideas')}${group([row({ tile: tile('book','purple'), t: 'Popular workout splits', d: 'What they are and who they may suit', go: 'popular' })])}` },
+session: { tab: 'more', master: 'splits', back: true, title: () => top_().p || 'Pull A', sub: 'Session', actions: () => [['edit',null,'Edit session']], body: () => `
+  ${group((SPLIT[top_().p] || SPLIT['Pull A']).map((x, i) => row({ tile: tile('dumbbell', SESS[top_().p] || 'red'), t: `${i+1}. ${x}`, d: '3 × 6–10 · set 3 after 30 s rest' })).concat([row({ tile: tile('plus','slate'), t: 'Add an exercise' })]))}
+  <div class="btns"><button class="btn">Duplicate session</button><button class="btn danger" id="removeSession">Remove session</button></div>` },
+popular: { tab: 'more', master: 'splits', back: true, title: 'Popular splits', sub: 'Pick one to start from. Change anything after.', body: () => group([
+  ['Full body','2 to 3 days','green'],['Upper lower','4 days','blue'],['Push pull legs','3 to 6 days','red'],['Bro split','5 days','orange']].map(([t,d,c]) => row({ tile: tile('list', c), t, d, go: 'wiz2' }))) },
+
+/* ---------- #52 Exercises ---------- */
+exercises: { tab: 'more', master: 'more', back: true, title: 'Exercises', actions: () => [['plus','exnew','New exercise']], body: () => `
+  <div class="search">${ic('search')}<input class="input" placeholder="Search 214 exercises"></div>
+  ${sec('Yours')}${group(EXS.map(e => row({ tile: tile('dumbbell', e[3]), t: e[0], d: `${e[1]} · ${e[2]}`, go: 'exdetail', p: e[0], id: 'ex:' + e[0] })))}` },
+exdetail: { tab: 'more', master: 'exercises', back: true, title: () => top_().p || 'Underhand Lat Pulldown', sub: 'Cable · Back', actions: () => [['edit','exedit','Edit']], body: () => `
+  <div class="card"><dl class="kv"><dt>Best set</dt><dd>${W(62.5)} ${U()} × 8</dd><dt>Last done</dt><dd>Fri 11 Dec</dd><dt>Also called</dt><dd>Supinated pulldown</dd></dl></div>
+  ${sec('History')}${group([row({ t: 'Fri 11 Dec', d: `${W(62.5)} × 8, ${W(50)} × 10, ${W(50)} × 8` }), row({ t: 'Tue 8 Dec', d: `${W(60)} × 10, ${W(50)} × 10, ${W(50)} × 7` })])}` },
+exnew: { tab: 'more', master: 'exercises', back: true, title: 'New exercise', body: () => exForm('') },
+exedit: { tab: 'more', master: 'exercises', back: true, title: 'Edit exercise', body: () => exForm('Underhand Lat Pulldown') },
+
+/* ---------- #54 Settings, #55 Sync ---------- */
+settings: { tab: 'more', master: 'more', back: true, title: 'Settings', body: () => `
+  ${sec('Appearance')}<div class="card"><div class="field" style="margin-top:0"><label>Theme</label><div class="seg">${['light','dark','system'].map(t => `<button class="${(S.theme===t)?'on':''}" data-theme="${t}">${t==='system'?'Follow system':t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</div></div>
+  <div class="row" id="leftToggle" style="padding:12px 0 0"><span class="txt"><span class="t">Left-handed mode</span><span class="d">Mirrors the bars, steppers and buttons for your left thumb</span></span><span class="switch${S.left?' on':''}"></span></div></div>
+  ${sec('Units')}<div class="card"><div class="seg"><button class="${S.units==='kg'?'on':''}" data-units="kg">Metric (kg, cm)</button><button class="${S.units==='lb'?'on':''}" data-units="lb">Imperial (lb, in)</button></div><div class="hint small muted" style="margin-top:6px">Applies to weights, bodyweight and height. Your files always hold kg and cm.</div></div>
+  ${sec('Data')}${group([
+    row({ tile: tile('folder','yellow'), t: 'Data folder', d: S.data==='sample' ? 'Browser demo, in memory' : '~/dev/training', id: 'changeFolder' }),
+    row({ tile: tile('cloud','green'), t: 'GitHub sync', d: S.synced ? 'me/training' : 'Not connected', go: 'sync' }),
+  ])}
+  ${S.data==='sample'?`${sec('Demo')}${group([row({ tile: tile('sync','slate'), t: 'Reset demo data', d: 'Put the sample data back as it was', id: 'resetDemo' }), row({ tile: tile('x','red'), t: 'Leave the demo', d: 'Back to the welcome screen to set up for real', id: 'leaveDemo' })])}`:''}` },
+sync: { tab: 'more', master: 'more', back: true, title: 'GitHub sync', body: () => S.synced ? `
+  <div class="card"><div class="hero">${tile('cloud','green',true)}<div><b>me/training</b><div class="muted small">${S.mode==='offline' ? 'Offline. 2 changes waiting.' : S.conflict ? 'Synced, with 1 set-aside copy' : 'Everything is synced. 2 min ago.'}</div></div></div>
+  <div class="btns"><button class="btn primary" id="syncNow">Sync now</button><button class="btn" id="conflictBtn">Simulate a conflict</button></div></div>
+  ${S.conflict ? `<div class="msg warn">${ic('info')}<span class="grow"><b>Changed on GitHub and here, on the same lines.</b><br>2026-12-16.md: GitHub’s version is kept; yours is set aside below. Nothing is lost.</span></div>
+  ${sec('Set-aside copies')}${group([row({ tile: tile('swap','yellow'), t: 'Wed 16 Dec · Push A', d: 'Your copy from this phone, 10:42', end: 'Compare', id: 'compare' })])}` : ''}
+  <div class="btns"><button class="btn danger" id="disconnect">Disconnect</button></div>` : `
+  <div class="empty">${tile('cloud','green',true)}<h3>Not connected</h3><p class="muted">Keep your data in a GitHub repo you own, and see it on every device.</p><button class="btn primary" data-go="github">Connect GitHub</button></div>` },
+about: { tab: 'more', master: 'more', back: true, title: 'About and credits', body: () => `<div class="card"><b>TallyLift</b><p class="muted small">Version 0.4 · Reads and writes the coach plugin’s markdown data folder.</p></div>
+  ${sec('Credits')}${group([row({ tile: tile('star','pink'), t: 'Inspired by TylerPath', d: 'Instagram' }), row({ tile: tile('book','purple'), t: 'Exercise library', d: 'free-exercise-db, Unlicense' })])}` },
+};
+
+function isSel(s) { const t = top_().s; return t === s || (SCREENS[t] && SCREENS[t].master === s); }
+function dayOf() { const p = top_().p || '2026-12-11'; return DAYS.find(d => d.d === p) || DAYS[4]; }
+function exForm(n) { return `<div class="card">
+  <div class="field"><label>Name</label><input class="input" value="${n}" placeholder="Bulgarian Split Squat"></div>
+  <div class="field"><label>Equipment</label><div class="seg"><button class="on">Cable</button><button>Barbell</button><button>Machine</button><button>Other</button></div></div>
+  <div class="field"><label>Main muscle</label><input class="input" value="${n?'Back':''}"></div>
+  <div class="field"><label>Also called</label><input class="input" value="${n?'Supinated pulldown':''}"><div class="hint">Other names you log it under. Logs under these names count as this exercise.</div></div>
+  <div class="btns"><button class="btn primary" data-back>Save</button><button class="btn" data-back>Cancel</button></div></div>`; }
+
+function trainBody() {
+  if (S.data === 'empty') return `<div class="empty">${tile('dumbbell','red',true)}<h3>No split yet</h3><p class="muted">Build a split and Train shows your next session here. Or just log what you did today.</p>
+    <div class="btns" style="justify-content:center"><button class="btn primary" data-go="wiz1">Build my split</button><button class="btn" data-go="oneoff">Log a workout</button></div></div>`;
+  const doneSets = Object.values(S.done).reduce((a, v) => a + v.length, 0);
+  const total = TODAY.reduce((a, e) => a + e.sets.length, 0);
+  let h = `<div class="progress"><div style="width:${Math.round(doneSets / total * 100)}%"></div></div><div class="small muted" style="margin-top:4px">${doneSets} of ${total} sets · ${Object.keys(S.exDone).length} of 3 exercises done</div>`;
+  if (S.hint) h += `<div class="msg info">${ic('info')}<span class="grow"><b>Your first session.</b> Tap <b>Log set</b> after each set. Weights are starting guesses: change them to what you lift.</span><button class="ib" id="hintX" aria-label="Dismiss">${ic('x')}</button></div>`;
+  if (S.profileCard) h += `<div class="msg info">${ic('person')}<span class="grow"><b>Tell us a little about you</b><br><span class="small muted">Bodyweight and height make the numbers more useful. Optional.</span><span class="btns" style="margin-top:6px"><button class="btn" data-go="profileedit">Add details</button><button class="btn subtle" id="pcX">Not now</button></span></span></div>`;
+  h += TODAY.map((e, i) => {
+    const sets = S.done[i] || []; const isNow = i === S.cur && !S.exDone[i]; const fin = S.exDone[i];
+    if (!isNow) return `<div class="ex"><div class="head" data-cur="${i}"><span class="check${fin?' on':''}">${fin?ic('check'):''}</span><span style="flex:1"><span class="name">${e.name}</span> <span class="eq">${e.eq}</span></span><span class="muted small">${sets.length}/${e.sets.length}</span></div></div>`;
+    const next = e.sets.findIndex((_, k) => !sets.includes(k));
+    return `<div class="ex now"><div class="head" style="display:block"><span class="label">Now</span><div><span class="name">${e.name}</span> <span class="eq">${e.eq} · ${sets.length}/${e.sets.length}</span></div></div>
+      <table class="sets"><tr><th>Set</th><th>Last · ${e.last}</th><th>Today</th></tr>${e.sets.map((s, k) => `<tr class="${k===next?'cur':''}"><td>${k+1}</td><td class="muted">${W(s[0])} × ${s[1]}</td><td>${sets.includes(k) ? `<span class="done-set">✓ ${W(s[2])} × ${s[3].replace('+','').replace('max','12')}</span>` : `<span class="big">${W(s[2])} × ${s[3]}</span>`}${k===2&&e.note?`<div class="small muted">${e.note}</div>`:''}</td></tr>`).join('')}</table>
+      <div class="foot">${next >= 0 ? `<button class="btn primary" id="openLog">Log set ${next+1}</button>` : ''}<button class="btn" id="markDone">Mark exercise done</button></div></div>`;
+  }).join('');
+  h += `${sec('Session notes')}${group([row({ tile: tile('book','slate'), t: 'Progress rule', d: '10 clean reps on a set moves it up next time. Under 6 goes back down.' })])}`;
+  return h;
+}
+function historyBody() {
+  if (S.mode === 'empty') return `<div class="empty">${tile('chart','blue',true)}<h3>Nothing logged yet</h3><p class="muted">Days you train show up here, newest first.</p><button class="btn primary" id="toToday">Go to Train</button></div>`;
+  const seg = `<div class="seg" style="margin-bottom:4px"><button class="on">All</button><button>Workouts</button><button>Reviews</button></div>`;
+  let out = seg, month = null;
+  const rows = [];
+  const flush = () => { if (rows.length) { out += group(rows.splice(0)); } };
+  DAYS.forEach(d => {
+    const m = d.month || 'December';
+    if (m !== month) { flush(); out += sec(m + ' 2026'); month = m; }
+    const end = d.st === 'review' ? '<span class="pill">Review</span>' : d.st === 'today' ? '<span class="pill accent">Today</span>' : d.st === 'missed' ? '<span class="pill">Missed</span>' : (d.pr ? '<span class="pill ok">Record</span> ' : '') + `<span>${d.n}</span>`;
+    rows.push(row({ tile: tile(d.st === 'review' ? 'chart' : 'dumbbell', SESS[d.s]), t: d.label, d: d.s + (d.st === 'review' ? ' · 2 changes proposed' : ' · ' + d.n + ' exercises'), end: d.st === 'review' || d.st === 'today' || d.st === 'missed' ? end : (d.pr ? '<span class="pill ok">Record</span>' : ''), go: d.st === 'review' ? 'review' : (d.st === 'today' ? 'today' : 'day'), p: d.d, id: 'day:' + d.d, sel: top_().p === d.d }));
+  });
+  flush();
+  return out;
+}
+function dayBody() {
+  const d = dayOf();
+  if (d.st === 'missed') return `<div class="empty">${tile('cal','slate',true)}<h3>Not done</h3><p class="muted">Push A was planned for this day. Bump it to the next slot, or log it now if you did it.</p><div class="btns" style="justify-content:center"><button class="btn primary">Log it now</button><button class="btn">Bump to next slot</button></div></div>`;
+  return TODAY.map(e => `<div class="ex"><div class="head" style="display:block"><span class="name">${e.name}</span> <span class="eq">${e.eq}</span></div><table class="sets"><tr><th>Set</th><th>Done</th><th></th></tr>${e.sets.map((s, k) => `<tr><td>${k+1}</td><td><span class="big">${W(s[0])} × ${s[1]}</span></td><td style="text-align:right"><button class="btn subtle" data-sheet="editset">Edit</button></td></tr>`).join('')}</table></div>`).join('') +
+    `<div class="btns"><button class="btn" data-go="oneoff">Add an exercise</button></div>`;
+}
+
+/* Sheets and dialogs */
+const SHEETS = {
+  logset: () => { const e = TODAY[S.cur]; const sets = S.done[S.cur] || []; const k = e.sets.findIndex((_, i) => !sets.includes(i)); const s = e.sets[k];
+    return `<div class="grab"></div><span class="label">${e.name}</span><h2>Set ${k+1} · target ${W(s[2])} × ${s[3]}</h2><p class="muted small" style="margin:0">Last time ${W(s[0])} × ${s[1]}</p>
+    <div class="field"><label>Weight (${U()})</label><div class="stepper"><button id="wMinus">−</button><div class="val">${W(S.w)}</div><button id="wPlus">+</button></div></div>
+    <div class="field"><label>Reps</label><div class="stepper"><button id="rMinus">−</button><div class="val">${S.r}</div><button id="rPlus">+</button></div></div>
+    <div class="btns"><button class="btn primary block" id="logIt">Log set ${k+1}</button></div>`; },
+  daypicker: () => `<div class="grab"></div><h2>Pick a day</h2><p class="muted small" style="margin:0 0 12px">Past days open in Results. Future days show what’s planned.</p>
+    <div class="week">${[['M',14,'orange'],['T',15,'slate'],['W',16,'blue'],['T',17,null],['F',18,'red'],['S',19,null],['S',20,null]].map(([l,n,c]) => `<div class="day${n===18?' today sel':''}" data-day="${n}">${l}<b>${n}</b>${c?`<span class="dot" style="background:var(--t-${c})"></span>`:'&nbsp;'}</div>`).join('')}</div>
+    <div class="btns"><button class="btn block" id="fullCal">Open the calendar</button></div>`,
+  trainmenu: () => `<div class="grab"></div><h2>Today</h2>${group([
+    row({ tile: tile('swap','blue'), t: 'Do a different session', d: 'Today becomes Push A. The rotation moves on from it', id: 'switchSess' }),
+    row({ tile: tile('plus','green'), t: 'Log a workout', d: 'For today only. Nothing else changes', go: 'oneoff' }),
+    row({ tile: tile('list','slate'), t: 'Overview', d: 'Every exercise and the session rules', id: 'overview' }),
+    row({ tile: tile('x','red'), t: 'Skip today', d: 'Bump Pull A to the next slot', id: 'skip' }),
+  ])}`,
+  weight: () => `<div class="grab"></div><h2>Bodyweight</h2><div class="field"><label>Date</label><input class="input" value="Fri 18 Dec"></div><div class="field"><label>Weight (${U()})</label><div class="stepper"><button>−</button><div class="val">${W(79.8)}</div><button>+</button></div></div><div class="btns"><button class="btn primary" id="saveWeight">Save</button><button class="btn danger" data-back>Delete</button></div>`,
+  editset: () => `<div class="grab"></div><span class="label">Underhand Lat Pulldown</span><h2>Edit set 1</h2><div class="field"><label>Weight (${U()})</label><div class="stepper"><button>−</button><div class="val">${W(62.5)}</div><button>+</button></div></div><div class="field"><label>Reps</label><div class="stepper"><button>−</button><div class="val">8</div><button>+</button></div></div><div class="btns"><button class="btn primary" data-back>Save</button><button class="btn danger" id="delSet">Delete set</button></div>`,
+};
+const DIALOGS = {
+  removeSession: () => `<h2>Remove ${top_().p || 'Pull A'}?</h2><p class="muted">It comes out of the rotation. Past logs keep it.</p><div class="btns"><button class="btn primary" id="confirmRemove">Remove</button><button class="btn" data-back>Cancel</button></div>`,
+  delSet: () => `<h2>Delete set 1?</h2><p class="muted">62.5 × 8 on Fri 11 Dec is removed from the log.</p><div class="btns"><button class="btn primary" id="confirmDel">Delete</button><button class="btn" data-back>Cancel</button></div>`,
+  leaveDemo: () => `<h2>Leave the demo?</h2><p class="muted">The sample data is thrown away and you go back to the welcome screen.</p><div class="btns"><button class="btn primary" id="confirmLeave">Leave</button><button class="btn" data-back>Cancel</button></div>`,
+  disconnect: () => `<h2>Disconnect GitHub?</h2><p class="muted">The token is removed from this device. Your data on GitHub is not changed.</p><div class="btns"><button class="btn primary" id="confirmDisc">Disconnect</button><button class="btn" data-back>Cancel</button></div>`,
+};
+
+/* ================= Render ================= */
+const FF = { phone: [360, 740, 'Phone portrait 360'], phoneL: [740, 360, 'Phone landscape'], tabletP: [820, 1180, 'Tablet portrait'], tabletL: [1180, 820, 'Tablet landscape'], laptop: [1280, 800, 'Laptop 1280'], desktop: [1440, 900, 'Desktop 1440'], wide: [1920, 1080, 'Wide 1920'] };
+const val = (v) => typeof v === 'function' ? v() : v;
+
+function screenHTML(name, isMaster) {
+  const sc = SCREENS[name];
+  if (S.mode === 'loading' && sc.tab) return `${titlebar(sc, isMaster)}<div class="inner"><div class="group" style="padding:12px">${[70,50,85,60,75].map(w => `<div style="display:flex;gap:12px;align-items:center;padding:10px 0"><div class="skel" style="width:32px;height:32px"></div><div style="flex:1"><div class="skel" style="width:${w}%"></div><div class="skel" style="width:40%;margin-top:6px;height:10px"></div></div></div>`).join('')}</div></div>`;
+  if (S.mode === 'error' && sc.tab && !isMaster) return `${titlebar(sc, isMaster)}<div class="inner"><div class="msg err">${ic('info')}<span class="grow"><b>Couldn’t read your data folder.</b><br>athletes/sam/log/2026-12-16.md has a line TallyLift can’t parse (line 9). Your other days are fine.</span></div><div class="btns"><button class="btn primary" id="retry">Try again</button><button class="btn">Open the file’s folder</button></div></div>`;
+  return `${titlebar(sc, isMaster)}<div class="inner">${sc.body()}</div>`;
+}
+function titlebar(sc, isMaster) {
+  if (!val(sc.title)) return '';
+  const wide = FF[S.ff][0] >= 1024;
+  const prev = S.stack[S.stack.length - 2];
+  const showBack = sc.back && !isMaster && S.stack.length > 1 && !(wide && prev && prev.s === sc.master);
+  const acts = (sc.actions ? sc.actions() : []).map(([i, g, l]) => `<button class="ib" aria-label="${l}" title="${l}" ${g ? (SHEETS[g] ? `data-sheet="${g}"` : `data-go="${g}"`) : ''}>${ic(i)}</button>`).join('');
+  return `<div class="titlebar">${showBack ? `<button class="ib" data-back aria-label="Back">${ic('back')}</button>` : ''}<h1>${val(sc.title)}${sc.sub ? `<span class="sub">${val(sc.sub)}</span>` : ''}</h1>${acts}</div>`;
+}
+function nav(tab) {
+  const tabs = [['train', 'Train', 'dumbbell'], ['results', 'Results', 'chart'], ['more', 'More', 'menu']];
+  const btn = ([k, l, i]) => `<button class="${tab === k ? 'on' : ''}" data-tab="${k}">${ic(i)}<span>${l}</span></button>`;
+  const sub = [['profile','Profile','person'],['splits','Splits','list'],['exercises','Exercises','dumbbell'],['settings','Settings','gear']];
+  return { bottom: `<nav class="bottombar">${tabs.map(btn).join('')}</nav>`,
+    rail: `<nav class="rail"><div class="brand">TallyLift</div>${tabs.map(btn).join('')}<div class="sub-nav">${sub.map(([g,l,i]) => `<button data-go="${g}" class="${isSel(g)?'on':''}">${ic(i)}<span>${l}</span></button>`).join('')}</div></nav>` };
+}
+const DEFAULT_DETAIL = { history: ['day', '2026-12-16'], more: ['profile'], splits: ['session', 'Pull A'], exercises: ['exdetail', 'Underhand Lat Pulldown'] };
+
+function render() {
+  const app = document.getElementById('app');
+  const [w, h, label] = FF[S.ff];
+  const dark = S.theme === 'dark' || (S.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+  app.className = `app ${dark ? 'dark' : 'light'}${S.left ? ' left' : ''}`;
+  const cur = top_(); const sc = SCREENS[cur.s];
+  const wide = w >= 1024;
+  let mainHTML;
+  if (!sc.tab) mainHTML = `<div class="pane">${screenHTML(cur.s)}</div>`;
+  else if (wide && sc.master && sc.master !== true) {
+    mainHTML = `<div class="pane master">${screenHTML(sc.master, true)}</div><div class="pane">${screenHTML(cur.s)}</div>`;
+  } else if (wide && sc.master === true) {
+    const dd = DEFAULT_DETAIL[cur.s];
+    S.stack.push({ s: dd[0], p: dd[1] });
+    return render();
+  } else mainHTML = `<div class="pane">${screenHTML(cur.s)}</div>`;
+  const n = nav(sc.tab);
+  const banner = S.mode === 'offline' && sc.tab ? `<div class="banner">${ic('wifi')}<span>Offline. You can keep logging; 2 changes will sync when you’re back.</span></div>` : '';
+  app.innerHTML = `${sc.tab ? n.rail : ''}<div class="main">${banner}<div class="panes">${mainHTML}</div></div>${sc.tab ? n.bottom : ''}
+    ${S.sheet || S.dialog ? '<div class="scrim" data-back></div>' : ''}${S.sheet ? `<div class="sheet">${SHEETS[S.sheet]()}</div>` : ''}${S.dialog ? `<div class="dialog">${DIALOGS[S.dialog]()}</div>` : ''}
+    ${S.toast ? `<div class="toast">${S.toast}<a id="undo">Undo</a></div>` : ''}`;
+  app.querySelectorAll('.inner').forEach(el => { if (wide && el.closest('.pane.master')) el.style.maxWidth = 'none'; });
+  layoutFrame();
+  paintChrome();
+  if (S.hotspot) { const el = app.querySelector(S.hotspot); if (el) el.classList.add('hot'); }
+}
+
+function layoutFrame() {
+  const [w, h, label] = FF[S.ff];
+  const stage = document.getElementById('stage');
+  const sc = Math.min(1, (stage.clientWidth - 60) / (w + 16), (stage.clientHeight - 70) / (h + 16));
+  const f = document.getElementById('frame');
+  f.style.width = (w + 16) + 'px'; f.style.height = (h + 16) + 'px'; f.style.transform = `scale(${sc})`;
+  const wrap = document.getElementById('frameWrap'); wrap.style.width = (w + 16) * sc + 'px'; wrap.style.height = (h + 16) * sc + 'px';
+  document.getElementById('sizeLabel').textContent = `${label} · ${w} × ${h}${sc < 1 ? ` · shown at ${Math.round(sc * 100)}%` : ''}`;
+}
+
+/* ================= Interaction ================= */
+const ACTIONS = {
+  sample: () => { S.data = 'sample'; root('today'); },
+  empty: () => { S.data = 'empty'; S.hint = false; S.profileCard = false; root('today'); },
+  pickFolder: () => { S.folderErr = !S.folderErr; render(); },
+  useFolder: () => { S.data = 'folder'; S.hint = false; S.profileCard = false; root('today'); },
+  connect: () => { S.ghErr = false; go('connecting'); },
+  ghFail: () => { S.ghErr = true; render(); },
+  connected: () => { S.synced = true; S.data = 'github'; S.hint = false; S.profileCard = false; root('today'); },
+  wizOwn: () => { S.wiz = 'own'; render(); }, wizFb: () => { S.wiz = 'fb'; render(); },
+  startSplit: () => { S.data = 'built'; S.done = {}; S.exDone = {}; S.cur = 0; S.toast = 'New split started'; root('today'); S.toast = 'New split started'; render(); },
+  hintX: () => { S.hint = false; render(); }, pcX: () => { S.profileCard = false; render(); },
+  openLog: () => { const e = TODAY[S.cur]; const sets = S.done[S.cur] || []; const k = e.sets.findIndex((_, i) => !sets.includes(i)); S.w = e.sets[k][2]; S.r = parseInt(e.sets[k][3]) || 10; S.sheet = 'logset'; render(); },
+  wMinus: () => { S.w -= 2.5; render(); }, wPlus: () => { S.w += 2.5; render(); }, rMinus: () => { S.r--; render(); }, rPlus: () => { S.r++; render(); },
+  logIt: () => { const e = TODAY[S.cur]; const sets = S.done[S.cur] = S.done[S.cur] || []; const k = e.sets.findIndex((_, i) => !sets.includes(i)); sets.push(k); S.hint = false;
+    S.toast = `Saved set ${k + 1}: ${W(S.w)} × ${S.r}`; S.sheet = null;
+    if (sets.length === e.sets.length) { S.exDone[S.cur] = true; S.cur = TODAY.findIndex((_, i) => !S.exDone[i]); }
+    if (S.cur < 0) { S.cur = 0; go('complete'); return; } render(); },
+  markDone: () => { S.exDone[S.cur] = true; S.toast = `${TODAY[S.cur].name} done`; S.cur = TODAY.findIndex((_, i) => !S.exDone[i]); if (S.cur < 0) { S.cur = 0; go('complete'); return; } render(); },
+  undo: () => { S.toast = null; render(); },
+  toToday: () => root('today'),
+  finishOneoff: () => { S.toast = 'Workout saved for today'; root('today'); S.toast = 'Workout saved for today'; render(); },
+  switchSess: () => { S.sheet = null; S.toast = 'Today is now Push A'; render(); },
+  overview: () => { S.sheet = null; S.toast = 'Overview: the session as one read-only list'; render(); },
+  skip: () => { S.sheet = null; S.toast = 'Pull A moved to Sat 19 Dec'; render(); },
+  fullCal: () => { go('history'); },
+  saveProfile: () => { back(); S.toast = 'Profile saved'; render(); },
+  qaSave: () => { S.toast = 'Set added to Thu 17 Dec'; render(); },
+  saveWeight: () => { S.sheet = null; S.toast = 'Bodyweight added'; render(); },
+  wsheet: () => { S.sheet = 'weight'; render(); },
+  pause: () => { S.toast = 'Split paused. Train shows Log a workout until you resume'; render(); },
+  removeSession: () => { S.dialog = 'removeSession'; render(); },
+  confirmRemove: () => { S.dialog = null; back(); S.toast = 'Session removed'; render(); },
+  delSet: () => { S.sheet = null; S.dialog = 'delSet'; render(); },
+  confirmDel: () => { S.dialog = null; S.toast = 'Set deleted'; render(); },
+  leftToggle: () => { S.left = !S.left; render(); },
+  changeFolder: () => root('start'),
+  resetDemo: () => { S.done = { 0: [0] }; S.exDone = {}; S.cur = 0; S.toast = 'Demo data reset'; render(); },
+  leaveDemo: () => { S.dialog = 'leaveDemo'; render(); },
+  confirmLeave: () => { const k = S; S = init(); S.ff = k.ff; S.theme = k.theme; render(); },
+  syncNow: () => { S.toast = 'Synced'; render(); },
+  conflictBtn: () => { S.conflict = true; render(); },
+  compare: () => { S.toast = 'Opens both versions side by side'; render(); },
+  disconnect: () => { S.dialog = 'disconnect'; render(); },
+  confirmDisc: () => { S.dialog = null; S.synced = false; S.conflict = false; render(); },
+  retry: () => { S.mode = 'normal'; render(); },
+};
+
+document.getElementById('app').addEventListener('click', (ev) => {
+  const t = ev.target.closest('[data-go],[data-back],[data-tab],[data-sheet],[data-theme],[data-units],[data-cur],[data-day],[id]');
+  if (!t) return;
+  if (!t.closest('.toast') && !t.matches('#undo')) S.toast = null;
+  if (t.dataset.go) { const r = t.closest('[data-p]'); let p = t.dataset.p; if (!p && t.dataset.id && t.dataset.id.includes(':')) p = t.dataset.id.split(':').slice(1).join(':');
+    const target = SCREENS[t.dataset.go]; const cur = SCREENS[top_().s];
+    if (FF[S.ff][0] >= 1024 && target && target.master && (target.master === top_().s || target.master === cur.master)) { if (cur.master === target.master) S.stack.pop(); }
+    go(t.dataset.go, p ? { p } : {}); }
+  else if (t.dataset.back !== undefined) back();
+  else if (t.dataset.tab) root({ train: 'today', results: 'history', more: 'more' }[t.dataset.tab]);
+  else if (t.dataset.sheet) { S.sheet = t.dataset.sheet; render(); }
+  else if (t.dataset.theme) { S.theme = t.dataset.theme; render(); }
+  else if (t.dataset.units) { S.units = t.dataset.units; render(); }
+  else if (t.dataset.cur) { S.cur = +t.dataset.cur; delete S.exDone[S.cur]; render(); }
+  else if (t.dataset.day) { S.sheet = null; const n = +t.dataset.day; if (n === 18) render(); else if (n > 18) { S.toast = 'Planned: Push A'; render(); } else go('day', { p: n === 16 ? '2026-12-16' : n === 14 ? '2026-12-14' : '2026-12-11' }); }
+  else if (ACTIONS[t.id]) ACTIONS[t.id]();
+  stepCheck();
+});
+
+/* ================= Journeys (one per flow issue) ================= */
+// Each step: [note, setup(), hotspot selector for the next tap]
+const J = [
+  ['First run: try sample data', '#48', [
+    ['Welcome. One clear action; GitHub users skip ahead.', () => { S = { ...init(), ff: S.ff, theme: S.theme, journey: S.journey }; root('welcome'); }, '[data-go="start"]'],
+    ['Start: grouped choices with icon tiles. Sample data is one tap.', () => root('start'), '[data-id="sample"]'],
+    ['Train opens on today’s session, with the first-session hint and the optional profile card.', () => { S.data = 'sample'; S.hint = true; S.profileCard = true; root('today'); }, '#pcX'],
+    ['Profile card dismissed. The hint stays until the first set is logged.', () => { S.profileCard = false; render(); }, '#openLog'],
+    ['Leaving the demo lives in Settings (and in More while you use sample data).', () => { root('more'); go('settings'); }, '[id="leaveDemo"]'],
+  ]],
+  ['First run: build my split', '#48 #51', [
+    ['From Start, Build my split.', () => root('start'), '[data-go="wiz1"]'],
+    ['Step 1 of 4. No experience questions, no recommendation. Popular splits explain the options.', () => root('wiz1'), '[data-go="wiz2"]'],
+    ['Step 2: sessions and their exercises. Starting weights are placeholders.', () => root('wiz2'), '[data-go="wiz3"]'],
+    ['Step 3: rotation order and sets per round.', () => root('wiz3'), '[data-go="wiz4"]'],
+    ['Step 4: check and save. Save and exit keeps the draft.', () => root('wiz4'), '#startSplit'],
+    ['Train shows the new split’s first session.', () => { ACTIONS.startSplit(); }, null],
+  ]],
+  ['First run: GitHub or a folder', '#48 #55', [
+    ['Sync with GitHub: repo and token, with help under each field.', () => { S.ghErr = false; root('github'); }, '#connect'],
+    ['Error state: the message says what to fix.', () => { S.ghErr = true; root('github'); }, '#connect'],
+    ['Connecting reads the repo, then opens Train.', () => root('connecting'), '#connected'],
+    ['Desktop only: pick an existing folder. Error when it has no coach data.', () => { S.folderErr = true; root('folder'); }, '#pickFolder'],
+    ['A valid folder shows what was found before you commit to it.', () => { S.folderErr = false; root('folder'); }, '#useFolder'],
+  ]],
+  ['Log today’s workout', '#49', [
+    ['Train: progress bar, the Now exercise with last time and today’s targets, the rest collapsed.', () => { S.data = 'sample'; S.hint = false; S.profileCard = false; S.done = { 0: [0] }; S.exDone = {}; S.cur = 0; root('today'); }, '#openLog'],
+    ['Log set as a bottom sheet (a dialog on tablet and up). Steppers sit under the thumb.', () => { S.hint = false; S.profileCard = false; root('today'); ACTIONS.openLog(); }, '#logIt'],
+    ['Saved: a toast with Undo, and the next set is highlighted.', () => { root('today'); ACTIONS.openLog(); ACTIONS.logIt(); }, '#markDone'],
+    ['Tap any collapsed exercise to make it Now (do them in any order).', () => { root('today'); }, '[data-cur="2"]'],
+    ['Done: a summary with records and what moves up next time.', () => { root('complete'); }, '[data-go="day"]'],
+  ]],
+  ['Different session, one-off, past day', '#49', [
+    ['The … menu on Train holds the less common actions.', () => { S.data = 'sample'; root('today'); S.sheet = 'trainmenu'; render(); }, '[data-id="switchSess"]'],
+    ['Log a workout: for today only, never changes the rotation.', () => { root('today'); go('oneoff'); }, '#finishOneoff'],
+    ['The calendar icon opens a week strip. Dots are session colours.', () => { root('today'); S.sheet = 'daypicker'; render(); }, '[data-day="16"]'],
+    ['A past day opens in Results, where sets can be edited.', () => { root('history'); go('day', { p: '2026-12-16' }); }, '[data-sheet="editset"]'],
+  ]],
+  ['Results and a review', '#50', [
+    ['Results: grouped by month, a coloured tile per session, reviews mixed in, filter on top.', () => root('history'), '[data-id="day:2026-12-11"]'],
+    ['A done day, read-only until you tap Edit.', () => { root('history'); go('day', { p: '2026-12-11' }); }, '[data-back]'],
+    ['A missed day offers to log it or bump it (#29).', () => { root('history'); go('day', { p: '2026-12-09' }); }, null],
+    ['A weekly review: what grew, what stalled, and changes to accept one at a time.', () => { root('history'); go('review', { p: 'W50' }); }, null],
+  ]],
+  ['Splits: switch, pause, edit', '#51', [
+    ['More is a GitHub-style grouped list.', () => root('more'), '[data-go="splits"]'],
+    ['Splits: the current split with pause and switch, sessions, saved splits, ideas.', () => { root('more'); go('splits'); }, '[data-id="sess:Pull A"]'],
+    ['A session and its exercise slots.', () => { root('more'); go('splits'); go('session', { p: 'Pull A' }); }, '#removeSession'],
+    ['Destructive actions confirm in a dialog that says what is kept.', () => { root('more'); go('splits'); go('session', { p: 'Pull A' }); S.dialog = 'removeSession'; render(); }, '#confirmRemove'],
+    ['Popular splits: pick one, then the builder opens on it.', () => { root('more'); go('splits'); go('popular'); }, null],
+  ]],
+  ['Exercise library', '#52', [
+    ['Search first, then your exercises A to Z with a muscle-colour tile.', () => { root('more'); go('exercises'); }, '[data-id="ex:Underhand Lat Pulldown"]'],
+    ['Detail: best set, last done, other names, history.', () => { root('more'); go('exercises'); go('exdetail', { p: 'Underhand Lat Pulldown' }); }, '[data-go="exedit"]'],
+    ['New or edit uses one form.', () => { root('more'); go('exercises'); go('exnew'); }, null],
+  ]],
+  ['Profile, weight, measurements', '#53', [
+    ['Profile: about you, a bodyweight trend, measurements.', () => { root('more'); go('profile'); }, '[data-sheet="weight"]'],
+    ['Adding or editing bodyweight is a sheet.', () => { root('more'); go('profile'); S.sheet = 'weight'; render(); }, '#saveWeight'],
+    ['Edit profile with inline validation (#58).', () => { root('more'); go('profile'); go('profileedit'); }, '#saveProfile'],
+  ]],
+  ['Settings: theme, units, left-handed', '#54', [
+    ['Settings in sections. Try the theme, units and left-handed switch: the whole mockup follows.', () => { root('more'); go('settings'); }, '#leftToggle'],
+    ['Left-handed mirrors the nav, steppers and buttons.', () => { S.left = true; root('today'); ACTIONS.openLog(); }, null],
+    ['Imperial units everywhere; files still hold kg.', () => { S.left = false; S.units = 'lb'; root('today'); }, null],
+    ['Dark theme.', () => { S.units = 'kg'; S.theme = 'dark'; root('history'); }, null],
+  ]],
+  ['Sync, conflicts and offline', '#55 #56', [
+    ['Sync status lives under More and Settings.', () => { S.theme = 'light'; S.synced = true; S.conflict = false; root('more'); go('sync'); }, '#conflictBtn'],
+    ['A conflict: GitHub’s version kept, yours set aside, nothing lost.', () => { S.synced = true; S.conflict = true; root('more'); go('sync'); }, '[data-id="compare"]'],
+    ['Offline: a banner, logging keeps working.', () => { S.mode = 'offline'; S.conflict = false; root('today'); }, null],
+    ['Loading state: skeleton rows.', () => { S.mode = 'loading'; root('history'); }, null],
+    ['Error state: says which file and line, with a retry.', () => { S.mode = 'error'; root('today'); }, '#retry'],
+    ['Empty state: Results with nothing logged.', () => { S.mode = 'empty'; root('history'); }, null],
+  ]],
+];
+function startJourney(j, step) {
+  S.journey = j; S.step = step; S.mode = 'normal'; S.sheet = S.dialog = null; S.toast = null;
+  const st = J[j][2][step]; st[1](); S.hotspot = st[2]; render(); paintChrome();
+}
+function stepCheck() { /* free clicking keeps the journey note; hotspot moves on with Next */ S.hotspot = null; const h = document.querySelector('.hot'); if (h) h.classList.remove('hot'); }
+
+/* ================= Mockup chrome ================= */
+function paintChrome() {
+  const mk = (id, items, cur, fn) => { const g = document.getElementById(id); g.querySelectorAll('button').forEach(b => b.remove()); items.forEach(([k, l]) => { const b = document.createElement('button'); b.textContent = l; if (k === cur) b.className = 'on'; b.onclick = () => fn(k); g.appendChild(b); }); };
+  mk('ffs', Object.entries(FF).map(([k, v]) => [k, v[2].replace(' portrait', '').replace('Phone landscape','Phone land.').replace('Tablet landscape','Tablet land.')]), S.ff, k => { S.ff = k; while (S.stack.length > 1 && FF[k][0] < 1024 && SCREENS[top_().s].master === true) S.stack.pop(); render(); });
+  mk('themes', [['light','Light'],['dark','Dark']], S.theme === 'dark' ? 'dark' : 'light', k => { S.theme = k; render(); });
+  mk('states', [['normal','Normal'],['loading','Loading'],['empty','Empty'],['error','Error'],['offline','Offline']], S.mode, k => { S.mode = k; if (k === 'empty') { S.data = 'empty'; } else if (S.data === 'empty') S.data = 'sample'; render(); });
+  document.getElementById('leftBtn').className = S.left ? 'on' : '';
+  document.body.classList.toggle('chrome-dark', S.theme === 'dark');
+  const list = document.getElementById('jlist');
+  list.innerHTML = '<h2>Journeys</h2>' + J.map(([t, iss, st], j) => `<div class="j${S.journey === j ? ' open' : ''}"><button data-j="${j}">${t} <span class="issue">${iss}</span></button><ol>${st.map((s, k) => `<li data-j="${j}" data-k="${k}" class="${S.journey === j && S.step === k ? 'on' : ''}">${s[0].split(':')[0].split('.')[0]}</li>`).join('')}</ol></div>`).join('');
+  const note = document.getElementById('note');
+  if (S.journey != null) { const [t, , st] = J[S.journey]; note.innerHTML = `<b>${t}</b> · step ${S.step + 1} of ${st.length}<br>${st[S.step][0]}<div class="nav"><button id="prevS" ${S.step === 0 ? 'disabled' : ''}>Back</button><button id="nextS">${S.step === st.length - 1 ? 'Next journey' : 'Next'}</button></div>`;
+    document.getElementById('prevS').onclick = () => startJourney(S.journey, S.step - 1);
+    document.getElementById('nextS').onclick = () => S.step === st.length - 1 ? startJourney((S.journey + 1) % J.length, 0) : startJourney(S.journey, S.step + 1); }
+}
+document.getElementById('jlist').addEventListener('click', e => { const t = e.target.closest('[data-j]'); if (!t) return; startJourney(+t.dataset.j, +(t.dataset.k || 0)); });
+document.getElementById('leftBtn').onclick = () => { S.left = !S.left; render(); };
+document.getElementById('resetBtn').onclick = () => { const ff = S.ff; S = init(); S.ff = ff; render(); };
+addEventListener('resize', layoutFrame);
+const q = new URLSearchParams(location.search);
+if (q.get('ff') && FF[q.get('ff')]) S.ff = q.get('ff');
+if (q.get('theme')) S.theme = q.get('theme');
+if (q.get('j')) { render(); startJourney(+q.get('j'), +(q.get('k') || 0)); } else render();
+</script>
+</body>
+</html>
