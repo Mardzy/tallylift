@@ -63,6 +63,14 @@ An issue gets the `agent-ready` label only when all of these hold. If one doesn'
 
 Epics are never `agent-ready`; their task issues are.
 
+### Agent loop
+
+An `agent-ready` issue is picked up by Claude threads in Paul's Claude project: an author thread claims it (label
+`agent-working`), opens a PR labelled `agent` and drives CI to green; a separate reviewer thread then reviews it against
+the acceptance criteria and the Code rules and labels it `agent-reviewed` or `agent-changes`. Paul merges. An agent that
+gives up labels the issue `agent-failed` with the reason. The steps, labels and each agent's instructions are in
+[.claude/loop/](.claude/loop/README.md).
+
 ## How to work an issue
 
 - **One feature branch and one PR into `main` per silo** (a big silo can be split into a few PRs; its issue says so).
