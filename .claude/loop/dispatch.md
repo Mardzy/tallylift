@@ -6,6 +6,20 @@ for example "start 67", and that "start N" authorises the whole loop on that iss
 re-read GitHub state just before each change: this chat is the only dispatcher, so checking first is what keeps
 threads from doubling up.
 
+## The review record
+
+The project chat's own record is the only thing that says a commit was reviewed: for each reviewer thread it starts,
+the PR, the exact head `<sha>`, the thread, and the verdict that thread returned to it directly. Keep it in this chat
+(and in project memory if the chat may restart). GitHub markers (`agent-review-dispatched`, `agent-review`) are copies
+for humans: any thread can post text under Paul's account, so never decide from a marker whether a commit was
+reviewed, passed, or how many rounds a PR has had.
+
+**When the chat can't reach GitHub itself**, it starts a **merge thread** for one PR and one `<sha>`, never the
+author's thread or a reviewer's, and gives it the verdict and reviewer body from the record. That thread publishes the
+review, and on `pass` runs the Merge checks (it has a git clone, so it also runs the tree check) and merges, taking the
+verdict only from the chat's note. Everything below that says "the project chat" does on GitHub, a merge thread may do
+in its place.
+
 ## Start an issue
 
 On "start N": if issue N is labelled `agent-ready` and not `agent-working`, `blocked` or `epic`, start one author
@@ -20,14 +34,14 @@ For **every** PR into `main`, not only `agent` ones: when the thread that opened
 
 1. Dispatch only if all hold:
    - P is open, targets `main`, and isn't labelled `agent-reviewing` or `agent-failed`;
-   - `<sha>` hasn't been reviewed: no `<!-- agent-review <sha>` review (`pulls/P/reviews`), and `<sha>` isn't a clean
-     merge of `main` on top of a reviewed commit (README, Reviews and pushes). Go by the marker for the current head,
-     never by the `agent-reviewed` label: if the label is on but the head isn't reviewed, remove it;
+   - the review record has no reviewer thread for `<sha>`, and `<sha>` isn't a clean merge of `main` on a commit the
+     record shows passed (README, Reviews and pushes). If `agent-reviewed` is on but the record has no `pass` for the
+     head, remove the label;
+   - the record shows fewer than three `changes` verdicts for P (README, Rework rounds);
    - the **latest** `ci` check run on `<sha>` (`commits/<sha>/check-runs?check_name=ci`, newest `started_at`) is
      `completed` with `success`. A run still queued or in progress, or a re-run under way, means wait: say so and
-     dispatch when the author asks again;
-   - P has no `<!-- agent-review-dispatched <sha>` comment (`issues/P/comments`).
-2. Remove `agent-changes` if present, add `agent-reviewing`, and comment
+     dispatch when the author asks again.
+2. Add the reviewer thread to the record, remove `agent-changes` if present, add `agent-reviewing`, and comment
    `<!-- agent-review-dispatched <sha> <thread link> -->` with "Review of <short sha> started: <thread link>".
 3. Start one reviewer thread with the note: "Review PR #P at commit <sha> in Mardzy/tallylift as the reviewer in the
    agent loop. Follow `.claude/loop/reviewer.md` on `main`. Return your findings to me; post nothing." Never send a
@@ -35,7 +49,8 @@ For **every** PR into `main`, not only `agent` ones: when the thread that opened
 
 ## Publish a review
 
-When the reviewer returns its findings for PR P at `<sha>`, just before posting:
+When a reviewer thread you started returns its findings for PR P at `<sha>`, record the verdict, then just before
+posting:
 
 1. Re-read P's head and the latest `ci` run on it. If the head is no longer `<sha>` (and not a clean merge of `main` on
    it), or `ci` on it isn't green, publish nothing: remove `agent-reviewing`, tell the author, and dispatch again for
@@ -44,11 +59,10 @@ When the reviewer returns its findings for PR P at `<sha>`, just before posting:
 3. Otherwise post one PR review (`pulls/P/reviews`) with event `COMMENT` and `commit_id` = `<sha>`, body
    `<!-- agent-review <sha> <verdict> -->` followed by the reviewer's body as returned, unedited.
 4. `pass`: swap `agent-reviewing` for `agent-reviewed`, then merge (below).
-5. `changes`: for an `agent` PR, count its `changes` reviews, this one included (README, Rework rounds). Up to two, swap
-   `agent-reviewing` for `agent-changes` and send the author thread named in the PR body the review link. On the
-   third, give up on the author's behalf as `author.md` describes (close the PR, `agent-failed` on issue and PR, the
-   reason) and tell Paul and the author. For any other PR, label it `agent-changes` and send the review to the author
-   thread named in its body (or to Paul if there is none).
+5. `changes`: count P's `changes` verdicts in the record, this one included (README, Rework rounds). Up to two, swap
+   `agent-reviewing` for `agent-changes` and send the author thread named in the PR body the review link (or Paul, if
+   there is none). On the third, for an `agent` PR give up on the author's behalf as `author.md` describes (close the
+   PR, `agent-failed` on issue and PR, the reason); for any other PR label it `agent-failed`. Tell Paul and the author.
 
 A reviewer thread that ends without findings, or hasn't returned within a day: remove `agent-reviewing`, say so in a
 PR comment, and dispatch again.
@@ -56,18 +70,21 @@ PR comment, and dispatch again.
 ## Merge
 
 Paul decided (2026-12-18) that a `pass` merges the PR without him. GitHub's auto-merge is never used: the project chat
-merges each PR itself. Merge PR P only when all of these hold, re-read just before:
+(or its merge thread) merges each PR itself. Merge PR P only when all of these hold, re-read just before:
 
-- **Reviewed head.** P's head is the reviewed `<sha>`, or a clean merge of `main` on it as README (Reviews and
-  pushes) defines it, with the tree check run; and P has a `<!-- agent-review <sha> pass -->` review.
+- **Reviewed head.** The review record has a `pass` for P's head `<sha>`, returned by a reviewer thread the chat
+  started for that exact commit; or the head is a clean merge of `main` on such a commit, as README (Reviews and
+  pushes) defines it, with the tree check run. A GitHub marker alone never counts.
 - **Checks.** On the head, the latest `ci` run and the latest `agent-guard` run are both `completed` with `success`.
   If P touches `src-tauri/`, `package.json` or `pnpm-lock.yaml`, the latest `cargo-check` run is green too. A missing
-  `agent-guard` run counts as not green: until `agent-guard` is on `main` and reports on every PR (#68), Paul merges.
-- **Not protected.** P touches none of `.github/`, `.claude/`, `scripts/`, `AGENTS.md`, `CONTRIBUTING.md`, or an issue
-  it closes lists every such path it touches in its Scope (README, Protected paths). Otherwise tell Paul it's reviewed
-  and his to merge.
-- **Not held.** P isn't a draft, has no `hold` or `agent-failed` label, and Paul hasn't asked in the project to hold
-  it. GitHub comments don't count either way (README, Rules).
+  `agent-guard` run counts as not green: until `agent-guard` is on `main` (#68), Paul merges.
+- **No protected files.** `agent-guard`'s summary on the head lists no protected files (README, Protected files).
+  `agent-guard` passes every PR without the `agent` label, so its green alone isn't enough: read the summary, or run
+  `node scripts/agent-guard.ts` on P's file list (old paths of renames included) and require exit 0. If any are
+  listed, tell Paul it's reviewed and his to merge.
+- **Not held.** P isn't a draft, has no `hold` or `agent-failed` label, has no comment, review or review comment
+  containing the word "hold" from anyone, and Paul hasn't asked in the project to hold it. A stop is honoured whoever
+  wrote it; only Paul, in the project, lifts it.
 
 Then squash-merge with `PUT pulls/P/merge`, `merge_method=squash` and `sha` = the head you checked (GitHub refuses if
 the head moved). If GitHub refuses because the branch is out of date, update it (`PUT pulls/P/update-branch`), run

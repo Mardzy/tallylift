@@ -19,9 +19,8 @@ the PR body's claims on trust. `ci` is green; your job is what CI can't see. Jud
 
 1. Each acceptance criterion in the issue it closes (for a PR with no issue, its own description and any issue it
    links), with evidence (a ticked box in the PR body is a claim, not evidence).
-2. The issue's Scope. A change under `.github/`, `.claude/` or `scripts/` the Scope doesn't list is always a blocker.
-   A PR with no issue has no Scope to list them, so for it such a change is a blocker unless the project chat's note
-   says Paul will merge it himself (README, Protected paths); then review it on its merits.
+2. The issue's Scope, if it has one: a changed file outside it is a blocker. Protected files (README, Protected
+   files) are merged only by Paul, so review them on their merits and list them in your return so he sees them.
 3. The Code rules in `AGENTS.md` and `docs/conventions.md`. Breaking one is a defect, not a nit.
 4. `Closes #N`, the PR template, and screenshots for UI changes.
 
@@ -39,6 +38,7 @@ Send the project chat, and nothing to GitHub:
   can't be judged (for example the issue's criteria can't be checked). Never give up on the issue yourself;
 - the review body, ready to post as written: a table of acceptance criteria (met or not, and the evidence), blockers
   each with file and line, minor notes marked as not blocking, and two or three sentences for Paul;
+- any protected files the PR touches;
 - the protocol's coverage and limitations (what you read, what you couldn't check).
 
 Your work ends when you have returned it.

@@ -53,7 +53,7 @@ Once `ci` is green on your head commit, ask the project chat for a review of it 
 When the project chat labels the PR `agent-changes` and sends you the review, handle it as the workbench's
 [feedback guide](https://github.com/PaulGMardling/workbench/blob/main/workflows/address-feedback.md) says; reply on
 the PR to any blocker you disagree with. Push, and once `ci` is green ask for a review of the new head. Rounds are
-counted on the PR (README, Rework rounds); the project chat ends the loop on a third `changes` verdict.
+counted by the project chat (README, Rework rounds); the project chat ends the loop on a third `changes` verdict.
 
 If Paul comments or asks for changes himself, even after `agent-reviewed`, do what he asks the same way. It doesn't
 count as a round. Remove `agent-reviewed` when you push, and ask for a review of the new head.

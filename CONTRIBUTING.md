@@ -100,10 +100,10 @@ they merge; if one is broken, revert first.
   sitting. Split a big issue into several PRs rather than one large one.
 - **Short-lived branches.** Branch from the latest `main` and merge within a day or two. When GitHub says the branch is
   out of date with `main`, use **Update branch** on the PR, or merge `main` into it.
-- **CI and review are the gate.** Every PR gets an adversarial review from a reviewer thread, and merges only when the
-  `ci` check is green and that review of its head passes; the project chat then squash-merges it, so Paul doesn't have
-  to, except PRs touching `.github/`, `.claude/`, `scripts/`, `AGENTS.md` or `CONTRIBUTING.md`, which he merges
-  ([.claude/loop/](.claude/loop/README.md)). The PR body names its author thread (`Author thread: <link>`). Never skip, disable or loosen a test to get green.
+- **CI and review are the gate.** Every PR gets an adversarial review from a reviewer thread. When that review of its
+  head passes and the checks in [the merge rule](.claude/loop/dispatch.md#merge) are green, the project chat
+  squash-merges it, so Paul doesn't have to; PRs that touch the files `agent-guard` protects (`docs/factory.md`) he
+  merges himself. The PR body names its author thread (`Author thread: <link>`). Never skip, disable or loosen a test to get green.
   The Android `cargo-check` (`tauri.yml`) is outside the gate: on a PR that touches `src-tauri/`, check it is green too.
 - **Squash merge only.** One PR becomes one commit on `main`, titled with the PR title. The branch is deleted after
   merge.
