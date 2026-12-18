@@ -30,4 +30,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           DAYS: ${{ inputs.days || '7' }}
-        run: node scripts/factory-metrics.ts --days "$DAYS" | tee -a "$GITHUB_STEP_SUMMARY"
+        run: |
+          set -o pipefail
+          node scripts/factory-metrics.ts --days "$DAYS" | tee -a "$GITHUB_STEP_SUMMARY"

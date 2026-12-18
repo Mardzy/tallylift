@@ -38,6 +38,12 @@ describe('agent guard', () => {
       'AGENTS.md',
       'CONTRIBUTING.md',
       'docs/conventions.md',
+      'package.json',
+      '.nvmrc',
+      'prettier.config.js',
+      '.mcp.json',
+      '.claude/agents/reviewer.md',
+      '.claude/commands/start.md',
     ];
     expect(blockedFiles(blocked).map(b => b.file)).toEqual(blocked);
   });
@@ -53,6 +59,8 @@ describe('agent guard', () => {
       'docs/data-format.md',
       'src/features/train/README.md',
       'scripts/flags.ts',
+      'pnpm-lock.yaml',
+      'e2e/visual/__screenshots__/phone/train.png',
     ];
     expect(blockedFiles(allowed)).toEqual([]);
   });

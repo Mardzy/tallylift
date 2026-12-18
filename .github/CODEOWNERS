@@ -21,6 +21,10 @@
 keystore.properties @Mardzy
 /eslint.config.js @Mardzy
 /eslint-rules/ @Mardzy
+/package.json @Mardzy
+/.nvmrc @Mardzy
+/prettier.config.js @Mardzy
+/.mcp.json @Mardzy
 /.pnpmfile.cjs @Mardzy
 /pnpm-workspace.yaml @Mardzy
 /.npmrc @Mardzy
@@ -38,3 +42,5 @@ keystore.properties @Mardzy
 /.claude/hooks/ @Mardzy
 /.claude/loop/ @Mardzy
 /.claude/skills/ @Mardzy
+/.claude/agents/ @Mardzy
+/.claude/commands/ @Mardzy

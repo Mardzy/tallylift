@@ -26,17 +26,18 @@ export const PROTECTED: Rule[] = [
   { pattern: /^src-tauri\/gen\/android\/.*AndroidManifest\.xml$/, reason: 'native Android permissions' },
   { pattern: /^(?:eslint\.config\.js$|eslint-rules\/)/, reason: 'lint rules that enforce the Code rules' },
   {
-    pattern: /^(?:\.pnpmfile\.cjs|pnpm-workspace\.yaml|\.npmrc|tsconfig(?:\.[\w-]+)?\.json)$/,
-    reason: 'install and compiler settings CI runs with',
+    pattern: /^(?:package\.json|\.pnpmfile\.cjs|pnpm-workspace\.yaml|\.npmrc|\.nvmrc|tsconfig(?:\.[\w-]+)?\.json)$/,
+    reason: 'scripts, dependencies, install, Node and compiler settings CI runs with',
   },
-  { pattern: /^(?:vite|vitest|playwright)\.config\.[cm]?[jt]s$/, reason: 'build and test runner config' },
+  { pattern: /^(?:vite|vitest|playwright|prettier)\.config\.[cm]?[jt]s$/, reason: 'build, test and format config' },
+  { pattern: /^\.mcp\.json$/, reason: 'the tools agents can reach' },
   {
     pattern: /^(?:AGENTS\.md|CLAUDE\.md|CONTRIBUTING\.md|docs\/conventions\.md|docs\/factory\.md)$/,
     reason: 'the rules authors and reviewers follow',
   },
   {
-    pattern: /^\.claude\/(?:settings(?:\.local)?\.json$|hooks\/|loop\/|skills\/)/,
-    reason: "the agents' own rules, hooks and skills",
+    pattern: /^\.claude\/(?:settings(?:\.local)?\.json$|hooks\/|loop\/|skills\/|agents\/|commands\/)/,
+    reason: "the agents' own rules, hooks, skills, subagents and commands",
   },
 ];
 

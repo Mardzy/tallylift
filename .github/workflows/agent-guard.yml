@@ -1,5 +1,5 @@
 # Safety rail for the agent loop (#68). Runs on every PR so the `agent-guard` check always reports:
-# - a PR labelled `agent` fails if it changes a file only a human may change (workflows, CI setup, lint and build
+# - an agent PR (labelled `agent` now, or ever: removing the label doesn't turn a red run green) fails if it changes a file only a human may change (workflows, CI setup, lint and build
 #   config, the guard, signing config and keys, the rules agents follow);
 # - any other PR passes, and the summary lists the protected files it changes.
 # See docs/factory.md.
@@ -36,6 +36,19 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           AGENT: ${{ contains(github.event.pull_request.labels.*.name, 'agent') }}
         run: |
+          # Ever labelled `agent`, from the PR's issue events. An API error fails the step (bash -e), never passes it.
+          if [ "$AGENT" != true ]; then
+            for page in $(seq 1 10); do
+              events=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/events?per_page=100&page=$page")
+              [ "$(echo "$events" | jq length)" = 0 ] && break
+              if [ "$(echo "$events" | jq 'any(.[]; .event == "labeled" and .label.name == "agent")')" = true ]; then
+                AGENT=true
+                echo "The \`agent\` label was removed, but this was an agent PR, so the limits still apply." >> "$GITHUB_STEP_SUMMARY"
+                break
+              fi
+            done
+          fi
+
           # A rename lists both its old and new path. GitHub lists at most 3,000 files; past that, fail rather than
           # pass on a partial list.
           : > "$RUNNER_TEMP/files.txt"

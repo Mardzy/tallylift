@@ -12,11 +12,11 @@ An **agent PR** is a PR with the `agent` label (the loop's author thread adds it
 | `.github/workflows/`, `.github/actions/` | CI decides what "green" means, and release workflows ship the app |
 | `.github/CODEOWNERS`, `scripts/agent-guard.ts`, `scripts/ci-affected.ts`, `scripts/factory-metrics.ts` | The rails themselves, which checks a PR runs, and how agents are measured |
 | `eslint.config.js`, `eslint-rules/` | The lint rules that enforce the Code rules: loosening one would turn a red CI green |
-| `.pnpmfile.cjs`, `pnpm-workspace.yaml`, `.npmrc`, `tsconfig*.json`, `vite.config.*`, `vitest.config.*`, `playwright.config.*` | Install, compiler, build and test runner settings CI runs with |
+| `package.json`, `.pnpmfile.cjs`, `pnpm-workspace.yaml`, `.npmrc`, `.nvmrc`, `tsconfig*.json`, `vite.config.*`, `vitest.config.*`, `playwright.config.*`, `prettier.config.*` | Scripts, dependencies, install, Node, compiler, build, test and format settings CI runs with. A dependency an agent needs goes on the issue for a human to add |
 | `src-tauri/tauri*.conf.json`, `src-tauri/capabilities/`, `src-tauri/gen/android/**` gradle files and `AndroidManifest.xml` | App identity, bundling, signing and native permissions |
 | Key files anywhere (`*.keystore`, `*.jks`, `*.p12`, `*.pfx`, `*.pem`, `*.key`, `keystore.properties`) | Signing keys never belong in the repo |
 | `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `docs/conventions.md`, `docs/factory.md` | The rules authors and reviewers follow |
-| `.claude/settings*.json`, `.claude/hooks/`, `.claude/loop/`, `.claude/skills/` | The agents' own rules, hooks and skills |
+| `.claude/settings*.json`, `.claude/hooks/`, `.claude/loop/`, `.claude/skills/`, `.claude/agents/`, `.claude/commands/`, `.mcp.json` | The agents' own rules, hooks, skills, subagents, commands and tools |
 
 Not files, and also human only: repository settings, rulesets, secrets, labels other than the loop's, release tags and
 releases, merging and approving. The loop's rules already say so ([Who may do what](../.claude/loop/README.md#who-may-do-what)).
@@ -24,11 +24,15 @@ releases, merging and approving. The loop's rules already say so ([Who may do wh
 The list lives in `PROTECTED` in [`scripts/agent-guard.ts`](../scripts/agent-guard.ts); `.github/CODEOWNERS` mirrors it.
 Change both together, in a human PR.
 
+Not on the list: visual baselines (`e2e/visual/__screenshots__/`). An agent's UI change needs new ones, and they
+change only through the `update screenshots` workflow, whose bot commit already waits for Paul's approval under the
+Main ruleset ([Updating screenshots](../.github/README.md#updating-screenshots)).
+
 ## How it is enforced
 
 | Rail | Stops | State today |
 |---|---|---|
-| `agent-guard` check | An agent PR that changes a protected file | Reports on every PR once this is on `main`; blocks a merge only after Paul makes it a required check (step 1 below). Until then the project chat's merge rule (`.claude/loop/`) is what waits for it |
+| `agent-guard` check | An agent PR that changes a protected file | Reports on every PR once this is on `main`; blocks a merge only after Paul makes it a required check (step 1 below). Nothing in `.claude/loop/` waits for it yet; the loop's PR 79 proposes that the project chat's merge rule does |
 | Main ruleset | Any push to `main` without a PR and a green `ci` | Live ([Branch protection](../.github/README.md#branch-protection-for-main-paul)) |
 | Session push limits | A Claude thread pushing anything but its own branch (so no tags, no `main`) | Live, in Claude's own git proxy |
 | Release tag ruleset | Creating, moving or deleting `v*` tags without admin rights | After Paul applies step 2 |
@@ -36,14 +40,15 @@ Change both together, in a human PR.
 
 `agent-guard` runs on `pull_request_target` for **every** PR, so the check always reports. GitHub runs the workflow
 from the default branch, and the step checks out the default branch, so a PR, into any branch, can't edit the guard
-to let itself through. It reads only the PR's file list from the API and never runs the PR's code. An `agent` PR that
-touches a protected file fails. Any other PR passes, and the check's summary lists the protected files it changes, so
+to let itself through. It reads only the PR's file list from the API and never runs the PR's code. An agent PR that
+touches a protected file fails. An agent PR is one labelled `agent` now or at any time before (from the PR's label
+events), so removing the label doesn't turn a red run green; if GitHub can't answer, the check fails. Any other PR passes, and the check's summary lists the protected files it changes, so
 a human sees them before merging. The check re-runs when labels change, so adding `agent` checks a PR at once. A PR
 with more files than the API lists (3,000) fails.
 
 **Limit: one identity.** Agent threads act through Paul's GitHub account, so GitHub can't tell an agent's push from
-Paul's. The `agent` label is what marks agent work, and an agent PR without it gets only the warning summary. Nothing
-checks the label yet; a follow-up for the loop's guides (protected, so a human PR) can make dispatch refuse to review
+Paul's. The `agent` label is what marks agent work. Removing it doesn't lift the limits, but an agent PR that never had it
+gets only the warning summary. Nothing checks that the author added it; a follow-up for the loop's guides (protected, so a human PR) can make dispatch refuse to review
 an author's PR that lacks it. This guards against an agent overstepping by mistake, not against a hostile one. Giving
 agents their own GitHub identity would let CODEOWNERS reviews and ruleset bypass lists tell them apart.
 
