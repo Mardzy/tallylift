@@ -68,7 +68,7 @@ Epics are never `agent-ready`; their task issues are.
 When Paul says "start N", an `agent-ready` issue is picked up by Claude threads in Paul's Claude project (nothing starts
 on the label alone): an author thread claims it (label `agent-working`), opens a PR labelled `agent` and drives CI to
 green; a separate, read-only reviewer thread reviews it against the acceptance criteria and the Code rules, and the
-project chat publishes that review and labels the PR `agent-reviewed` or `agent-changes`. Paul merges. An issue that
+project chat publishes that review and labels the PR `agent-reviewed` or `agent-changes`. A `pass` merges it. An issue that
 turns out not ready goes to `blocked`; an agent that gives up closes its PR and labels the issue `agent-failed` with
 the reason. The steps, labels and each agent's instructions are in [.claude/loop/](.claude/loop/README.md).
 
@@ -89,7 +89,8 @@ the reason. The steps, labels and each agent's instructions are in [.claude/loop
   `docs/screenshots/<change>/`.
 
 **Done means**: the acceptance criteria are ticked, the code follows the [Code rules](AGENTS.md#code-rules), the silo's
-own checks pass (CI is required to merge), and Paul has tried it on his phone.
+own checks pass (CI is required to merge), and the adversarial review passed. Paul tries UI changes on his phone after
+they merge; if one is broken, revert first.
 
 ## Trunk rules
 
@@ -97,9 +98,12 @@ own checks pass (CI is required to merge), and Paul has tried it on his phone.
 
 - **Small PRs, one issue each.** A PR does one thing, says `Closes #<issue>`, and is small enough to review in one
   sitting. Split a big issue into several PRs rather than one large one.
-- **Short-lived branches.** Branch from the latest `main` and merge within a day or two. GitHub requires the branch to
-  be up to date with `main` before merge: use **Update branch** on the PR, or merge `main` into it.
-- **CI is the gate.** A PR merges only when the `ci` check is green. Never skip, disable or loosen a test to get green.
+- **Short-lived branches.** Branch from the latest `main` and merge within a day or two. When GitHub says the branch is
+  out of date with `main`, use **Update branch** on the PR, or merge `main` into it.
+- **CI and review are the gate.** Every PR gets an adversarial review from a reviewer thread. When that review of its
+  head passes and the checks in [the merge rule](.claude/loop/dispatch.md#merge) are green, the project chat
+  squash-merges it, so Paul doesn't have to; PRs that touch the files `agent-guard` protects (`docs/factory.md`) he
+  merges himself. The PR body names its author thread (`Author thread: <link>`). Never skip, disable or loosen a test to get green.
   The Android `cargo-check` (`tauri.yml`) is outside the gate: on a PR that touches `src-tauri/`, check it is green too.
 - **Squash merge only.** One PR becomes one commit on `main`, titled with the PR title. The branch is deleted after
   merge.
