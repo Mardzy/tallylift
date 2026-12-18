@@ -15,7 +15,7 @@ legacy files.
 
 | Step | What changes | Depends on |
 |---|---|---|
-| Theme | `src/theme.ts`: one accent, GitHub-style neutrals, for every screen at once | nothing |
+| Theme | `src/theme.ts`: one accent, GitHub-style neutrals, for every screen at once (behind the flag) | nothing |
 | `src/ui/` library (#41 B2) | The components below, built to this spec and shown in a gallery | nothing (controls need the lists part) |
 | Navigation shell | Bar, rail and sidebar, the More screen, route moves | #41 B1, `src/ui/` |
 | One restyle per feature | The feature's screens in the new layout, plus the behaviour decisions below | that feature's #41 C slice |
@@ -24,8 +24,8 @@ legacy files.
   nothing broke; the restyle PR that follows changes only how the clean code looks. Mixing them would hide regressions
   behind expected pixel changes.
 - **Restyled screens merge dark** behind the `restyle` feature flag ([Feature flags](../../conventions.md#feature-flags)),
-  one flag for the whole restyle, so half a restyle never ships. The shell PR adds the flag; the last feature PR
-  removes it.
+  one flag for the whole restyle, so half a restyle never ships. The theme PR adds the flag (off: today's theme, on:
+  the new one); a last small PR removes it once every feature is restyled.
 - **Visual baselines merge one PR at a time**, as the #41 plan says.
 
 ## Information architecture
