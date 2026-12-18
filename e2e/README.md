@@ -8,8 +8,9 @@ Both run the real UI in Chromium (touch) against the browser demo's sample data 
 |---|---|
 | `pnpm e2e` | Behaviour: every spec below, at 390 px wide (some tests switch to 360 px) |
 | `pnpm e2e --grep @train` | One silo only |
-| `pnpm visual` | Looks: screenshots compared with the baselines in `visual/__screenshots__/` |
+| `pnpm visual` | Looks: screenshots compared with the baselines in `visual/__screenshots__/`, at every size |
 | `pnpm visual --grep @train` | One silo's screenshots |
+| `pnpm exec playwright test --project=visual-tablet` | One size's screenshots (sizes below) |
 
 Specs find elements by role and visible text, written out literally. Don't import a feature's `strings.ts` into a spec:
 the literal text is what catches an unintended wording change.
@@ -36,19 +37,48 @@ reopening, steppers, and persistence (data, tab and selected exercise) across a 
 
 ## Visual regression
 
-`visual/screens.visual.ts` takes one screenshot per screen at 360 × 740, in **light** and in **dark + left-handed**
-(58 images). The clock is frozen at 2026-12-11 09:00, fonts are bundled, animations and the caret are off. Long pages
-grow the window to their full height, so the bottom bar stays at the bottom. A screen may differ from its baseline by
-at most 0.1% of its pixels.
+`visual/screens.visual.ts` takes one screenshot per screen, in **light** and in **dark + left-handed**, at every form
+factor in `visual/sizes.ts`. Each size is its own Playwright project (`visual-<size>`) with its baselines in
+`visual/__screenshots__/<size>/`:
+
+| Size | Viewport | Screens |
+|---|---|---|
+| `phone` | 360 × 740 | every screen and state (62 images) |
+| `phone-landscape` | 740 × 360 | key screens (36 images) |
+| `tablet` | 820 × 1180 | key screens |
+| `tablet-landscape` | 1180 × 820 | key screens |
+| `laptop` | 1280 × 800 | key screens |
+| `desktop` | 1440 × 900 | key screens |
+| `wide` | 1920 × 1080 | key screens |
+
+The **key screens** are tagged `@key` (`key: true` in the spec): one of each layout and sheet style, so a restyle
+can't break a wide layout unseen. States that only differ inside one card (a logged set, a wizard step) stay at
+phone size. To cover a screen at every size, mark it `key: true`; to add a size, add it to `visual/sizes.ts` and to
+the `visual` job's matrix in `check.yml` (`test/visual-sizes.test.ts` checks the two match).
+
+The clock is frozen at 2026-12-11 09:00, fonts are bundled, animations and the caret are off, and each screen opens
+scrolled to its top. Long pages grow the window to their full height, so the bottom bar stays at the bottom. A screen
+may differ from its baseline by at most 0.1% of its pixels.
 
 **Baselines are made on Linux in the `mcr.microsoft.com/playwright:v1.63.0-noble` image**, the same image the `visual`
 CI job compares in. Fonts render slightly differently on a Mac, so don't commit baselines made on one.
 
-To accept an intended change: run **Actions > update screenshots > Run workflow** on the PR's branch, or add the
-**update-screenshots** label to the PR. The workflow regenerates every baseline in that image and commits them to the
-PR branch (and removes the label). The new images then show up in the PR's diff,
-so you review the change there. When the `visual` job fails, its `visual-report` artifact has the expected, actual
-and diff image for each screen.
+**Baselines change only through the `update screenshots` workflow.** In CI a missing baseline fails the test instead
+of being written. To accept an intended change on a PR:
+
+- add the **update-screenshots** label: every screen at every size; or
+- run **Actions > update screenshots > Run workflow** on the PR's branch, optionally narrowed to some `sizes`
+  (`tablet laptop`) and `screens` (a `--grep`, such as `@train`). Tick `fresh` to remake a size's folder from
+  scratch, which also drops the baselines of screens that no longer exist.
+
+Each size is made in its own job, compared once more, and committed to the branch in one commit that names the sizes
+(the label is removed again). Only images that differ are rewritten, so the PR diff shows exactly the screens that
+changed; review them there. The `visual (<size>)` CI job runs one size each, in parallel; when one fails, its
+`visual-report-<size>` artifact has the expected, actual and diff image for each screen, and its run summary says how
+to accept the change.
+
+For a restyle that changes many screens at once (#47), add the label once the PR's visuals are final, review the
+images per size in the diff, and add it again after any later visual fix.
 
 Locally, `pnpm visual:update` regenerates baselines for a quick look, but CI's copy is the one to commit.
 

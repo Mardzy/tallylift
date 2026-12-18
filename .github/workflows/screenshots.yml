@@ -1,63 +1,191 @@
-# Regenerate the visual baselines for a branch, two ways:
-# - Manual: Actions > "update screenshots" > Run workflow, and pick the PR's branch under "Use workflow from"
-#   (or `gh workflow run "update screenshots" --ref <branch>`).
-# - Label: add the label "update-screenshots" to the PR (removed again when the run ends).
-# The baselines are made in the Playwright image (the same one the visual check uses), checked once more,
-# and committed to the branch. That push doesn't start the check workflow (GitHub skips runs for
-# GITHUB_TOKEN pushes); the next push to the branch does. Review the new images in the PR diff.
+# Regenerate the visual baselines for a branch, at every size or only some. Two ways:
+# - Manual: Actions > "update screenshots" > Run workflow, pick the PR's branch under "Use workflow from", and
+#   optionally narrow it with "sizes" and "screens" (or `gh workflow run "update screenshots" --ref <branch>
+#   -f sizes="tablet laptop" -f screens=@train`). "fresh" also drops baselines of screens that no longer exist.
+# - Label: add the label "update-screenshots" to the PR: every screen at every size, rewriting only the images that
+#   differ (the label is removed again when the run ends).
+# Each size is made in its own job in the Playwright image (the same one the visual check uses) and checked once
+# more there; one last job commits them all to the branch in a single commit that names the sizes. That push doesn't
+# start the check workflow (GitHub skips runs for GITHUB_TOKEN pushes); the next push to the branch does. Review the
+# new images in the PR diff.
 name: update screenshots
 on:
   workflow_dispatch:
+    inputs:
+      sizes:
+        description: 'Sizes, space-separated (phone phone-landscape tablet tablet-landscape laptop desktop wide), or "all"'
+        default: all
+      screens:
+        description: 'Only screens matching this Playwright --grep (a silo tag such as @train, or a screen name). Empty: every screen'
+        default: ''
+      fresh:
+        description: 'Remake every baseline of the chosen sizes from scratch (drops baselines of removed screens)'
+        type: boolean
+        default: false
   pull_request:
     types: [labeled]
+# Every label added to a PR starts this workflow. Unrelated labels get a group of their own (named by the label) so
+# they never cancel a baseline update; a newer update on the same branch cancels the older one.
+concurrency:
+  group: >-
+    screenshots-${{ github.head_ref || github.ref_name }}-${{
+    (github.event_name == 'workflow_dispatch' || github.event.label.name == 'update-screenshots') && 'update' || github.event.label.name }}
+  cancel-in-progress: true
+# Read-only by default: the jobs that install packages and run the branch's code get no write token. Only `commit`
+# can push and only `unlabel` can edit the PR.
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 jobs:
-  update:
+  pick:
     # Never on main (baselines change only through a PR), and never from a fork (its branch can't be pushed).
     if: >-
       (github.event_name == 'workflow_dispatch' && github.ref_name != 'main') ||
       (github.event.label.name == 'update-screenshots' && github.event.pull_request.head.repo.full_name == github.repository)
-    # Job-level, not workflow-level: every label added to the PR starts this workflow, and a workflow-level group
-    # would let an unrelated label cancel a baseline update in progress. A skipped job never joins the group.
-    concurrency:
-      group: screenshots-${{ github.head_ref || github.ref_name }}
-      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      sizes: ${{ steps.pick.outputs.sizes }}
+      sha: ${{ steps.pick.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      # The sizes come from e2e/visual/sizes.ts, so a new size needs no change here.
+      - name: Pick the sizes
+        id: pick
+        env:
+          WANTED: ${{ inputs.sizes || 'all' }}
+          SCREENS: ${{ inputs.screens }}
+          FRESH: ${{ inputs.fresh || false }}
+        run: |
+          # "fresh" empties the whole size folder, so remaking only some screens would leave the rest missing.
+          if [ "$FRESH" = true ] && [ -n "$SCREENS" ]; then
+            echo "::error::\"fresh\" remakes every screen of a size: leave \"screens\" empty, or untick \"fresh\"."
+            exit 1
+          fi
+          all=$(node -e 'import("./e2e/visual/sizes.ts").then((m) => console.log(Object.keys(m.SIZES).join("\n")))')
+          if [ "$WANTED" = all ]; then picked="$all"; else picked="$WANTED"; fi
+          for s in $picked; do
+            echo "$all" | grep -qx "$s" || { echo "::error::Unknown size \"$s\". Sizes: $(echo $all)"; exit 1; }
+          done
+          echo "sizes=$(printf '%s\n' $picked | jq -Rnc '[inputs]')" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  update:
+    name: update (${{ matrix.size }})
+    needs: pick
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: true
+      matrix:
+        size: ${{ fromJSON(needs.pick.outputs.sizes) }}
     # --init: the first run's Vite dev server is left as a zombie when it exits, and without an init to reap it
     # Vite's lock still sees that PID, so the second run refuses to start ("Found another Vite dev process").
     container:
       image: mcr.microsoft.com/playwright:v1.63.0-noble
       options: --init
+    env:
+      SIZE: ${{ matrix.size }}
+      SCREENS: ${{ inputs.screens }}
+      FRESH: ${{ inputs.fresh || false }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.pick.outputs.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      # "changed" rewrites only the images that differ from their baseline (and writes missing ones), so the PR diff
+      # shows exactly the screens that changed. "fresh" empties the size's folder first, which also drops the
+      # baselines of screens that no longer exist.
+      - name: Make the baselines
+        run: |
+          if [ "$FRESH" = true ]; then rm -rf "e2e/visual/__screenshots__/$SIZE"; fi
+          pnpm exec playwright test --project="visual-$SIZE" --update-snapshots=changed ${SCREENS:+--grep "$SCREENS"}
+      # A push made with GITHUB_TOKEN doesn't start check.yml, so prove the new baselines are stable here.
+      - name: Compare again with the new baselines
+        run: pnpm exec playwright test --project="visual-$SIZE"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: baselines-${{ matrix.size }}
+          path: e2e/visual/__screenshots__/${{ matrix.size }}/
+          if-no-files-found: error
+          retention-days: 3
+
+  commit:
+    needs: [pick, update]
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.head_ref || github.ref_name }}
-      - uses: ./.github/actions/setup
-      - run: rm -rf e2e/visual/__screenshots__ && pnpm visual:update
-      # A push made with GITHUB_TOKEN doesn't start check.yml, so prove the new baselines are stable here.
-      - name: Compare again with the new baselines
-        run: pnpm visual
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: baselines-*
+          path: ${{ runner.temp }}/baselines
       - name: Commit new baselines
         env:
           BRANCH: ${{ github.head_ref || github.ref_name }}
+          MADE_FROM: ${{ needs.pick.outputs.sha }}
+          SIZES: ${{ join(fromJSON(needs.pick.outputs.sizes), ' ') }}
+          SCREENS: ${{ inputs.screens }}
+          ACTOR: ${{ github.actor }}
+          BASELINES: ${{ runner.temp }}/baselines
         run: |
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          # Baselines made from an older commit may not match the branch any more: run again instead.
+          if [ "$(git rev-parse HEAD)" != "$MADE_FROM" ]; then
+            echo "::error::$BRANCH moved on while the baselines were being made. Run the workflow again."
+            exit 1
+          fi
+          for s in $SIZES; do
+            rm -rf "e2e/visual/__screenshots__/$s"
+            mkdir -p "e2e/visual/__screenshots__/$s"
+            cp -r "$BASELINES/baselines-$s/." "e2e/visual/__screenshots__/$s/"
+          done
           git config user.name "github-actions[bot]"
           git config user.email "41898729+github-actions[bot]@users.noreply.github.com"
-          git add e2e/visual/__screenshots__
+          git add -A e2e/visual/__screenshots__
           if git diff --cached --quiet; then
-            echo "Baselines unchanged." >> "$GITHUB_STEP_SUMMARY"
-          else
-            git commit -m "Update visual baselines (Playwright image)"
-            git push
-            echo "Committed new baselines to \`$BRANCH\`:" >> "$GITHUB_STEP_SUMMARY"
-            git show --stat --format= HEAD >> "$GITHUB_STEP_SUMMARY"
+            echo "Baselines unchanged ($SIZES)." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
           fi
+          git commit -q -F - <<EOF
+          Update visual baselines: ${SIZES}
+
+          Made in the Playwright image by the "update screenshots" workflow, started by ${ACTOR}.
+          Screens: ${SCREENS:-all}.
+          EOF
+          git push
+          {
+            echo "### Committed new baselines to \`$BRANCH\`"
+            echo
+            echo "Sizes: $SIZES. Screens: ${SCREENS:-all}."
+            echo
+            echo '| Size | Added | Changed | Removed |'
+            echo '|---|---|---|---|'
+            for s in $SIZES; do
+              st=$(git show --name-status --format= HEAD -- "e2e/visual/__screenshots__/$s/")
+              echo "| $s | $(echo "$st" | grep -c '^A') | $(echo "$st" | grep -c '^M') | $(echo "$st" | grep -c '^D') |"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # Runs whether the update passed, failed or was skipped, so the label never stays on the PR.
+  unlabel:
+    needs: [pick, update, commit]
+    if: always() && github.event.label.name == 'update-screenshots' && github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      pull-requests: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
       - name: Remove the label
-        if: always() && github.event_name == 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
