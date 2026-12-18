@@ -1,0 +1,53 @@
+# Safety rail for the agent loop (#68): fails when a PR labelled `agent` changes a file only a human may change
+# (workflows, CI setup, the guard, signing config and keys, the loop's own rules). See docs/factory.md.
+#
+# pull_request_target runs this file and scripts/agent-guard.ts from main, never from the PR, so a PR can't edit the
+# guard to pass. It never checks out or runs the PR's code: it only reads the PR's file list from the API.
+# Require the `agent-guard` check in the Main ruleset for it to block a merge.
+name: agent guard
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+concurrency:
+  group: agent-guard-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+  pull-requests: read
+jobs:
+  agent-guard:
+    name: agent-guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Not an agent PR
+        if: ${{ !contains(github.event.pull_request.labels.*.name, 'agent') }}
+        run: echo "No \`agent\` label, so no path limits apply." >> "$GITHUB_STEP_SUMMARY"
+
+      # The base branch (main), not the PR.
+      - uses: actions/checkout@v4
+        if: ${{ contains(github.event.pull_request.labels.*.name, 'agent') }}
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        if: ${{ contains(github.event.pull_request.labels.*.name, 'agent') }}
+        with:
+          node-version-file: .nvmrc
+      - name: Check the files this agent PR changes
+        if: ${{ contains(github.event.pull_request.labels.*.name, 'agent') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          # A rename lists both its old and new path.
+          for page in $(seq 1 30); do
+            batch=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100&page=$page" \
+              --jq '.[] | .filename, (.previous_filename // empty)')
+            [ -z "$batch" ] && break
+            echo "$batch" >> "$RUNNER_TEMP/files.txt"
+          done
+          touch "$RUNNER_TEMP/files.txt"
+          set +e
+          node scripts/agent-guard.ts < "$RUNNER_TEMP/files.txt" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "${PIPESTATUS[0]}"

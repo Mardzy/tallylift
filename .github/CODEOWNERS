@@ -1,0 +1,15 @@
+# Files only a human changes (#68, docs/factory.md). The `agent-guard` check is what blocks agent PRs from touching
+# them; this file makes the ownership visible and requests Paul's review. Keep it in step with PROTECTED in
+# scripts/agent-guard.ts.
+/.github/workflows/ @Mardzy
+/.github/actions/ @Mardzy
+/.github/CODEOWNERS @Mardzy
+/scripts/agent-guard.ts @Mardzy
+/scripts/ci-affected.ts @Mardzy
+/scripts/factory-metrics.ts @Mardzy
+/src-tauri/tauri*.conf.json @Mardzy
+/src-tauri/capabilities/ @Mardzy
+/src-tauri/gen/android/ @Mardzy
+/.claude/settings.json @Mardzy
+/.claude/hooks/ @Mardzy
+/.claude/loop/ @Mardzy

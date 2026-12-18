@@ -1,0 +1,33 @@
+# Weekly numbers for the agent loop (#68), on the run's summary page: agent PRs opened, merged and reverted, CI
+# failures and review rounds per PR, time to merge. Read only. Thresholds: docs/factory.md#thresholds.
+name: factory metrics
+on:
+  schedule:
+    - cron: '0 7 * * 1' # Mondays 07:00 UTC, covering the 7 days before
+  workflow_dispatch:
+    inputs:
+      days:
+        description: Days to cover
+        default: '7'
+permissions:
+  contents: read
+  pull-requests: read
+  issues: read
+  checks: read
+jobs:
+  metrics:
+    name: metrics
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Last week's numbers
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DAYS: ${{ inputs.days || '7' }}
+        run: node scripts/factory-metrics.ts --days "$DAYS" | tee -a "$GITHUB_STEP_SUMMARY"
