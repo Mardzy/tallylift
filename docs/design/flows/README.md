@@ -2,7 +2,7 @@
 
 Draft of the journey map for [#47](https://github.com/Mardzy/tallylift/issues/47), to work through with Paul in the joint session. Design docs only: nothing under `src/` changes.
 
-**Open [`index.html`](index.html) in a browser.** It is one self-contained file with no build and no network.
+**The clickable prototype is the [preview page](https://claude.ai/artifact/G5rnNHDWES4jhCtt6fhBdU)**, not part of this repo. This README is the spec it led to: what the restyle issues and agents build from. Where the two differ, this README wins.
 
 - **Journeys** (left): one or more per flow issue. Pick one and step through with Next; a yellow outline marks the tap that leads to the next step, and the note shows the step's route. You can also click around freely.
 - **Size**: phone 360 portrait and landscape, tablet portrait and landscape, laptop 1280, desktop 1440, wide 1920.
@@ -34,7 +34,7 @@ Entry, steps, branches and exit for each journey. Every step is clickable in the
 
 Every route in `src/routes.tsx` and every screen outside the router, with where it is in the mockup.
 
-| Route or screen | Mockup | Status |
+| Route or screen | Prototype screen | Status |
 |---|---|---|
 | Welcome, Start (`FirstRun.tsx`) | `welcome`, `start` | Drawn. "Use an existing data folder" only at desktop sizes, as in `FirstRun.tsx` |
 | Folder picker | `folder` | Drawn. Checking the folder first is a proposal |
@@ -77,7 +77,31 @@ Navigation by size: bottom bar under 600 px, a rail from 600 px (tablet, phone l
 
 ## Token plan (proposal)
 
-The CSS variables at the top of `index.html` are the plan, each commented with the Fluent UI v9 token it maps to in `src/theme.ts`:
+Colour tokens for dark and light, each mapped to the Fluent UI v9 token it becomes in `src/theme.ts`:
+
+| Token | Light | Dark | Fluent v9 token, note |
+|---|---|---|---|
+| `--bg` | `#f6f8fa` | `#010409` | colorNeutralBackground2 |
+| `--surface` | `#ffffff` | `#0d1117` | colorNeutralBackground1 |
+| `--surface-2` | `#f0f3f6` | `#161b22` | colorNeutralBackground1Hover |
+| `--ink` | `#1f2328` | `#f0f6fc` | colorNeutralForeground1 |
+| `--ink-2` | `#59636e` | `#9198a1` | colorNeutralForeground2 |
+| `--ink-3` | `#6e7781` | `#7d8590` | colorNeutralForeground3 |
+| `--line` | `#c8d1da` | `#3d444d` | colorNeutralStroke1 |
+| `--line-soft` | `#e1e6eb` | `#262c36` | colorNeutralStroke2 |
+| `--accent` | `#c21f26` | `#c9302c` | colorBrandBackground: the one accent, 5.9:1 with white |
+| `--accent-ink` | `#ffffff` | `#ffffff` | colorNeutralForegroundOnBrand |
+| `--accent-text` | `#b41c22` | `#ff8182` | colorBrandForeground1 |
+| `--ok` | `#1a7f37` | `#3fb950` | colorStatusSuccessForeground1 |
+| `--warn` | `#9a6700` | `#d29922` | colorStatusWarningForeground1 |
+| `--warn-bg` | `#fff8c5` | `#2b2111` | colorStatusWarningBackground1 |
+| `--err` | `#a40e26` | `#ffa198` | colorStatusDangerForeground1: darker than the accent, always with an icon |
+| `--err-bg` | `#ffebe9` | `#2d1214` | colorStatusDangerBackground1 |
+| `--sel` | `#1f2328` | `#f0f6fc` | selected segment: neutral, not the accent |
+| `--sel-ink` | `#ffffff` | `#0d1117` |  |
+| `--focus` | `#0969da` | `#4493f8` | colorStrokeFocus2 |
+
+In short:
 
 - **Neutrals**: background, surface, three text levels, two strokes.
 - **One accent**: TallyLift red, darkened to `#c21f26` light and `#c9302c` dark so white text passes AA.
