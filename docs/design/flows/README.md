@@ -1,0 +1,339 @@
+# Restyle spec: journeys, navigation, tokens and components
+
+The design decisions for epic [#47](https://github.com/Mardzy/tallylift/issues/47) and its flow issues #48 to #56, and
+the architecture calls from [#57](https://github.com/Mardzy/tallylift/issues/57) that the restyle depends on. **This file
+is the spec**: the restyle issues and the agents working them build from it. Each decision has a one-line reason.
+Paul delegated these calls on 2026-12-18; any of them can be revisited by a PR to this file.
+
+The clickable prototype that led here is the [preview page](https://claude.ai/artifact/G5rnNHDWES4jhCtt6fhBdU). It is
+not part of this repo and it is not the spec: where the two differ, this file wins. All data in it is fake.
+
+## How the restyle lands
+
+The restyle rides on the Fluent cleanup ([#41](https://github.com/Mardzy/tallylift/issues/41)) instead of repainting
+legacy files.
+
+| Step | What changes | Depends on |
+|---|---|---|
+| Theme | `src/theme.ts`: one accent, GitHub-style neutrals, for every screen at once | nothing |
+| `src/ui/` library (#41 B2) | The components below, built to this spec and shown in a gallery | nothing (controls need the lists part) |
+| Navigation shell | Bar, rail and sidebar, the More screen, route moves | #41 B1, `src/ui/` |
+| One restyle per feature | The feature's screens in the new layout, plus the behaviour decisions below | that feature's #41 C slice |
+
+- **Refactor and restyle are separate PRs.** A #41 C slice keeps text and pixels, so its e2e and visual tests prove
+  nothing broke; the restyle PR that follows changes only how the clean code looks. Mixing them would hide regressions
+  behind expected pixel changes.
+- **Restyled screens merge dark** behind the `restyle` feature flag ([Feature flags](../../conventions.md#feature-flags)),
+  one flag for the whole restyle, so half a restyle never ships. The shell PR adds the flag; the last feature PR
+  removes it.
+- **Visual baselines merge one PR at a time**, as the #41 plan says.
+
+## Information architecture
+
+**Three destinations: Train, Results, More.** Reason: the two daily jobs get one tap each, and everything else is a
+grouped list, as in GitHub's mobile app.
+
+- **Train** (`#/today`): the active workout. A `…` menu on the title bar holds the rarer actions: Different session
+  (only before any set is logged, as today), Log a workout (`#/oneoff`) and Overview. The calendar icon opens a week
+  strip; a past day opens in Results.
+- **Results** (`#/history`): logged days and reviews in one list, newest first, grouped by month. **No filter.**
+  Reason: reviews are one a week, so they don't crowd the list; add a filter when someone asks for one.
+- **More** (`#/more`): a grouped list. *You*: Profile, Quick add. *Training*: Splits, Exercises. *App*: Settings,
+  GitHub sync (only while connected), About.
+
+### Routes
+
+| Route | Change | Reason |
+|---|---|---|
+| `#/more` | New: the More screen (today it renders About) | More needs a real home and a deep link |
+| `#/more/about` | Stays About | Already there |
+| `#/more/settings` | New home of Settings; `#/profile/settings` redirects | Settings is not part of Profile |
+| `#/more/settings/developer` | New home of Feature flags; the old path redirects | Follows Settings |
+| `#/more/sync` | New: the GitHub sync screen | Sync needs room for conflicts and set-aside copies |
+| Everything else | Unchanged | Deep links and e2e specs keep working |
+
+Redirects use `REDIRECTS` in the routes table, so Back never lands on an old link.
+
+## Navigation by size
+
+| Width | Navigation | Layout |
+|---|---|---|
+| Under 600 px (phone portrait) | Bottom bar: Train, Results, More | One column |
+| 600 to 1023 px (phone landscape, tablet portrait) | Rail on the left: the same three | One column, max 720 px wide, centred |
+| 1024 px and up (tablet landscape, laptop and wider) | Labelled sidebar: Train, Results, then every More item under its group | List and detail side by side |
+
+- **Breakpoints are 600 and 1024 px.** Reason: 600 px is the usual phone/tablet split (Android's window size
+  classes), 1024 px is where a 360 px list and a readable detail fit side by side, and both split the seven visual-test
+  sizes cleanly.
+- **From 1024 px there is no More item and no More screen**: its rows are already in the sidebar, so `#/more`
+  redirects to `#/profile`. Reason: a list of links next to the same list of links is noise.
+- **List and detail from 1024 px**: Results, Exercises and Splits show their list on the left and the picked item on
+  the right; picking another item replaces the detail. Train shows the exercise list on the left and the active
+  exercise (entry, rest timer) on the right. Reason: one pattern everywhere, and it answers the "second Train column"
+  question from the review without a special case.
+- **Sheets become centred dialogs from 600 px.** Reason: a bottom sheet on a wide screen puts the action far from the
+  content.
+- **Left-handed mode mirrors** the bar, rail, sidebar, panes, steppers and button rows. Reason: the reach problem it
+  solves exists at every size.
+
+## Back navigation
+
+- **Back goes up, not back.** Every screen below a destination shows Back in its title bar, and Back opens the parent
+  route (`#/splits/Pull%20A/edit` → `#/splits/Pull%20A` → `#/splits` → `#/more`). Reason: deep links and reloads have
+  no history, so `history.back()` can leave the app or loop.
+- **Destinations have no Back**: Train, Results, More, and from 1024 px every sidebar item. In a list and detail view
+  the detail has no Back, because the list is beside it.
+- **Edit screens** (`…/edit`, `new`) keep Cancel and Save in the action row; Cancel and Back both go to the parent.
+
+## Dead ends and duplicate paths
+
+| Today (evidence) | Decision | Reason |
+|---|---|---|
+| Past days open inside Train with "Back to today's workout" (`Workout.tsx:319`) | The week strip opens past days at `#/history/:day`; Back goes to Results | One place for the past, and Train only ever shows today |
+| Settings at `#/profile/settings` but opened from the menu (`Shell.tsx:31`) | `#/more/settings`, old link redirects | The route matches where you find it |
+| Leaving the sample data means "Change data folder" (`SettingsScreen.tsx`) | While on sample data, Settings shows **Reset sample data** and **Stop using sample data** (confirm, then Welcome) | Says what it does; no folder talk for a demo |
+| A planned day not done shows "planned · 0/2" with nothing to do (`HistoryScreen.tsx`) | It shows **Not done** and offers **Log it now**; no Bump button (see below) | Gives the row an action |
+| Sync status only inside Settings (`SyncCard.tsx`) | A GitHub sync row in More (and in the sidebar) opens `#/more/sync`, with a count when a file needs a choice | A conflict that waits on you must be findable |
+| Two ways to log a set on another day: day picker in Train and Quick add | Keep both: Quick add is for a single set on any day; the past day in Results is for a whole session | Different jobs; the day picker in Train goes away |
+
+## Behaviour decisions
+
+### Bump, don't skip (#29): no Bump button
+
+**The rule is automatic; there is no manual Bump control anywhere.** Reason: under #29 a session done out of turn
+already pushes the due one back, so a missed session simply stays next up; a button would offer a second way to do
+what the rule already does.
+
+- Train's Up next card says which session is next; after a different session, it is the one that was due.
+- A planned day not done shows **Not done** in Results with **Log it now**, and the session stays next up.
+- The rule lives in the plan engine (`lib/active.ts`) and is documented in the Rotation section of
+  `lib/store/CONTRACT.md`, because the coach plugin counts the rotation too.
+
+### Rest timer
+
+**A count-up timer starts when a set is logged and shows in the entry, next to the next set: "Rest 1:24".** It resets
+on the next Log set, stops when the exercise is done, and is not saved. No countdown, sound or notification for now.
+Reason: it needs no data-format change, no permission prompt and no background work on Android, and a count-up is
+right whatever the program's rest is.
+
+- It lives in the Train state hook, in memory: a reload drops it. Reason: no new store for a value that is only useful
+  for two minutes.
+- It respects `prefers-reduced-motion` (no ticking animation; the number still updates).
+- Countdown with an alert, from the program's rest, is a later issue if wanted.
+
+### More and GitHub sync as screens
+
+**Both become full screens** (`#/more`, `#/more/sync`). Reason: a popup can't be deep linked or shown in a sidebar, and
+sync's conflict choices need room. The sync screen keeps exactly today's states and actions from `SyncCard.tsx` and
+[docs/github-sync.md](../../github-sync.md): synced, waiting, syncing, unreachable, conflict (Keep mine or Keep
+GitHub's), set-aside copies (Put back or Delete), Disconnect (confirm, then Welcome). Connecting stays a welcome-screen
+step. Reason: changing the data source mid-use is a separate feature.
+
+### Exercise filters
+
+**One Filter button opens a sheet (a dialog from 600 px) with the filter groups; active filters show as dismissible
+tags under the search box** (Fluent `TagGroup`). Reason: a sheet holds any number of values and longer translations,
+and tags show at a glance what is filtered.
+
+### Deferred, not in this restyle
+
+- **Full calendar view.** The week strip covers getting to a recent day; older days are in Results.
+- **Measurements chart.**
+- **Countdown rest timer** (above).
+
+## Token plan
+
+All colours are set once, in `src/theme.ts`, as values of Fluent v9 tokens; components only ever use `tokens.*`.
+Fluent token names are the contract; the GitHub-like values are the look.
+
+### Colour
+
+| Role | Light | Dark | Fluent v9 token |
+|---|---|---|---|
+| Page background | `#f6f8fa` | `#010409` | `colorNeutralBackground2` (and `Background3`, so legacy pages match) |
+| Surface (cards, list groups, bars) | `#ffffff` | `#0d1117` | `colorNeutralBackground1` |
+| Surface hover, pressed | `#f0f3f6` | `#161b22` | `colorNeutralBackground1Hover`, `…Pressed` |
+| Text | `#1f2328` | `#f0f6fc` | `colorNeutralForeground1` |
+| Secondary text | `#59636e` | `#9198a1` | `colorNeutralForeground2` |
+| Tertiary text | `#6e7781` | `#7d8590` | `colorNeutralForeground3` |
+| Stroke | `#c8d1da` | `#3d444d` | `colorNeutralStroke1` |
+| Divider | `#e1e6eb` | `#262c36` | `colorNeutralStroke2` |
+| Accent | `#c21f26` | `#c9302c` | `colorBrandBackground` (ramp built from it; 5.9:1 with white) |
+| Text on accent | `#ffffff` | `#ffffff` | `colorNeutralForegroundOnBrand` |
+| Accent text, links | `#b41c22` | `#ff8182` | `colorBrandForeground1`, `colorBrandForegroundLink` |
+| Success | `#1a7f37` | `#3fb950` | `colorStatusSuccessForeground1` |
+| Warning | `#9a6700` / `#fff8c5` | `#d29922` / `#2b2111` | `colorStatusWarningForeground1` / `Background1` |
+| Danger | `#a40e26` / `#ffebe9` | `#ffa198` / `#2d1214` | `colorStatusDangerForeground1` / `Background1` |
+| Selected segment | fill `#1f2328`, text `#ffffff` | fill `#f0f6fc`, text `#0d1117` | `colorNeutralBackgroundInverted`, `colorNeutralForegroundInverted` |
+| Focus ring | `#0969da` | `#4493f8` | `colorStrokeFocus2` |
+
+- **One accent, TallyLift red**, darkened from today's `#d7262d` so white text passes AA. Reason: one accent is the
+  GitHub look, and today each session repaints the whole header.
+- **Session colours become icon-tile colours**; the coloured header band goes. `sessionTheme()` returns the one app
+  theme for every session. Reason: the colour still identifies the session, without repainting the screen.
+- **Danger is darker than the accent and always has an icon**, so an error never reads as the accent.
+- **Selected segments are neutral**, not the accent. Reason: the accent is kept for the one primary action.
+- **High contrast**: Fluent's high-contrast theme is used as is when `forced-colors` is active.
+
+### Icon tiles
+
+Nine tile colours, the same in both themes, from Fluent's palette: the tile is `colorPalette<Name>BorderActive` and the
+glyph `colorNeutralForegroundStaticInverted` (white), except Marigold, whose glyph is `colorNeutralForeground1Static`.
+
+| Tile | Fluent palette | App rows | Sessions (today's `SESSION_COLOUR`) |
+|---|---|---|---|
+| red | `Red` | Train | Pull A, unknown sessions |
+| blue | `Blue` | Profile | Push A |
+| green | `Green` | Results | Push B |
+| orange | `DarkOrange` | Exercises | Legs |
+| purple | `Purple` | Splits | |
+| yellow | `Marigold` | Quick add | Pull B |
+| slate | `Steel` | Settings | Reviews |
+| pink | `Pink` | About | |
+| teal | `Teal` | GitHub sync | |
+
+
+### Type
+
+Barlow for text, Barlow Condensed for numbers (weights, reps, timer), both bundled as today. Sizes come from Fluent's
+typography components, never a `fontSize`.
+
+| Use | Fluent component |
+|---|---|
+| Screen title | `Title3` (24/32) |
+| Section header | `Subtitle2` (16/22) in `colorNeutralForeground2` |
+| Row title, body | `Body1` (14/20); `Body1Strong` for emphasis |
+| Row secondary text, hints | `Caption1` (12/16) |
+| Weight and reps in the entry, timer | `Title2` (28/36) in Barlow Condensed |
+
+Reason: Fluent's ramp already has every step the screens need, and the 13 and 15 px sizes in legacy code round to it.
+
+### Size and space
+
+| What | Value | Token |
+|---|---|---|
+| Radius | 6 (controls), 12 (cards, list groups), 16 (sheets, dialogs) | `borderRadiusLarge`, `borderRadius2XLarge`, `borderRadius3XLarge` |
+| Spacing | 4, 8, 12, 16, 20, 24 | `spacing…XS`, `S`, `M`, `L`, `XL`, `XXL` |
+| Divider, stroke | 1 px | `strokeWidthThin` |
+| Elevation | Flat: lists and cards use a stroke, no shadow; menus and toasts `shadow8`; sheets and dialogs `shadow16` | `shadow8`, `shadow16` |
+| Motion | `durationFast` for presses, `durationNormal` for sheets; none under `prefers-reduced-motion` | `duration…`, `curveEasyEase` |
+| Tap target | 48 px minimum | `tapTarget` in `src/ui/tokens.ts` |
+| Button height | 48 px for every button | `buttonHeight` in `src/ui/tokens.ts` |
+| Bars | Bottom bar 56 px, rail 80 px wide, sidebar 240 px wide | `src/ui/tokens.ts` |
+| Breakpoints | 600, 1024 px | `src/ui/tokens.ts` |
+| Single-column max width | 720 px | `src/ui/tokens.ts` |
+
+### Buttons
+
+Paul's rules, as one component (`src/ui/Button`):
+
+- **One height, 48 px, for every button.** The primary action differs by colour (`appearance="primary"`), never by
+  size. No oversized buttons.
+- **12 px between buttons** (`spacingHorizontalM` / `spacingVerticalM`), side by side or stacked.
+- **20 px between content and its action row** (`spacingVerticalXL`).
+- **Under 420 px the primary is full width** and the secondary drops to a text button beneath it, still 48 px tall.
+  Reason: thumb reach, and long translations wrap instead of truncating.
+- Icon-only buttons are 48 × 48 and always have an `aria-label` from `strings.ts`.
+
+## Components
+
+`src/ui/` is #41's B2 library, built to this plan. Generic: no domain words, no data, all text through props.
+
+| Component | Fluent base | Replaces | Used by |
+|---|---|---|---|
+| `Button` | `Button` | ad hoc buttons, `AddButton` in `Page.tsx` | every screen |
+| `ActionRow` | – | button rows in sheets and forms | every form, sheet, dialog |
+| `TitleBar` | – | `components/Header.tsx` | every screen |
+| `SectionHeader` | `Subtitle2` | section headings | lists, Settings, Profile |
+| `ListGroup`, `ListRow` | – | cards in `PhoneSession.tsx`, `Page.tsx` `useCards` | More, Settings, Splits, Exercises, Results, Profile |
+| `IconTile` | – | session header bands | `ListRow`, session rows |
+| `EmptyState` | – | per-screen empty text | Train, Results, Exercises, Splits |
+| `SkeletonRows` | `Skeleton` | `Loaded.tsx` spinners | every list while loading |
+| `Segmented` | `ToggleButton` group | theme, units, filters | Settings, Wizard |
+| `Stepper` | `SpinButton` | weight and reps steppers | Train entry, slot edit |
+| `Sheet` | `Drawer` (bottom) under 600 px, `Dialog` from 600 px | `components/sheetStyles.ts` | Train, filters, pickers |
+| `ConfirmDialog` | `Dialog` | `ConfirmDialog.tsx` | every destructive action |
+| `ListDetail` | – | – | Results, Exercises, Splits, Train from 1024 px |
+| Navigation: `NavBar`, `NavRail`, `NavSidebar` | `TabList` | the bar in `Shell.tsx` | the shell (`src/app/`) |
+| Toast | Fluent `Toaster` | `toast.tsx` | #41 B1; top of the screen, with a real Undo |
+| Message bar | Fluent `MessageBar` | inline errors | offline, sync, validation |
+
+- **List rows**: icon tile, title, optional secondary text, optional trailing value; a chevron only when the row
+  navigates. Dividers inset from the tile.
+- **Title bar**: large title, up to two icon actions on the trailing side (a `…` menu when there are more), Back on
+  the leading side when there is a parent. Compact (one line, `Subtitle1`) in phone landscape.
+
+## Shared states
+
+Every screen draws the same five states, from the components above:
+
+| State | Shows |
+|---|---|
+| Loading | `SkeletonRows` in the screen's own layout, never a full-screen spinner |
+| Empty | `EmptyState` with one action (Train: Build my split; Results: Go to Train) |
+| Error | `MessageBar` (danger) with Try again |
+| Offline (sync on) | `MessageBar` (warning): changes are saved and sync later |
+| Normal | The screen |
+
+## Architecture calls (#57)
+
+The architecture review is mostly answered by the #41 plan and [docs/conventions.md](../../conventions.md) (state,
+data flow, forms, strings, tests). The calls the restyle adds:
+
+- **Routes stay in one table** per feature module (#41 B1); this spec's route moves land with the shell PR.
+- **Breakpoints and layout live in the shell and `ListDetail`**, never in a feature: a feature renders its list and
+  its detail, and the shell decides whether they sit side by side.
+- **Silo boundaries hold.** The only new home is `src/features/more/` (the More screen, silo 7).
+- **i18n**: every new screen and the +40% text check are covered by the Code rules; segments and action rows wrap.
+- **The coach contract changes only for #29's rotation rule**, recorded in `lib/store/CONTRACT.md`.
+
+## Journey map
+
+Entry, steps, branches and exit for each journey, as drawn in the prototype.
+
+| Journey | Issue | Entry | Steps | Branches | Exit |
+|---|---|---|---|---|---|
+| First run: sample data | #48 | Welcome | Start, Train, first set, profile card | Not now, Add details, Add bodyweight | Settings, Stop using sample data, back to Welcome |
+| First run: build my split | #48, #51 | Start | Builder: how to train, sessions, edit, check | Not sure or a popular split skips Sessions (3 steps); Save and exit leaves a draft | Train with the first-session hint, or Train with Continue / Discard draft |
+| First run: GitHub or a folder | #48, #55 | Start | Repo, branch, token; connecting | Classic token refused; desktop folder without coach data | Train |
+| Log today's workout | #49 | Train | Inline entry, Log set, Undo, rest timer, AMRAP set 3, extra set, Next | Tap a logged set to edit or delete; Mark exercise done | Workout done, then Results |
+| Different session, one-off, past day | #49 | Train | Up next, session picker, `…` menu, Log a workout, week strip | Different session blocked once sets are logged | Results day, or back to Train |
+| Results and a review | #50 | Results | Done day, edit a set, not-done day, weekly review | Log it now | Back to Results |
+| Splits | #51 | More | Splits, session, slot, edit split, pause, saved split | New session, remove (confirm), popular, Build a new split (confirm) | Train paused with Resume, or the builder |
+| Exercise library | #52 | More | Search, Filter sheet, detail, new or edit | No results; archive | Back to the list |
+| Profile | #53 | More | Profile, bodyweight entry, measurements, edit | Imperial height in feet and inches; validation errors | Back to Profile |
+| Settings | #54 | More | Theme, left-handed, units, data folder | Change data folder (confirm); Reset or Stop sample data | Welcome |
+| Sync | #55 | More | Synced, waiting, unreachable, conflict, set-aside copy | Keep mine or Keep GitHub's; Put back or Delete | Disconnect (confirm), Welcome |
+| Shared states | #56 | Any screen | Offline, loading, error, empty Results, empty Train | Try again | The screen it came from |
+
+## Route coverage
+
+Every route in `src/routes.tsx` and every screen outside the router, with its screen in the prototype.
+
+| Route or screen | Prototype screen | Note |
+|---|---|---|
+| Welcome, Start (`FirstRun.tsx`) | `welcome`, `start` | "Use an existing data folder" only on desktop, as today |
+| Folder picker | `folder` | Checking the folder holds coach data before using it |
+| GitHub setup (`GitHubSetup.tsx`) | `github`, `connecting` | With branch and the classic-token error |
+| `#/today` | `today` | Active, Up next, No active split with Resume, empty, draft card, first-session hint, profile card |
+| `#/today` Overview | `overview` | In the `…` menu |
+| `#/oneoff` | `oneoff` | Save as spare or Add to rotation |
+| `#/history`, `#/history/:day`, `#/history/review/:id` | `history`, `day`, `review` | Review stays read-only (accepting proposals would change the coach contract) |
+| `#/splits` and its sub-routes | `splits`, `splitedit`, `popular`, `sessionedit`, `session`, `slot` | |
+| `#/build` | `wiz` | 3 or 4 steps |
+| `#/exercises` and its sub-routes | `exercises`, `exnew`, `exdetail`, `exedit` | Filter sheet as decided above |
+| `#/profile` and its sub-routes | `profile`, `profileedit`, `weight`, `measure` | |
+| `#/profile/quick-add` (`LogSet.tsx`, Quick add) | `quickadd` | |
+| `#/more` | `more` | New |
+| `#/more/about` | `about` | |
+| `#/more/settings` (was `#/profile/settings`) | `settings` | |
+| `#/more/sync` | `sync` | New |
+| Confirm dialogs, toasts | dialogs, toast | Remove session, delete, discard draft, start new split, change folder, disconnect, stop sample data |
+
+## History
+
+- **Draft and round 1 review (2026-12-18).** An adversarial review of the first prototype against #47 to #56 and
+  `src/` found 20 issues (dead buttons, Log set drifting from today's inline entry, missing screens, sync not matching
+  `docs/github-sync.md`, accessibility and i18n gaps); all were fixed in the prototype before these decisions.
+- **Decisions (2026-12-18).** Paul delegated the open calls; this file records them. The draft that listed them as
+  proposals was PR #74, closed unmerged.
