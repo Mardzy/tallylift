@@ -52,7 +52,8 @@ grouped list, as in GitHub's mobile app.
 | `#/more/sync` | New: the GitHub sync screen | Sync needs room for conflicts and set-aside copies |
 | Everything else | Unchanged | Deep links and e2e specs keep working |
 
-Redirects use `REDIRECTS` in the routes table, so Back never lands on an old link.
+Fixed redirects use `REDIRECTS` in the routes table, so Back never lands on an old link. The one redirect that depends
+on width (`#/more` to `#/profile` from 1024 px) lives in the shell and replaces the address, for the same reason.
 
 ## Navigation by size
 
@@ -65,12 +66,18 @@ Redirects use `REDIRECTS` in the routes table, so Back never lands on an old lin
 - **Breakpoints are 600 and 1024 px.** Reason: 600 px is the usual phone/tablet split (Android's window size
   classes), 1024 px is where a 360 px list and a readable detail fit side by side, and both split the seven visual-test
   sizes cleanly.
-- **From 1024 px there is no More item and no More screen**: its rows are already in the sidebar, so `#/more`
-  redirects to `#/profile`. Reason: a list of links next to the same list of links is noise.
+- **From 1024 px there is no More item and no More screen**: its rows are already in the sidebar, so the shell
+  redirects `#/more` to `#/profile`. Reason: a list of links next to the same list of links is noise.
 - **List and detail from 1024 px**: Results, Exercises and Splits show their list on the left and the picked item on
   the right; picking another item replaces the detail. Train shows the exercise list on the left and the active
   exercise (entry, rest timer) on the right. Reason: one pattern everywhere, and it answers the "second Train column"
-  question from the review without a special case.
+  question from the review without a special case. The list pane is `listPaneWidth` (360 px) and the detail stops at
+  `detailMaxWidth` (960 px), so a 1920 px screen doesn't stretch a form across it.
+- **The past-day view** is built by the train feature (it is the same entry as today's workout). Results can't import
+  it, so `src/app/` passes it into Results: as the `#/history/:day` screen, and as the detail slot of Results'
+  `ListDetail` from 1024 px. Train's restyle builds and exports it; Results' restyle takes it as a slot.
+- **Train in phone landscape** is the one exception to one column under 1024 px: the screen is too short for the set
+  table and the entry stacked, so the entry sits beside the table, with a compact title bar.
 - **Sheets become centred dialogs from 600 px.** Reason: a bottom sheet on a wide screen puts the action far from the
   content.
 - **Left-handed mode mirrors** the bar, rail, sidebar, panes, steppers and button rows. Reason: the reach problem it
@@ -82,7 +89,9 @@ Redirects use `REDIRECTS` in the routes table, so Back never lands on an old lin
   route (`#/splits/Pull%20A/edit` → `#/splits/Pull%20A` → `#/splits` → `#/more`). Reason: deep links and reloads have
   no history, so `history.back()` can leave the app or loop.
 - **Destinations have no Back**: Train, Results, More, and from 1024 px every sidebar item. In a list and detail view
-  the detail has no Back, because the list is beside it.
+  the detail has no Back, because the list is beside it. So a chain of Backs depends on width: under 1024 px
+  `#/splits/Pull%20A/edit` goes up three times to `#/more`; from 1024 px `#/splits` is a sidebar item and the chain
+  ends there.
 - **Edit screens** (`…/edit`, `new`) keep Cancel and Save in the action row; Cancel and Back both go to the parent.
 
 ## Dead ends and duplicate paths
@@ -106,8 +115,14 @@ what the rule already does.
 
 - Train's Up next card says which session is next; after a different session, it is the one that was due.
 - A planned day not done shows **Not done** in Results with **Log it now**, and the session stays next up.
+- **The rule has a short memory.** Keep the session that is due and a set of sessions done out of turn since it
+  became due. Doing the due session moves "due" to the next session in the rotation, passing over any in that set,
+  and then empties the set. Doing another rotation session adds it to the set. Anything outside the rotation changes
+  nothing. Reason: an out-of-turn session counts only until the due one is done, so repeats months ago can't change
+  today's Next up (a queue that remembers every session did, on a real three-month log).
 - The rule lives in the plan engine (`lib/active.ts`) and is documented in the Rotation section of
-  `lib/store/CONTRACT.md`, because the coach plugin counts the rotation too.
+  `lib/store/CONTRACT.md`. The coach plugin counts the rotation too, so the app and the coach can disagree after a
+  swap until the coach uses the same rule; that is tracked separately and #29 waits on Paul's call about it.
 
 ### Rest timer
 
@@ -158,7 +173,7 @@ Fluent token names are the contract; the GitHub-like values are the look.
 | Tertiary text | `#656d76` | `#7d8590` | `colorNeutralForeground3` |
 | Stroke | `#c8d1da` | `#3d444d` | `colorNeutralStroke1` |
 | Divider | `#e1e6eb` | `#262c36` | `colorNeutralStroke2` |
-| Accent | `#c21f26` | `#c9302c` | `colorBrandBackground` (ramp built from it; 5.9:1 with white) |
+| Accent | `#c21f26` | `#c9302c` | `colorBrandBackground` (ramp built from it) |
 | Text on accent | `#ffffff` | `#ffffff` | `colorNeutralForegroundOnBrand` |
 | Accent text, links | `#b41c22` | `#ff8182` | `colorBrandForeground1`, `colorBrandForegroundLink` |
 | Success | `#1a7f37` | `#3fb950` | `colorStatusSuccessForeground1` |
@@ -167,20 +182,27 @@ Fluent token names are the contract; the GitHub-like values are the look.
 | Selected segment | fill `#1f2328`, text `#ffffff` | fill `#f0f6fc`, text `#0d1117` | `colorNeutralBackgroundInverted`, `colorNeutralForegroundInverted` |
 | Focus ring | `#0969da` | `#4493f8` | `colorStrokeFocus2` |
 
-- **One accent, TallyLift red**, darkened from today's `#d7262d` so white text passes AA. Reason: one accent is the
-  GitHub look, and today each session repaints the whole header.
+- **One accent, TallyLift red**, a little darker than today's `#d7262d` (4.99:1 with white) for margin: 5.97:1 light,
+  5.33:1 dark. Reason: one accent is the GitHub look, and today each session repaints the whole header.
 - **Session colours become icon-tile colours**; the coloured header band goes. `sessionTheme()` returns the one app
   theme for every session. Reason: the colour still identifies the session, without repainting the screen.
 - **Danger is darker than the accent and always has an icon**, so an error never reads as the accent.
+- **Strokes are for dividers.** `colorNeutralStroke1` is 1.55:1 on white, so an input's boundary also uses Fluent's
+  own input styling (underline and fill), never the stroke alone.
 - **Selected segments are neutral**, not the accent. Reason: the accent is kept for the one primary action.
 - **High contrast**: Fluent's high-contrast theme is used as is when `forced-colors` is active.
-- **Contrast**: every text colour passes 4.5:1 on the surface, the page background and the hover surface it can sit
-  on (light tertiary was darkened from `#6e7781` for that). A unit test checks the pairs.
+- **Contrast**: the three neutral text colours pass 4.5:1 on the surface, the page background and the hover surface
+  (light tertiary was darkened from `#6e7781` for that); accent text passes on the surface and page background; each
+  status colour passes on its own status background. Status text is not used on the hover surface (light warning is
+  4.37:1 there). A unit test checks exactly these pairs.
 
 ### Icon tiles
 
-Nine tile colours, the same in both themes, from Fluent's palette: the tile is `colorPalette<Name>BorderActive` and the
-glyph `colorNeutralForegroundStaticInverted` (white), except Marigold, whose glyph is `colorNeutralForeground1Static`.
+Nine tile colours from Fluent's palette. The tile is `colorPalette<Name>BorderActive`, which Fluent lightens in dark
+mode, so the glyph flips with the theme: `colorNeutralForegroundInverted` (white in light, `#0d1117` in dark, set in
+`appTheme`). Marigold is light in both themes, so its glyph is always `colorNeutralForeground1Static`. Reason: white
+glyphs on six of the dark tiles fall under 3:1, and a dark glyph passes on all nine; tokens only, no pinned hex. A unit
+test checks every tile and glyph pair is at least 3:1 in both themes.
 
 | Tile | Fluent palette | App rows | Sessions (today's `SESSION_COLOUR`) |
 |---|---|---|---|
@@ -220,10 +242,12 @@ Reason: Fluent's ramp already has every step the screens need, and the 13 and 15
 | Elevation | Flat: lists and cards use a stroke, no shadow; menus and toasts `shadow8`; sheets and dialogs `shadow16` | `shadow8`, `shadow16` |
 | Motion | `durationFast` for presses, `durationNormal` for sheets; none under `prefers-reduced-motion` | `duration…`, `curveEasyEase` |
 | Tap target | 48 px minimum | `tapTarget` in `src/ui/tokens.ts` |
+| Icon tile | 32 px square | `iconTileSize` in `src/ui/tokens.ts` |
 | Button height | 48 px for every button | `buttonHeight` in `src/ui/tokens.ts` |
 | Bars | Bottom bar 56 px, rail 80 px wide, sidebar 240 px wide | `src/ui/tokens.ts` |
 | Breakpoints | 600, 1024 px | `src/ui/tokens.ts` |
 | Single-column max width | 720 px | `src/ui/tokens.ts` |
+| List pane, detail max width | 360 px, 960 px | `listPaneWidth`, `detailMaxWidth` in `src/ui/tokens.ts` |
 
 ### Buttons
 
@@ -277,10 +301,11 @@ Every screen draws the same five states, from the components above:
 | Offline (sync on) | `MessageBar` (warning): changes are saved and sync later |
 | Normal | The screen |
 
-## Architecture calls (#57)
+## Architecture calls (part of #57)
 
-The architecture review is mostly answered by the #41 plan and [docs/conventions.md](../../conventions.md) (state,
-data flow, forms, strings, tests). The calls the restyle adds:
+These are only the architecture calls the restyle needs. The full review that #57 asks for
+(`docs/architecture/review.md`, with a diagram) is still open; much of it is already settled by the #41 plan and
+[docs/conventions.md](../../conventions.md) (state, data flow, forms, strings, tests). The calls the restyle adds:
 
 - **Routes stay in one table** per feature module (#41 B1); this spec's route moves land with the shell PR.
 - **Breakpoints and layout live in the shell and `ListDetail`**, never in a feature: a feature renders its list and
@@ -297,6 +322,7 @@ Entry, steps, branches and exit for each journey, as drawn in the prototype.
 |---|---|---|---|---|---|
 | First run: sample data | #48 | Welcome | Start, Train, first set, profile card | Not now, Add details, Add bodyweight | Settings, Stop using sample data, back to Welcome |
 | First run: build my split | #48, #51 | Start | Builder: how to train, sessions, edit, check | Not sure or a popular split skips Sessions (3 steps); Save and exit leaves a draft | Train with the first-session hint, or Train with Continue / Discard draft |
+| First run: start empty | #48 | Start | Start empty | none | Train's empty state with Build my split |
 | First run: GitHub or a folder | #48, #55 | Start | Repo, branch, token; connecting | Classic token refused; desktop folder without coach data | Train |
 | Log today's workout | #49 | Train | Inline entry, Log set, Undo, rest timer, AMRAP set 3, extra set, Next | Tap a logged set to edit or delete; Mark exercise done | Workout done, then Results |
 | Different session, one-off, past day | #49 | Train | Up next, session picker, `…` menu, Log a workout, week strip | Different session blocked once sets are logged | Results day, or back to Train |
@@ -330,6 +356,7 @@ Every route in `src/routes.tsx` and every screen outside the router, with its sc
 | `#/more/about` | `about` | |
 | `#/more/settings` (was `#/profile/settings`) | `settings` | |
 | `#/more/sync` | `sync` | New |
+| `#/more/flag-example` | none | Developer placeholder behind its flag; not restyled |
 | Confirm dialogs, toasts | dialogs, toast | Remove session, delete, discard draft, start new split, change folder, disconnect, stop sample data |
 
 ## History
@@ -339,3 +366,6 @@ Every route in `src/routes.tsx` and every screen outside the router, with its sc
   `docs/github-sync.md`, accessibility and i18n gaps); all were fixed in the prototype before these decisions.
 - **Decisions (2026-12-18).** Paul delegated the open calls; this file records them. The draft that listed them as
   proposals was PR #74, closed unmerged.
+- **Review of the decisions (2026-12-18).** An independent review found the first #29 rule remembered every session
+  forever, the icon-tile glyphs failed in dark mode, and a few issues overlapped; all fixed above. Mockups at every size
+  stay in the prototype, not in the repo, by Paul's choice.
