@@ -83,7 +83,9 @@
         --s4: 16px;
         --s5: 20px;
         --s6: 24px; /* spacingXS..XL */
-        --tap: 48px; /* minimum target, a named constant in src/ui/tokens.ts */
+        --tap: 48px;
+        --gap-buttons: 12px; /* between buttons, side by side or stacked */
+        --gap-before-actions: 20px; /* between content and its action row */ /* minimum target, a named constant in src/ui/tokens.ts */
         --display: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
         --body: Barlow, system-ui, -apple-system, 'Segoe UI', sans-serif;
       }
@@ -502,10 +504,6 @@
         color: var(--accent-ink);
         border-color: transparent;
       }
-      .btn.big {
-        min-height: 60px;
-        font-size: 18px;
-      }
       .btn.block {
         width: 100%;
       }
@@ -526,11 +524,17 @@
       .btns {
         display: flex;
         flex-wrap: wrap;
-        gap: var(--s2);
-        margin-top: var(--s4);
+        gap: var(--gap-buttons);
+        margin-top: var(--gap-before-actions);
       }
       .btns > .btn {
-        flex: 1 1 auto;
+        flex: 0 1 auto;
+      }
+      .btns > .btn.block {
+        flex: 1 1 100%;
+      }
+      .foot > .btn {
+        flex: 1 1 0;
       }
       .field {
         margin-top: var(--s3);
@@ -838,7 +842,7 @@
       .stepper {
         display: grid;
         grid-template-columns: 48px minmax(0, 1fr) 48px;
-        gap: 4px;
+        gap: var(--s2);
       }
       .stepper button {
         min-height: 56px;
@@ -1082,7 +1086,7 @@
         }
         .stepper {
           grid-template-columns: 42px minmax(0, 1fr) 42px;
-          gap: 3px;
+          gap: 6px;
         }
         .stepper input {
           font-size: 24px;
@@ -1090,9 +1094,16 @@
         }
         .foot {
           flex-direction: column;
+          gap: var(--s2);
         }
         .foot > .btn {
           width: 100%;
+          flex: none;
+        }
+        .foot > .btn:not(.primary) {
+          border-color: transparent;
+          background: transparent;
+          color: var(--accent-text);
         }
       }
       /* Phone landscape and other short screens: compact title, scrolling dialogs. */
@@ -1116,9 +1127,7 @@
       .app.short .stepper input {
         min-height: 48px;
       }
-      .app.short .btn.big {
-        min-height: 52px;
-      }
+
       .app.short .nowbody {
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -1647,7 +1656,7 @@
             body: () => `<div class="center">
   <div class="logo">TallyLift</div>
   <p style="font-size:18px;margin:8px 0 28px">Log sets fast. Your data stays yours.</p>
-  <button class="btn primary big block" data-go="start">Get started</button>
+  <button class="btn primary block" data-go="start">Get started</button>
   <p class="small muted" style="margin-top:24px">Your sessions and logs are plain markdown files in a folder you own.</p></div>`,
           },
           start: {
@@ -1767,7 +1776,7 @@
   ${sec('Added')}${group([row({ tile: tile('dumbbell', 'pink'), t: 'Cable Curl', d: `${W(20)} × 10, ${W(15)} × 10`, end: '2 sets' })])}
   ${sec('Recent')}${group(EXS.slice(5, 9).map(e => row({ tile: tile('dumbbell', e[3]), t: e[0], d: e[1], act: 'toast', p: `${e[0]} added` })))}
   <div class="card" style="margin-top:12px"><b>Save as a session</b><p class="small muted" style="margin:4px 0 0">Keep this workout as a spare session, or add it to the rotation.</p><div class="btns" style="margin-top:8px"><button class="btn" data-act="toast" data-p="Saved as a spare session">Save as spare</button><button class="btn" data-act="toast" data-p="Added to the rotation">Add to rotation</button></div></div>
-  <div class="btns"><button class="btn primary big block" data-act="finishOneoff">Done</button></div>`,
+  <div class="btns"><button class="btn primary block" data-act="finishOneoff">Done</button></div>`,
           },
           complete: {
             tab: 'train',
@@ -1945,7 +1954,7 @@
   <div class="field"><label for="qe">Exercise</label><input id="qe" class="input" value="Cable Curl"></div>
   <div class="field"><span class="lbl">Weight (${U()})</span>${stepper('noop', W(20), 'Weight')}<div class="hint">BW, BW+10 and BW-5 work too</div></div>
   <div class="field"><span class="lbl">Reps</span>${stepper('noop', 10, 'Reps')}</div>
-  <div class="btns"><button class="btn primary big block" data-act="toast" data-p="Set added to Thu 17 Dec">Log set</button></div></div>`,
+  <div class="btns"><button class="btn primary block" data-act="toast" data-p="Set added to Thu 17 Dec">Log set</button></div></div>`,
           },
 
           /* ---------- #51 Splits ---------- */
@@ -2165,13 +2174,13 @@
             return `${head}<h2 style="font:700 24px var(--display);margin:0 0 8px">How do you want to train?</h2>
     ${group([row({ tile: tile('edit', 'red'), t: 'Build my own', d: 'You pick the sessions, exercises, sets and reps', act: 'wizPick', p: 'own', sel: S.wiz === 'own' }), row({ tile: tile('star', 'purple'), t: "I'm not sure yet", d: 'Start on one full body workout of 8 exercises', act: 'wizPick', p: 'fb', sel: S.wiz === 'fb' })])}
     <div class="btns"><button class="btn subtle" data-go="popular">View popular workout splits</button></div>
-    <div class="btns"><button class="btn primary big block" data-act="wizNext">Continue</button></div>`;
+    <div class="btns"><button class="btn primary block" data-act="wizNext">Continue</button></div>`;
           if (S.wizStep === 2)
             return `${head}<h2 style="font:700 24px var(--display);margin:0 0 4px">Sessions</h2><p class="muted small" style="margin:0">How many different sessions do you have? They come round in this order.</p>
     <div class="field"><span class="lbl">Number of sessions</span>${stepper('noop', 3, 'Number of sessions')}</div>
     ${['Pull A', 'Push A', 'Legs'].map((n, i) => `<div class="field"><label for="wn${i}">Session ${i + 1}</label><input id="wn${i}" class="input" value="${n}"></div>`).join('')}
     <p class="small muted">You pick the exercises, sets and reps on the next step.</p>
-    <div class="btns"><button class="btn primary big block" data-act="wizNext">Continue</button></div>`;
+    <div class="btns"><button class="btn primary block" data-act="wizNext">Continue</button></div>`;
           if (S.wizStep === 3) {
             const plan = fb
               ? {
@@ -2195,12 +2204,12 @@
       )
       .join('')}
     <div class="field"><span class="lbl">Sets per round</span><div class="seg"><button>2</button><button class="on">3</button><button>4</button></div><div class="hint">Sets each time you go through the split</div></div>
-    <div class="btns"><button class="btn primary big block" data-act="wizNext">Continue</button></div>`;
+    <div class="btns"><button class="btn primary block" data-act="wizNext">Continue</button></div>`;
           }
           return `${head}<h2 style="font:700 24px var(--display);margin:0 0 8px">Check and save</h2>
     <div class="card"><dl class="kv"><dt>Split</dt><dd>${fb ? 'Full body' : 'Pull, push, legs'}</dd><dt>Sessions</dt><dd>${fb ? '1' : '3'}</dd><dt>Today</dt><dd>${fb ? 'Full Body' : 'Pull A'}</dd></dl></div>
     <p class="muted small">You can change any of this later in Splits.</p>
-    <div class="btns"><button class="btn primary big block" data-act="startSplit">Start this split</button><button class="btn block" data-act="saveExit">Save and exit</button></div>`;
+    <div class="btns"><button class="btn primary block" data-act="startSplit">Start this split</button><button class="btn block" data-act="saveExit">Save and exit</button></div>`;
         }
 
         /* ----- Train ----- */
@@ -2219,12 +2228,12 @@
             return `${draftCard()}<div class="empty">${tile('dumbbell', 'red', true)}<h3>No split yet</h3><p class="muted">Build a split and Train shows your next session here. Or log what you did today.</p>
     <div class="btns" style="justify-content:center"><button class="btn primary" data-act="buildSplit">Build my split</button><button class="btn" data-go="oneoff">Log a workout</button></div></div>`;
           if (S.train === 'paused')
-            return `<div class="card"><h2>No active split</h2><p class="muted small" style="margin:0">Pull, push, legs is paused.</p><div class="btns"><button class="btn primary big" data-act="resume">Resume Pull, push, legs</button><button class="btn" data-act="toSplits">Start a new split</button></div></div>
+            return `<div class="card"><h2>No active split</h2><p class="muted small" style="margin:0">Pull, push, legs is paused.</p><div class="btns"><button class="btn primary" data-act="resume">Resume Pull, push, legs</button><button class="btn" data-act="toSplits">Start a new split</button></div></div>
     <div class="btns"><button class="btn block" data-go="oneoff">Log a workout</button></div>`;
           if (S.train === 'upnext')
             return `<div class="card"><h2>${S.session}</h2><p class="muted small" style="margin:0 0 8px">Next in your rotation. Nothing is planned for today yet.</p>
     ${group(ex().map(e => row({ tile: tile('dumbbell', SESS[S.session]), t: e[0], d: e[2].map(s => `${W(s[2])} × ${s[3]}`).join(', ') })))}
-    <div class="btns"><button class="btn primary big block" data-act="startSession">Start ${S.session}</button></div></div>
+    <div class="btns"><button class="btn primary block" data-act="startSession">Start ${S.session}</button></div></div>
     ${sec('Rotation')}${group([row({ t: 'Pull A → Push A → Legs', d: 'Last: Legs on Mon 14 Dec' })])}
     <div class="btns"><button class="btn" data-sheet="sessionpick">Do a different session</button><button class="btn" data-go="oneoff">Log a workout</button></div>`;
           const doneSets = Object.values(S.log).reduce((a, v) => a + v.length, 0);
@@ -2270,8 +2279,8 @@
           const entry = !fin
             ? `<div class="entry"><div class="small" style="font-weight:600;margin-bottom:6px">Set ${k + 1} · target ${W(e[2][k][2])} × ${e[2][k][3]}</div>
       <div class="pair"><div><span class="lbl small muted">Weight (${U()})</span>${stepper('w', W(S.w), 'Weight')}</div><div><span class="lbl small muted">Reps</span>${stepper('r', S.r, 'Reps')}</div></div>
-      <div class="btns foot"><button class="btn primary big" data-act="logIt" style="flex:2 1 160px">Log set ${k + 1}</button><button class="btn" data-act="markDone">Mark exercise done</button></div></div>`
-            : `<div class="entry"><div class="btns foot" style="margin-top:0">${nextEx >= 0 ? `<button class="btn primary big" data-act="pickEx" data-p="${nextEx}" style="flex:2 1 160px">Next: ${ex()[nextEx][0]} ${ic('next')}</button>` : '<button class="btn primary big" data-act="finish" style="flex:2 1 160px">Finish workout</button>'}<button class="btn" data-act="extraSet">Add a set</button></div></div>`;
+      <div class="btns foot"><button class="btn primary" data-act="logIt">Log set ${k + 1}</button><button class="btn" data-act="markDone">Mark exercise done</button></div></div>`
+            : `<div class="entry"><div class="btns foot" style="margin-top:0">${nextEx >= 0 ? `<button class="btn primary" data-act="pickEx" data-p="${nextEx}">Next: ${ex()[nextEx][0]} ${ic('next')}</button>` : '<button class="btn primary" data-act="finish">Finish workout</button>'}<button class="btn" data-act="extraSet">Add a set</button></div></div>`;
           return `<div class="ex now"><div class="head" style="display:block"><span class="label">${fin ? 'Done' : 'Now'}</span><div><span class="name">${e[0]}</span> <span class="eq">${e[1]} · ${did.length}/${e[2].length} · <button class="btn subtle" style="min-height:32px;padding:0 4px" data-go="exdetail" data-p="${e[0]}">Details</button></span></div></div><div class="nowbody"><div>${tbl}${rest}</div>${entry}</div></div>`;
         }
 

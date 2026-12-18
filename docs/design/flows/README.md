@@ -86,6 +86,7 @@ The CSS variables at the top of `index.html` are the plan, each commented with t
 - **Focus ring**: its own token, used on every control.
 - **Icon tiles**: red, blue, green, orange, purple, yellow, slate, pink and teal, the same in both themes. Session colours become tile colours instead of whole-screen header bands.
 - **Sizes**: radius 6, 12 and 16; spacing 4 to 24; a 48 px minimum target.
+- **Buttons**: one height, 48 px, for every button; the primary action differs by colour, not size. 12 px between buttons, side by side or stacked, and 20 px between content and its action row. Under 420 px the primary is full width and the secondary drops to a text button beneath it.
 
 ## Components the mockups use
 
