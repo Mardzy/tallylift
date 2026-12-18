@@ -22,6 +22,8 @@ import History, { ReviewScreen } from './HistoryScreen';
 import SettingsScreen from './SettingsScreen';
 import LogSet from './LogSet';
 import Workout from './Workout';
+import { FlagExample, FlagsScreen, strings as developerStrings } from './features/developer';
+import { isFlagOn, type FlagName } from './shared/flags';
 
 /** The bottom-bar tab a screen belongs to: it stays highlighted while that screen is open. */
 export type Tab = 'today' | 'history' | 'more';
@@ -43,7 +45,8 @@ export type RouteContext = {
   params: Record<string, string>;
 };
 
-export type Route = { path: string; tab: Tab; render: (c: RouteContext) => ReactNode };
+/** `flag`: the route exists only while that feature flag is on; otherwise its link goes home like an unknown one. */
+export type Route = { path: string; tab: Tab; render: (c: RouteContext) => ReactNode; flag?: FlagName };
 
 const library = exercises as ExerciseNames;
 
@@ -174,6 +177,26 @@ export const ROUTES: Route[] = [
       </Page>
     ),
   },
+  {
+    path: 'profile/settings/developer',
+    tab: 'more',
+    render: () => (
+      <Page title={developerStrings.flagsTitle}>
+        <FlagsScreen />
+      </Page>
+    ),
+  },
+  // Behind the flagExample flag (#64): shows that a flagged route stays hidden until the flag is on.
+  {
+    path: 'more/flag-example',
+    tab: 'more',
+    flag: 'flagExample',
+    render: () => (
+      <Page title={developerStrings.exampleTitle}>
+        <FlagExample />
+      </Page>
+    ),
+  },
   // About
   { path: 'more/*', tab: 'more', render: () => <About /> },
 ];
@@ -209,7 +232,10 @@ export function match(path: string, route: string): Record<string, string> | nul
 }
 
 /** The route the hash resolves to after redirects: a known path, or HOME. `redirected` says the address bar should change. */
-export function resolve(route: string): {
+export function resolve(
+  route: string,
+  isOn: (flag: FlagName) => boolean = isFlagOn,
+): {
   route: string;
   entry: Route;
   params: Record<string, string>;
@@ -218,6 +244,7 @@ export function resolve(route: string): {
   let to = route;
   for (const r of REDIRECTS) if (match(r.from, to)) to = r.to;
   for (const entry of ROUTES) {
+    if (entry.flag && !isOn(entry.flag)) continue;
     const params = match(entry.path, to);
     if (params) return { route: to, entry, params, redirected: to !== route };
   }

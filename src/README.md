@@ -27,6 +27,7 @@ is mirrored.
   **Exercises** (`#/exercises`: search and edit the library), **About and credits** (`#/more/about`) and **Settings**
   (`#/profile/settings`: theme, units, left-handed mode, data folder).
 - `#/build` is the split builder and `#/splits/~popular` the guide to popular workout splits. The old `#/sessions` link redirects to Train.
+- `#/profile/settings/developer` turns [feature flags](../docs/conventions.md#feature-flags) on or off on this device. No menu links to it. A route with `flag:` in `routes.tsx` exists only while its flag is on.
 
 ### First run
 

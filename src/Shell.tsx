@@ -13,6 +13,7 @@ import { ToastHost } from "./toast";
 import { useSettings } from "./settings";
 import useDarkMode from "./useDarkMode";
 import { resolve, type Tab } from "./routes";
+import { flagValue, useFlagsStore, type FlagName } from "./shared/flags";
 import { DataProvider } from "./data/hooks";
 import { sampleFiles, seed } from "./data/sample";
 import { storeSource } from "./data/source";
@@ -22,13 +23,14 @@ import SyncCard from "./SyncCard";
 
 const KEY = "tallylift.dataDir";
 const NAV: [tab: Tab, label: string][] = [["today", "Train"], ["history", "Results"]];
-const MENU: [href: string, label: string, hint: string][] = [
+const MENU: [href: string, label: string, hint: string, flag?: FlagName][] = [
   ["#/profile", "Profile", "You, your bodyweight and data folder"],
   ["#/profile/quick-add", "Quick add", "Log a set on any day"],
   ["#/splits", "Splits", "Your sessions and their exercises"],
   ["#/exercises", "Exercises", "Search and edit the library"],
   ["#/more/about", "About and credits", "Data sources and thanks"],
   ["#/profile/settings", "Settings", "Theme, units and left-handed mode"],
+  ["#/more/flag-example", "Flag example", "Shown only while its feature flag is on", "flagExample"],
 ];
 const BAR = 56;
 const DUMBBELL = "M20.57 14.86L22 13.43 20.57 12 17 15.57 8.43 7 12 3.43 10.57 2 9.14 3.43 7.71 2 5.57 4.14 4.14 2.71 2.71 4.14l1.43 1.43L2 7.71l1.43 1.43L2 10.57 3.43 12 7 8.43 15.57 17 12 20.57 13.43 22l1.43-1.43L16.29 22l2.14-2.14 1.43 1.43 1.43-1.43-1.43-1.43L22 16.29z";
@@ -82,6 +84,7 @@ export default function Shell() {
   const dark = useDarkMode();
   const [revision, setRevision] = useState(0);
   const [menu, setMenu] = useState(false);
+  const overrides = useFlagsStore((s) => s.overrides);
   useEffect(() => setMenu(false), [route.route]);
   useEffect(() => {
     if (!menu) return;
@@ -162,7 +165,7 @@ export default function Shell() {
         <div style={{ position: "fixed", inset: 0, zIndex: 55, bottom: `calc(${BAR}px + env(safe-area-inset-bottom))` }}>
           <div onClick={() => setMenu(false)} style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,.5)" }} />
           <div role="dialog" aria-label="More" aria-modal="false" style={{ position: "absolute", left: 0, right: 0, bottom: 0, background: dark ? "#292929" : "#fff", color: dark ? "#fff" : "#242424", borderRadius: "16px 16px 0 0", padding: "8px 8px 12px", font: "16px Barlow, system-ui, sans-serif" }}>
-            {MENU.map(([href, label, hint]) => (
+            {MENU.filter(([, , , flag]) => !flag || flagValue(flag, overrides)).map(([href, label, hint]) => (
               <a key={href} href={href} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, minHeight: 56, padding: "0 12px", color: "inherit", textDecoration: "none", fontWeight: 600, flexDirection: leftHanded ? "row-reverse" : "row" }}>
                 <span>{label}</span>
                 <span style={{ fontSize: 13, fontWeight: 400, opacity: 0.75, textAlign: leftHanded ? "left" : "right" }}>{hint}</span>

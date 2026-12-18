@@ -72,6 +72,9 @@ jobs:
       # Size and style metrics for src/ on the run's summary page. Information only.
       - run: node scripts/code-metrics.ts >> "$GITHUB_STEP_SUMMARY"
         if: success() || failure()
+      # Feature flags older than the limit in src/shared/flags/flags.ts, as warnings. Information only.
+      - run: node scripts/flags.ts >> "$GITHUB_STEP_SUMMARY"
+        if: success() || failure()
 
   typecheck:
     name: typecheck

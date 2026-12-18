@@ -16,6 +16,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "check": "pnpm typecheck && pnpm test",
+    "flags": "node scripts/flags.ts",
     "tauri": "tauri",
     "e2e": "playwright test --project=e2e",
     "web": "vite",
