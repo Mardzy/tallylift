@@ -122,24 +122,35 @@ next push to the branch does (or run `check` by hand from Actions). Review the n
 
 ## Branch protection for `main` (Paul)
 
+This is the target setup. The live settings change only when Paul applies the commands below; until then, check them
+with the read commands at the end of this section.
+
 The `Main` ruleset (Settings > Rules > Rulesets > Main) applies to the default branch, with no bypass list, so it
 binds admins too. It:
 
 - requires a pull request to change `main` (no approvals, since PRs are opened under Paul's account), which also
   blocks direct pushes;
+- requires an extra approval for unattributed changes (`require_extra_approval_for_unattributed_changes`), commits
+  no person made. A commit from the `update screenshots` workflow (`github-actions[bot]`) counts, so after it
+  the PR's runs wait as **action required** until Paul approves them on the PR;
 - requires the `ci` check, with the branch up to date with `main` before merge ("Require branches to be up to date");
 - allows squash merge only;
 - blocks force-pushes and deleting `main`;
-- keeps the code coverage rule (80% minimum).
+- has a code coverage rule (80% minimum). Nothing in CI uploads coverage to GitHub yet, so the rule has no report to
+  check; confirm what it does on a PR before relying on it.
 
 `ci` is the only required check. It waits for every job in `check.yml` and fails if one failed or was cancelled, so it
 stands in for all of them. Don't require a job such as `e2e (@train)` or `visual` directly: a PR that doesn't need one
 never reports it, so GitHub would wait for it forever.
 
+**Not gated:** the Android `cargo-check` in `tauri.yml` is a separate workflow, so `ci` doesn't wait for it, and a PR can
+merge with it red. It runs only on PRs that touch `src-tauri/`, `package.json` or the lockfile: check it by hand on
+those before merging.
+
 The repository settings (Settings > General > Pull Requests) allow squash merging only, titled with the PR title and
 described by its body, and delete head branches automatically.
 
-To apply all of this from a terminal (an admin token; the same calls show the current state without `-X`):
+To apply all of this from a terminal (needs an admin token):
 
 ```sh
 gh api -X PATCH repos/Mardzy/tallylift \
@@ -151,10 +162,20 @@ gh api repos/Mardzy/tallylift/rulesets/$id | jq '{name, target, enforcement, con
     if .type == "pull_request" then .parameters.allowed_merge_methods = ["squash"]
     elif .type == "required_status_checks" then .parameters.strict_required_status_checks_policy = true
       | .parameters.required_status_checks = [{context: "ci", integration_id: 15368}]
-    else . end))}' | gh api -X PUT repos/Mardzy/tallylift/rulesets/$id --input -
+    else . end))} | del(.. | nulls)' | gh api -X PUT repos/Mardzy/tallylift/rulesets/$id --input -
 ```
 
-`integration_id` 15368 is GitHub Actions, so only a `ci` check reported by Actions counts.
+`integration_id` 15368 is GitHub Actions, so only a `ci` check reported by Actions counts. `del(.. | nulls)` drops
+unset fields such as the coverage rule's `max_coverage_drop`, which the read returns as `null`.
+
+To see the current state (read only):
+
+```sh
+gh api repos/Mardzy/tallylift --jq '{allow_squash_merge, allow_merge_commit, allow_rebase_merge,
+  delete_branch_on_merge, squash_merge_commit_title, squash_merge_commit_message}'
+id=$(gh api repos/Mardzy/tallylift/rulesets --jq '.[] | select(.name == "Main") | .id')
+gh api repos/Mardzy/tallylift/rulesets/$id
+```
 
 ### Break-glass
 
@@ -162,9 +183,15 @@ When `main` must change and a PR can't do it (CI itself is broken on `main` and 
 Actions is down):
 
 1. Open an issue saying what is broken and why the normal path can't work.
-2. Settings > Rules > Rulesets > Main, set **Enforcement status** to **Disabled** and save, or
-   `gh api -X PUT repos/Mardzy/tallylift/rulesets/<id> -f enforcement=disabled`.
+2. Settings > Rules > Rulesets > Main, set **Enforcement status** to **Disabled** and save, or:
+
+   ```sh
+   id=$(gh api repos/Mardzy/tallylift/rulesets --jq '.[] | select(.name == "Main") | .id')
+   gh api -X PUT repos/Mardzy/tallylift/rulesets/$id -f enforcement=disabled
+   ```
+
 3. Make the smallest change that fixes it (a revert if possible), and push it.
-4. Set the ruleset back to **Active** straight away (`-f enforcement=active`), and link the commit in the issue.
+4. Set the ruleset back to **Active** straight away (the same call with `-f enforcement=active`), and link the commit
+   in the issue.
 
 Never force-push `main`, even with the ruleset off.

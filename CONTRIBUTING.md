@@ -91,6 +91,7 @@ own checks pass (CI is required to merge), and Paul has tried it on his phone.
 - **Short-lived branches.** Branch from the latest `main` and merge within a day or two. GitHub requires the branch to
   be up to date with `main` before merge: use **Update branch** on the PR, or merge `main` into it.
 - **CI is the gate.** A PR merges only when the `ci` check is green. Never skip, disable or loosen a test to get green.
+  The Android `cargo-check` (`tauri.yml`) is outside the gate: on a PR that touches `src-tauri/`, check it is green too.
 - **Squash merge only.** One PR becomes one commit on `main`, titled with the PR title. The branch is deleted after
   merge.
 - **Revert first when `main` breaks.** If something on `main` is broken (CI red, the app broken on the phone), revert
