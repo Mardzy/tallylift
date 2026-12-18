@@ -83,7 +83,7 @@ Paul decided (2026-12-18) that a `pass` merges the PR without him. GitHub's auto
   `node scripts/agent-guard.ts` on P's file list (old paths of renames included) and require exit 0. If any are
   listed, tell Paul it's reviewed and his to merge.
 - **Not held.** P isn't a draft, has no `hold` or `agent-failed` label, has no comment, review or review comment
-  containing the word "hold" from anyone, and Paul hasn't asked in the project to hold it. A stop is honoured whoever
+  from anyone with a line that reads `hold` or starts with `hold:` or `/hold` (case ignored), and Paul hasn't asked in the project to hold it. A stop is honoured whoever
   wrote it; only Paul, in the project, lifts it.
 
 Then squash-merge with `PUT pulls/P/merge`, `merge_method=squash` and `sha` = the head you checked (GitHub refuses if
