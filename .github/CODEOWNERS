@@ -1,0 +1,46 @@
+# Files only a human changes (#68, docs/factory.md). Mirrors PROTECTED in scripts/agent-guard.ts; change both together.
+# The `agent-guard` check is what blocks agent PRs. This file only records ownership: every PR here is opened under
+# Paul's account, and GitHub never asks a PR's author to review it, so "Require review from Code Owners" stays off.
+/.github/workflows/ @Mardzy
+/.github/actions/ @Mardzy
+/.github/CODEOWNERS @Mardzy
+/scripts/agent-guard.ts @Mardzy
+/scripts/ci-affected.ts @Mardzy
+/scripts/factory-metrics.ts @Mardzy
+/src-tauri/tauri*.conf.json @Mardzy
+/src-tauri/capabilities/ @Mardzy
+/src-tauri/gen/android/**/*.gradle @Mardzy
+/src-tauri/gen/android/**/*.gradle.kts @Mardzy
+/src-tauri/gen/android/**/AndroidManifest.xml @Mardzy
+*.keystore @Mardzy
+*.jks @Mardzy
+*.p12 @Mardzy
+*.pfx @Mardzy
+*.pem @Mardzy
+*.key @Mardzy
+keystore.properties @Mardzy
+/eslint.config.js @Mardzy
+/eslint-rules/ @Mardzy
+/package.json @Mardzy
+/.nvmrc @Mardzy
+/prettier.config.js @Mardzy
+/.mcp.json @Mardzy
+/.pnpmfile.cjs @Mardzy
+/pnpm-workspace.yaml @Mardzy
+/.npmrc @Mardzy
+/tsconfig*.json @Mardzy
+/vite.config.* @Mardzy
+/vitest.config.* @Mardzy
+/playwright.config.* @Mardzy
+/AGENTS.md @Mardzy
+/CLAUDE.md @Mardzy
+/CONTRIBUTING.md @Mardzy
+/docs/conventions.md @Mardzy
+/docs/factory.md @Mardzy
+/.claude/settings.json @Mardzy
+/.claude/settings.local.json @Mardzy
+/.claude/hooks/ @Mardzy
+/.claude/loop/ @Mardzy
+/.claude/skills/ @Mardzy
+/.claude/agents/ @Mardzy
+/.claude/commands/ @Mardzy
