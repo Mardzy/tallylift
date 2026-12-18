@@ -116,7 +116,7 @@ what the rule already does.
 - Train's Up next card says which session is next; after a different session, it is the one that was due.
 - A planned day not done shows **Not done** in Results with **Log it now**, and the session stays next up.
 - **The rule has a short memory.** Keep the session that is due and a set of sessions done out of turn since it
-  became due. Doing the due session moves "due" to the next session in the rotation, passing over any in that set,
+  became due; at the start the due session is the rotation's first. Doing the due session moves "due" to the next session in the rotation, passing over any in that set,
   and then empties the set. Doing another rotation session adds it to the set. Anything outside the rotation changes
   nothing. Reason: an out-of-turn session counts only until the due one is done, so repeats months ago can't change
   today's Next up (a queue that remembers every session did, on a real three-month log).
