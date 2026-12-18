@@ -32,7 +32,7 @@ Main ruleset ([Updating screenshots](../.github/README.md#updating-screenshots))
 
 | Rail | Stops | State today |
 |---|---|---|
-| `agent-guard` check | An agent PR that changes a protected file | Reports on every PR once this is on `main`; blocks a merge only after Paul makes it a required check (step 1 below). The project chat's merge rule (`.claude/loop/dispatch.md#merge`) already waits for it |
+| `agent-guard` check | An agent PR that changes a protected file | Reports on every PR; blocks a merge only after Paul makes it a required check (step 1 below). The project chat's merge rule (`.claude/loop/dispatch.md#merge`) already waits for it |
 | Main ruleset | Any push to `main` without a PR and a green `ci` | Live ([Branch protection](../.github/README.md#branch-protection-for-main-paul)) |
 | Session push limits | A Claude thread pushing anything but its own branch (so no tags, no `main`) | Live, in Claude's own git proxy |
 | Release tag ruleset | Creating, moving or deleting `v*` tags without admin rights | After Paul applies step 2 |
@@ -42,24 +42,37 @@ Main ruleset ([Updating screenshots](../.github/README.md#updating-screenshots))
 branch and runs main's copy of the script, whatever the PR changes. The workflow file itself comes from the PR
 (GitHub blocks `pull_request_target` on public repositories by default), so an agent PR could edit it; that edit is a
 protected path, and the project chat's merge rule runs main's copy of the guard itself before merging
-([dispatch.md](../.claude/loop/dispatch.md#merge)), so it still can't merge. It reads only the PR's file list from the API and never runs the PR's code. An agent PR that
-touches a protected file fails. An agent PR is one labelled `agent` now or at any time before (from the PR's label
-events), so removing the label doesn't turn a red run green; if GitHub can't answer, the check fails. Any other PR passes, and the check's summary lists the protected files it changes, so
-a human sees them before merging. The check re-runs when labels change, so adding `agent` checks a PR at once. A PR
-with more files than the API lists (3,000) fails.
+([dispatch.md](../.claude/loop/dispatch.md#merge)), so it still can't merge (but see the limit in step 1 below). It
+reads only the PR's file list from the API and never runs the PR's code. An agent PR that touches a protected file
+fails. An agent PR is one labelled `agent` now or at any time before (from the PR's label events), so removing the
+label doesn't turn a red run green; if GitHub can't answer, the check fails. Any other PR passes, and the check's
+summary lists the protected files it changes, so a human sees them before merging. The check re-runs when labels
+change, so adding `agent` checks a PR at once. A PR with more files than the API lists (3,000) fails.
 
 **Limit: one identity.** Agent threads act through Paul's GitHub account, so GitHub can't tell an agent's push from
-Paul's. The `agent` label is what marks agent work. Removing it doesn't lift the limits, but an agent PR that never had it
-gets only the warning summary. Nothing checks that the author added it; a follow-up for the loop's guides (protected, so a human PR) can make dispatch refuse to review
-an author's PR that lacks it. This guards against an agent overstepping by mistake, not against a hostile one. Giving
-agents their own GitHub identity would let CODEOWNERS reviews and ruleset bypass lists tell them apart.
+Paul's. The `agent` label is what marks agent work. Removing it doesn't lift the limits, but an agent PR that never
+had it gets only the warning summary. Nothing checks that the author added it; a follow-up for the loop's guides
+(protected, so a human PR) can make dispatch refuse to review an author's PR that lacks it. This guards against an
+agent overstepping by mistake, not against a hostile one. Giving agents their own GitHub identity would let CODEOWNERS
+reviews and ruleset bypass lists tell them apart.
 
 ## Settings Paul applies
 
 None of this is applied by an agent. Each needs an admin token (`gh` signed in as Paul).
 
-1. **Require `agent-guard`** in the Main ruleset, after this lands on `main` and the check has reported on a PR (it
-   doesn't exist before). It passes for every PR that isn't labelled `agent`, so it never blocks a human PR:
+1. **Require `agent-guard`** in the `Main` branch ruleset (id `29531007`, which today requires only `ci`). The check
+   is called `agent-guard` (the job in the `agent guard` workflow, reported by the GitHub Actions app, integration id
+   `15368`), and it has reported on PRs since PR 94. It passes for every PR that isn't labelled `agent`, so it never
+   blocks a human PR.
+
+   **It isn't a hard gate for a PR that edits `.github/workflows/agent-guard.yml`.** The workflow runs on
+   `pull_request`, so that PR's own copy of the workflow is what runs, and it could report green. Don't trust a green
+   `agent-guard` on such a PR: the real gate there is the merge rule running main's copy of the guard, and Paul merging
+   every PR that touches a protected file. Moving back to `pull_request_target` (if the repository's Actions policy
+   allows it) would make the check a hard gate again.
+
+   In the browser: Settings > Rules > Rulesets > `Main` > Require status checks to pass > Add checks, type
+   `agent-guard`, pick the one from GitHub Actions, then Save changes. Or, signed in as Paul:
 
    ```sh
    id=$(gh api repos/Mardzy/tallylift/rulesets --jq '.[] | select(.name == "Main") | .id')
@@ -69,9 +82,21 @@ None of this is applied by an agent. Each needs an admin token (`gh` signed in a
        else . end))} | del(.. | nulls)' | gh api -X PUT repos/Mardzy/tallylift/rulesets/$id --input -
    ```
 
+   Check it took: this should print `agent-guard` and `ci`.
+
+   ```sh
+   gh api repos/Mardzy/tallylift/rulesets/29531007 \
+     --jq '.rules[] | select(.type == "required_status_checks") | .parameters.required_status_checks[].context'
+   ```
+
    Open PRs get the check on their next push or label change.
 
-2. **Protect release tags** so only an admin creates, moves or deletes `v*` tags:
+2. **Protect release tags** with a new tag ruleset named `Release tags`, so only a repository admin creates, moves or
+   deletes tags matching `v*` (`refs/tags/v*`).
+
+   In the browser: Settings > Rules > Rulesets > New ruleset > New tag ruleset. Name `Release tags`, Enforcement
+   Active, Bypass list: Repository admin (Always allow), Target tags: Add target > Include by pattern > `v*`, then tick
+   Restrict creations, Restrict updates and Restrict deletions, and Create. Or, signed in as Paul:
 
    ```sh
    gh api -X POST repos/Mardzy/tallylift/rulesets --input - <<'JSON'
@@ -80,6 +105,13 @@ None of this is applied by an agent. Each needs an admin token (`gh` signed in a
     "rules": [{"type": "creation"}, {"type": "update"}, {"type": "deletion"}],
     "bypass_actors": [{"actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "always"}]}
    JSON
+   ```
+
+   (`actor_id` 5 is the built-in Repository admin role.) Check it took: this should print one line with
+   `Release tags`, `tag` and `active`.
+
+   ```sh
+   gh api repos/Mardzy/tallylift/rulesets --jq '.[] | select(.name == "Release tags") | [.name, .target, .enforcement] | @tsv'
    ```
 
 3. **Secrets and signing.** There is no release workflow yet. When there is one, keep signing keys and store tokens as
