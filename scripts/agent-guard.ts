@@ -65,7 +65,7 @@ export function report(blocked: Blocked[], warn = false): string {
     '',
     ...files,
     '',
-    'Move these changes to a human PR, or drop them. Removing the `agent` label is a human decision, not a fix.',
+    "Move these changes to a human PR, or drop them; removing the `agent` label doesn't lift the check.",
   ].join('\n');
 }
 

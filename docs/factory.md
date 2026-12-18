@@ -32,7 +32,7 @@ Main ruleset ([Updating screenshots](../.github/README.md#updating-screenshots))
 
 | Rail | Stops | State today |
 |---|---|---|
-| `agent-guard` check | An agent PR that changes a protected file | Reports on every PR once this is on `main`; blocks a merge only after Paul makes it a required check (step 1 below). Nothing in `.claude/loop/` waits for it yet; the loop's PR 79 proposes that the project chat's merge rule does |
+| `agent-guard` check | An agent PR that changes a protected file | Reports on every PR once this is on `main`; blocks a merge only after Paul makes it a required check (step 1 below). The project chat's merge rule (`.claude/loop/dispatch.md#merge`) already waits for it |
 | Main ruleset | Any push to `main` without a PR and a green `ci` | Live ([Branch protection](../.github/README.md#branch-protection-for-main-paul)) |
 | Session push limits | A Claude thread pushing anything but its own branch (so no tags, no `main`) | Live, in Claude's own git proxy |
 | Release tag ruleset | Creating, moving or deleting `v*` tags without admin rights | After Paul applies step 2 |
