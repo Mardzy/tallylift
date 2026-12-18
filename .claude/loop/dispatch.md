@@ -9,10 +9,11 @@ when he asks, for example "start 67". Read [README.md](README.md) first. Check w
    Mardzy/tallylift as the author in the agent loop. Follow `.claude/loop/author.md` on `main`."
    If it isn't `agent-ready`, tell Paul which [agent-ready](../../CONTRIBUTING.md#agent-ready) item is missing instead.
    "start" with no number: list the open `agent-ready` issues and ask which.
-2. **Reviews.** When an author thread reports its PR green, or Paul asks for a review: for each open PR labelled `agent`, without `agent-reviewed`, `agent-changes` or `agent-failed`, whose head
-   commit's `ci` check run is `success` and that have no review comment for that head commit (the comment starts
-   with `<!-- agent-review <sha> -->`). For each, start one reviewer thread with the note: "Review PR #P in
+2. **Reviews.** When an author thread reports its PR green, or Paul asks for a review: take each open PR labelled `agent`
+   without `agent-reviewed`, `agent-changes` or `agent-failed`, whose head commit's `ci` check run is `success` and
+   that has no review comment for that head commit (the comment starts with `<!-- agent-review <sha> -->`). For each,
+   start one reviewer thread with the note: "Review PR #P in
    Mardzy/tallylift as the reviewer in the agent loop. Follow `.claude/loop/reviewer.md` on `main`." Never send the
    review to the thread that wrote the PR.
-3. **Stalled.** When Paul asks for status: An issue `agent-working` for more than a day with no PR, or a PR `agent-changes` for more than a day
-   with no new commit: tell Paul in one line, with links.
+3. **Stalled.** When Paul asks for status, flag an issue `agent-working` for more than a day with no PR, or a PR `agent-changes` for more than a day
+   with no new commit, in one line each, with links.
