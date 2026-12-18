@@ -7,7 +7,7 @@ Six workflows and one shared setup step.
 | `workflows/check.yml` | every PR, every push to `main`, manual | All checks below, each its own job, in parallel |
 | `workflows/tauri.yml` | PRs and pushes to `main` that touch `src-tauri/`, `package.json` or the lockfile | `cargo check` of the Rust shell for Android (aarch64); not required, since it doesn't run on every PR |
 | `workflows/auto-revert.yml` | when a `check` run on a push to `main` fails | Re-runs the failed jobs once; if they fail again, opens a PR that reverts that commit (see [When main goes red](#when-main-goes-red)) |
-| `workflows/agent-guard.yml` | every PR (`pull_request_target`, from main's copy) | The `agent-guard` check: fails a PR labelled `agent` that changes a file only a human may change; for other PRs, passes and lists those files ([docs/factory.md](../docs/factory.md)) |
+| `workflows/agent-guard.yml` | every PR (runs main's copy of the script) | The `agent-guard` check: fails a PR labelled `agent` that changes a file only a human may change; for other PRs, passes and lists those files ([docs/factory.md](../docs/factory.md)) |
 | `workflows/factory-metrics.yml` | Mondays, manual | Agent loop numbers for the last week on the summary page ([docs/factory.md](../docs/factory.md#metrics)) |
 | `workflows/screenshots.yml` | manual, or the `update-screenshots` PR label | Regenerates visual baselines and commits them to the branch |
 | `actions/setup/action.yml` | used by the jobs | Node from `.nvmrc`, pnpm from `package.json` via corepack, cached pnpm store, `pnpm install --frozen-lockfile` |
