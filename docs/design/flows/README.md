@@ -155,7 +155,7 @@ Fluent token names are the contract; the GitHub-like values are the look.
 | Surface hover, pressed | `#f0f3f6` | `#161b22` | `colorNeutralBackground1Hover`, `…Pressed` |
 | Text | `#1f2328` | `#f0f6fc` | `colorNeutralForeground1` |
 | Secondary text | `#59636e` | `#9198a1` | `colorNeutralForeground2` |
-| Tertiary text | `#6e7781` | `#7d8590` | `colorNeutralForeground3` |
+| Tertiary text | `#656d76` | `#7d8590` | `colorNeutralForeground3` |
 | Stroke | `#c8d1da` | `#3d444d` | `colorNeutralStroke1` |
 | Divider | `#e1e6eb` | `#262c36` | `colorNeutralStroke2` |
 | Accent | `#c21f26` | `#c9302c` | `colorBrandBackground` (ramp built from it; 5.9:1 with white) |
@@ -174,6 +174,8 @@ Fluent token names are the contract; the GitHub-like values are the look.
 - **Danger is darker than the accent and always has an icon**, so an error never reads as the accent.
 - **Selected segments are neutral**, not the accent. Reason: the accent is kept for the one primary action.
 - **High contrast**: Fluent's high-contrast theme is used as is when `forced-colors` is active.
+- **Contrast**: every text colour passes 4.5:1 on the surface, the page background and the hover surface it can sit
+  on (light tertiary was darkened from `#6e7781` for that). A unit test checks the pairs.
 
 ### Icon tiles
 
