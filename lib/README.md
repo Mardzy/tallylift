@@ -52,5 +52,6 @@ backend, such as a cloud folder, means writing another `DataFs` (or store), noth
 
 - **Data is re-read and re-parsed on every refresh.** Fine for dozens of logs; revisit for years of history on a phone.
 - **Concurrent edits.** Adding a set is read-modify-write on a whole file, so two devices editing the same day
-  through a plain synced folder can overwrite each other. GitHub sync doesn't: it merges both edits line by line and
-  holds a file as a conflict, for the person to pick a side, when they changed the same lines (`store/synced-fs.ts`).
+  through a plain synced folder can overwrite each other. GitHub sync doesn't: it merges both edits line by line, and
+  when it can't merge them safely (both changed the same lines) it holds the file as a conflict for the person to pick
+  a side (`store/synced-fs.ts`).

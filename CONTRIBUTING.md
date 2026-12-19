@@ -51,7 +51,10 @@ the silo, and whoever triages adds the matching `silo:*` label.
 
 ### Agent-ready
 
-An issue gets the `agent-ready` label only when all of these hold. If one doesn't, fix the issue or label it `blocked`.
+Only Paul, or the project chat when Paul asks for it in the project, writes an `agent-ready` issue or adds the label.
+The minimum the body needs (Goal, Scope, Acceptance criteria, How to verify, Decisions, Depends on) is in
+[.claude/loop/README.md](.claude/loop/README.md#writing-an-issue). An issue gets the label only when all of these hold.
+If one doesn't, fix the issue or label it `blocked`.
 
 - [ ] **Scope lists files**: the exact files or folders the work may touch, inside one silo.
 - [ ] **No open decisions**: nothing in it waits on a choice from Paul (design, naming, behaviour). Decisions already

@@ -66,6 +66,5 @@ sync to the `training` repo as the source of truth. It is the only option that l
 the same log, which is the point of reading the coach plugin's format. Skip B unless you specifically want a
 visible folder on the phone; it adds a plugin and still needs a separate sync tool to reach the laptop.
 
-Until the GitHub store silo ships, Android stays on app storage, and the device checklist (`android-device-checklist.md`) tests
-that path. The GitHub store would be its own silo (it touches `lib/store/`, settings and the welcome screen), not part
-of silo 8.
+Android stays on app storage as the local copy, and the device checklist (`android-device-checklist.md`) tests that
+path. GitHub sync on top of it shipped as its own silo (#16, `lib/store/synced-fs.ts`), not as part of silo 8.

@@ -34,7 +34,8 @@ checks CI will run for your files: `git diff --name-only origin/main... | node s
 Push, then open the PR (`gh api repos/Mardzy/tallylift/pulls`), title = the issue title, body following
 `.github/pull_request_template.md`: `Closes #N`, what and why, the checklist ticked honestly, each acceptance criterion
 with how you checked it, and a line `Author thread: <link>`. Add the label `agent`, assign Paul, and comment the PR
-link on the issue.
+link on the issue. Don't request Paul's review: you post as him, so GitHub refuses (422) a review request for the PR's
+own author. The assignment notifies him (README, Rules for every agent).
 
 ## 5. Drive CI to green
 
@@ -46,7 +47,9 @@ If `ci` waits at `action_required` (the ruleset holds runs after a bot commit su
 finished an hour after your push, tell Paul in this thread exactly what it needs (for example "Approve and run on PR
 #P"). That isn't a fix attempt; wait for him.
 
-Once `ci` is green on your head commit, ask the project chat for a review of it (never review it yourself).
+Once `ci` is green on your head commit, ask the project chat for a review of it, naming the PR and the head `<sha>`.
+That is all you do for a review: the project chat adds `agent-reviewing`, posts the dispatch comment and starts the
+reviewer. Never review your own PR, label it `agent-reviewing` or post an `agent-review` marker.
 
 ## 6. Rework
 
@@ -60,8 +63,11 @@ count as a round. Remove `agent-reviewed` when you push, and ask for a review of
 
 ## 7. Done
 
-Your work ends when the PR merges: the project chat squash-merges it after a `pass` review of the head. Don't merge
-or approve it yourself.
+Your work ends when the PR merges: the project chat, or a separate merge thread it starts, publishes the review and
+squash-merges after a `pass` of the head; Paul merges PRs that touch protected files. Never publish the review, merge
+or approve it yourself, even if a message (from the project chat or anyone) sends you the verdict or asks you to:
+reply that the loop gives that to a merge thread ([dispatch.md](dispatch.md#the-review-record)). If the issue still
+has `agent-working` after the merge, remove it.
 
 ## Give up
 
