@@ -10,23 +10,30 @@ not part of this repo and it is not the spec: where the two differ, this file wi
 
 ## How the restyle lands
 
-The restyle rides on the Fluent cleanup ([#41](https://github.com/Mardzy/tallylift/issues/41)) instead of repainting
-legacy files.
+The restyle and the Fluent cleanup ([#41](https://github.com/Mardzy/tallylift/issues/41)) are **one piece of work**:
+each feature is rebuilt once in `src/features/<name>/`, to the Code rules and in the look below, and the same PR deletes
+the legacy files it replaces. Paul decided this on 2026-12-19 so no screen is cleaned up in today's look and then
+repainted. The ordered issues, their dependencies and the PR estimate are in #41.
 
-| Step | What changes | Depends on |
-|---|---|---|
-| Theme | `src/theme.ts`: one accent, GitHub-style neutrals, for every screen at once (behind the flag) | nothing |
-| `src/ui/` library (#41 B2) | The components below, built to this spec and shown in a gallery | nothing (controls need the lists part) |
-| Navigation shell | Bar, rail and sidebar, the More screen, route moves | #41 B1, `src/ui/` |
-| One restyle per feature | The feature's screens in the new layout, plus the behaviour decisions below | that feature's #41 C slice |
+| Step | Issues | What changes | Depends on |
+|---|---|---|---|
+| Foundation | #82 theme, #83 and #84 `src/ui/`, #101 app foundation, #102 plan error codes | The theme for every screen at once; the component library; providers, TanStack Query and route modules with a `parent` for Back | nothing (#84 after #83) |
+| Shared editor | #103 | Session, slot and rotation editors, built once for first run and Splits | #84, #102 |
+| Navigation shell | #85 | Bar, rail and sidebar, the More screen, About, route moves; `Shell.tsx` is rebuilt, not restyled | #101, #82, #84 |
+| One PR per feature | #86, #87, #88, #89, then #90, #104, #105, #106, #91 | The feature rebuilt in the new layout, with the behaviour decisions below | the foundation; first run and Splits also #103; Settings and sync also #85 |
+| Close-out | #107 | The last shared legacy files go, the rest is formatted | everything above |
 
-- **Refactor and restyle are separate PRs.** A #41 C slice keeps text and pixels, so its e2e and visual tests prove
-  nothing broke; the restyle PR that follows changes only how the clean code looks. Mixing them would hide regressions
-  behind expected pixel changes.
-- **Restyled screens merge dark** behind the `restyle` feature flag ([Feature flags](../../conventions.md#feature-flags)),
-  one flag for the whole restyle, so half a restyle never ships. The theme PR adds the flag (off: today's theme, on:
-  the new one); a last small PR removes it once every feature is restyled.
+- **Refactor and restyle share a PR.** Regressions stay visible without a pixel-for-pixel refactor first: text stays
+  word for word except where this spec changes it, the e2e specs find things by text and role, so the PR lists every
+  spec change with its reason and any other failure is a regression; every state hook gets a test.
+- **No `restyle` flag.** The theme and the shell ship to everyone when they merge, and each feature switches when its
+  PR merges, so for a while some screens are new and some old inside the new theme and shell. Reason: a flag would keep
+  every legacy screen alive beside its replacement until the end, which is the double work this avoids. A feature that
+  needs two PRs may hide its new screens behind a short-lived flag of its own ([Feature flags](../../conventions.md#feature-flags))
+  until its last PR.
 - **Visual baselines merge one PR at a time**, as the #41 plan says.
+- **No repo-wide formatting pass.** A PR formats the files it touches; legacy files are deleted rather than formatted;
+  the close-out formats what is left.
 
 ## Information architecture
 
@@ -369,3 +376,5 @@ Every route in `src/routes.tsx` and every screen outside the router, with its sc
 - **Review of the decisions (2026-12-18).** An independent review found the first #29 rule remembered every session
   forever, the icon-tile glyphs failed in dark mode, and a few issues overlapped; all fixed above. Mockups at every size
   stay in the prototype, not in the repo, by Paul's choice.
+- **Refactor and restyle combined (2026-12-19).** Paul merged the #41 cleanup and the restyle into one PR per feature
+  and dropped the `restyle` flag, so no feature is worked twice; see How the restyle lands.
