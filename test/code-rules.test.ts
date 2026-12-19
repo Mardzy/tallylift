@@ -111,119 +111,197 @@ const eslint = new ESLint({
   ],
 });
 
-async function rulesHit(filePath: string, code: string): Promise<string[]> {
+/** Each report as `rule: message`, so a probe can name the one entry of a rule (a selector, a ban) it tests. */
+async function reports(filePath: string, code: string): Promise<string[]> {
   const [result] = await eslint.lintText(code, { filePath });
-  return (result?.messages ?? []).map(m => m.ruleId ?? m.message);
+  return (result?.messages ?? []).map(m => `${m.ruleId ?? ''}: ${m.message}`);
 }
 
 const component = (body: string, head = '') =>
   `import * as React from 'react';\n${head}\nexport function Probe({ className }: { className?: string }) {\n${body}\n}\n`;
 
-const PROBES: { rule: string; file: string; code: string }[] = [
+const TSX = 'src/features/probe/Probe.tsx';
+const STYLES = 'src/features/probe/useProbeStyles.styles.ts';
+const style = (value: string) => `export const styles = { root: { margin: '${value}' } };`;
+
+/** `message`: a fragment only that entry's message has, for rules with several entries. */
+const PROBES: { name: string; rule: string; message?: string; file: string; code: string }[] = [
+  { name: 'style prop', rule: 'react/forbid-dom-props', file: TSX, code: component('return <div style={{}} />;') },
+  { name: 'hex colour', rule: 'no-restricted-syntax', message: 'Fluent token', file: STYLES, code: style('#ffffff') },
+  { name: 'px', rule: 'no-restricted-syntax', message: 'Fluent token', file: STYLES, code: style('4px') },
+  { name: 'rem', rule: 'no-restricted-syntax', message: 'Fluent token', file: STYLES, code: style('1rem') },
+  { name: 'ms', rule: 'no-restricted-syntax', message: 'Fluent token', file: STYLES, code: style('200ms') },
+  { name: 'JSX text', rule: 'react/jsx-no-literals', file: TSX, code: component('return <div>Hello</div>;') },
   {
-    rule: 'react/forbid-dom-props',
-    file: 'src/features/probe/Probe.tsx',
-    code: component('return <div style={{}} />;'),
-  },
-  {
+    name: 'text prop',
     rule: 'no-restricted-syntax',
-    file: 'src/features/probe/useProbeStyles.styles.ts',
-    code: "export const styles = { root: { color: '#ffffff' } };",
+    message: 'strings.ts',
+    file: TSX,
+    code: component('return <img alt="Hello" />;'),
   },
-  { rule: 'react/jsx-no-literals', file: 'src/features/probe/Probe.tsx', code: component('return <div>Hello</div>;') },
   {
+    name: 'raw control',
     rule: 'react/forbid-elements',
-    file: 'src/features/probe/Probe.tsx',
+    file: TSX,
     code: component('return <button type="button" />;'),
   },
   {
+    name: 'className first',
     rule: 'tallylift/class-name-last',
-    file: 'src/features/probe/Probe.tsx',
+    file: TSX,
     code: component(
       "return <div className={mergeClasses(className, 'x')} />;",
       "import { mergeClasses } from '@fluentui/react-components';",
     ),
   },
   {
+    name: 'await',
     rule: 'tallylift/state-in-state-hooks',
-    file: 'src/features/probe/Probe.tsx',
+    file: TSX,
     code: component('void (async () => { await Promise.resolve(); })();\nreturn null;'),
   },
   {
+    name: 'try',
+    rule: 'tallylift/state-in-state-hooks',
+    file: 'src/features/probe/probeLogic.ts',
+    code: 'export function f() {\n  try {\n    return 1;\n  } catch {\n    return 0;\n  }\n}\n',
+  },
+  {
+    name: 'useStore()',
+    rule: 'tallylift/state-in-state-hooks',
+    file: 'src/features/probe/probeLogic.ts',
+    code: 'declare function useStore(): unknown;\nexport const s = () => useStore();',
+  },
+  {
+    name: 'lib/store import',
     rule: 'tallylift/state-in-state-hooks',
     file: 'src/features/probe/probeLogic.ts',
     code: "import { openStore } from '../../../lib/store';\nexport const x = openStore;",
   },
   {
+    name: 'React.createContext',
     rule: 'no-restricted-properties',
+    message: 'react-context-selector',
     file: 'src/features/probe/probeContext.ts',
     code: "import * as React from 'react';\nexport const c = React.createContext(undefined);",
   },
   {
+    name: 'two components',
     rule: 'react/no-multi-comp',
-    file: 'src/features/probe/Probe.tsx',
+    file: TSX,
     code: component('return null;') + 'export function Other() {\n  return null;\n}\n',
   },
   {
+    name: 'nested map in JSX',
     rule: 'tallylift/no-nested-map',
-    file: 'src/features/probe/Probe.tsx',
+    file: TSX,
     code: component('return <ul>{[[1]].map(r => <li key={1}>{r.map(c => <b key={c}>{c}</b>)}</li>)}</ul>;'),
   },
   {
+    name: 'nested map returned directly',
+    rule: 'tallylift/no-nested-map',
+    file: TSX,
+    code: component('return [[1]].map(r => <li key={1}>{r.map(c => <b key={c}>{c}</b>)}</li>);'),
+  },
+  {
+    name: 'nested map in a fragment',
+    rule: 'tallylift/no-nested-map',
+    file: TSX,
+    code: component(
+      'return <>{[[1]].map(r => <React.Fragment key={1}>{r.map(c => <b key={c}>{c}</b>)}</React.Fragment>)}</>;',
+    ),
+  },
+  {
+    name: 'nested map in the callback',
+    rule: 'tallylift/no-nested-map',
+    file: TSX,
+    code: component('return <ul>{[[1]].map(r => r.map(c => <b key={c}>{c}</b>))}</ul>;'),
+  },
+  {
+    name: 'long component file',
     rule: 'max-lines',
-    file: 'src/features/probe/Probe.tsx',
+    file: TSX,
     code: component(`${'const a = 1;\n'.repeat(160)}return null;`),
   },
   {
+    name: 'feature imports app',
     rule: 'no-restricted-imports',
-    file: 'src/features/probe/Probe.tsx',
+    message: 'Nothing imports app/',
+    file: TSX,
     code: "import { routes } from '../../app/routes';\nexport const r = routes;",
   },
   {
+    name: 'ui imports strings',
     rule: 'no-restricted-imports',
+    message: 'ui/ has no strings',
     file: 'src/ui/Probe/Probe.tsx',
-    code: "import { strings } from '../../features/probe/strings';\nexport const s = strings;",
+    code: "import { strings } from './strings';\nexport const s = strings;",
   },
-  { rule: 'tallylift/no-new-store', file: 'src/shared/probe/probeStore.ts', code: "export { create } from 'zustand';" },
   {
+    name: 'ui imports lib',
+    rule: 'no-restricted-imports',
+    message: 'no data access',
+    file: 'src/ui/Probe/Probe.tsx',
+    code: "import { parse } from '../../../lib/parse';\nexport const p = parse;",
+  },
+  {
+    name: 'zustand',
+    rule: 'tallylift/no-new-store',
+    file: 'src/shared/probe/probeStore.ts',
+    code: "export { create } from 'zustand';",
+  },
+  {
+    name: 'localStorage',
     rule: 'tallylift/storage-in-stores',
     file: 'src/shared/probe/probe.ts',
     code: "export const read = () => localStorage.getItem('x');",
   },
   {
+    name: 'flags store',
     rule: 'tallylift/flags-through-hooks',
     file: 'src/features/probe/useProbeState.ts',
     code: "import { useFlagsStore } from '../../shared/flags';\nexport const s = useFlagsStore;",
   },
   {
+    name: 'forwardRef',
     rule: 'no-restricted-properties',
-    file: 'src/features/probe/Probe.tsx',
+    message: 'forwardRef',
+    file: TSX,
     code: component('return null;', 'export const F = React.forwardRef(() => null);'),
   },
   {
+    name: 'long function',
     rule: 'max-lines-per-function',
     file: 'src/features/probe/probeLogic.ts',
     code: `export function long() {\n${'  void 0;\n'.repeat(85)}}\n`,
   },
 ];
 
+const hits = (found: string[], rule: string, message = '') =>
+  found.some(r => r.startsWith(`${rule}: `) && r.includes(message));
+
 describe('each Code rule lint check reports code that breaks it', () => {
-  it.each(PROBES)('$rule in $file', async ({ rule, file, code }) => {
-    expect(await rulesHit(file, code)).toContain(rule);
+  it.each(PROBES)('$name: $rule', async ({ rule, message, file, code }) => {
+    const found = await reports(file, code);
+    expect(hits(found, rule, message), found.join('\n')).toBe(true);
   });
 
   it('lets the files each rule allows through', async () => {
     const stateHook = component(
       'void (async () => { try { await Promise.resolve(); } catch { return; } })();\nreturn null;',
     ).replace('Probe(', 'useProbeState(');
-    expect(await rulesHit('src/features/probe/useProbeState.tsx', stateHook)).not.toContain(
-      'tallylift/state-in-state-hooks',
-    );
-    expect(await rulesHit('src/shared/flags/useFlagsStore.ts', "export { create } from 'zustand';")).not.toContain(
-      'tallylift/no-new-store',
-    );
-    expect(await rulesHit('src/Legacy.tsx', component('return <button type="button" />;'))).not.toContain(
-      'react/forbid-elements',
-    );
+    const allowed = [
+      ['src/features/probe/useProbeState.tsx', stateHook, 'tallylift/state-in-state-hooks'],
+      ['src/shared/flags/useFlagsStore.ts', "export { create } from 'zustand';", 'tallylift/no-new-store'],
+      ['src/Legacy.tsx', component('return <button type="button" />;'), 'react/forbid-elements'],
+      [
+        'src/features/probe/probeLogic.ts',
+        'export const pairs = [[1]].map(r => r.map(c => c * 2));',
+        'tallylift/no-nested-map',
+      ],
+    ] as const;
+    for (const [file, code, rule] of allowed) {
+      expect(hits(await reports(file, code), rule), `${rule} in ${file}`).toBe(false);
+    }
   });
 });

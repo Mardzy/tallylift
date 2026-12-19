@@ -159,8 +159,9 @@ const rawValueSyntax = [
   { selector: 'Property > Literal[raw=/^\\d+(\\.\\d+)?$/]', message: RAW },
 ];
 /** Code rule 6: no `.map()` inside a `.map()` in JSX: the inner item is its own component. */
-const NESTED_MAP =
-  'JSXElement CallExpression[callee.property.name="map"] JSXElement CallExpression[callee.property.name="map"]';
+// Any `.map()` inside another in a component file: around JSX, in a fragment, or straight in the outer callback.
+// Logic that nests maps belongs in a .ts file.
+const NESTED_MAP = 'CallExpression[callee.property.name="map"] CallExpression[callee.property.name="map"]';
 /** An import, or an export from another module. */
 const FROM_MODULE = ':matches(ImportDeclaration, ExportNamedDeclaration, ExportAllDeclaration)';
 const RULE5 = 'Only the use<Screen>State hook has await, store calls and try/catch (Code rule 5).';
@@ -169,10 +170,6 @@ const RULE8_STORE =
 const RULE8_STORAGE = 'Only a store in STORE_FILES (eslint.config.js) reads or writes browser storage (Code rule 8).';
 const tallyliftRules = {
   'tallylift/class-name-last': 'error',
-  'tallylift/no-nested-map': [
-    'error',
-    { selector: NESTED_MAP, message: 'Make the inner item its own component (Code rule 6).' },
-  ],
   'tallylift/state-in-state-hooks': [
     'error',
     { selector: 'AwaitExpression', message: RULE5 },
@@ -295,7 +292,16 @@ export default defineConfig(
   },
 
   { files: NEW_CODE, rules: newCodeRules },
-  { files: NEW_CODE.map(dir => `${dir}/*.tsx`), rules: { 'max-lines': MAX_COMPONENT_LINES } },
+  {
+    files: NEW_CODE.map(dir => `${dir}/*.tsx`),
+    rules: {
+      'max-lines': MAX_COMPONENT_LINES,
+      'tallylift/no-nested-map': [
+        'error',
+        { selector: NESTED_MAP, message: 'Make the inner item its own component (Code rule 6).' },
+      ],
+    },
+  },
   { files: STATE_HOOKS, rules: { 'tallylift/state-in-state-hooks': 'off' } },
   { files: STORE_FILES, rules: { 'tallylift/no-new-store': 'off', 'tallylift/storage-in-stores': 'off' } },
   { files: FLAG_OWNERS, rules: { 'tallylift/flags-through-hooks': 'off' } },
@@ -354,6 +360,7 @@ export default defineConfig(
       'tallylift/no-new-store': 'off',
       'tallylift/storage-in-stores': 'off',
       'tallylift/flags-through-hooks': 'off',
+      'tallylift/no-nested-map': 'off',
     },
   },
   {

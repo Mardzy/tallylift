@@ -17,6 +17,7 @@ describe('scope check', () => {
   it('finds the issues a PR body closes', () => {
     expect(closedIssues('Closes #66\nfixes: #12, resolves #66 and see #9')).toEqual([66, 12]);
     expect(closedIssues('Part of #59')).toEqual([]);
+    expect(closedIssues('Closes:#3 and closes Mardzy/tallylift#4')).toEqual([3, 4]);
   });
 
   it("reads only the Scope section's paths", () => {

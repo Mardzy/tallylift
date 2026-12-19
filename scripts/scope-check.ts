@@ -20,7 +20,9 @@ export const ALWAYS_IN_SCOPE = ['docs/screenshots/', 'e2e/visual/__screenshots__
 
 /** Issue numbers the PR body closes (GitHub's closing keywords), in order, without repeats. */
 export function closedIssues(prBody: string): number[] {
-  const found = [...prBody.matchAll(/\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s*:?\s+#(\d+)\b/gi)];
+  const found = [
+    ...prBody.matchAll(/\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s*:?\s*(?:[\w.-]+\/[\w.-]+)?#(\d+)\b/gi),
+  ];
   return [...new Set(found.map(m => Number(m[1])))];
 }
 
@@ -119,16 +121,26 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const issues = closedIssues(process.env.PR_BODY ?? '');
   const repo = process.env.GITHUB_REPOSITORY ?? 'Mardzy/tallylift';
   const token = process.env.GH_TOKEN ?? '';
-  const bodies = new Map(await Promise.all(issues.map(async n => [n, await issueBody(repo, n, token)] as const)));
-  const result = checkScope(files, issues, bodies);
-  const text = report(result, error);
+  let result: ScopeResult | undefined;
+  let text: string;
+  try {
+    const bodies = new Map(await Promise.all(issues.map(async n => [n, await issueBody(repo, n, token)] as const)));
+    result = checkScope(files, issues, bodies);
+    text = report(result, error);
+  } catch (e) {
+    // Warn-only means an API outage (rate limit, 5xx) never turns the check red; with --error it does.
+    text = `scope: couldn't read the issue from GitHub, so nothing was checked (${String(e)}).`;
+    process.exitCode = error ? 1 : 0;
+  }
   console.log(text);
   if (process.env.GITHUB_STEP_SUMMARY) {
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${text}\n`);
   }
-  if (result.kind === 'checked' && process.env.GITHUB_ACTIONS) {
+  if (result?.kind === 'checked' && process.env.GITHUB_ACTIONS) {
     const level = error ? 'error' : 'warning';
     result.outside.forEach(f => console.log(`::${level} file=${f}::Outside the Scope of the issue this PR closes.`));
   }
-  process.exitCode = error && result.kind === 'checked' && result.outside.length > 0 ? 1 : 0;
+  if (result) {
+    process.exitCode = error && result.kind === 'checked' && result.outside.length > 0 ? 1 : 0;
+  }
 }
