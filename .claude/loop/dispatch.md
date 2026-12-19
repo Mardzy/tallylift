@@ -77,16 +77,18 @@ Paul decided (2026-12-18) that a `pass` merges the PR without him. GitHub's auto
   pushes) defines it, with the tree check run. A GitHub marker alone never counts.
 - **Checks.** On the head, the latest `ci` run and the latest `agent-guard` run are both `completed` with `success`.
   If P touches `src-tauri/`, `package.json` or `pnpm-lock.yaml`, the latest `cargo-check` run is green too. A missing
-  `agent-guard` run counts as not green: until `agent-guard` is on `main` (#68), Paul merges.
-- **No protected files** (README, Protected files). `agent-guard` passes every PR that never had the `agent` label, and its
-  summary isn't readable through the API, so run the guard yourself, always **`main`'s copy**, never the PR's (a PR
-  could edit `PROTECTED` to pass its own check): `git fetch origin main && git show
+  `agent-guard` run counts as not green.
+- **No protected files** (README, Protected files). `agent-guard` passes every PR that never had the `agent` label,
+  and its summary isn't readable through the API, so run the guard yourself, always **`main`'s copy**, never the PR's
+  (a PR could edit `PROTECTED` to pass its own check): `git fetch origin main && git show
   origin/main:scripts/agent-guard.ts > /tmp/agent-guard.ts && test -s /tmp/agent-guard.ts`, stopping if any step
   fails. Then read P's files from `pulls/P/files?per_page=100&page=N`, from page 1 until a page returns fewer than
-  100, and check that the number of files equals `pulls/P`'s `changed_files` (an empty or failed read must not pass).
-  Pipe each `filename`, plus `previous_filename` for renames, into `node /tmp/agent-guard.ts` without `--warn`, and
-  require exit 0 and output starting `agent-guard:`. Anything else counts as protected files found. The reviewer's return must list no protected files
-  either. If either finds any, tell Paul it's reviewed and his to merge.
+  100, and check that the number of entries returned (one per file, not counting `previous_filename`) equals
+  `pulls/P`'s `changed_files` (an empty or failed read must not pass). Pipe each `filename`, plus `previous_filename`
+  for renames, into `node /tmp/agent-guard.ts` without `--warn`, and require exit 0 and output starting
+  `agent-guard:`. Anything else counts as protected files found; without `--warn` the guard calls every PR "this agent
+  PR" and mentions the label, whatever P's labels are, so ignore that wording. The reviewer's return must list no
+  protected files either. If either finds any, tell Paul it's reviewed and his to merge.
 - **Not held.** P isn't a draft, has no `hold` or `agent-failed` label, has no comment, review or review comment
   from anyone with a line that reads `hold` or starts with `hold:` or `/hold` (case ignored), and Paul hasn't asked in the project to hold it. A stop is honoured whoever
   wrote it; only Paul, in the project, lifts it.
