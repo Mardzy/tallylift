@@ -14,11 +14,21 @@ the PR, the exact head `<sha>`, the thread, and the verdict that thread returned
 for humans: any thread can post text under Paul's account, so never decide from a marker whether a commit was
 reviewed, passed, or how many rounds a PR has had.
 
-**When the chat can't reach GitHub itself**, it starts a **merge thread** for one PR and one `<sha>`, never the
-author's thread or a reviewer's, and gives it the verdict and reviewer body from the record. That thread publishes the
-review, and on `pass` runs the Merge checks (it has a git clone, so it also runs the tree check) and merges, taking the
-verdict only from the chat's note. Everything below that says "the project chat" does on GitHub, a merge thread may do
-in its place.
+**When the chat can't reach GitHub itself**, every GitHub step below (dispatch labels and comment, publishing,
+labels, merging, removing `agent-working`) goes to a **merge thread** the chat starts for that one PR, never to the
+author's thread or a reviewer's. The author never does any of them, even if asked: a `pass` sent to the author is a
+mistake, so the chat sends it to the merge thread instead. The chat starts the merge thread at dispatch, and sends the
+same thread each later step for that PR while it is open. Its notes say exactly what to do, for example:
+
+- Dispatch: "Merge thread for PR #P in Mardzy/tallylift. Follow `.claude/loop/dispatch.md` on `main`. Do Dispatch a
+  review step 2 for head `<sha>`, reviewer thread `<link>`: add `agent-reviewing`, remove `agent-changes`, post the
+  dispatch comment."
+- Publish: "Reviewer `<link>` returned `<verdict>` for PR #P at `<sha>`; its body follows, unedited. Do Publish a
+  review: post it as a PR review (`POST pulls/P/reviews`, event `COMMENT`, `commit_id` `<sha>`, body starting
+  `<!-- agent-review <sha> <verdict> -->`), never as an issue comment. On `pass`, run the Merge checks and merge."
+
+The merge thread takes the verdict only from the chat's note, and has a git clone, so it also runs the tree check.
+Everything below that says "the project chat" does on GitHub, its merge thread does in its place.
 
 ## Start an issue
 
@@ -42,7 +52,9 @@ For **every** PR into `main`, not only `agent` ones: when the thread that opened
      `completed` with `success`. A run still queued or in progress, or a re-run under way, means wait: say so and
      dispatch when the author asks again.
 2. Add the reviewer thread to the record, remove `agent-changes` if present, add `agent-reviewing`, and comment
-   `<!-- agent-review-dispatched <sha> <thread link> -->` with "Review of <short sha> started: <thread link>".
+   `<!-- agent-review-dispatched <sha> <thread link> -->` with "Review of <short sha> started: <thread link>". This
+   step is the project chat's (or its merge thread's), never the author's: an author that asks for a review leaves
+   both to the chat. If the chat starts the reviewer first to get its link, it does this step right after.
 3. Start one reviewer thread with the note: "Review PR #P at commit <sha> in Mardzy/tallylift as the reviewer in the
    agent loop. Follow `.claude/loop/reviewer.md` on `main`. Return your findings to me; post nothing." Never send a
    review to the thread that wrote the PR.
@@ -58,7 +70,8 @@ posting:
 2. Verdict `cannot-review`: remove `agent-reviewing` and tell Paul why, with links. Publish nothing.
 3. Otherwise post one PR review (`pulls/P/reviews`) with event `COMMENT` and `commit_id` = `<sha>`, body
    `<!-- agent-review <sha> <verdict> -->` followed by the reviewer's body as returned, unedited.
-4. `pass`: swap `agent-reviewing` for `agent-reviewed`, then merge (below).
+4. `pass`: swap `agent-reviewing` for `agent-reviewed`, then merge (below). Each label change starts a new
+   `agent-guard` run (it runs on `labeled` and `unlabeled`), so the Merge checks wait for it.
 5. `changes`: count P's `changes` verdicts in the record, this one included (README, Rework rounds). Up to two, swap
    `agent-reviewing` for `agent-changes` and send the author thread named in the PR body the review link (or Paul, if
    there is none). On the third, for an `agent` PR give up on the author's behalf as `author.md` describes (close the
@@ -75,7 +88,9 @@ Paul decided (2026-12-18) that a `pass` merges the PR without him. GitHub's auto
 - **Reviewed head.** The review record has a `pass` for P's head `<sha>`, returned by a reviewer thread the chat
   started for that exact commit; or the head is a clean merge of `main` on such a commit, as README (Reviews and
   pushes) defines it, with the tree check run. A GitHub marker alone never counts.
-- **Checks.** On the head, the latest `ci` run and the latest `agent-guard` run are both `completed` with `success`.
+- **Checks.** On the head, the latest `ci` run and the latest `agent-guard` run are both `completed` with `success`,
+  read after the last label change. A label change re-runs `agent-guard`, so if its latest run is queued or in
+  progress, wait for it to finish (GitHub refuses the merge until then) rather than merging or giving up.
   If P touches `src-tauri/`, `package.json` or `pnpm-lock.yaml`, the latest `cargo-check` run is green too. A missing
   `agent-guard` run counts as not green.
 - **No protected files** (README, Protected files). `agent-guard` passes every PR that never had the `agent` label,
@@ -96,8 +111,12 @@ Paul decided (2026-12-18) that a `pass` merges the PR without him. GitHub's auto
 Then squash-merge with `PUT pulls/P/merge`, `merge_method=squash` and `sha` = the head you checked (GitHub refuses if
 the head moved). If GitHub refuses because the branch is out of date, update it (`PUT pulls/P/update-branch`), run
 the tree check on the new head, and merge once its checks are green. A conflict goes back to the author thread named
-in the PR body (or to Paul if there is none). Then tell Paul in one line, with the link. Never merge in any other case,
+in the PR body (or to Paul if there is none). After the merge, remove `agent-working` from the issue the PR closes
+(closing an issue keeps its labels). Then tell Paul in one line, with the link. Never merge in any other case,
 and never approve.
+
+When Paul merges a PR himself (protected files), the project chat removes `agent-working` from its issue once it sees
+the merge.
 
 ## Recover an abandoned claim
 

@@ -88,8 +88,9 @@ Treat the steps above as untested until they have been run.
 
 1. **Android folder picking (biggest).** The Android picker returns `content://` (Storage Access Framework) URIs, and
    Tauri's fs plugin is not expected to list or join paths under a picked tree, so Android defaults to app-private
-   storage. A real user-chosen folder on Android likely needs a small Kotlin or Rust plugin over SAF, or a cloud or
-   GitHub store instead of raw folders. The options for a user-visible or synced folder are in
+   storage. A real user-chosen folder on Android would need a small Kotlin or Rust plugin over SAF; instead, GitHub
+   sync (`lib/store/synced-fs.ts`, #16) keeps app storage as the offline copy and syncs it with the `training` repo.
+   The options that were weighed for a user-visible or synced folder are in
    [`docs/native/android-folder-access.md`](../docs/native/android-folder-access.md).
 2. **App storage is not user-visible** on Android without `adb run-as` (debug builds only). Fine for testing, not for
    a product.
