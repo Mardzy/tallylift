@@ -186,16 +186,45 @@ instead of keeping a long-lived branch.
 
 ## Guard rails
 
+Every Code rule ([AGENTS.md](../AGENTS.md#code-rules)) and convention on this page that a tool can check, and what
+checks it. Lint rules apply to `src/app`, `src/ui`, `src/shared` and `src/features` (legacy files are quarantined in
+[`eslint.config.js`](../eslint.config.js)); a report names the rule, and the `tallylift/*` rules are in
+[`eslint-rules/tallylift.js`](../eslint-rules/tallylift.js). [`test/code-rules.test.ts`](../test/code-rules.test.ts)
+feeds each lint rule below code that breaks it, so a rule that stops firing fails `pnpm test`.
+
 | Rule | Checked by |
 | --- | --- |
-| Formatting | Prettier (`pnpm format:check`) |
-| No `style` props, no hardcoded text, tokens in styles files, function length, import direction, context rules, no `forwardRef`, React hooks, accessibility, async mistakes | ESLint (`pnpm lint`), strict for `src/app`, `src/ui`, `src/shared` and `src/features` |
-| No feature imports another, `strings.ts` shape | `test/code-rules.test.ts` |
-| Size and style metrics | `scripts/code-metrics.ts`, on each CI run's summary page |
+| 1. No `style` props | ESLint `react/forbid-dom-props`, `react/forbid-component-props` |
+| 1. `makeStyles` only in a `use<Name>Styles.styles.ts` file | ESLint `@griffel/styles-file`, `@griffel/hook-naming` |
+| 1. The caller's `className` last in `mergeClasses` | ESLint `tallylift/class-name-last` |
+| 2. Tokens only: no hex, `rgb()`, `px`, `rem`, `em`, `ms` or bare numbers in styles files | ESLint `no-restricted-syntax` in `*.styles.ts` |
+| 3. No UI text in components: JSX text, text props, `showToast(…)` | ESLint `react/jsx-no-literals`, `no-restricted-syntax` |
+| 3. `strings.ts` holds only strings and functions of one named-params object | `test/code-rules.test.ts` |
+| 3. `ui/` has no strings | ESLint `no-restricted-imports` in `src/ui` |
+| 4. Fluent components first: no raw `button`, `input`, `select`, `textarea`, `dialog`, `a`, `label`, `progress` | ESLint `react/forbid-elements` |
+| 5. `await`, `try`/`catch`, `useStore()` and `lib/store` imports only in `use<Screen>State` | ESLint `tallylift/state-in-state-hooks` |
+| 5. Context from `@fluentui/react-context-selector`, created with `undefined`, never exported | ESLint `no-restricted-properties` (`React.createContext`, `React.useContext`), `@fluentui/no-context-default-value`, `@fluentui/ban-context-export` |
+| 6. One component per file | ESLint `react/no-multi-comp` |
+| 6. Component files under 150 lines, functions under 80 | ESLint `max-lines` (`.tsx`), `max-lines-per-function` |
+| 6. No `.map()` inside a `.map()` in JSX | ESLint `tallylift/no-nested-map` |
+| 7. Imports point down | ESLint `no-restricted-imports` per folder |
+| 7. A feature never imports another feature | `test/code-rules.test.ts` |
+| 8. No new global store: `zustand` only in the stores listed in `STORE_FILES` | ESLint `tallylift/no-new-store` |
+| 8. Browser storage (`localStorage`, `sessionStorage`, `indexedDB`) only in those stores | ESLint `tallylift/storage-in-stores` |
+| 9. Pure functions and hooks each have a test next to them | `test/code-rules.test.ts` |
+| 9. No `forwardRef`; `import * as React` | ESLint `no-restricted-properties`, `no-restricted-syntax` |
+| React hooks, accessibility, async mistakes | ESLint `react-hooks/*`, `jsx-a11y/*`, `@typescript-eslint/no-floating-promises`, `no-misused-promises` |
+| Flags read with `useFlag` / `isFlagOn` only | ESLint `tallylift/flags-through-hooks` |
 | Every flag has an owner issue and a date; old flags listed | `src/shared/flags/flags.test.ts`; `scripts/flags.ts` (`pnpm flags`), on each CI run's summary page |
+| Formatting | Prettier (`pnpm format:check`) |
+| A PR changes only its issue's Scope | `scope` check (`scripts/scope-check.ts`, `.github/workflows/scope.yml`): warns today |
+| Size and style metrics | `scripts/code-metrics.ts`, on each CI run's summary page |
 | Merging | The `Main` ruleset requires a PR and passing checks |
 | While an agent writes | `.claude/hooks/lint-edited.mjs` lints each edited file and returns the errors |
 | Starting a component | The `new-component`, `token-lookup` and `lint-check` skills in `.claude/skills/` |
+
+Forms rules wait on [#58](https://github.com/Mardzy/tallylift/issues/58) and get a check when it lands. A rule needs
+an exception only with an `eslint-disable-next-line` comment that says why, as with the chart's custom property above.
 
 Everything else (where a split between container and presentational falls, when to promote to `ui/`, which Fluent
 component fits) is judgement, made in review against this page.
