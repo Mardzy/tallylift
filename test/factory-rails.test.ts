@@ -19,6 +19,7 @@ describe('agent guard', () => {
       '.github/CODEOWNERS',
       'scripts/agent-guard.ts',
       'scripts/ci-affected.ts',
+      'scripts/scope-check.ts',
       'src-tauri/tauri.conf.json',
       'src-tauri/tauri.android.conf.json',
       'src-tauri/capabilities/default.json',

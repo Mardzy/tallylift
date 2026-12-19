@@ -1,0 +1,50 @@
+# Scope check (#66): lists the files a PR changes outside the Scope of the issue it closes (`Closes #N`), from that
+# issue's `## Scope` section. Warn first, then error: it only warns today. To make it fail, add `--error` to the
+# `node` line below (and, if it should block merging, add `scope` to the Main ruleset's required checks).
+#
+# Like agent-guard, it runs main's copy of the script and never checks out or runs the PR's code: it reads the PR's
+# file list and body from the API and the event. A PR that edits the script is checked with the old copy until it
+# merges.
+name: scope
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+concurrency:
+  group: scope-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+  pull-requests: read
+  issues: read
+jobs:
+  scope:
+    name: scope
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Check the files against the issue's Scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          # Passed through the environment, never pasted into the script: the body is the PR author's text.
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          if [ ! -f scripts/scope-check.ts ]; then
+            echo "scope: scripts/scope-check.ts isn't on main yet; nothing to run." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          : > "$RUNNER_TEMP/files.txt"
+          for page in $(seq 1 30); do
+            batch=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100&page=$page" \
+              --jq '.[] | .filename, (.previous_filename // empty)')
+            [ -z "$batch" ] && break
+            echo "$batch" >> "$RUNNER_TEMP/files.txt"
+          done
+          node scripts/scope-check.ts < "$RUNNER_TEMP/files.txt"

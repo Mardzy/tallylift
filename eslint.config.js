@@ -16,9 +16,19 @@ import { defineConfig, globalIgnores } from 'eslint/config';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 import fluentui from './eslint-rules/fluentui.js';
+import tallylift from './eslint-rules/tallylift.js';
 
 const NEW_CODE = ['src/app/**', 'src/ui/**', 'src/shared/**', 'src/features/**'];
 const TEST_FILES = ['test/**', 'e2e/**', '**/*.test.{ts,tsx}', '**/*.spec.{ts,tsx}'];
+/** Code rule 5: the screen state hooks, the only place with `await`, store calls and `try`/`catch`. */
+const STATE_HOOKS = NEW_CODE.map(dir => `${dir.replace('/**', '')}/**/use*State.{ts,tsx}`);
+/**
+ * Code rule 8: the global stores that may use zustand and localStorage. No new one without an issue that says why
+ * (docs/conventions.md#state); add it here in that issue's PR.
+ */
+const STORE_FILES = ['src/shared/flags/useFlagsStore.ts', 'src/shared/storage/**'];
+/** Feature flags are read with useFlag/isFlagOn; only the flags module and the developer screen touch the store. */
+const FLAG_OWNERS = ['src/shared/flags/**', 'src/features/developer/**'];
 const NODE_FILES = ['scripts/**', '.claude/**', '*.config.{js,ts}', 'eslint-rules/**', '.pnpmfile.cjs', ...TEST_FILES];
 
 /** Fluent core rules (configs/core.js). */
@@ -145,9 +155,46 @@ const newCodeSyntax = [
 const rawValueSyntax = [
   { selector: 'Literal[value=/#[0-9a-fA-F]{3,8}\\b/]', message: RAW },
   { selector: 'Literal[value=/\\b(rgba?|hsla?)\\(/]', message: RAW },
-  { selector: 'Literal[value=/\\d+px\\b/]', message: RAW },
+  { selector: 'Literal[value=/\\d(px|r?em|m?s)\\b/]', message: RAW },
   { selector: 'Property > Literal[raw=/^\\d+(\\.\\d+)?$/]', message: RAW },
 ];
+/** Code rule 6: no `.map()` inside a `.map()` in JSX: the inner item is its own component. */
+// Any `.map()` inside another in a component file: around JSX, in a fragment, or straight in the outer callback.
+// Logic that nests maps belongs in a .ts file.
+const NESTED_MAP = 'CallExpression[callee.property.name="map"] CallExpression[callee.property.name="map"]';
+/** An import, or an export from another module. */
+const FROM_MODULE = ':matches(ImportDeclaration, ExportNamedDeclaration, ExportAllDeclaration)';
+const RULE5 = 'Only the use<Screen>State hook has await, store calls and try/catch (Code rule 5).';
+const RULE8_STORE =
+  'No new global store without an issue: data-folder content goes through the state hook (Code rule 8).';
+const RULE8_STORAGE = 'Only a store in STORE_FILES (eslint.config.js) reads or writes browser storage (Code rule 8).';
+const tallyliftRules = {
+  'tallylift/class-name-last': 'error',
+  'tallylift/state-in-state-hooks': [
+    'error',
+    { selector: 'AwaitExpression', message: RULE5 },
+    { selector: 'TryStatement', message: RULE5 },
+    { selector: "CallExpression[callee.name='useStore']", message: RULE5 },
+    { selector: `${FROM_MODULE}[source.value=/\\blib.store\\b/]`, message: RULE5 },
+  ],
+  'tallylift/no-new-store': ['error', { selector: `${FROM_MODULE}[source.value=/^zustand\\b/]`, message: RULE8_STORE }],
+  'tallylift/storage-in-stores': [
+    'error',
+    { selector: 'Identifier[name=/^(localStorage|sessionStorage|indexedDB)$/]', message: RULE8_STORAGE },
+  ],
+  'tallylift/flags-through-hooks': [
+    'error',
+    {
+      selector: 'ImportSpecifier[imported.name=/^(useFlagsStore|setFlag)$/]',
+      message: "Read a flag with useFlag('name') or isFlagOn('name') (docs/conventions.md#feature-flags).",
+    },
+  ],
+};
+/** Code rule 4: Fluent's components, not raw controls. */
+const FLUENT_FIRST = ['button', 'input', 'select', 'textarea', 'dialog', 'a', 'label', 'progress'].map(element => ({
+  element,
+  message: `Use Fluent's component instead of <${element}> (Code rule 4).`,
+}));
 const NO_STYLE = { propName: 'style', message: 'Style with makeStyles in a use<Name>Styles.styles.ts file.' };
 const newCodeRules = {
   '@fluentui/ban-context-export': 'error',
@@ -156,7 +203,12 @@ const newCodeRules = {
   // Replaces the core rule's list for new code, so it repeats the .only bans.
   'no-restricted-properties': [
     'error',
-    { object: 'React', property: 'forwardRef', message: 'React 19 takes ref as a prop: no forwardRef.' },
+    { object: 'React', property: 'forwardRef', message: 'React 19 takes ref as a prop: no forwardRef (Code rule 9).' },
+    ...['createContext', 'useContext'].map(property => ({
+      object: 'React',
+      property,
+      message: 'Use createContext and useContextSelector from @fluentui/react-context-selector (Code rule 5).',
+    })),
     { object: 'describe', property: 'only', message: 'describe.only should only be used during test development' },
     { object: 'it', property: 'only', message: 'it.only should only be used during test development' },
     { object: 'test', property: 'only', message: 'test.only should only be used during test development' },
@@ -165,7 +217,12 @@ const newCodeRules = {
   'react/forbid-component-props': ['error', { forbid: [NO_STYLE] }],
   'react/jsx-no-literals': ['error', { noStrings: true, ignoreProps: true }],
   'max-lines-per-function': ['error', { max: 80, skipBlankLines: true, skipComments: true }],
+  'react/no-multi-comp': 'error',
+  'react/forbid-elements': ['error', { forbid: FLUENT_FIRST }],
+  ...tallyliftRules,
 };
+/** Code rule 6: a component file stays under about 150 lines. */
+const MAX_COMPONENT_LINES = ['error', { max: 150, skipBlankLines: true, skipComments: true }];
 
 /**
  * Boundaries between the new folders: imports point down. That a feature never imports another feature is checked
@@ -175,7 +232,11 @@ const boundary = (...patterns) => ['error', { patterns }];
 const noFeatures = { group: ['**/features/**'], message: "Only a feature's own files and app/ import a feature." };
 const noApp = { group: ['**/app/**'], message: 'Nothing imports app/.' };
 const noShared = { group: ['**/shared/**'], message: 'ui/ is generic: it never imports shared/.' };
-const noData = { group: ['**/data/**'], message: 'ui/ takes everything as props: no data access.' };
+const noData = { group: ['**/data/**', '**/lib/**'], message: 'ui/ takes everything as props: no data access.' };
+const noStrings = {
+  group: ['**/strings', '**/strings.ts'],
+  message: 'ui/ has no strings: text arrives through props.',
+};
 
 export default defineConfig(
   globalIgnores([
@@ -223,6 +284,7 @@ export default defineConfig(
       'jsx-a11y': fixupPluginRules(jsxA11y),
       '@griffel': fixupPluginRules(griffel),
       '@fluentui': fluentui,
+      tallylift,
     },
     languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
     settings: { react: { version: 'detect' } },
@@ -230,7 +292,23 @@ export default defineConfig(
   },
 
   { files: NEW_CODE, rules: newCodeRules },
-  { files: ['src/ui/**'], rules: { 'no-restricted-imports': boundary(noFeatures, noApp, noShared, noData) } },
+  {
+    files: NEW_CODE.map(dir => `${dir}/*.tsx`),
+    rules: {
+      'max-lines': MAX_COMPONENT_LINES,
+      'tallylift/no-nested-map': [
+        'error',
+        { selector: NESTED_MAP, message: 'Make the inner item its own component (Code rule 6).' },
+      ],
+    },
+  },
+  { files: STATE_HOOKS, rules: { 'tallylift/state-in-state-hooks': 'off' } },
+  { files: STORE_FILES, rules: { 'tallylift/no-new-store': 'off', 'tallylift/storage-in-stores': 'off' } },
+  { files: FLAG_OWNERS, rules: { 'tallylift/flags-through-hooks': 'off' } },
+  {
+    files: ['src/ui/**'],
+    rules: { 'no-restricted-imports': boundary(noFeatures, noApp, noShared, noData, noStrings) },
+  },
   { files: ['src/shared/**'], rules: { 'no-restricted-imports': boundary(noFeatures, noApp) } },
   { files: ['src/features/**'], rules: { 'no-restricted-imports': boundary(noApp) } },
   {
@@ -275,6 +353,14 @@ export default defineConfig(
       'react/forbid-dom-props': 'off',
       'react/forbid-component-props': 'off',
       'no-restricted-syntax': ['error', newCodeSyntax[0]],
+      'max-lines': 'off',
+      'react/no-multi-comp': 'off',
+      'react/forbid-elements': 'off',
+      'tallylift/state-in-state-hooks': 'off',
+      'tallylift/no-new-store': 'off',
+      'tallylift/storage-in-stores': 'off',
+      'tallylift/flags-through-hooks': 'off',
+      'tallylift/no-nested-map': 'off',
     },
   },
   {
