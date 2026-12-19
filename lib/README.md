@@ -45,11 +45,12 @@ Until the two are shared as a package, **a parser fix in one must be mirrored in
 
 The app never reads files directly. Screens call hooks in [`src/data/`](../src/README.md#data), which use a
 `TrainingStore`, which talks only to `DataFs`. Today there are four `DataFs`: Tauri's fs plugin
-(`src/data/tauri-fs.ts`), memory, Node and GitHub sync (`store/synced-fs.ts`, over one of the others). **A cloud folder or GitHub store means writing another `DataFs` (or store),
-nothing else.**
+(`src/data/tauri-fs.ts`), memory, Node and GitHub sync (`store/synced-fs.ts`, over one of the others). **Another
+backend, such as a cloud folder, means writing another `DataFs` (or store), nothing else.**
 
 ## Known limits
 
 - **Data is re-read and re-parsed on every refresh.** Fine for dozens of logs; revisit for years of history on a phone.
-- **Concurrent edits.** Adding a set is read-modify-write on a whole file, so two devices editing the same day (for
-  example through a synced folder) can overwrite each other.
+- **Concurrent edits.** Adding a set is read-modify-write on a whole file, so two devices editing the same day
+  through a plain synced folder can overwrite each other. GitHub sync doesn't: it merges both edits line by line and
+  holds a file as a conflict, for the person to pick a side, when they changed the same lines (`store/synced-fs.ts`).
