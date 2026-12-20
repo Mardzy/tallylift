@@ -1,7 +1,9 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { describe, expect, it } from 'vitest';
-import { affected, SILO_FILES, SILO_TAGS, SMOKE_SPEC } from '../scripts/ci-affected.ts';
+import { afterEach, describe, expect, it } from 'vitest';
+import { affected, githubOutputs, SILO_FILES, SILO_TAGS, SMOKE_SPEC, summary } from '../scripts/ci-affected.ts';
 
 const ALL = [...SILO_TAGS, 'untagged'];
 
@@ -113,6 +115,134 @@ describe('which CI jobs a PR needs', () => {
 
 // A file mapped to one silo must only be imported by that silo's own files: otherwise a change to it can break
 // another silo's screens while CI runs only this silo's e2e job. Files imported more widely stay unmapped (run all).
+// What the `changes` job writes with --github: its outputs and the run's summary page.
+describe('GitHub outputs and summary', () => {
+  const why = (...reasons: string[]) => ['', '<details><summary>Why</summary>', '', ...reasons, '', '</details>', ''];
+
+  it('a docs-only change', () => {
+    const a = affected(['docs/data-format.md']);
+    expect(githubOutputs(a)).toBe('app=false\nvisual=false\ncargo=false\ne2e=[]\n');
+    expect(summary(a)).toBe(
+      [
+        '### Jobs this PR runs',
+        '',
+        '- typecheck, unit, build: false',
+        '- e2e: none',
+        '- visual: false',
+        '- cargo check: false',
+        ...why('- docs/data-format.md: docs or editor config, lint only'),
+      ].join('\n'),
+    );
+  });
+
+  it("one silo's change", () => {
+    const a = affected(['src/features/train/x.ts']);
+    expect(githubOutputs(a)).toBe('app=true\nvisual=true\ncargo=false\ne2e=["@train","@shell"]\n');
+    expect(summary(a)).toBe(
+      [
+        '### Jobs this PR runs',
+        '',
+        '- typecheck, unit, build: true',
+        '- e2e: @train, @shell',
+        '- visual: true',
+        '- cargo check: false',
+        ...why('- src/features/train/x.ts: feature folder, e2e @train'),
+      ].join('\n'),
+    );
+  });
+
+  it('package.json: everything', () => {
+    const a = affected(['package.json']);
+    expect(githubOutputs(a)).toBe(`app=true\nvisual=true\ncargo=true\ne2e=${JSON.stringify(ALL)}\n`);
+    expect(summary(a)).toBe(
+      [
+        '### Jobs this PR runs',
+        '',
+        '- typecheck, unit, build: true',
+        `- e2e: ${ALL.join(', ')}`,
+        '- visual: true',
+        '- cargo check: true',
+        ...why('- package.json: CI or toolchain, everything'),
+      ].join('\n'),
+    );
+  });
+
+  it('no e2e: unit tests only', () => {
+    const a = affected(['test/plan.test.ts', 'README.md']);
+    expect(githubOutputs(a)).toBe('app=true\nvisual=false\ncargo=false\ne2e=[]\n');
+    expect(summary(a)).toBe(
+      [
+        '### Jobs this PR runs',
+        '',
+        '- typecheck, unit, build: true',
+        '- e2e: none',
+        '- visual: false',
+        '- cargo check: false',
+        ...why(
+          '- test/plan.test.ts: unit tests, typecheck/unit/build',
+          '- README.md: docs or editor config, lint only',
+        ),
+      ].join('\n'),
+    );
+  });
+});
+
+// The CLI as the workflow will call it (#114): plain `node`, changed files on stdin.
+describe('the --github CLI', () => {
+  const dirs: string[] = [];
+  afterEach(() => {
+    for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+  });
+  const files = () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ci-affected-'));
+    dirs.push(dir);
+    return { output: join(dir, 'output'), summary: join(dir, 'summary') };
+  };
+  const run = (env: Record<string, string>, args = ['--github']) => {
+    const { GITHUB_OUTPUT: _o, GITHUB_STEP_SUMMARY: _s, ...rest } = process.env;
+    return spawnSync(process.execPath, ['scripts/ci-affected.ts', ...args], {
+      input: 'src/features/train/x.ts\n',
+      encoding: 'utf8',
+      env: { ...rest, ...env },
+    });
+  };
+  const a = affected(['src/features/train/x.ts']);
+
+  it('appends the outputs and summary, keeping what the files already hold, and prints pretty JSON', () => {
+    const f = files();
+    writeFileSync(f.output, 'earlier=1\n');
+    writeFileSync(f.summary, '# Earlier step\n');
+    const r = run({ GITHUB_OUTPUT: f.output, GITHUB_STEP_SUMMARY: f.summary });
+    expect(r.status).toBe(0);
+    expect(readFileSync(f.output, 'utf8')).toBe(`earlier=1\n${githubOutputs(a)}`);
+    expect(readFileSync(f.summary, 'utf8')).toBe(`# Earlier step\n${summary(a)}`);
+    expect(r.stdout).toBe(`${JSON.stringify(a, null, 2)}\n`);
+  });
+
+  it.each([
+    ['GITHUB_OUTPUT', { GITHUB_STEP_SUMMARY: 'summary' }],
+    ['GITHUB_STEP_SUMMARY', { GITHUB_OUTPUT: 'output' }],
+  ])('exits 1 without %s and writes nothing', (_missing, which) => {
+    const f = files();
+    const env = Object.fromEntries(
+      Object.entries(which).map(([k, v]) => [k, v === 'output' ? f.output : f.summary]),
+    ) as Record<string, string>;
+    const r = run(env);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('--github needs GITHUB_OUTPUT and GITHUB_STEP_SUMMARY');
+    expect(r.stdout).toBe('');
+    expect(readdirSync(dirname(f.output))).toEqual([]);
+  });
+
+  it('without --github: one line of JSON and no files touched', () => {
+    const f = files();
+    const r = run({ GITHUB_OUTPUT: f.output, GITHUB_STEP_SUMMARY: f.summary }, []);
+    expect(r.status).toBe(0);
+    expect(r.stdout).toBe(`${JSON.stringify(a)}\n`);
+    expect(readdirSync(dirname(f.output))).toEqual([]);
+  });
+});
+
 describe('silo files are only used inside their silo', () => {
   const sources: string[] = [];
   const walk = (dir: string) => {
