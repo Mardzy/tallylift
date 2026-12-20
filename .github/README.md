@@ -143,13 +143,14 @@ binds admins too. It:
 - requires an extra approval for unattributed changes (`require_extra_approval_for_unattributed_changes`), commits
   no person made. A commit from the `update screenshots` workflow (`github-actions[bot]`) counts, so after it
   the PR's runs wait as **action required** until Paul approves them on the PR;
-- requires the `ci` check, with the branch up to date with `main` before merge ("Require branches to be up to date");
+- requires the `ci` and `agent-guard` checks, without requiring the branch to be up to date with `main` ("Require
+  branches to be up to date" is off, so an open PR doesn't need `main` merged in each time `main` moves);
 - allows squash merge only;
 - blocks force-pushes and deleting `main`;
 - has a code coverage rule (80% minimum). Nothing in CI uploads coverage to GitHub yet, so the rule has no report to
   check; confirm what it does on a PR before relying on it.
 
-`ci` is the only required check. It waits for every job in `check.yml` and fails if one failed or was cancelled, so it
+`ci` is the only required build check (`agent-guard` is the other required check: [docs/factory.md](../docs/factory.md)). It waits for every job in `check.yml` and fails if one failed or was cancelled, so it
 stands in for all of them. Don't require a job such as `e2e (@train)` or `visual` directly: a PR that doesn't need one
 never reports it, so GitHub would wait for it forever.
 
@@ -170,12 +171,13 @@ id=$(gh api repos/Mardzy/tallylift/rulesets --jq '.[] | select(.name == "Main") 
 gh api repos/Mardzy/tallylift/rulesets/$id | jq '{name, target, enforcement, conditions, bypass_actors,
   rules: (.rules | map(
     if .type == "pull_request" then .parameters.allowed_merge_methods = ["squash"]
-    elif .type == "required_status_checks" then .parameters.strict_required_status_checks_policy = true
-      | .parameters.required_status_checks = [{context: "ci", integration_id: 15368}]
+    elif .type == "required_status_checks" then .parameters.strict_required_status_checks_policy = false
+      | .parameters.required_status_checks = [{context: "ci", integration_id: 15368},
+          {context: "agent-guard", integration_id: 15368}]
     else . end))} | del(.. | nulls)' | gh api -X PUT repos/Mardzy/tallylift/rulesets/$id --input -
 ```
 
-`integration_id` 15368 is GitHub Actions, so only a `ci` check reported by Actions counts. `del(.. | nulls)` drops
+`integration_id` 15368 is GitHub Actions, so only `ci` and `agent-guard` checks reported by Actions count. `del(.. | nulls)` drops
 unset fields such as the coverage rule's `max_coverage_drop`, which the read returns as `null`.
 
 To see the current state (read only):
