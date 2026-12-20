@@ -57,7 +57,7 @@ grouped list, as in GitHub's mobile app.
 | `#/more/settings` | New home of Settings; `#/profile/settings` redirects | Settings is not part of Profile |
 | `#/more/settings/developer` | New home of Feature flags; the old path redirects | Follows Settings |
 | `#/more/sync` | New: the GitHub sync screen | Sync needs room for conflicts and set-aside copies |
-| `#/more/coach`, `#/more/coach/about`, `#/more/coach/key` | New: AI coach settings, About the AI coach, the key form (#118) | Setup mirrors GitHub sync; see AI coach |
+| `#/more/coach`, `#/more/coach/about`, `#/more/coach/key` | New: AI coach settings, About the AI coach, the key form (#118) | Setup mirrors GitHub sync; see [coach.md](coach.md#setup-screens) |
 | Everything else | Unchanged | Deep links and e2e specs keep working |
 
 Fixed redirects use `REDIRECTS` in the routes table, so Back never lands on an old link. The one redirect that depends
@@ -392,5 +392,5 @@ Every route in `src/routes.tsx` and every screen outside the router, with its sc
   stay in the prototype, not in the repo, by Paul's choice.
 - **Refactor and restyle combined (2026-12-19).** Paul merged the #41 cleanup and the restyle into one PR per feature
   and dropped the `restyle` flag, so no feature is worked twice; see How the restyle lands.
-- **AI coach journey map (2026-12-20).** #118 added the AI coach to the prototype (ten journeys) and the AI coach
-  section above, from Paul's decisions in #117 and #118; it also names the coach plugin's screens apart from it.
+- **AI coach journey map (2026-12-20).** #118 added the AI coach to the prototype (ten journeys) and its spec,
+  [coach.md](coach.md), from Paul's decisions in #117 and #118; it also names the coach plugin's screens apart from it.

@@ -190,6 +190,7 @@ From #118; the build issues #127 to #131 check their part against these.
   the bar.
 - It uses the README's tokens and components (48 px buttons, cards, sheets); new components are listed above with
   their owning issue.
+- This file answers, for each build issue in #117, every layout and behaviour question it would otherwise ask.
 - Both ways into About and the key form (the button with no key, More → AI coach) work, return to the starting
   screen, and Back goes up from each.
 - Screenshots at 360 px in light and dark + left-handed, plus the wide panels, are in project files
