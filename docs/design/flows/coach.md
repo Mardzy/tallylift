@@ -64,7 +64,7 @@ wide panel sizes are in the project files, `tallylift/chat/`.
   inline panel would squeeze the detail under 300 px, so it overlays.
 - **Left-handed**: the side panel opens on the left (away from the mirrored sidebar), and the header and composer
   mirror. Your messages stay on the trailing side, as in every chat.
-- **Header**: title "AI coach", then **New conversation** (only once there are messages) and **Close**, both 48 px
+- **Header**: title "AI coach" (with "Not set up" under it while there is no key), then **New conversation** (only once there are messages) and **Close**, both 48 px
   icon buttons.
 - **Composer** at the bottom: a multi-line text field (grows to about five lines), **Send** as a 48 px accent icon
   button (disabled while empty), Enter sends and Shift+Enter adds a line. Under it, in `Caption1`: the model and "dictate
@@ -75,7 +75,7 @@ wide panel sizes are in the project files, `tallylift/chat/`.
 - **No screen context** (Paul, 2026-12-20): the AI coach carries nothing from the screen behind it and is the same
   chat on every screen. It works from the data folder: for a set with no exercise named ("50 for 10"), the exercise is
   the **first exercise in today's workout with sets left**, read from today's log; an exercise the person names wins;
-  with no workout today it asks which exercise, rather than guessing. A correction or delete with no exercise named
+  with no workout today, or every set of today's workout already logged, it asks which exercise, rather than guessing. A correction or delete with no exercise named
   ("the second set was 8") applies to the exercise the AI coach last logged in this conversation, else that same
   first exercise. Reason: one rule that gives the same answer from
   any screen, and no screen has to publish state for the chat.
@@ -90,14 +90,15 @@ wide panel sizes are in the project files, `tallylift/chat/`.
 | Answer | Plain `Body1` text, no bubble, full width; may end with a link button or suggestion chips | The AI coach's words |
 | Action line | One row per write: success check icon, what changed and its before → after, **Undo** as a 48 px text button; stroke `colorNeutralStroke2`, `borderRadius2XLarge` | Every write that applied |
 | Undone line | The same row struck through, tertiary text, "Undone", no buttons | After Undo |
-| Confirm card | Card with a "Needs your OK" pill, a title that is the question, the change (a list with − and + lines for edits, the whole split for a new one), then **Apply** (primary) and **Cancel** | Structure, and numbers you didn't type this turn |
+| Confirm card | Card with a "Needs your OK" pill, a title that is the question, the change (a list with − and + lines for edits, the whole split for a new one), then **Apply** (primary; it may name the change, such as "Log it" or "Start this split") and **Cancel** | Structure, and numbers you didn't type this turn |
 | Delete card | The same card with a danger border and pill, **Delete** as a danger button with the trash icon | Every delete |
 | Cancelled line | One muted line: "<title> · Cancelled, nothing changed" | After Cancel |
 | Working line | Three dots and what it is doing ("Building your split…"), Send becomes **Stop** | While streaming |
 | Error | Fluent `MessageBar` in the transcript, with its action | The error codes below |
 
-- **What applies straight away** (an action line): sets (log, change, start the due session), bodyweight,
-  measurements and profile details, when every number came from what you typed this turn.
+- **What applies straight away** (an action line): adding or changing a set, a bodyweight or measurement entry (an
+  earlier one too) or a profile detail, and starting the due session, when every number came from what you typed this
+  turn. Changing an entry is treated like changing a set: your own numbers, shown before → after, with Undo.
   Starting the session that is due counts as a set-level write because it is the same as tapping Start on Train and
   changes nothing in the rotation; a different session is structure. (This reads Paul's "sessions need Apply" as the
   rotation, not the due one; one line in the PR asks him to confirm.)
