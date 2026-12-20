@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { affected, SILO_FILES, SILO_TAGS, SMOKE_SPEC } from '../scripts/ci-affected.ts';
+import { affected, githubOutputs, SILO_FILES, SILO_TAGS, SMOKE_SPEC, summary } from '../scripts/ci-affected.ts';
 
 const ALL = [...SILO_TAGS, 'untagged'];
 
@@ -113,6 +113,78 @@ describe('which CI jobs a PR needs', () => {
 
 // A file mapped to one silo must only be imported by that silo's own files: otherwise a change to it can break
 // another silo's screens while CI runs only this silo's e2e job. Files imported more widely stay unmapped (run all).
+// What the `changes` job writes with --github: its outputs and the run's summary page.
+describe('GitHub outputs and summary', () => {
+  const why = (...reasons: string[]) => ['', '<details><summary>Why</summary>', '', ...reasons, '', '</details>', ''];
+
+  it('a docs-only change', () => {
+    const a = affected(['docs/data-format.md']);
+    expect(githubOutputs(a)).toBe('app=false\nvisual=false\ncargo=false\ne2e=[]\n');
+    expect(summary(a)).toBe(
+      [
+        '### Jobs this PR runs',
+        '',
+        '- typecheck, unit, build: false',
+        '- e2e: none',
+        '- visual: false',
+        '- cargo check: false',
+        ...why('- docs/data-format.md: docs or editor config, lint only'),
+      ].join('\n'),
+    );
+  });
+
+  it("one silo's change", () => {
+    const a = affected(['src/features/train/x.ts']);
+    expect(githubOutputs(a)).toBe('app=true\nvisual=true\ncargo=false\ne2e=["@train","@shell"]\n');
+    expect(summary(a)).toBe(
+      [
+        '### Jobs this PR runs',
+        '',
+        '- typecheck, unit, build: true',
+        '- e2e: @train, @shell',
+        '- visual: true',
+        '- cargo check: false',
+        ...why('- src/features/train/x.ts: feature folder, e2e @train'),
+      ].join('\n'),
+    );
+  });
+
+  it('package.json: everything', () => {
+    const a = affected(['package.json']);
+    expect(githubOutputs(a)).toBe(`app=true\nvisual=true\ncargo=true\ne2e=${JSON.stringify(ALL)}\n`);
+    expect(summary(a)).toBe(
+      [
+        '### Jobs this PR runs',
+        '',
+        '- typecheck, unit, build: true',
+        `- e2e: ${ALL.join(', ')}`,
+        '- visual: true',
+        '- cargo check: true',
+        ...why('- package.json: CI or toolchain, everything'),
+      ].join('\n'),
+    );
+  });
+
+  it('no e2e: unit tests only', () => {
+    const a = affected(['test/plan.test.ts', 'README.md']);
+    expect(githubOutputs(a)).toBe('app=true\nvisual=false\ncargo=false\ne2e=[]\n');
+    expect(summary(a)).toBe(
+      [
+        '### Jobs this PR runs',
+        '',
+        '- typecheck, unit, build: true',
+        '- e2e: none',
+        '- visual: false',
+        '- cargo check: false',
+        ...why(
+          '- test/plan.test.ts: unit tests, typecheck/unit/build',
+          '- README.md: docs or editor config, lint only',
+        ),
+      ].join('\n'),
+    );
+  });
+});
+
 describe('silo files are only used inside their silo', () => {
   const sources: string[] = [];
   const walk = (dir: string) => {
