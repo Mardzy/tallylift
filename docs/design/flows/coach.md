@@ -13,7 +13,7 @@ wide panel sizes are in the project files, `tallylift/chat/`.
 ## Names: AI coach and the coach plugin
 
 - **The person only ever sees "AI coach"**, two words, never "coach" or "chat" alone: the More row, the floating
-  button, the panel title, About the AI coach, Set up the AI coach. Code keeps `chat` (`src/features/chat/`,
+  button's accessible name, the panel title, About the AI coach, Set up the AI coach. Code keeps `chat` (`src/features/chat/`,
   `e2e/chat.spec.ts`, `@chat`). Reason: "coach" alone already means the coach plugin in this app.
 - **The coach plugin's things are named for what they are**, never "the coach": Results says **Weekly review**
   (today "Coach review", `HistoryScreen.tsx`), the review's lead says "Your weekly reviews", the review page's
@@ -25,8 +25,9 @@ wide panel sizes are in the project files, `tallylift/chat/`.
 
 ## Ways in
 
-- **The floating button** (`AI coach`, sparkle icon and label, 48 px tall, `aria-label` "AI coach") on every screen
-  inside the shell; not in first run and not on the AI coach's own settings screens.
+- **The floating button**: the text **AI** followed by a chat icon, 48 px tall, `aria-label` "AI coach" (Paul,
+  2026-12-20: short enough not to crowd the screen; screen readers still hear the full name), on every screen inside
+  the shell; not in first run and not on the AI coach's own settings screens.
 - **Train's `…` menu** also has an **AI coach** row, because the button yields to Log set on Train (below).
 - **More → AI coach** (`#/more/coach`), in the *App* group after GitHub sync, before About; from 1024 px it is a
   sidebar item in the same place. Its secondary text is the status: **Not set up**, or **Ready · <model>**.
@@ -63,19 +64,21 @@ wide panel sizes are in the project files, `tallylift/chat/`.
   inline panel would squeeze the detail under 300 px, so it overlays.
 - **Left-handed**: the side panel opens on the left (away from the mirrored sidebar), and the header and composer
   mirror. Your messages stay on the trailing side, as in every chat.
-- **Header**: title "AI coach", under it one line **Sees: <screen context>** (for example "Train · Pull A · Underhand
-  Lat Pulldown"), one line truncated with an ellipsis (the full text is its tooltip and accessible name), then **New
-  conversation** (only once there are messages) and **Close**, both 48 px icon buttons. The Sees line replaces the
-  screen-context chip #130 first described: it costs no transcript space.
+- **Header**: title "AI coach", then **New conversation** (only once there are messages) and **Close**, both 48 px
+  icon buttons.
 - **Composer** at the bottom: a multi-line text field (grows to about five lines), **Send** as a 48 px accent icon
   button (disabled while empty), Enter sends and Shift+Enter adds a line. Under it, in `Caption1`: the model and "dictate
   with your keyboard's mic". No microphone of our own: keyboard dictation is the voice path until #133.
 - **Close** (button, scrim, Escape, Android back) returns to exactly the screen, scroll position and focus you left,
   focus going back to the button or menu row that opened it. The conversation stays until New conversation or the
   app closes; it is never saved (#127).
-- **Screen context**: the screen, day, session and exercise on screen go with every message, so "50 for 10" lands
-  on the exercise showing on Train. Off Train, a set with no exercise named gets a question back, not a guess. With
-  the side panel open, navigating updates the Sees line.
+- **No screen context** (Paul, 2026-12-20): the AI coach carries nothing from the screen behind it and is the same
+  chat on every screen. It works from the data folder: for a set with no exercise named ("50 for 10"), the exercise is
+  the **first exercise in today's workout with sets left**, read from today's log; an exercise the person names wins;
+  with no workout today it asks which exercise, rather than guessing. A correction or delete with no exercise named
+  ("the second set was 8") applies to the exercise the AI coach last logged in this conversation, else that same
+  first exercise. Reason: one rule that gives the same answer from
+  any screen, and no screen has to publish state for the chat.
 - **Links in answers**: an answer can end with a button to the screen it came from ("Open Wed 16 Dec"). On a phone
   it closes the sheet and opens that route; with a side panel the panel stays open. Back from there goes up as usual.
 
@@ -115,10 +118,9 @@ wide panel sizes are in the project files, `tallylift/chat/`.
 
 ## Empty and no-key states
 
-- **Ready, no messages**: the AI coach tile, "What did you do, or what do you need?", one line on the confirm rule, and
-  three suggestion chips for the screen (Train: "50 for 10, then 50 for 7", "Same as last time", "What did I lift
-  last Pull A?"; Splits: build, swap an exercise, change the rotation; Profile: bodyweight and waist; elsewhere a mix).
-  A chip fills the composer; it does not send.
+- **Ready, no messages**: the same on every screen: the AI coach tile, "What did you do, or what do you need?", one
+  line on the confirm rule, and three fixed suggestion chips ("50 for 10, then 50 for 7", "Weighed 82.4 this
+  morning", "What did I lift last Push day?"). A chip fills the composer; it does not send.
 - **No key**: the button still shows on every screen. The sheet shows the tile, a two-line pitch ("Log and change
   things by typing… It uses your own Anthropic API key, billed to you."), **Set up the AI coach** (primary, full
   width) and **Not now**. No composer.
@@ -174,7 +176,7 @@ For #84 or the chat build issues; all generic except the chat's own.
 
 | Component | Fluent base | Owner |
 |---|---|---|
-| `FloatingButton` (label, icon, yields to a primary action) | `Button` | #130 |
+| `FloatingButton` (short label, icon, accessible name, yields to a primary action) | `Button` | #130 |
 | `ChatSurface` (bottom sheet, overlay or inline panel by width; not `Sheet`, which becomes a centred dialog from 600 px) | `OverlayDrawer`, `InlineDrawer` | #128 |
 | Chat transcript, message, composer, working line | `Textarea`, `Button` | #128 |
 | `ActionLine` (what changed, Undo) and `ConfirmCard` (Apply or Delete, Cancel) | `Card`, `Button` | #129 |
@@ -200,9 +202,9 @@ From #118; the build issues #127 to #131 check their part against these.
 
 | Journey | Entry | Steps | Branches | Exit |
 |---|---|---|---|---|
-| AI coach: open and close | The button on any screen, or Train's `…` menu | Sheet (phone), side panel over (600 to 1439 px) or beside (1440 px up); Sees line; chips | Button yields to Log set; left-handed mirror | Close: the same screen and scroll |
-| AI coach: log sets | Train mid-workout | "50 for 10, then 50 for 7", action lines with Undo | Numbers not typed this turn: confirm card | Close: Train shows the sets and rest timer |
-| AI coach: correct, delete, undo | AI coach on Train | "The second set was 8", Undo, "Delete the last set" | Delete card, Cancel | Action line with Undo, or Undone |
+| AI coach: open and close | The button on any screen, or Train's `…` menu | Sheet (phone), side panel over (600 to 1439 px) or beside (1440 px up); the same empty chat everywhere | Button yields to Log set; left-handed mirror | Close: the same screen and scroll |
+| AI coach: log sets | Any screen, mid-workout | "50 for 10, then 50 for 7" lands on the first exercise with sets left today; action lines with Undo | Numbers not typed this turn: confirm card | Close: Train shows the sets and rest timer |
+| AI coach: correct, delete, undo | Any screen, mid-workout | "The second set was 8", Undo, "Delete the last set" | Delete card, Cancel | Action line with Undo, or Undone |
 | AI coach: today's session | Train, up next | Start (applies), do another (confirm card) | Sets already logged: refused with Log a workout; skip: explained, swap offered | Train on the chosen session |
 | AI coach: build a split | Any screen, here Splits | Describe it, working line, split card, Start this split | Stop; Cancel | **Open** to Splits and the plan editor |
 | AI coach: edit structure | Splits, a session | Session diff card, rotation card | Delete split (red), Cancel | Action line with Open |
