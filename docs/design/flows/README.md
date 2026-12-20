@@ -169,7 +169,7 @@ and tags show at a glance what is filtered.
 The in-app chat of epic [#117](https://github.com/Mardzy/tallylift/issues/117): type what you did or want on any screen
 and it logs sets, changes your split, adds bodyweight and measurements, and answers questions. Paul's decisions from
 #117 and #118 are taken as given here (own API key on the device, guards and no range limits, Apply for structure and
-deletes, Undo on every write, at most 20 writes a turn); this section adds the layout and behaviour the build issues
+deletes, Undo on every write, at most 20 writes a turn before the rest wait for Apply); this section adds the layout and behaviour the build issues
 #127 to #131 need. Prototype: the ten "AI coach" journeys; screenshots at 360 px (light, dark + left-handed) and the
 wide panel sizes are in the project files, `tallylift/chat/`.
 
@@ -211,7 +211,7 @@ wide panel sizes are in the project files, `tallylift/chat/`.
   mid-set costs more than a short scroll, and Train's `…` menu is always there.
 - **Content scrolls clear of it**: screens inside the shell get bottom padding of the button's lane (button + two
   gaps, plus the bar under 600 px), so the last row can always scroll out from under it.
-- Hidden while the AI coach is open.
+- Hidden while the AI coach is open and while the on-screen keyboard is up (it would sit on the keyboard's edge).
 
 ### Sheet and side panel
 
@@ -227,7 +227,9 @@ wide panel sizes are in the project files, `tallylift/chat/`.
 - **Left-handed**: the side panel opens on the left (away from the mirrored sidebar), and the header and composer
   mirror. Your messages stay on the trailing side, as in every chat.
 - **Header**: title "AI coach", under it one line **Sees: <screen context>** (for example "Train · Pull A · Underhand
-  Lat Pulldown"), then **New conversation** (only once there are messages) and **Close**, both 48 px icon buttons.
+  Lat Pulldown"), one line truncated with an ellipsis (the full text is its tooltip and accessible name), then **New
+  conversation** (only once there are messages) and **Close**, both 48 px icon buttons. The Sees line replaces the
+  screen-context chip #130 first described: it costs no transcript space.
 - **Composer** at the bottom: a multi-line text field (grows to about five lines), **Send** as a 48 px accent icon
   button (disabled while empty), Enter sends and Shift+Enter adds a line. Under it, in `Caption1`: the model and "dictate
   with your keyboard's mic". No microphone of our own: keyboard dictation is the voice path until #133.
@@ -256,6 +258,11 @@ wide panel sizes are in the project files, `tallylift/chat/`.
 
 - **What applies straight away** (an action line): sets (log, change, start the due session), bodyweight,
   measurements and profile details, when every number came from what you typed this turn.
+  Starting the session that is due counts as a set-level write because it is the same as tapping Start on Train and
+  changes nothing in the rotation; a different session is structure. (This reads Paul's "sessions need Apply" as the
+  rotation, not the due one; one line in the PR asks him to confirm.)
+- **No toast with Undo** for the AI coach's writes: the action line in the transcript is the one place for Undo.
+  Reason: on a phone a toast would sit over the sheet's header, and two Undos for one write invite a double undo.
 - **What waits for Apply** (a confirm card): a different session today, sessions, slots, the rotation, splits and
   exercises, and any write whose numbers you didn't type this turn ("same as last time").
 - **Every delete** is a delete card. Every applied card turns into an action line with Undo.
@@ -281,7 +288,8 @@ wide panel sizes are in the project files, `tallylift/chat/`.
 
 ### Setup screens
 
-Mirrors GitHub sync (More and GitHub sync as screens). Back goes up: About and key → AI coach → More.
+Mirrors GitHub sync (More and GitHub sync as screens). Back goes up: About and key → AI coach → More. From 1024 px
+`#/more/coach` is a sidebar item, so the chain ends there (Back navigation).
 
 | Route | Screen | Holds |
 |---|---|---|
@@ -304,17 +312,24 @@ Each is a `MessageBar` in the transcript; nothing in it is ever a partial write.
 
 | Code | Intent | Message (short form) | Action |
 |---|---|---|---|
+| `no_key` | none | The no-key state (above), not a message | Set up the AI coach |
 | `bad_key` | danger | Anthropic didn't accept your API key. | **Fix the key**: the key form, back to the chat after |
-| `no_credit` | danger | Your Anthropic account is out of credit. Top up in the Claude Console. | Try again |
+| `no_credit` | danger | Your Anthropic account is out of credit. Top up in the Claude Console, then try again. | Try again |
 | `offline` | warning | You're offline; everything else in TallyLift still works and syncs later. | Try again |
-| `rate_limited` | warning | Too many messages in a short time. Wait a minute. | Try again |
+| `rate_limited` | warning | Too many messages in a short time. Try again in <seconds from retry-after>. | Try again |
+| `overloaded` | warning | Claude is busy right now. Try again in a moment. | Try again |
 | `refused` | info | The AI coach can't help with that. | none |
-| `stale` | warning | Your log changed on another device while it worked, so nothing was written. | Try again |
-| `guard` (unknown name, bad format) | danger | There's no exercise called "Bench Press" in Push A, so nothing was written. | The answer suggests the closest match as a chip |
-| `write_cap` | warning | Stopped after 20 changes in one message. The first 20 are saved, each with Undo. | none |
+| `too_long` | info | This conversation is too long to continue. | **New conversation** |
+| `not_found` (guard) | danger | There's no exercise called "Bench Press" in Push A, so nothing was written. | One chip per candidate the command returns ("Incline Press"); a chip resends the message with that name |
+| `stale` (guard, or Undo) | warning | Your log changed on another device while the AI coach was working, so nothing was written. | Try again |
 
+- Codes come from `lib/`: `no_key`, `bad_key`, `offline`, `rate_limited`, `overloaded`, `refused`, `too_long` from the
+  agent loop (#126), `no_credit` too (the API's "credit balance too low" error, added to #126 and #131 with this
+  spec), and the guard codes `not_found` and `stale` from the commands and the undo journal (#120). The words live in
+  the chat feature's `strings.ts`. Try again resends the last message (#131).
 - Offline also shows the app's offline banner; the composer stays usable so a message can be retried.
-- Codes come from `lib/` (#120, #126); the words live in the chat feature's `strings.ts`.
+- **More than 20 writes in one message** is not an error: as #120 says, the first 20 apply with their action lines
+  and the rest wait on **one confirm card** listing them ("12 more changes"), with Apply and Cancel.
 
 ### New components
 
@@ -323,7 +338,7 @@ For #84 or the chat build issues; all generic except the chat's own.
 | Component | Fluent base | Owner |
 |---|---|---|
 | `FloatingButton` (label, icon, yields to a primary action) | `Button` | #130 |
-| `SidePanel` (bottom sheet, overlay or inline by width) | `OverlayDrawer`, `InlineDrawer` | #128 |
+| `ChatSurface` (bottom sheet, overlay or inline panel by width; not `Sheet`, which becomes a centred dialog from 600 px) | `OverlayDrawer`, `InlineDrawer` | #128 |
 | Chat transcript, message, composer, working line | `Textarea`, `Button` | #128 |
 | `ActionLine` (what changed, Undo) and `ConfirmCard` (Apply or Delete, Cancel) | `Card`, `Button` | #129 |
 | `RadioRow` for the model picker | `RadioGroup`, `Radio` | #127 |
@@ -496,7 +511,7 @@ Entry, steps, branches and exit for each journey, as drawn in the prototype.
 | First run: sample data | #48 | Welcome | Start, Train, first set, profile card | Not now, Add details, Add bodyweight | Settings, Stop using sample data, back to Welcome |
 | First run: build my split | #48, #51 | Start | Builder: how to train, sessions, edit, check | Not sure or a popular split skips Sessions (3 steps); Save and exit leaves a draft | Train with the first-session hint, or Train with Continue / Discard draft |
 | First run: start empty | #48 | Start | Start empty | none | Train's empty state with Build my split |
-| First run: GitHub or a folder | #48, #55 | Start | Repo, branch, token; connecting | Classic token refused; desktop folder without coach data | Train |
+| First run: GitHub or a folder | #48, #55 | Start | Repo, branch, token; connecting | Classic token refused; desktop folder without coach plugin data | Train |
 | Log today's workout | #49 | Train | Inline entry, Log set, Undo, rest timer, AMRAP set 3, extra set, Next | Tap a logged set to edit or delete; Mark exercise done | Workout done, then Results |
 | Different session, one-off, past day | #49 | Train | Up next, session picker, `…` menu, Log a workout, week strip | Different session blocked once sets are logged | Results day, or back to Train |
 | Results and a review | #50 | Results | Done day, edit a set, not-done day, weekly review | Log it now | Back to Results |
@@ -515,7 +530,7 @@ Entry, steps, branches and exit for each journey, as drawn in the prototype.
 | AI coach: bodyweight and measurements | #118 | Profile | "Weighed 82.4, waist 86", "That was 82.1" | Delete an entry (red card) | Action lines with Undo |
 | AI coach: ask | #118 | Any screen | Question, answer from the log | none | **Open Wed 16 Dec**: Results day (sheet closes on a phone) |
 | AI coach: first use and the key | #118 | The button with no key, or More → AI coach | No-key sheet, About, key form, Check and save | Bad key, offline; Back goes up into More | The starting screen with the AI coach open; Remove key (confirm) |
-| AI coach: errors | #118 | A message | `bad_key`, `no_credit`, `offline`, `rate_limited`, `refused`, `stale`, `guard`, `write_cap` | Fix the key; Try again | The conversation, nothing half written |
+| AI coach: errors | #118 | A message | `bad_key`, `no_credit`, `offline`, `rate_limited`, `overloaded`, `refused`, `too_long`, `not_found`, `stale`; past 20 writes | Fix the key; Try again; New conversation; a candidate chip; the rest on one confirm card | The conversation, nothing half written |
 
 ## Route coverage
 
@@ -524,7 +539,7 @@ Every route in `src/routes.tsx` and every screen outside the router, with its sc
 | Route or screen | Prototype screen | Note |
 |---|---|---|
 | Welcome, Start (`FirstRun.tsx`) | `welcome`, `start` | "Use an existing data folder" only on desktop, as today |
-| Folder picker | `folder` | Checking the folder holds coach data before using it |
+| Folder picker | `folder` | Checking the folder holds coach plugin data before using it |
 | GitHub setup (`GitHubSetup.tsx`) | `github`, `connecting` | With branch and the classic-token error |
 | `#/today` | `today` | Active, Up next, No active split with Resume, empty, draft card, first-session hint, profile card |
 | `#/today` Overview | `overview` | In the `…` menu |
