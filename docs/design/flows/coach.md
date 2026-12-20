@@ -1,7 +1,8 @@
 # AI coach: feature spec
 
 The detailed spec of the AI coach, from #118. The global rules (navigation, Back, tokens, components, shared states)
-are in [README.md](README.md) and apply here; this file only adds what the AI coach needs.
+are in [navigation.md](navigation.md) and [foundations.md](foundations.md), indexed in [README.md](README.md), and
+apply here; this file only adds what the AI coach needs.
 
 The in-app chat of epic [#117](https://github.com/Mardzy/tallylift/issues/117): type what you did or want on any screen
 and it logs sets, changes your split, adds bodyweight and measurements, and answers questions. Paul's decisions from
@@ -128,8 +129,8 @@ wide panel sizes are in the project files, `tallylift/chat/`.
 
 ## Setup screens
 
-Mirrors GitHub sync ([More and GitHub sync as screens](README.md#more-and-github-sync-as-screens)). Back goes up: About and key → AI coach → More. From 1024 px
-`#/more/coach` is a sidebar item, so the chain ends there ([Back navigation](README.md#back-navigation)).
+Mirrors GitHub sync ([More and GitHub sync as screens](sync.md#more-and-github-sync-as-screens)). Back goes up: About and key → AI coach → More. From 1024 px
+`#/more/coach` is a sidebar item, so the chain ends there ([Back navigation](navigation.md#back-navigation)).
 
 | Route | Screen | Holds |
 |---|---|---|
