@@ -124,7 +124,15 @@ describe('parseArgs', () => {
 });
 
 /** A fake world: git answers by its first args, the API by method and path. Records every call and output. */
-function world(opts: { git?: Record<string, string | Error>; api?: Record<string, unknown>; dryRun?: boolean }) {
+type WorldOptions = {
+  git?: Record<string, string | Error>;
+  api?: Record<string, unknown>;
+  /** A failing HTTP status for a `METHOD path`, instead of an answer. */
+  status?: Record<string, number>;
+  dryRun?: boolean;
+};
+
+function world(opts: WorldOptions) {
   const gitCalls: string[] = [];
   const apiCalls: { method: string; path: string; body?: unknown }[] = [];
   const outputs: Record<string, string> = {};
@@ -151,6 +159,8 @@ function world(opts: { git?: Record<string, string | Error>; api?: Record<string
   const request: Request = (method, path, body) => {
     apiCalls.push(body === undefined ? { method, path } : { method, path, body });
     const key = `${method} ${path}`;
+    const failed = opts.status?.[key];
+    if (failed) return Promise.resolve({ ok: false, status: failed, json: () => Promise.resolve({}) });
     const answer = key in apiAnswers ? apiAnswers[key] : method === 'POST' ? {} : undefined;
     const ok = answer !== undefined;
     return Promise.resolve({ ok, status: ok ? 200 : 404, json: () => Promise.resolve(answer) });
@@ -263,10 +273,18 @@ describe('run', () => {
   });
 
   it('open-pr: goes on when the label exists, and skips the comment with no PR', async () => {
-    const w = world({ api: { 'POST repos/o/r/labels': undefined } });
+    const w = world({ status: { 'POST repos/o/r/labels': 422 } });
     await run({ step: 'open-pr', sha: SHA, dryRun: false }, w.ctx, { SUBJECT: 'Add it' });
     expect(w.apiCalls.map(c => c.path)).not.toContain('repos/o/r/issues/42/comments');
     expect((w.apiCalls[1]?.body as { body: string }).body).toContain('Reverts commit abcdef1');
+  });
+
+  it.each([403, 500])('open-pr: stops before opening a PR when creating the label fails with %i', async status => {
+    const w = world({ status: { 'POST repos/o/r/labels': status } });
+    await expect(run({ step: 'open-pr', sha: SHA, dryRun: false }, w.ctx, { SUBJECT: 'Add it' })).rejects.toThrow(
+      `GitHub API ${status} creating the revert label`,
+    );
+    expect(w.apiCalls.map(c => c.path)).toEqual(['repos/o/r/labels']);
   });
 
   it('tell-conflict: comments only when there is a PR', async () => {

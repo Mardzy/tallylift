@@ -208,12 +208,13 @@ export async function stepOpenPr(ctx: Context, text: { subject: string } & Origi
     if (text.pr) ctx.log(`would comment on #${text.pr}: ${originalPrComment({ ...text, runUrl, url: '<revert PR>' })}`);
     return;
   }
-  // 422 means the label exists already.
-  await ctx.request('POST', `repos/${repo}/labels`, {
+  // 422 means the label exists already; any other failure stops here rather than open an unlabelled PR.
+  const label = await ctx.request('POST', `repos/${repo}/labels`, {
     name: 'revert',
     color: 'B60205',
     description: 'Automatic revert of a commit that broke main',
   });
+  if (!label.ok && label.status !== 422) throw new Error(`GitHub API ${label.status} creating the revert label`);
   const pull = await api<{ number: number; html_url: string }>(ctx, 'POST', `repos/${repo}/pulls`, {
     title,
     head: branch,
