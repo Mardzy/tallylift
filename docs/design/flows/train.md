@@ -1,0 +1,32 @@
+# Train: behaviour decisions
+
+Feature spec for Train (#49, #86), part of the restyle spec ([README.md](README.md)); the shared rules there apply.
+
+## Bump, don't skip (#29): no Bump button
+
+**The rule is automatic; there is no manual Bump control anywhere.** Reason: under #29 a session done out of turn
+already pushes the due one back, so a missed session simply stays next up; a button would offer a second way to do
+what the rule already does.
+
+- Train's Up next card says which session is next; after a different session, it is the one that was due.
+- A planned day not done shows **Not done** in Results with **Log it now**, and the session stays next up.
+- **The rule has a short memory.** Keep the session that is due and a set of sessions done out of turn since it
+  became due; at the start the due session is the rotation's first. Doing the due session moves "due" to the next session in the rotation, passing over any in that set,
+  and then empties the set. Doing another rotation session adds it to the set. Anything outside the rotation changes
+  nothing. Reason: an out-of-turn session counts only until the due one is done, so repeats months ago can't change
+  today's Next up (a queue that remembers every session did, on a real three-month log).
+- The rule lives in the plan engine (`lib/active.ts`) and is documented in the Rotation section of
+  `lib/store/CONTRACT.md`. The coach plugin counts the rotation too, so the app and the coach can disagree after a
+  swap until the coach uses the same rule; that is tracked separately and #29 waits on Paul's call about it.
+
+## Rest timer
+
+**A count-up timer starts when a set is logged and shows in the entry, next to the next set: "Rest 1:24".** It resets
+on the next Log set, stops when the exercise is done, and is not saved. No countdown, sound or notification for now.
+Reason: it needs no data-format change, no permission prompt and no background work on Android, and a count-up is
+right whatever the program's rest is.
+
+- It lives in the Train state hook, in memory: a reload drops it. Reason: no new store for a value that is only useful
+  for two minutes.
+- It respects `prefers-reduced-motion` (no ticking animation; the number still updates).
+- Countdown with an alert, from the program's rest, is a later issue if wanted.
