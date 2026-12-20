@@ -32,7 +32,7 @@ test.describe("Profile, settings and units", { tag: "@profile" }, () => {
       expect(lum(rgb(bg))).toBeLessThan(0.2); // actually dark
       expect(contrast(fg, bg)).toBeGreaterThanOrEqual(7);
       const band = await page.locator("header").evaluate((e) => getComputedStyle(e).backgroundColor);
-      expect(band).toBe("rgb(215, 38, 45)"); // the red header stays
+      expect(band).toBe("rgb(201, 48, 44)"); // the red header stays: the dark accent #c9302c (#82)
       expect(contrast("rgb(255, 255, 255)", band)).toBeGreaterThanOrEqual(4.5);
       await expect(heading(page)).toHaveCSS("font-family", /Barlow Condensed/);
       const logged = page.getByRole("button", { name: "Log set 1" });
