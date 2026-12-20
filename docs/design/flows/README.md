@@ -1,6 +1,6 @@
 # Restyle spec: journeys, navigation, tokens and components
 
-The design decisions for epic [#47](https://github.com/Mardzy/tallylift/issues/47) and its flow issues #48 to #56, and
+The design decisions for epic [#47](https://github.com/Mardzy/tallylift/issues/47) and its flow issues #48 to #56 and #118 (AI coach), and
 the architecture calls from [#57](https://github.com/Mardzy/tallylift/issues/57) that the restyle depends on. **This file
 is the spec**: the restyle issues and the agents working them build from it. Each decision has a one-line reason.
 Paul delegated these calls on 2026-12-18; any of them can be revisited by a PR to this file.
@@ -46,7 +46,7 @@ grouped list, as in GitHub's mobile app.
 - **Results** (`#/history`): logged days and reviews in one list, newest first, grouped by month. **No filter.**
   Reason: reviews are one a week, so they don't crowd the list; add a filter when someone asks for one.
 - **More** (`#/more`): a grouped list. *You*: Profile, Quick add. *Training*: Splits, Exercises. *App*: Settings,
-  GitHub sync (only while connected), About.
+  GitHub sync (only while connected), AI coach, About.
 
 ### Routes
 
@@ -57,6 +57,7 @@ grouped list, as in GitHub's mobile app.
 | `#/more/settings` | New home of Settings; `#/profile/settings` redirects | Settings is not part of Profile |
 | `#/more/settings/developer` | New home of Feature flags; the old path redirects | Follows Settings |
 | `#/more/sync` | New: the GitHub sync screen | Sync needs room for conflicts and set-aside copies |
+| `#/more/coach`, `#/more/coach/about`, `#/more/coach/key` | New: AI coach settings, About the AI coach, the key form (#118) | Setup mirrors GitHub sync; see AI coach |
 | Everything else | Unchanged | Deep links and e2e specs keep working |
 
 Fixed redirects use `REDIRECTS` in the routes table, so Back never lands on an old link. The one redirect that depends
@@ -163,6 +164,170 @@ and tags show at a glance what is filtered.
 - **Measurements chart.**
 - **Countdown rest timer** (above).
 
+## AI coach (#118)
+
+The in-app chat of epic [#117](https://github.com/Mardzy/tallylift/issues/117): type what you did or want on any screen
+and it logs sets, changes your split, adds bodyweight and measurements, and answers questions. Paul's decisions from
+#117 and #118 are taken as given here (own API key on the device, guards and no range limits, Apply for structure and
+deletes, Undo on every write, at most 20 writes a turn); this section adds the layout and behaviour the build issues
+#127 to #131 need. Prototype: the ten "AI coach" journeys; screenshots at 360 px (light, dark + left-handed) and the
+wide panel sizes are in the project files, `tallylift/chat/`.
+
+### Names: AI coach and the coach plugin
+
+- **The person only ever sees "AI coach"**, two words, never "coach" or "chat" alone: the More row, the floating
+  button, the panel title, About the AI coach, Set up the AI coach. Code keeps `chat` (`src/features/chat/`,
+  `e2e/chat.spec.ts`, `@chat`). Reason: "coach" alone already means the coach plugin in this app.
+- **The coach plugin's things are named for what they are**, never "the coach": Results says **Weekly review**
+  (today "Coach review", `HistoryScreen.tsx`), the review's lead says "Your weekly reviews", the review page's
+  "What the coach saw" (`Analysis.tsx`) becomes **What the review found**, and setup text says **coach plugin data**
+  (`FirstRun.tsx`, `GitHubSetup.tsx`, the folder check). Each rename lands with that screen's feature PR (Results
+  #87, first run #90, sync #91). Reason: two things called "coach" would read as one.
+- AI coach settings and About say once that the AI coach is separate from the coach plugin that writes the program
+  and weekly reviews.
+
+### Ways in
+
+- **The floating button** (`AI coach`, sparkle icon and label, 48 px tall, `aria-label` "AI coach") on every screen
+  inside the shell; not in first run and not on the AI coach's own settings screens.
+- **Train's `…` menu** also has an **AI coach** row, because the button yields to Log set on Train (below).
+- **More → AI coach** (`#/more/coach`), in the *App* group after GitHub sync, before About; from 1024 px it is a
+  sidebar item in the same place. Its secondary text is the status: **Not set up**, or **Ready · <model>**.
+- Not in first run (it stays short) and not in Settings.
+
+### The floating button
+
+| Layout | Position |
+|---|---|
+| Bottom bar (under 600 px) | 16 px above the bar and 16 px from the right edge (`spacingHorizontalL`) |
+| Rail and sidebar (600 px and up) | The content area's bottom-right corner, 24 px in (`spacingHorizontalXXL`), never over the rail or sidebar |
+| Left-handed | Mirrored: bottom-left of the content area |
+
+- **Surface, not accent**: `colorNeutralBackground1` with a `colorNeutralStroke2` border and `shadow8`, the glyph in the
+  AI coach's tile colour (lavender). Reason: the accent is kept for each screen's one primary action.
+- **It never covers a primary action.** While a primary button (Train's Log set or Next, a form's Save) is under it,
+  it fades out (`durationFast`; instant under `prefers-reduced-motion`) and leaves the tab order; it comes back when
+  that row scrolls clear. Reason: under 420 px Log set is full width, so a fixed button would sit on it; a stray tap
+  mid-set costs more than a short scroll, and Train's `…` menu is always there.
+- **Content scrolls clear of it**: screens inside the shell get bottom padding of the button's lane (button + two
+  gaps, plus the bar under 600 px), so the last row can always scroll out from under it.
+- Hidden while the AI coach is open.
+
+### Sheet and side panel
+
+| Width | Surface | Fluent |
+|---|---|---|
+| Under 600 px | Bottom sheet, 95% of the height, over a scrim; tapping the scrim closes it | `OverlayDrawer` position bottom |
+| 600 to 1439 px | Side panel 400 px wide over the content, full height, no scrim: the screen behind still works | `OverlayDrawer` position end, `modalType="non-modal"` |
+| 1440 px and up | Side panel 400 px wide beside the content, which narrows | `InlineDrawer` position end |
+
+- **Why not a centred dialog from 600 px like other sheets**: a conversation is long-lived and you watch the screen
+  change behind it; at 1440 px sidebar 240, list 360, panel 400 still leave a readable detail pane. Below 1440 px an
+  inline panel would squeeze the detail under 300 px, so it overlays.
+- **Left-handed**: the side panel opens on the left (away from the mirrored sidebar), and the header and composer
+  mirror. Your messages stay on the trailing side, as in every chat.
+- **Header**: title "AI coach", under it one line **Sees: <screen context>** (for example "Train · Pull A · Underhand
+  Lat Pulldown"), then **New conversation** (only once there are messages) and **Close**, both 48 px icon buttons.
+- **Composer** at the bottom: a multi-line text field (grows to about five lines), **Send** as a 48 px accent icon
+  button (disabled while empty), Enter sends and Shift+Enter adds a line. Under it, in `Caption1`: the model and "dictate
+  with your keyboard's mic". No microphone of our own: keyboard dictation is the voice path until #133.
+- **Close** (button, scrim, Escape, Android back) returns to exactly the screen, scroll position and focus you left,
+  focus going back to the button or menu row that opened it. The conversation stays until New conversation or the
+  app closes; it is never saved (#127).
+- **Screen context**: the screen, day, session and exercise on screen go with every message, so "50 for 10" lands
+  on the exercise showing on Train. Off Train, a set with no exercise named gets a question back, not a guess. With
+  the side panel open, navigating updates the Sees line.
+- **Links in answers**: an answer can end with a button to the screen it came from ("Open Wed 16 Dec"). On a phone
+  it closes the sheet and opens that route; with a side panel the panel stays open. Back from there goes up as usual.
+
+### Transcript anatomy
+
+| Item | Looks like | Used for |
+|---|---|---|
+| Your message | `colorNeutralBackground1Hover` bubble on the trailing side, `borderRadius2XLarge` | What you sent |
+| Answer | Plain `Body1` text, no bubble, full width; may end with a link button or suggestion chips | The AI coach's words |
+| Action line | One row per write: success check icon, what changed and its before → after, **Undo** as a 48 px text button; stroke `colorNeutralStroke2`, `borderRadius2XLarge` | Every write that applied |
+| Undone line | The same row struck through, tertiary text, "Undone", no buttons | After Undo |
+| Confirm card | Card with a "Needs your OK" pill, a title that is the question, the change (a list with − and + lines for edits, the whole split for a new one), then **Apply** (primary) and **Cancel** | Structure, and numbers you didn't type this turn |
+| Delete card | The same card with a danger border and pill, **Delete** as a danger button with the trash icon | Every delete |
+| Cancelled line | One muted line: "<title> · Cancelled, nothing changed" | After Cancel |
+| Working line | Three dots and what it is doing ("Building your split…"), Send becomes **Stop** | While streaming |
+| Error | Fluent `MessageBar` in the transcript, with its action | The error codes below |
+
+- **What applies straight away** (an action line): sets (log, change, start the due session), bodyweight,
+  measurements and profile details, when every number came from what you typed this turn.
+- **What waits for Apply** (a confirm card): a different session today, sessions, slots, the rotation, splits and
+  exercises, and any write whose numbers you didn't type this turn ("same as last time").
+- **Every delete** is a delete card. Every applied card turns into an action line with Undo.
+- **Undo** reverts that one write through the same command and stays available for the conversation. If the file
+  changed since, Undo fails with the stale message instead of overwriting.
+- **Different session** follows Train's rule: not once sets are logged; the answer says so and offers Log a workout.
+- **Skip or bump**: there is none (#29); the AI coach explains that the due session stays next up and offers a swap.
+- **A new split** is one card showing every session and the rotation; Apply starts it (the current split goes to
+  Saved splits, as the builder does) and its line has **Open** to Splits, where the plan editor takes over. This
+  replaces #32's flow.
+- **Stop** ends the turn: writes already applied keep their lines and Undo; nothing else is written.
+- `aria-live="polite"` on the transcript; each action line is `role="status"` and its Undo names the change.
+
+### Empty and no-key states
+
+- **Ready, no messages**: the AI coach tile, "What did you do, or what do you need?", one line on the confirm rule, and
+  three suggestion chips for the screen (Train: "50 for 10, then 50 for 7", "Same as last time", "What did I lift
+  last Pull A?"; Splits: build, swap an exercise, change the rotation; Profile: bodyweight and waist; elsewhere a mix).
+  A chip fills the composer; it does not send.
+- **No key**: the button still shows on every screen. The sheet shows the tile, a two-line pitch ("Log and change
+  things by typing… It uses your own Anthropic API key, billed to you."), **Set up the AI coach** (primary, full
+  width) and **Not now**. No composer.
+
+### Setup screens
+
+Mirrors GitHub sync (More and GitHub sync as screens). Back goes up: About and key → AI coach → More.
+
+| Route | Screen | Holds |
+|---|---|---|
+| `#/more/coach` | AI coach | Status card (Not set up, with **Set up the AI coach**; or Ready, model and the key's last four characters), API key group (Replace key, Remove key with a confirm dialog), Model (`RadioGroup`: Opus 5.5 default, Sonnet 5.5, Haiku 5.5, each with a one-line cost hint), Help (About the AI coach), the line separating it from the coach plugin |
+| `#/more/coach/about` | About the AI coach | Cards: What it does (with examples and the confirm rule), Your own API key (pay as you go, **not part of a Claude Pro or Max subscription**), What it costs, It's optional, How to get a key (three steps with links, spend limit and top-up links), Privacy. **Get started** at the end while there is no key |
+| `#/more/coach/key` | Add your API key (Replace API key) | Password field, hint "Starts with sk-ant-. It stays on this device and is never synced.", **Check and save** (shows Checking… while the one cheap call runs) and Cancel; `bad_key` and `offline` show under the field and nothing is saved |
+
+- **From the chat**: Set up the AI coach opens About with the stack More → AI coach → About; Get started opens the
+  key form. A checked key returns to the screen you started from with the AI coach open and a toast "Key checked.
+  The AI coach is ready". Back or Cancel instead goes up into More, as everywhere else.
+- **From More**: a checked key returns to `#/more/coach` (toast "Key replaced" when replacing).
+- **Remove key**: confirm dialog "Remove your API key?", then Not set up, toast "Key removed from this device", and
+  the conversation is cleared.
+- The About copy above is the wording #127 builds from (`strings.ts`); its links and the cost line are checked when
+  it is built.
+
+### Errors and guards
+
+Each is a `MessageBar` in the transcript; nothing in it is ever a partial write.
+
+| Code | Intent | Message (short form) | Action |
+|---|---|---|---|
+| `bad_key` | danger | Anthropic didn't accept your API key. | **Fix the key**: the key form, back to the chat after |
+| `no_credit` | danger | Your Anthropic account is out of credit. Top up in the Claude Console. | Try again |
+| `offline` | warning | You're offline; everything else in TallyLift still works and syncs later. | Try again |
+| `rate_limited` | warning | Too many messages in a short time. Wait a minute. | Try again |
+| `refused` | info | The AI coach can't help with that. | none |
+| `stale` | warning | Your log changed on another device while it worked, so nothing was written. | Try again |
+| `guard` (unknown name, bad format) | danger | There's no exercise called "Bench Press" in Push A, so nothing was written. | The answer suggests the closest match as a chip |
+| `write_cap` | warning | Stopped after 20 changes in one message. The first 20 are saved, each with Undo. | none |
+
+- Offline also shows the app's offline banner; the composer stays usable so a message can be retried.
+- Codes come from `lib/` (#120, #126); the words live in the chat feature's `strings.ts`.
+
+### New components
+
+For #84 or the chat build issues; all generic except the chat's own.
+
+| Component | Fluent base | Owner |
+|---|---|---|
+| `FloatingButton` (label, icon, yields to a primary action) | `Button` | #130 |
+| `SidePanel` (bottom sheet, overlay or inline by width) | `OverlayDrawer`, `InlineDrawer` | #128 |
+| Chat transcript, message, composer, working line | `Textarea`, `Button` | #128 |
+| `ActionLine` (what changed, Undo) and `ConfirmCard` (Apply or Delete, Cancel) | `Card`, `Button` | #129 |
+| `RadioRow` for the model picker | `RadioGroup`, `Radio` | #127 |
+
 ## Token plan
 
 All colours are set once, in `src/theme.ts`, as values of Fluent v9 tokens; components only ever use `tokens.*`.
@@ -205,10 +370,10 @@ Fluent token names are the contract; the GitHub-like values are the look.
 
 ### Icon tiles
 
-Nine tile colours from Fluent's palette. The tile is `colorPalette<Name>BorderActive`, which Fluent lightens in dark
+Ten tile colours from Fluent's palette. The tile is `colorPalette<Name>BorderActive`, which Fluent lightens in dark
 mode, so the glyph flips with the theme: `colorNeutralForegroundInverted` (white in light, `#0d1117` in dark, set in
 `appTheme`). Marigold is light in both themes, so its glyph is always `colorNeutralForeground1Static`. Reason: white
-glyphs on six of the dark tiles fall under 3:1, and a dark glyph passes on all nine; tokens only, no pinned hex. A unit
+glyphs on six of the dark tiles fall under 3:1, and a dark glyph passes on all ten; tokens only, no pinned hex. A unit
 test checks every tile and glyph pair is at least 3:1 in both themes.
 
 | Tile | Fluent palette | App rows | Sessions (today's `SESSION_COLOUR`) |
@@ -222,6 +387,7 @@ test checks every tile and glyph pair is at least 3:1 in both themes.
 | slate | `Steel` | Settings | Reviews |
 | pink | `Pink` | About | |
 | teal | `Teal` | GitHub sync | |
+| lavender | `Lavender` | AI coach (4.63:1 light, 7.81:1 dark) | |
 
 
 ### Type
@@ -289,7 +455,7 @@ Paul's rules, as one component (`src/ui/Button`):
 | `ListDetail` | – | – | Results, Exercises, Splits, Train from 1024 px |
 | Navigation: `NavBar`, `NavRail`, `NavSidebar` | `TabList` | the bar in `Shell.tsx` | the shell (`src/app/`) |
 | Toast | Fluent `Toaster` | `toast.tsx` | #41 B1; top of the screen, with a real Undo |
-| Message bar | Fluent `MessageBar` | inline errors | offline, sync, validation |
+| Message bar | Fluent `MessageBar` | inline errors | offline, sync, validation, AI coach errors |
 
 - **List rows**: icon tile, title, optional secondary text, optional trailing value; a chevron only when the row
   navigates. Dividers inset from the tile.
@@ -340,6 +506,16 @@ Entry, steps, branches and exit for each journey, as drawn in the prototype.
 | Settings | #54 | More | Theme, left-handed, units, data folder | Change data folder (confirm); Reset or Stop sample data | Welcome |
 | Sync | #55 | More | Synced, waiting, unreachable, conflict, set-aside copy | Keep mine or Keep GitHub's; Put back or Delete | Disconnect (confirm), Welcome |
 | Shared states | #56 | Any screen | Offline, loading, error, empty Results, empty Train | Try again | The screen it came from |
+| AI coach: open and close | #118 | The button on any screen, or Train's `…` menu | Sheet (phone), side panel over (600 to 1439 px) or beside (1440 px up); Sees line; chips | Button yields to Log set; left-handed mirror | Close: the same screen and scroll |
+| AI coach: log sets | #118 | Train mid-workout | "50 for 10, then 50 for 7", action lines with Undo | Numbers not typed this turn: confirm card | Close: Train shows the sets and rest timer |
+| AI coach: correct, delete, undo | #118 | AI coach on Train | "The second set was 8", Undo, "Delete the last set" | Delete card, Cancel | Action line with Undo, or Undone |
+| AI coach: today's session | #118 | Train, up next | Start (applies), do another (confirm card) | Sets already logged: refused with Log a workout; skip: explained, swap offered | Train on the chosen session |
+| AI coach: build a split | #118 | Any screen, here Splits | Describe it, working line, split card, Start this split | Stop; Cancel | **Open** to Splits and the plan editor |
+| AI coach: edit structure | #118 | Splits, a session | Session diff card, rotation card | Delete split (red), Cancel | Action line with Open |
+| AI coach: bodyweight and measurements | #118 | Profile | "Weighed 82.4, waist 86", "That was 82.1" | Delete an entry (red card) | Action lines with Undo |
+| AI coach: ask | #118 | Any screen | Question, answer from the log | none | **Open Wed 16 Dec**: Results day (sheet closes on a phone) |
+| AI coach: first use and the key | #118 | The button with no key, or More → AI coach | No-key sheet, About, key form, Check and save | Bad key, offline; Back goes up into More | The starting screen with the AI coach open; Remove key (confirm) |
+| AI coach: errors | #118 | A message | `bad_key`, `no_credit`, `offline`, `rate_limited`, `refused`, `stale`, `guard`, `write_cap` | Fix the key; Try again | The conversation, nothing half written |
 
 ## Route coverage
 
@@ -363,6 +539,8 @@ Every route in `src/routes.tsx` and every screen outside the router, with its sc
 | `#/more/about` | `about` | |
 | `#/more/settings` (was `#/profile/settings`) | `settings` | |
 | `#/more/sync` | `sync` | New |
+| `#/more/coach`, `#/more/coach/about`, `#/more/coach/key` | `coach`, `coachabout`, `coachkey` | New (#118) |
+| AI coach sheet and side panel (outside the router) | the AI coach panel, the button | On every screen inside the shell |
 | `#/more/flag-example` | none | Developer placeholder behind its flag; not restyled |
 | Confirm dialogs, toasts | dialogs, toast | Remove session, delete, discard draft, start new split, change folder, disconnect, stop sample data |
 
@@ -378,3 +556,5 @@ Every route in `src/routes.tsx` and every screen outside the router, with its sc
   stay in the prototype, not in the repo, by Paul's choice.
 - **Refactor and restyle combined (2026-12-19).** Paul merged the #41 cleanup and the restyle into one PR per feature
   and dropped the `restyle` flag, so no feature is worked twice; see How the restyle lands.
+- **AI coach journey map (2026-12-20).** #118 added the AI coach to the prototype (ten journeys) and the AI coach
+  section above, from Paul's decisions in #117 and #118; it also names the coach plugin's screens apart from it.
