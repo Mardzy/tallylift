@@ -1,6 +1,8 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { affected, githubOutputs, SILO_FILES, SILO_TAGS, SMOKE_SPEC, summary } from '../scripts/ci-affected.ts';
 
 const ALL = [...SILO_TAGS, 'untagged'];
@@ -182,6 +184,62 @@ describe('GitHub outputs and summary', () => {
         ),
       ].join('\n'),
     );
+  });
+});
+
+// The CLI as the workflow will call it (#114): plain `node`, changed files on stdin.
+describe('the --github CLI', () => {
+  const dirs: string[] = [];
+  afterEach(() => {
+    for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+  });
+  const files = () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ci-affected-'));
+    dirs.push(dir);
+    return { output: join(dir, 'output'), summary: join(dir, 'summary') };
+  };
+  const run = (env: Record<string, string>, args = ['--github']) => {
+    const { GITHUB_OUTPUT: _o, GITHUB_STEP_SUMMARY: _s, ...rest } = process.env;
+    return spawnSync(process.execPath, ['scripts/ci-affected.ts', ...args], {
+      input: 'src/features/train/x.ts\n',
+      encoding: 'utf8',
+      env: { ...rest, ...env },
+    });
+  };
+  const a = affected(['src/features/train/x.ts']);
+
+  it('appends the outputs and summary, keeping what the files already hold, and prints pretty JSON', () => {
+    const f = files();
+    writeFileSync(f.output, 'earlier=1\n');
+    writeFileSync(f.summary, '# Earlier step\n');
+    const r = run({ GITHUB_OUTPUT: f.output, GITHUB_STEP_SUMMARY: f.summary });
+    expect(r.status).toBe(0);
+    expect(readFileSync(f.output, 'utf8')).toBe(`earlier=1\n${githubOutputs(a)}`);
+    expect(readFileSync(f.summary, 'utf8')).toBe(`# Earlier step\n${summary(a)}`);
+    expect(r.stdout).toBe(`${JSON.stringify(a, null, 2)}\n`);
+  });
+
+  it.each([
+    ['GITHUB_OUTPUT', { GITHUB_STEP_SUMMARY: 'summary' }],
+    ['GITHUB_STEP_SUMMARY', { GITHUB_OUTPUT: 'output' }],
+  ])('exits 1 without %s and writes nothing', (_missing, which) => {
+    const f = files();
+    const env = Object.fromEntries(
+      Object.entries(which).map(([k, v]) => [k, v === 'output' ? f.output : f.summary]),
+    ) as Record<string, string>;
+    const r = run(env);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('--github needs GITHUB_OUTPUT and GITHUB_STEP_SUMMARY');
+    expect(r.stdout).toBe('');
+    expect(readdirSync(dirname(f.output))).toEqual([]);
+  });
+
+  it('without --github: one line of JSON and no files touched', () => {
+    const f = files();
+    const r = run({ GITHUB_OUTPUT: f.output, GITHUB_STEP_SUMMARY: f.summary }, []);
+    expect(r.status).toBe(0);
+    expect(r.stdout).toBe(`${JSON.stringify(a)}\n`);
+    expect(readdirSync(dirname(f.output))).toEqual([]);
   });
 });
 
