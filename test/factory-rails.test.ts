@@ -20,6 +20,7 @@ describe('agent guard', () => {
       'scripts/agent-guard.ts',
       'scripts/ci-affected.ts',
       'scripts/scope-check.ts',
+      'scripts/pr-files.ts',
       'src-tauri/tauri.conf.json',
       'src-tauri/tauri.android.conf.json',
       'src-tauri/capabilities/default.json',
