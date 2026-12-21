@@ -12,7 +12,7 @@ function objectsIn(node: unknown): Record<string, unknown>[] {
 }
 
 describe('every registered tool', () => {
-  // The app's tools (empty until #121-#124 add theirs) and the test tools, so this runs today and keeps running.
+  // The app's tools (#121-#124 add theirs) and the test tools.
   const registry = createToolRegistry([...AGENT_TOOLS, ...TEST_TOOLS]);
 
   it.each(registry.definitions.map(d => [d.name, d] as const))('%s is strict', (_name, definition) => {
