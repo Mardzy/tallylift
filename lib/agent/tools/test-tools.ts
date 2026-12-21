@@ -80,6 +80,21 @@ export const crashesAfterWrite = writeTool(
   { tier: 'apply', description: 'Test only.' },
 );
 
+/** Writes the profile, lets `between` change files elsewhere (a screen, sync), then fails. */
+export const failsAfterOutsideEdit = (between: () => void) =>
+  writeTool(
+    defineCommand({
+      name: 'fails_after_outside_edit',
+      input: z.strictObject({}),
+      run: async (store, ctx) => {
+        await store.updateProfile(ctx.athlete, md => `${md ?? ''}\nhalf done\n`);
+        between();
+        return fail('refused_format');
+      },
+    }),
+    { tier: 'apply', description: 'Test only.' },
+  );
+
 export const TEST_TOOLS = [logSet, setBodyweight, deleteSplit, failsAfterWrite, crashesAfterWrite];
 
 /** Agent writes over an in-memory copy of `seed` (sample-data/ by default); `fs.files` is what is "on disk". */

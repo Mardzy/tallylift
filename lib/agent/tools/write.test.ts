@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { SAMPLE_CTX, sampleFiles } from '../../commands/test-helpers.ts';
 import { WRITE_CAP } from './write.ts';
-import { crashesAfterWrite, deleteSplit, failsAfterWrite, logSet, sampleWrites, setBodyweight } from './test-tools.ts';
+import {
+  crashesAfterWrite,
+  deleteSplit,
+  failsAfterOutsideEdit,
+  failsAfterWrite,
+  logSet,
+  sampleWrites,
+  setBodyweight,
+} from './test-tools.ts';
 
 const DAY = '2026-12-12';
 const LOG = `athletes/sam/log/${DAY}.md`;
@@ -151,6 +159,19 @@ describe('write cap', () => {
     expect(fs.files[LOG]).toBe(beforeApply);
   });
 
+  it('starts a new card for capped calls after the person applied the last one mid-turn', async () => {
+    const { fs, writes } = sampleWrites();
+    const turn = writes.beginTurn('80x8 80x7 80x6', SAMPLE_CTX);
+    for (let i = 0; i < WRITE_CAP; i++) await turn.call(logSet, set(80, 8));
+    await turn.call(logSet, set(80, 7));
+    expect((await writes.apply('p1')).status).toBe('applied');
+    expect(await turn.call(logSet, set(80, 6))).toEqual({ status: 'proposed', proposal: 'p2', reason: 'write_cap' });
+    expect(writes.proposal('p2')?.calls).toEqual([{ tool: 'log_set', input: set(80, 6) }]);
+    expect(await turn.call(logSet, set(80, 6))).toMatchObject({ proposal: 'p2' });
+    expect((await writes.apply('p2')).status).toBe('applied');
+    expect(fs.files[LOG]).toContain('80x7, 80x6, 80x6\n');
+  });
+
   it('starts counting again each turn', async () => {
     const { writes } = sampleWrites();
     const first = writes.beginTurn('80x8', SAMPLE_CTX);
@@ -182,6 +203,14 @@ describe('failures change nothing', () => {
     expect(outcome).toEqual({ status: 'failed', code: 'crashed' });
     expect(fs.files).toEqual(seed);
     expect(fs.files[PROFILE]).toBe(seed[PROFILE]);
+  });
+
+  it('says partial_write when the file changed before its write could be taken back', async () => {
+    const { fs, writes } = sampleWrites();
+    const tool = failsAfterOutsideEdit(() => void (fs.files[PROFILE] += 'edited on the phone\n'));
+    const outcome = await writes.beginTurn('', SAMPLE_CTX).call(tool, {});
+    expect(outcome).toEqual({ status: 'failed', code: 'partial_write', detail: { path: PROFILE } });
+    expect(fs.files[PROFILE]).toContain('edited on the phone');
   });
 
   it('rolls back a whole Apply when one call in it fails', async () => {
