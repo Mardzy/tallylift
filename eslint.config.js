@@ -242,6 +242,11 @@ const MAX_COMPONENT_LINES = ['error', { max: 150, skipBlankLines: true, skipComm
 const boundary = (...patterns) => ['error', { patterns }];
 const noFeatures = { group: ['**/features/**'], message: "Only a feature's own files and app/ import a feature." };
 const noApp = { group: ['**/app/**'], message: 'Nothing imports app/.' };
+const noFluentButton = {
+  group: ['@fluentui/react-components'],
+  importNames: ['Button'],
+  message: "Import Button from 'src/ui': one 48 px height for every button.",
+};
 const noShared = { group: ['**/shared/**'], message: 'ui/ is generic: it never imports shared/.' };
 const noData = { group: ['**/data/**', '**/lib/**'], message: 'ui/ takes everything as props: no data access.' };
 const noStrings = {
@@ -320,8 +325,14 @@ export default defineConfig(
     files: ['src/ui/**'],
     rules: { 'no-restricted-imports': boundary(noFeatures, noApp, noShared, noData, noStrings) },
   },
-  { files: ['src/shared/**'], rules: { 'no-restricted-imports': boundary(noFeatures, noApp) } },
-  { files: ['src/features/**'], rules: { 'no-restricted-imports': boundary(noApp) } },
+  { files: ['src/shared/**'], rules: { 'no-restricted-imports': boundary(noFeatures, noApp, noFluentButton) } },
+  { files: ['src/features/**'], rules: { 'no-restricted-imports': boundary(noApp, noFluentButton) } },
+  // ToastContent wraps Fluent's ToastTrigger, so it keeps Fluent's Button until it moves to src/ui's Button.
+  {
+    files: ['src/app/**'],
+    ignores: ['src/app/ToastContent.tsx'],
+    rules: { 'no-restricted-imports': boundary(noFluentButton) },
+  },
   {
     // Raw values in styles files of new code.
     files: NEW_CODE.map(dir => `${dir}/*.styles.ts`),
