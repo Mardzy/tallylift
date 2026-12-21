@@ -91,6 +91,16 @@ describe('resolveName', () => {
     expect(resolveName('Legs', many)).toEqual({ ok: false, code: 'not_found', detail: { candidates: [] } });
   });
 
+  it('never matches a blank name or a blank query, and never lists a blank name as close', () => {
+    const untitled = [...options, { value: 'a.md', names: ['', 'a.md'] }];
+    expect(resolveName('   ', untitled)).toMatchObject({ ok: false, code: 'not_found' });
+    expect(resolveName('nope', untitled)).toEqual({
+      ok: false,
+      code: 'not_found',
+      detail: { candidates: ['Pull A', 'Push A', 'a.md'] },
+    });
+  });
+
   it('is ambiguous when one name points at two things', () => {
     const two = [...options, { value: 'Push B', names: ['Push B', 'chest day'] }];
     expect(resolveName('chest day', two)).toEqual({
@@ -135,6 +145,36 @@ describe('upsert_session', () => {
         s.updateProgram(a, md => setSession(md, 'Pull A', { ...existing, name: 'Pull B', description: '' })),
       ),
     );
+  });
+
+  it('says when a rename leaves the rotation naming the old name', async () => {
+    expect((await run(upsertSession, { session: 'Push A', name: 'Push B' })).result).toMatchObject({
+      ok: true,
+      value: { oldInRotation: true },
+    });
+    expect((await run(upsertSession, { session: 'Push A', name: 'Push A' })).result).toMatchObject({
+      ok: true,
+      value: { oldInRotation: false },
+    });
+  });
+
+  it('keeps the sets text as written when the new sets and reps say the same', async () => {
+    const seed = seedFiles();
+    seed[PROGRAM] = seed[PROGRAM]!.replace('| 3 x 6–10 |', '| 3 x 6-10 |');
+    const { result, changed } = await run(
+      upsertSession,
+      {
+        session: 'Pull A',
+        name: 'Pull A',
+        exercises: [
+          { ...slot('Underhand Lat Pulldown', 3, 6, 10), rpe: '10', notes: 'Set 3 after 30 s rest' },
+          { ...slot('Cable Curl', 2, 8, 10), rpe: '9', notes: 'Flat bar' },
+        ],
+      },
+      { seed },
+    );
+    expect(result.ok).toBe(true);
+    expect(changed).toEqual({});
   });
 
   it('replaces the exercises, grouped by section, with RPE and notes', async () => {
@@ -431,6 +471,32 @@ describe('saved splits', () => {
       expect(result).toMatchObject({ ok: false, code: 'not_found', detail: { candidates: ['old.md'] } });
       expect(changed).toEqual({});
     }
+  });
+
+  it('is invalid_input for a blank, missing or extra name, or a status it doesn’t know', async () => {
+    for (const command of [activateSplit, duplicateSplit, deleteSplit]) {
+      for (const input of [{ split: '' }, { split: '   ' }, {}, { split: 'old', file: 'old.md' }]) {
+        const { result, changed } = await run(command, input);
+        expect(result).toMatchObject({ ok: false, code: 'invalid_input' });
+        expect(changed).toEqual({});
+      }
+    }
+    for (const input of [{ status: 'stopped' }, { status: 'active' }, {}]) {
+      expect((await run(pauseSplit, input)).result).toMatchObject({ ok: false, code: 'invalid_input' });
+    }
+  });
+
+  it('never matches a saved split with no title by a blank name, nor lists it as close to every miss', async () => {
+    const seed: Record<string, string> = {
+      ...seedFiles(),
+      'athletes/sam/splits/a.md': '## Sessions\n',
+      'athletes/sam/splits/b.md': OLD_SPLIT,
+    };
+    delete seed[SAVED];
+    const { result, changed } = await run(deleteSplit, { split: 'nope' }, { seed });
+    expect(result).toMatchObject({ ok: false, code: 'not_found', detail: { candidates: ['a.md', 'b.md'] } });
+    expect(changed).toEqual({});
+    expect((await run(deleteSplit, { split: 'a' }, { seed })).changed).toEqual({ 'athletes/sam/splits/a.md': null });
   });
 
   it('is ambiguous when a saved split has the active split’s title', async () => {

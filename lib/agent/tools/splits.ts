@@ -23,7 +23,8 @@ export const upsertSessionTool = writeTool(upsertSession, {
   description:
     'Add a session to the active split (leave out `session`), or change one (`session` = its current name): its ' +
     'name, description, or exercises. `exercises`, when given, replaces all of them in order; sets and reps are ' +
-    'the targets, e.g. 3 sets of 8 to 12 reps. Does not change the rotation: call set_rotation for that. ' +
+    'the targets, e.g. 3 sets of 8 to 12 reps. Does not change the rotation: call set_rotation for that (after a ' +
+    'rename, oldInRotation says the rotation still names the old name). ' +
     NAMES,
 });
 

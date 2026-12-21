@@ -41,7 +41,7 @@ export const setBodyweight = writeTool(
   { tier: 'apply', description: 'Set bodyweight.' },
 );
 
-export const deleteSplit = writeTool(
+export const removeSplit = writeTool(
   defineCommand({
     name: 'remove_split',
     input: z.strictObject({ file: z.string().min(1) }),
@@ -95,7 +95,7 @@ export const failsAfterOutsideEdit = (between: () => void) =>
     { tier: 'apply', description: 'Test only.' },
   );
 
-export const TEST_TOOLS = [logSet, setBodyweight, deleteSplit, failsAfterWrite, crashesAfterWrite];
+export const TEST_TOOLS = [logSet, setBodyweight, removeSplit, failsAfterWrite, crashesAfterWrite];
 
 /** Agent writes over an in-memory copy of `seed` (sample-data/ by default); `fs.files` is what is "on disk". */
 export function sampleWrites(seed: Record<string, string> = sampleFiles()) {

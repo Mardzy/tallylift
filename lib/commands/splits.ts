@@ -43,13 +43,13 @@ const unique = (values: string[]) => [...new Set(values)];
  */
 export function resolveName(query: string, options: NameOption[]): CommandOutcome<string> {
   const q = keyOf(query);
-  const exact = unique(options.filter(o => o.names.some(n => keyOf(n) === q)).map(o => o.value));
+  // A blank name (an untitled split, say) never matches anything, and a blank query matches nothing.
+  const named = options.map(o => ({ value: o.value, keys: o.names.map(keyOf).filter(k => k !== '') }));
+  const exact = unique(named.filter(o => q !== '' && o.keys.includes(q)).map(o => o.value));
   if (exact.length === 1) return ok(exact[0]!);
   if (exact.length > 1) return fail('ambiguous', { candidates: exact });
   const near = unique(
-    options
-      .filter(o => o.names.some(n => q !== '' && (keyOf(n).includes(q) || q.includes(keyOf(n)))))
-      .map(o => o.value),
+    named.filter(o => q !== '' && o.keys.some(k => k.includes(q) || q.includes(k))).map(o => o.value),
   );
   const all = unique(options.map(o => o.value));
   const candidates = near.length > 0 ? near : all.length <= MAX_CANDIDATES ? all : [];
@@ -98,6 +98,9 @@ function resolveExercises<T extends { exercise: string }>(
 
 // ---------- Shared input ----------
 
+/** A name to look up: blank after trimming is refused as input, so it can never match. */
+const NAME_QUERY = z.string().trim().min(1);
+
 /** A session's name: what lib/program.ts's validateSession and the split builder's validatePlan accept. */
 const SESSION_NAME = z
   .string()
@@ -116,7 +119,7 @@ const REPS = z.strictObject({ min: z.number().int().min(1), max: z.number().int(
 const SETS = z.number().int().min(1).max(10);
 
 const SLOT = z.strictObject({
-  exercise: z.string().min(1),
+  exercise: NAME_QUERY,
   sets: SETS,
   reps: REPS,
   rpe: z.string().max(20).optional(),
@@ -136,14 +139,27 @@ function checkReps(items: { reps: { min: number; max: number } }[], at: (string 
   return bad < 0 ? null : fail('invalid_input', { issues: [{ path: [...at, bad, 'reps'], code: 'too_small' }] });
 }
 
-/** Slots as program.md sections: consecutive slots with the same section name share a `####` heading. */
-function toSections(slots: SlotInput[]): Section[] {
+/** Sets text in one spelling, so "3 x 6-10" and "3 x 6–10" compare equal. */
+const sameSets = (text: string) =>
+  text
+    .replace(/\s+/g, '')
+    .replace(/[-‐‑–—]/g, '–')
+    .toLowerCase();
+
+/**
+ * Slots as program.md sections: consecutive slots with the same section name share a `####` heading. A slot whose
+ * sets and reps say what the old session's slot for that exercise says keeps the old text as it was written.
+ */
+function toSections(slots: SlotInput[], old: ProgramSession | null): Section[] {
+  const oldSets = (old?.sections ?? []).flatMap(x => x.slots).map(k => ({ exercise: k.exercise, sets: k.sets }));
   const sections: Section[] = [];
   for (const k of slots) {
     const name = k.section?.trim() ?? '';
+    const sets = `${k.sets} x ${repsText(k.reps)}`;
+    const kept = oldSets.find(o => o.exercise === k.exercise && sameSets(o.sets) === sameSets(sets));
     const row = {
       exercise: k.exercise,
-      sets: `${k.sets} x ${repsText(k.reps)}`,
+      sets: kept?.sets ?? sets,
       rpe: k.rpe?.trim() ?? '',
       notes: k.notes?.trim() ?? '',
     };
@@ -173,7 +189,7 @@ async function findSession(
 
 const UPSERT_SESSION = z.strictObject({
   /** The session to change, by name; leave out to add a new session. */
-  session: z.string().min(1).optional(),
+  session: NAME_QUERY.optional(),
   name: SESSION_NAME,
   /** Left out: an edited session keeps its description, a new one has none. */
   description: z.string().max(2000).optional(),
@@ -195,13 +211,16 @@ async function nextSession(
     if (bad) return bad;
     const slots = resolveExercises(input.exercises, await exerciseOptions(store, athlete, markdown), ['exercises']);
     if (!slots.ok) return slots;
-    sections = toSections(slots.value);
+    sections = toSections(slots.value, existing);
   }
   const description = input.description?.trim() ?? existing?.description ?? '';
   return ok({ ...(existing ?? { sections: [], extra: '' }), name: input.name, description, sections });
 }
 
-/** Add a session to the active split, or change one (its name, description or exercises). The rotation is left as it is. */
+/**
+ * Add a session to the active split, or change one (its name, description or exercises). The rotation is left as
+ * it is: after a rename, `oldInRotation` says whether it still names the old name.
+ */
 export const upsertSession = defineCommand({
   name: 'upsert_session',
   input: UPSERT_SESSION,
@@ -218,14 +237,17 @@ export const upsertSession = defineCommand({
     const next = await nextSession(store, ctx.athlete, markdown, input, existing);
     if (!next.ok) return next;
     await store.updateProgram(ctx.athlete, md => setSession(md, existing?.name ?? null, next.value));
-    return ok({ session: next.value.name, added: existing === null });
+    const renamed = existing !== null && existing.name !== next.value.name;
+    // A rename leaves the rotation naming the old name, as the screen does; say so, so the coach can offer to fix it.
+    const oldInRotation = renamed && parseProgram(markdown).rotation.includes(existing!.name);
+    return ok({ session: next.value.name, added: existing === null, oldInRotation });
   },
 });
 
 /** Remove a session from the active split. Like the screen, the rotation is left as it is: `inRotation` says if it named it. */
 export const deleteSession = defineCommand({
   name: 'delete_session',
-  input: z.strictObject({ session: z.string().min(1) }),
+  input: z.strictObject({ session: NAME_QUERY }),
   run: async (store, ctx, input) => {
     const found = await findSession(store, ctx.athlete, input.session);
     if (!found.ok) return found;
@@ -238,7 +260,7 @@ export const deleteSession = defineCommand({
 /** Move a session one place up (-1) or down (1) in the split's list. At either end nothing changes (`moved` false). */
 export const moveSession = defineCommand({
   name: 'move_session',
-  input: z.strictObject({ session: z.string().min(1), delta: z.union([z.literal(-1), z.literal(1)]) }),
+  input: z.strictObject({ session: NAME_QUERY, delta: z.union([z.literal(-1), z.literal(1)]) }),
   run: async (store, ctx, input) => {
     const found = await findSession(store, ctx.athlete, input.session);
     if (!found.ok) return found;
@@ -253,7 +275,7 @@ export const moveSession = defineCommand({
 /** Set the order the split's sessions come round in. A session may come round more than once; empty clears it. */
 export const setRotation = defineCommand({
   name: 'set_rotation',
-  input: z.strictObject({ sessions: z.array(z.string().min(1)) }),
+  input: z.strictObject({ sessions: z.array(NAME_QUERY) }),
   run: async (store, ctx, input) => {
     const program = parseProgram(await programOf(store, ctx.athlete));
     const rotation: string[] = [];
@@ -297,7 +319,7 @@ export const pauseSplit = defineCommand({
 // ---------- Building a split ----------
 
 const CREATE_SLOT = z.strictObject({
-  exercise: z.string().min(1),
+  exercise: NAME_QUERY,
   sets: SETS,
   reps: REPS,
   /** Starting load per set in the person's units; 0 for bodyweight. */
@@ -312,7 +334,7 @@ const CREATE_SPLIT = z.strictObject({
   name: SPLIT_NAME,
   description: z.string().max(2000).optional(),
   /** Session names in the order they come round; each must be one of `sessions`. */
-  rotation: z.array(z.string().min(1)).min(1),
+  rotation: z.array(NAME_QUERY).min(1),
   sessions: z.array(CREATE_SESSION).min(1),
 });
 type CreateSplitInput = z.output<typeof CREATE_SPLIT>;
@@ -404,7 +426,7 @@ async function splitOptions(store: WritableStore, athlete: string, withActive: b
   return [{ value: ACTIVE_SPLIT, names: [ACTIVE_SPLIT, parseProgram(active).title] }, ...saved];
 }
 
-const SPLIT_INPUT = z.strictObject({ split: z.string().min(1) });
+const SPLIT_INPUT = z.strictObject({ split: NAME_QUERY });
 
 /**
  * Make a split the active one. A saved split swaps places with the current one (kept in the saved splits, with all
