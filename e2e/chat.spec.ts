@@ -1,0 +1,178 @@
+import { expect, test, type Page, type Route } from '@playwright/test';
+import { appHooks, clearErrors, more } from './helpers';
+
+// Silo: the AI coach. This file holds its settings part (#127); the chat itself comes with #128.
+// Run alone with `pnpm e2e --grep @chat`. api.anthropic.com is always mocked: no real call, no real key.
+appHooks();
+
+const KEY = 'sk-ant-e2e-secret-x7Qa';
+
+/** Answers the key check (`GET /v1/models`) as `status`, and keeps every request it was asked. */
+async function mockAnthropic(page: Page, status: number | 'offline') {
+  const seen: string[] = [];
+  await page.route('https://api.anthropic.com/**', (route: Route) => {
+    const req = route.request();
+    if (req.method() === 'OPTIONS') {
+      return route.fulfill({
+        status: 204,
+        headers: {
+          'access-control-allow-origin': '*',
+          'access-control-allow-headers': '*',
+          'access-control-allow-methods': '*',
+        },
+      });
+    }
+    seen.push(`${req.method()} ${new URL(req.url()).pathname}`);
+    if (status === 'offline') return route.abort('failed');
+    return route.fulfill({
+      status,
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+      body: JSON.stringify(
+        status === 200
+          ? { data: [], has_more: false, first_id: null, last_id: null }
+          : { type: 'error', error: { type: 'authentication_error', message: 'invalid x-api-key' } },
+      ),
+    });
+  });
+  return seen;
+}
+
+const storage = (page: Page) =>
+  page.evaluate(() => Object.fromEntries(Object.keys(localStorage).map(k => [k, localStorage.getItem(k)!])));
+
+test.describe('AI coach settings', { tag: '@chat' }, () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+  });
+
+  test('More has an AI coach row; with no key it says Not set up and Set up opens About', async ({ page }) => {
+    await more(page, /AI coach/);
+    await expect(page).toHaveURL(/#\/more\/coach$/);
+    await expect(page.getByRole('heading', { name: 'AI coach', level: 1 })).toBeVisible();
+    await expect(page.getByText('Not set up')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Remove key' })).toHaveCount(0);
+    await page.getByRole('link', { name: 'Set up the AI coach' }).click();
+    await expect(page).toHaveURL(/#\/more\/coach\/about$/);
+  });
+
+  test('About covers every point and its links open in the browser', async ({ page }) => {
+    await page.goto('/#/more/coach/about');
+    for (const name of [
+      'What it does',
+      'Your own API key',
+      'What it costs',
+      "It's optional",
+      'How to get a key',
+      'Privacy',
+    ]) {
+      await expect(page.getByRole('heading', { name })).toBeVisible();
+    }
+    await expect(page.getByText("isn't part of a Claude Pro or Max subscription")).toBeVisible();
+    await expect(page.getByText(/never goes into your data folder or to GitHub/)).toBeVisible();
+    const links = page.getByRole('heading', { name: 'How to get a key' }).locator('..').getByRole('link');
+    await expect(links).toHaveCount(5);
+    for (const link of await links.all()) {
+      await expect(link).toHaveAttribute('target', '_blank');
+      await expect(link).toHaveAttribute('href', /^https:\/\/platform\.claude\.com/);
+    }
+    await page.getByRole('link', { name: 'Get started' }).click();
+    await expect(page).toHaveURL(/#\/more\/coach\/key$/);
+    await expect(page.getByRole('heading', { name: 'Add your API key', level: 1 })).toBeVisible();
+  });
+
+  test('the first time, the key form sends the person to About first; Back goes up', async ({ page }) => {
+    await page.goto('/#/more/coach/key');
+    await expect(page).toHaveURL(/#\/more\/coach\/about$/);
+    await page.getByRole('link', { name: 'Back to AI coach' }).click();
+    await expect(page).toHaveURL(/#\/more\/coach$/);
+    await page.getByRole('link', { name: 'Back to More' }).click();
+    await expect(page).toHaveURL(/#\/more$/);
+  });
+
+  test('a bad key shows its message and saves nothing; a good one is saved and shown as Ready', async ({ page }) => {
+    const bad = await mockAnthropic(page, 401);
+    await page.goto('/#/more/coach/about');
+    await page.getByRole('link', { name: 'Get started' }).click();
+    await page.getByLabel('Anthropic API key').fill(KEY);
+    await page.getByRole('button', { name: 'Check and save' }).click();
+    await expect(page.getByText(/Anthropic didn't accept this key/)).toBeVisible();
+    expect(bad).toEqual(['GET /v1/models']);
+    expect(JSON.stringify(await storage(page))).not.toContain(KEY);
+
+    await page.unroute('https://api.anthropic.com/**');
+    await mockAnthropic(page, 200);
+    await page.getByLabel('Anthropic API key').fill(KEY);
+    await page.getByRole('button', { name: 'Check and save' }).click();
+    await expect(page).toHaveURL(/#\/more\/coach$/);
+    await expect(page.getByRole('status').getByText('Key checked. The AI coach is ready')).toBeVisible();
+    await expect(page.getByText('Ready', { exact: true })).toBeVisible();
+    await expect(page.getByText('Opus 5.5 · key ending x7Qa')).toBeVisible();
+    await page.reload();
+    await expect(page.getByText('Opus 5.5 · key ending x7Qa')).toBeVisible();
+    clearErrors(); // the browser logged the 401 the first check was given on purpose
+  });
+
+  test('offline shows its message and saves nothing', async ({ page }) => {
+    await mockAnthropic(page, 'offline');
+    await page.goto('/#/more/coach/about');
+    await page.getByRole('link', { name: 'Get started' }).click();
+    await page.getByLabel('Anthropic API key').fill(KEY);
+    await page.getByRole('button', { name: 'Check and save' }).click();
+    await expect(page.getByText(/Couldn't reach Anthropic/)).toBeVisible();
+    expect(JSON.stringify(await storage(page))).not.toContain(KEY);
+    clearErrors(); // the browser logged the failed request on purpose
+  });
+
+  test('replace the key, pick a model, then remove the key after a confirm', async ({ page }) => {
+    await mockAnthropic(page, 200);
+    await page.goto('/#/more/coach/about');
+    await page.getByRole('link', { name: 'Get started' }).click();
+    await page.getByLabel('Anthropic API key').fill(KEY);
+    await page.getByRole('button', { name: 'Check and save' }).click();
+    await expect(page.getByText('key ending x7Qa')).toBeVisible();
+
+    await page.getByRole('link', { name: /Replace key/ }).click();
+    await expect(page.getByRole('heading', { name: 'Replace API key', level: 1 })).toBeVisible();
+    await page.getByLabel('Anthropic API key').fill('sk-ant-e2e-second-Zz91');
+    await page.getByRole('button', { name: 'Check and save' }).click();
+    await expect(page.getByRole('status').getByText('Key replaced')).toBeVisible();
+    await expect(page.getByText('key ending Zz91')).toBeVisible();
+
+    await page.getByRole('radio', { name: /Sonnet 5.5/ }).check();
+    await expect(page.getByText('Sonnet 5.5 · key ending Zz91')).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('radio', { name: /Sonnet 5.5/ })).toBeChecked();
+
+    await page.getByRole('button', { name: 'Remove' }).click();
+    await expect(page.getByRole('dialog', { name: 'Remove your API key?' })).toBeVisible();
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByText('key ending Zz91')).toBeVisible();
+    await page.getByRole('button', { name: 'Remove' }).click();
+    await page.getByRole('button', { name: 'Remove key' }).click();
+    await expect(page.getByRole('status').getByText('Key removed from this device')).toBeVisible();
+    await expect(page.getByText('Not set up')).toBeVisible();
+    expect(JSON.stringify(await storage(page))).not.toContain('Zz91');
+  });
+
+  test('the key never appears in the data folder', async ({ page }) => {
+    await mockAnthropic(page, 200);
+    // A write makes the browser demo save its data folder to localStorage, where the test can read it.
+    await page.getByRole('button', { name: 'Log set 1' }).click();
+    await expect(page.getByRole('button', { name: 'Edit set 1' })).toBeVisible();
+    await page.goto('/#/more/coach/about');
+    await page.getByRole('link', { name: 'Get started' }).click();
+    await page.getByLabel('Anthropic API key').fill(KEY);
+    await page.getByRole('button', { name: 'Check and save' }).click();
+    await expect(page.getByText('key ending x7Qa')).toBeVisible();
+    const saved = await storage(page);
+    // The browser demo's data folder is the `tallylift.demoFiles` entry: the key is in no file of it, nor in any other entry but its own.
+    expect(saved['tallylift.demoFiles']).toBeTruthy();
+    expect(saved['tallylift.demoFiles']).not.toContain(KEY);
+    expect(
+      Object.entries(saved)
+        .filter(([, v]) => v.includes(KEY))
+        .map(([k]) => k),
+    ).toEqual(['tallylift.coach']);
+  });
+});

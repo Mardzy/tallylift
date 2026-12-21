@@ -137,18 +137,37 @@ export interface ChatClientOptions {
   baseURL?: string;
 }
 
+// The key lives on the device and the calls come from it (Paul's decision), hence the browser flag.
+const makeSdk = (apiKey: string, options: ChatClientOptions, extra: { maxRetries?: number } = {}): Anthropic =>
+  new Anthropic({
+    apiKey,
+    dangerouslyAllowBrowser: true,
+    ...(options.baseURL && { baseURL: options.baseURL }),
+    ...extra,
+  });
+
+/**
+ * Checks a key with one cheap call: the first entry of the model list (#127). Resolves when Anthropic accepts the
+ * key; rejects with a ChatClientError (`bad_key`, `offline`, …) and never keeps or echoes the key. No retries, so a
+ * person who is offline hears it at once.
+ */
+export async function checkApiKey(options: ChatClientOptions): Promise<void> {
+  const apiKey = options.apiKey?.trim();
+  if (!apiKey) throw new ChatClientError('no_key');
+  try {
+    await makeSdk(apiKey, options, { maxRetries: 0 }).models.list({ limit: 1 });
+  } catch (error) {
+    throw mapError(error);
+  }
+}
+
 /** The real client: Messages API, streamed, adaptive thinking at low effort, server-side fallback on refusals. */
 export function createChatClient(options: ChatClientOptions): ChatClient {
   const apiKey = options.apiKey?.trim();
   if (!apiKey) {
     return { send: () => Promise.reject(new ChatClientError('no_key')) };
   }
-  // The key lives on the device and the calls come from it (Paul's decision), hence the browser flag.
-  const sdk = new Anthropic({
-    apiKey,
-    dangerouslyAllowBrowser: true,
-    ...(options.baseURL && { baseURL: options.baseURL }),
-  });
+  const sdk = makeSdk(apiKey, options);
   return {
     async send(request, onText, signal) {
       try {

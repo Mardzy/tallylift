@@ -171,8 +171,8 @@ test.describe("App shell and navigation", { tag: "@shell" }, () => {
       expect(b.height).toBeGreaterThanOrEqual(48);
       await button.click();
       const menu = page.getByRole("dialog", { name: "More" });
-      await expect(menu.getByRole("link")).toHaveText([/^Profile/, /^Quick add/, /^Splits/, /^Exercises/, /^About and credits/, /^Settings/]); // Profile first, Settings last
-      for (const name of [/^Splits/, /^Exercises/, /^Profile/, /^Settings/, /^Quick add/, /^About and credits/]) {
+      await expect(menu.getByRole("link")).toHaveText([/^Profile/, /^Quick add/, /^Splits/, /^Exercises/, /^AI coach/, /^About and credits/, /^Settings/]); // Profile first, Settings last
+      for (const name of [/^Splits/, /^Exercises/, /^Profile/, /^Settings/, /^Quick add/, /^AI coach/, /^About and credits/]) {
         expect((await menu.getByRole("link", { name }).boundingBox())!.height).toBeGreaterThanOrEqual(48);
       }
       // the sheet sits above the bar, so the hamburger stays visible and tappable

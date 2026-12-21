@@ -1,0 +1,89 @@
+import { act, renderHook } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ChatClientError, checkApiKey } from '../../../lib/agent/client';
+import { getApiKey, saveKey, setReturnTo, toCoachState, useCoachStore } from '../../shared/coach';
+import { useKeyScreenState } from './useKeyScreenState';
+
+vi.mock('../../../lib/agent/client', async importOriginal => ({
+  ...(await importOriginal<typeof import('../../../lib/agent/client')>()),
+  checkApiKey: vi.fn(),
+}));
+vi.mock('../../toast', () => ({ showToast: vi.fn() }));
+const check = vi.mocked(checkApiKey);
+
+beforeEach(() => {
+  localStorage.clear();
+  useCoachStore.setState({ ...toCoachState(null), returnTo: null });
+  check.mockReset();
+  location.hash = '#/more/coach/key';
+});
+
+const typeAndSubmit = async (key: string) => {
+  const hook = renderHook(() => useKeyScreenState());
+  act(() => hook.result.current.change(key));
+  await act(async () => hook.result.current.submit());
+  return hook;
+};
+
+describe('useKeyScreenState', () => {
+  it('cannot submit a blank key', () => {
+    const { result } = renderHook(() => useKeyScreenState());
+    expect(result.current.canSubmit).toBe(false);
+    act(() => result.current.change('  '));
+    expect(result.current.canSubmit).toBe(false);
+  });
+
+  it('checks the trimmed key, saves it once accepted and goes to AI coach settings', async () => {
+    check.mockResolvedValue(undefined);
+    await typeAndSubmit(' sk-ant-good ');
+    expect(check).toHaveBeenCalledWith({ apiKey: 'sk-ant-good' });
+    expect(getApiKey()).toBe('sk-ant-good');
+    expect(location.hash).toBe('#/more/coach');
+  });
+
+  it('returns to the screen the person started from, once', async () => {
+    check.mockResolvedValue(undefined);
+    setReturnTo('#/today');
+    await typeAndSubmit('sk-ant-good');
+    expect(location.hash).toBe('#/today');
+    expect(useCoachStore.getState().returnTo).toBeNull();
+  });
+
+  it('says Replace when a key is already saved', async () => {
+    saveKey('sk-ant-old');
+    check.mockResolvedValue(undefined);
+    const { result } = await typeAndSubmit('sk-ant-new');
+    expect(result.current.replacing).toBe(true);
+    expect(getApiKey()).toBe('sk-ant-new');
+  });
+
+  it.each([
+    ['bad_key', 'bad_key', /didn't accept/],
+    ['offline', 'offline', /Couldn't reach Anthropic/],
+    ['overloaded', 'other', /Couldn't check the key just now/],
+  ] as const)('a %s check saves nothing and shows its message', async (code, status, message) => {
+    check.mockRejectedValue(new ChatClientError(code));
+    const { result } = await typeAndSubmit('sk-ant-nope');
+    expect(result.current.status).toBe(status);
+    expect(result.current.error).toMatch(message);
+    expect(getApiKey()).toBeNull();
+    expect(location.hash).toBe('#/more/coach/key');
+  });
+
+  it('clears the message when the person edits the key', async () => {
+    check.mockRejectedValue(new ChatClientError('bad_key'));
+    const { result } = await typeAndSubmit('sk-ant-nope');
+    act(() => result.current.change('sk-ant-nope2'));
+    expect(result.current.error).toBeNull();
+  });
+
+  it('does not check twice while a check runs', () => {
+    check.mockReturnValue(new Promise(() => undefined));
+    const { result } = renderHook(() => useKeyScreenState());
+    act(() => result.current.change('sk-ant-x'));
+    act(() => result.current.submit());
+    expect(result.current.status).toBe('checking');
+    act(() => result.current.submit());
+    expect(check).toHaveBeenCalledTimes(1);
+  });
+});
