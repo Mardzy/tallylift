@@ -259,13 +259,14 @@ describe('silo files are only used inside their silo', () => {
       if (target) importers.set(target, [...(importers.get(target) ?? []), file]);
     }
   }
-  // The router and entry point import every screen. A screen that crashes on load breaks the whole app, which the
-  // @shell job (always run next to a silo's job) catches.
+  // The router, its per-feature route modules and the entry point import every screen. A screen that crashes on load
+  // breaks the whole app, which the @shell job (always run next to a silo's job) catches.
   const ROUTERS = ['src/routes.tsx', 'src/main.tsx'];
+  const isRouter = (file: string) => ROUTERS.includes(file) || /^src\/features\/[^/]+\/routes\.tsx$/.test(file);
   for (const [tag, files] of Object.entries(SILO_FILES)) {
     it(tag, () => {
       const leaks = files.flatMap(file =>
-        (importers.get(file) ?? []).filter(i => !files.includes(i) && !ROUTERS.includes(i)).map(i => `${file} <- ${i}`),
+        (importers.get(file) ?? []).filter(i => !files.includes(i) && !isRouter(i)).map(i => `${file} <- ${i}`),
       );
       expect(leaks).toEqual([]);
     });

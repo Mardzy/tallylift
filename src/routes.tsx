@@ -1,28 +1,23 @@
-// Every screen the app can show, in one table. A silo adds or changes a screen here, never in Shell.tsx.
+// Every screen the app can show, in one table made from one route module per feature (src/features/<name>/routes.tsx).
+// A feature adds or changes its screens in its own module, never here.
 //
 // A path is matched segment by segment against the hash (#/splits/Pull%20A/edit):
 //   "splits"           exactly #/splits
 //   "splits/new"       a fixed second segment
 //   "splits/:session"  any second segment, passed decoded as params.session
 //   "more/*"           #/more and anything under it
-// The first row that matches wins, so put fixed segments before :params.
+// The first row that matches wins, so put fixed segments before :params. Rows keep the order of the modules below.
 import type { ReactNode } from 'react';
-import exercises from '../exercises.json';
 import type { WritableStore } from '../lib/store/fs-store';
-import type { ExerciseNames } from '../lib/types';
-import Page from './Page';
-import OneOff from './OneOff';
-import PopularSplits from './PopularSplits';
-import Wizard from './Wizard';
-import Exercises, { ExerciseDetail, ExerciseFormPage } from './ExercisesScreen';
-import { MeasurementsEditPage, Profile, ProfileEditPage } from './ProfileScreen';
-import { SessionDetailPage, SessionFormPage, SlotFormPage, SplitFormPage, Splits } from './SessionsScreen';
-import About from './AboutScreen';
-import History, { ReviewScreen } from './HistoryScreen';
-import SettingsScreen from './SettingsScreen';
-import LogSet from './LogSet';
-import Workout from './Workout';
-import { FlagExample, FlagsScreen, strings as developerStrings } from './features/developer';
+import { routes as about } from './features/about/routes';
+import { routes as developer } from './features/developer/routes';
+import { routes as firstRun } from './features/first-run/routes';
+import { routes as library } from './features/library/routes';
+import { routes as profile } from './features/profile/routes';
+import { routes as results } from './features/results/routes';
+import { routes as splits } from './features/splits/routes';
+import { routes as sync } from './features/sync/routes';
+import { routes as train } from './features/train/routes';
 import { isFlagOn, type FlagName } from './shared/flags';
 
 /** The bottom-bar tab a screen belongs to: it stays highlighted while that screen is open. */
@@ -33,7 +28,7 @@ export type RouteContext = {
   store: WritableStore;
   /** The data folder, or "(browser demo, in memory)". */
   dir: string;
-  /** Bumped after every write, so screens re-read the data. */
+  /** Bumped after every write, so legacy screens re-read the data. */
   revision: number;
   /** Call after a write. */
   onChanged: () => void;
@@ -45,160 +40,29 @@ export type RouteContext = {
   params: Record<string, string>;
 };
 
-/** `flag`: the route exists only while that feature flag is on; otherwise its link goes home like an unknown one. */
-export type Route = { path: string; tab: Tab; render: (c: RouteContext) => ReactNode; flag?: FlagName };
-
-const library = exercises as ExerciseNames;
+/**
+ * `flag`: the route exists only while that feature flag is on; otherwise its link goes home like an unknown one.
+ * `parent`: the hash Back goes to (`#/splits`), up one level and never back in history, so deep links and reloads
+ * work. Absent on the destinations: Train, Results and More (docs/design/flows/navigation.md#back-navigation).
+ */
+export type Route = {
+  path: string;
+  tab: Tab;
+  render: (c: RouteContext) => ReactNode;
+  flag?: FlagName;
+  parent?: (params: Record<string, string>) => string;
+};
 
 export const ROUTES: Route[] = [
-  // Train
-  { path: 'today', tab: 'today', render: c => <Workout store={c.store} onSaved={c.onChanged} revision={c.revision} /> },
-  { path: 'oneoff', tab: 'today', render: c => <OneOff store={c.store} library={library} onChanged={c.onChanged} /> },
-  // Results
-  { path: 'history', tab: 'history', render: c => <History store={c.store} revision={c.revision} /> },
-  { path: 'history/review/:id', tab: 'history', render: c => <ReviewScreen id={c.params.id!} /> },
-  {
-    path: 'history/:day',
-    tab: 'history',
-    render: c => <Workout store={c.store} onSaved={c.onChanged} revision={c.revision} day={c.params.day!} />,
-  },
-  // Splits
-  {
-    path: 'splits',
-    tab: 'more',
-    render: c => <Splits store={c.store} revision={c.revision} onChanged={c.onChanged} />,
-  },
-  {
-    path: 'splits/~edit',
-    tab: 'more',
-    render: c => <SplitFormPage store={c.store} revision={c.revision} onChanged={c.onChanged} />,
-  },
-  { path: 'splits/~popular', tab: 'more', render: () => <PopularSplits /> },
-  {
-    path: 'splits/new',
-    tab: 'more',
-    render: c => <SessionFormPage store={c.store} revision={c.revision} session={null} onChanged={c.onChanged} />,
-  },
-  {
-    path: 'splits/:session',
-    tab: 'more',
-    render: c => (
-      <SessionDetailPage store={c.store} revision={c.revision} session={c.params.session!} onChanged={c.onChanged} />
-    ),
-  },
-  {
-    path: 'splits/:session/edit',
-    tab: 'more',
-    render: c => (
-      <SessionFormPage store={c.store} revision={c.revision} session={c.params.session!} onChanged={c.onChanged} />
-    ),
-  },
-  {
-    path: 'splits/:session/slot/:slot',
-    tab: 'more',
-    render: c => (
-      <SlotFormPage
-        store={c.store}
-        revision={c.revision}
-        session={c.params.session!}
-        slot={c.params.slot!}
-        onChanged={c.onChanged}
-      />
-    ),
-  },
-  {
-    path: 'build',
-    tab: 'more',
-    render: c => <Wizard store={c.store} library={library} revision={c.revision} onChanged={c.onChanged} />,
-  },
-  // Exercise library
-  { path: 'exercises', tab: 'more', render: c => <Exercises store={c.store} revision={c.revision} /> },
-  {
-    path: 'exercises/new',
-    tab: 'more',
-    render: c => <ExerciseFormPage store={c.store} revision={c.revision} id={null} onChanged={c.onChanged} />,
-  },
-  {
-    path: 'exercises/:id',
-    tab: 'more',
-    render: c => <ExerciseDetail store={c.store} revision={c.revision} id={c.params.id!} onChanged={c.onChanged} />,
-  },
-  {
-    path: 'exercises/:id/edit',
-    tab: 'more',
-    render: c => <ExerciseFormPage store={c.store} revision={c.revision} id={c.params.id!} onChanged={c.onChanged} />,
-  },
-  // Profile and settings
-  {
-    path: 'profile',
-    tab: 'more',
-    render: c => <Profile store={c.store} revision={c.revision} onChanged={c.onChanged} />,
-  },
-  {
-    path: 'profile/edit',
-    tab: 'more',
-    render: c => <ProfileEditPage store={c.store} revision={c.revision} weight={undefined} onChanged={c.onChanged} />,
-  },
-  {
-    path: 'profile/weight/:date',
-    tab: 'more',
-    render: c => (
-      <ProfileEditPage
-        store={c.store}
-        revision={c.revision}
-        weight={c.params.date === 'new' ? null : c.params.date}
-        onChanged={c.onChanged}
-      />
-    ),
-  },
-  {
-    path: 'profile/measurements/:date',
-    tab: 'more',
-    render: c => (
-      <MeasurementsEditPage
-        store={c.store}
-        revision={c.revision}
-        date={c.params.date === 'new' ? null : c.params.date!}
-        onChanged={c.onChanged}
-      />
-    ),
-  },
-  {
-    path: 'profile/settings',
-    tab: 'more',
-    render: c => <SettingsScreen dir={c.dir} onChangeFolder={c.changeFolder} sync={c.sync} />,
-  },
-  {
-    path: 'profile/quick-add',
-    tab: 'more',
-    render: c => (
-      <Page title="Quick add">
-        <LogSet store={c.store} dir={c.dir} onSaved={c.onChanged} />
-      </Page>
-    ),
-  },
-  {
-    path: 'profile/settings/developer',
-    tab: 'more',
-    render: () => (
-      <Page title={developerStrings.flagsTitle}>
-        <FlagsScreen />
-      </Page>
-    ),
-  },
-  // Behind the flagExample flag (#64): shows that a flagged route stays hidden until the flag is on.
-  {
-    path: 'more/flag-example',
-    tab: 'more',
-    flag: 'flagExample',
-    render: () => (
-      <Page title={developerStrings.exampleTitle}>
-        <FlagExample />
-      </Page>
-    ),
-  },
-  // About
-  { path: 'more/*', tab: 'more', render: () => <About /> },
+  ...train,
+  ...results,
+  ...splits,
+  ...firstRun,
+  ...library,
+  ...profile,
+  ...developer,
+  ...about,
+  ...sync,
 ];
 
 /** Old links that still work: a path matching `from` is replaced by `to` (same pattern syntax as ROUTES). */
