@@ -1,0 +1,151 @@
+// The AI coach's connection to Claude (#126): the one place that knows the Anthropic SDK.
+//
+// - `ChatClient` is the small interface the loop uses, so tests inject a fake and nothing in CI needs a key.
+// - `createChatClient` builds the real one from the person's own API key (kept on the device, #127).
+// - `mapError` turns each SDK error class into a code (ERROR_CODES); the screens say it in words (#131).
+// The key is never logged, put in an error or kept anywhere but the SDK's client.
+import Anthropic from '@anthropic-ai/sdk';
+import type { BetaMessageParam, BetaToolUnion } from '@anthropic-ai/sdk/resources/beta/messages/messages';
+
+export const ERROR_CODES = [
+  /** No key saved on this device. */
+  'no_key',
+  /** 401 or 403: the key is wrong or revoked. */
+  'bad_key',
+  /** The account has no credit left. */
+  'no_credit',
+  /** The device can't reach the API (offline, timed out). */
+  'offline',
+  /** 429. `retryAfter`: seconds to wait, when the API said. */
+  'rate_limited',
+  /** 529 or 503: Claude is busy; try again soon. */
+  'overloaded',
+  /** The model declined the request (also after the server-side fallback). */
+  'refused',
+  /** The conversation or reply is too long for the model. */
+  'too_long',
+  /** Anything else; the details stay out of the code on purpose (they could echo the request). */
+  'unknown',
+] as const;
+export type ErrorCode = (typeof ERROR_CODES)[number];
+
+/** A failure of the connection, as a code. Its message is the code itself, so it can't leak the key or the chat. */
+export class ChatClientError extends Error {
+  readonly code: ErrorCode;
+  readonly retryAfter: number | undefined;
+  constructor(code: ErrorCode, retryAfter?: number) {
+    super(code);
+    this.name = 'ChatClientError';
+    this.code = code;
+    this.retryAfter = retryAfter;
+  }
+}
+
+/** A content block as the API sends and takes it. Opaque on purpose: thinking blocks must come back untouched. */
+export type ContentBlock = { type: string; [key: string]: unknown };
+export interface ChatMessage {
+  role: 'user' | 'assistant';
+  content: string | ContentBlock[];
+}
+export interface SystemBlock {
+  type: 'text';
+  text: string;
+  cache_control?: { type: 'ephemeral' };
+}
+export interface ChatRequest {
+  model: string;
+  system: SystemBlock[];
+  tools: unknown[];
+  messages: ChatMessage[];
+}
+export interface ChatReply {
+  content: ContentBlock[];
+  /** `end_turn`, `tool_use`, `refusal`, `max_tokens`, `model_context_window_exceeded` … as the API says. */
+  stopReason: string | null;
+}
+
+export interface ChatClient {
+  /** One model call. `onText` gets the reply text as it streams. Rejects with ChatClientError. */
+  send(request: ChatRequest, onText: (delta: string) => void, signal?: AbortSignal): Promise<ChatReply>;
+}
+
+export const MODELS = ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'] as const;
+export const DEFAULT_MODEL = MODELS[0];
+/** The reply plus its thinking must fit; a gym chat needs far less. */
+export const MAX_TOKENS = 16000;
+const FALLBACK_BETA = 'server-side-fallback-2026-07-01';
+
+const retryAfterOf = (error: Anthropic.APIError): number | undefined => {
+  const seconds = Number(error.headers?.get('retry-after'));
+  return Number.isFinite(seconds) && seconds > 0 ? seconds : undefined;
+};
+
+/** The code for an error from the SDK (or anything else thrown while calling it). */
+export function mapError(error: unknown): ChatClientError {
+  if (error instanceof ChatClientError) return error;
+  if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) {
+    return new ChatClientError('bad_key');
+  }
+  if (error instanceof Anthropic.PaymentRequiredError) return new ChatClientError('no_credit');
+  if (error instanceof Anthropic.RateLimitError) return new ChatClientError('rate_limited', retryAfterOf(error));
+  if (error instanceof Anthropic.ContentTooLargeError) return new ChatClientError('too_long');
+  if (error instanceof Anthropic.BadRequestError) {
+    const text = error.message.toLowerCase();
+    if (text.includes('credit balance')) return new ChatClientError('no_credit');
+    if (text.includes('too long')) return new ChatClientError('too_long');
+    return new ChatClientError('unknown');
+  }
+  if (error instanceof Anthropic.APIConnectionError) return new ChatClientError('offline');
+  if (error instanceof Anthropic.OverloadedError || error instanceof Anthropic.ServiceUnavailableError) {
+    return new ChatClientError('overloaded');
+  }
+  if (error instanceof Anthropic.APIError && error.status === 529) return new ChatClientError('overloaded');
+  return new ChatClientError('unknown');
+}
+
+export interface ChatClientOptions {
+  /** The person's own key. Blank means none: every call fails with `no_key`. */
+  apiKey: string | null | undefined;
+  /** Another API address, for tests. */
+  baseURL?: string;
+}
+
+/** The real client: Messages API, streamed, adaptive thinking at low effort, server-side fallback on refusals. */
+export function createChatClient(options: ChatClientOptions): ChatClient {
+  const apiKey = options.apiKey?.trim();
+  if (!apiKey) {
+    return { send: () => Promise.reject(new ChatClientError('no_key')) };
+  }
+  // The key lives on the device and the calls come from it (Paul's decision), hence the browser flag.
+  const sdk = new Anthropic({
+    apiKey,
+    dangerouslyAllowBrowser: true,
+    ...(options.baseURL && { baseURL: options.baseURL }),
+  });
+  return {
+    async send(request, onText, signal) {
+      try {
+        const stream = sdk.beta.messages.stream(
+          {
+            model: request.model,
+            max_tokens: MAX_TOKENS,
+            // Never `thinking: disabled` or a forced `tool_choice`: current models reject both.
+            thinking: { type: 'adaptive' },
+            output_config: { effort: 'low' },
+            betas: [FALLBACK_BETA],
+            fallbacks: 'default',
+            system: request.system,
+            tools: request.tools as BetaToolUnion[],
+            messages: request.messages as BetaMessageParam[],
+          },
+          signal ? { signal } : undefined,
+        );
+        stream.on('text', onText);
+        const message = await stream.finalMessage();
+        return { content: message.content as unknown as ContentBlock[], stopReason: message.stop_reason };
+      } catch (error) {
+        throw mapError(error);
+      }
+    },
+  };
+}
