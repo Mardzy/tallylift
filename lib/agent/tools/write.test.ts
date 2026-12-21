@@ -3,7 +3,7 @@ import { SAMPLE_CTX, sampleFiles } from '../../commands/test-helpers.ts';
 import { WRITE_CAP } from './write.ts';
 import {
   crashesAfterWrite,
-  deleteSplit,
+  removeSplit,
   failsAfterOutsideEdit,
   failsAfterWrite,
   logSet,
@@ -58,7 +58,7 @@ describe('tiers', () => {
   it('proposes a confirm tool even with every number typed, and runs it on Apply', async () => {
     const seed = { ...sampleFiles(), 'athletes/sam/splits/old.md': '# Old\n' };
     const { fs, writes } = sampleWrites(seed);
-    const outcome = await writes.beginTurn('delete old', SAMPLE_CTX).call(deleteSplit, { file: 'old.md' });
+    const outcome = await writes.beginTurn('delete old', SAMPLE_CTX).call(removeSplit, { file: 'old.md' });
     expect(outcome).toEqual({ status: 'proposed', proposal: 'p1', reason: 'confirm_tier' });
     expect(fs.files['athletes/sam/splits/old.md']).toBe('# Old\n');
 
@@ -73,14 +73,14 @@ describe('tiers', () => {
 
   it('drops a dismissed proposal', async () => {
     const { writes } = sampleWrites();
-    await writes.beginTurn('', SAMPLE_CTX).call(deleteSplit, { file: 'old.md' });
+    await writes.beginTurn('', SAMPLE_CTX).call(removeSplit, { file: 'old.md' });
     writes.dismiss('p1');
     expect(writes.proposal('p1')).toBeUndefined();
   });
 
   it('keeps a proposal whose Apply failed', async () => {
     const { writes } = sampleWrites();
-    await writes.beginTurn('', SAMPLE_CTX).call(deleteSplit, { file: 'missing.md' });
+    await writes.beginTurn('', SAMPLE_CTX).call(removeSplit, { file: 'missing.md' });
     expect(await writes.apply('p1')).toEqual({ status: 'failed', code: 'not_found', call: 0 });
     expect(writes.proposal('p1')).toBeDefined();
   });
@@ -135,13 +135,13 @@ describe('write cap', () => {
     for (let i = 0; i < WRITE_CAP; i++) expect((await turn.call(logSet, set(80, 8))).status).toBe('applied');
     const logged = fs.files[LOG];
     expect(await turn.call(logSet, set(80, 8))).toEqual({ status: 'proposed', proposal: 'p1', reason: 'write_cap' });
-    expect(await turn.call(deleteSplit, { file: 'x.md' })).toEqual({
+    expect(await turn.call(removeSplit, { file: 'x.md' })).toEqual({
       status: 'proposed',
       proposal: 'p1',
       reason: 'write_cap',
     });
     expect(fs.files[LOG]).toBe(logged);
-    expect(writes.proposal('p1')?.calls.map(c => c.tool)).toEqual(['log_set', 'delete_split']);
+    expect(writes.proposal('p1')?.calls.map(c => c.tool)).toEqual(['log_set', 'remove_split']);
   });
 
   it('applies a capped batch as one action with one Undo', async () => {
