@@ -62,17 +62,7 @@ jobs:
           SCREENS: ${{ inputs.screens }}
           FRESH: ${{ inputs.fresh || false }}
         run: |
-          # "fresh" empties the whole size folder, so remaking only some screens would leave the rest missing.
-          if [ "$FRESH" = true ] && [ -n "$SCREENS" ]; then
-            echo "::error::\"fresh\" remakes every screen of a size: leave \"screens\" empty, or untick \"fresh\"."
-            exit 1
-          fi
-          all=$(node -e 'import("./e2e/visual/sizes.ts").then((m) => console.log(Object.keys(m.SIZES).join("\n")))')
-          if [ "$WANTED" = all ]; then picked="$all"; else picked="$WANTED"; fi
-          for s in $picked; do
-            echo "$all" | grep -qx "$s" || { echo "::error::Unknown size \"$s\". Sizes: $(echo $all)"; exit 1; }
-          done
-          echo "sizes=$(printf '%s\n' $picked | jq -Rnc '[inputs]')" >> "$GITHUB_OUTPUT"
+          node scripts/screenshot-sizes.ts pick
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
   update:
@@ -126,6 +116,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.head_ref || github.ref_name }}
+      # The runner's own Node may be too old to run a .ts script.
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
       - uses: actions/download-artifact@v4
         with:
           pattern: baselines-*
@@ -168,12 +162,7 @@ jobs:
             echo
             echo "Sizes: $SIZES. Screens: ${SCREENS:-all}."
             echo
-            echo '| Size | Added | Changed | Removed |'
-            echo '|---|---|---|---|'
-            for s in $SIZES; do
-              st=$(git show --name-status --format= HEAD -- "e2e/visual/__screenshots__/$s/")
-              echo "| $s | $(echo "$st" | grep -c '^A') | $(echo "$st" | grep -c '^M') | $(echo "$st" | grep -c '^D') |"
-            done
+            node scripts/screenshot-sizes.ts summary
           } >> "$GITHUB_STEP_SUMMARY"
 
   # Runs whether the update passed, failed or was skipped, so the label never stays on the PR.
@@ -189,5 +178,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          curl -s -X DELETE -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/labels/update-screenshots"
+          gh api -X DELETE "repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/labels/update-screenshots" --silent \
+            || echo "::warning::Could not remove the update-screenshots label (already gone?)."

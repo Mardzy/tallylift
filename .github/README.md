@@ -10,7 +10,7 @@ Seven workflows and one shared setup step.
 | `workflows/agent-guard.yml` | every PR (runs main's copy of the script) | The `agent-guard` check: fails a PR labelled `agent` that changes a file only a human may change; for other PRs, passes and lists those files ([docs/factory.md](../docs/factory.md)) |
 | `workflows/scope.yml` | every PR (runs main's copy of the script) | The `scope` check: lists the files a PR changes outside the `## Scope` of the issue it closes; warns only, not required ([docs/conventions.md](../docs/conventions.md#guard-rails)) |
 | `workflows/factory-metrics.yml` | Mondays, manual | Agent loop numbers for the last week on the summary page ([docs/factory.md](../docs/factory.md#metrics)) |
-| `workflows/screenshots.yml` | manual, or the `update-screenshots` PR label | Regenerates visual baselines and commits them to the branch |
+| `workflows/screenshots.yml` | manual, or the `update-screenshots` PR label | Regenerates visual baselines and commits them to the branch; `scripts/screenshot-sizes.ts` picks the sizes and builds the summary table |
 | `actions/setup/action.yml` | used by the jobs | Node from `.nvmrc`, pnpm from `package.json` via corepack, cached pnpm store, `pnpm install --frozen-lockfile` |
 
 A new push to a PR cancels that PR's run still in progress, so only the latest commit is checked. Runs on
