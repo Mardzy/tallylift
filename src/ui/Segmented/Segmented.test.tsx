@@ -35,4 +35,24 @@ describe('Segmented', () => {
       screen.getByRole('radio', { name: 'Dark' }).className,
     );
   });
+
+  it.each([
+    ['ArrowRight', 'Dark', 'system'],
+    ['ArrowLeft', 'Light', 'system'],
+    ['ArrowRight', 'System', 'light'],
+    ['ArrowDown', 'Light', 'dark'],
+    ['ArrowUp', 'Dark', 'light'],
+  ])('selects the neighbour on %s from %s', (key, from, expected) => {
+    const onChange = vi.fn();
+    wrap(<Segmented label="Theme" options={options} value="dark" onChange={onChange} />);
+    fireEvent.keyDown(screen.getByRole('radio', { name: from }), { key });
+    expect(onChange).toHaveBeenCalledWith(expected);
+  });
+
+  it('ignores other keys', () => {
+    const onChange = vi.fn();
+    wrap(<Segmented label="Theme" options={options} value="dark" onChange={onChange} />);
+    fireEvent.keyDown(screen.getByRole('radio', { name: 'Dark' }), { key: 'a' });
+    expect(onChange).not.toHaveBeenCalled();
+  });
 });

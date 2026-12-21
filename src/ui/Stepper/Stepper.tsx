@@ -46,8 +46,10 @@ export function Stepper({
   );
   const typed = React.useCallback(
     (_: unknown, data: SpinButtonOnChangeData) => {
-      const next = data.value ?? Number(data.displayValue);
-      if (Number.isFinite(next)) set(next);
+      const text = data.displayValue?.trim().replace(',', '.');
+      if (text === '') return;
+      const next = text === undefined ? data.value : Number(text);
+      if (typeof next === 'number' && Number.isFinite(next)) set(next);
     },
     [set],
   );

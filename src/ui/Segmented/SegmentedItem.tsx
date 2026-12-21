@@ -22,6 +22,7 @@ export function SegmentedItem<T extends string>({
     <Button
       role="radio"
       aria-checked={checked}
+      data-value={value}
       appearance="outline"
       className={checked ? checkedClassName : undefined}
       onClick={select}
