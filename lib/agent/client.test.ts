@@ -1,6 +1,8 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { describe, expect, it } from 'vitest';
-import { ChatClientError, createChatClient, ERROR_CODES, mapError } from './client.ts';
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { afterEach, describe, expect, it } from 'vitest';
+import { checkApiKey, ChatClientError, createChatClient, ERROR_CODES, mapError } from './client.ts';
 
 const err = (status: number, message = 'x', headers: Record<string, string> = {}) =>
   Anthropic.APIError.generate(status, { type: 'error', error: { type: 'x', message } }, message, new Headers(headers));
@@ -64,5 +66,58 @@ describe('createChatClient', () => {
     await expect(client.send({ model: 'm', system: [], tools: [], messages: [] }, () => {})).rejects.toMatchObject({
       code: 'no_key',
     });
+  });
+});
+
+describe('checkApiKey', () => {
+  let server: Server | undefined;
+  afterEach(() => void server?.close());
+
+  /** A local stand-in for api.anthropic.com that answers every request with `status`, and records what it was asked. */
+  async function serve(status: number): Promise<{ baseURL: string; seen: { url: string; key: unknown }[] }> {
+    const seen: { url: string; key: unknown }[] = [];
+    server = createServer((req, res) => {
+      seen.push({ url: req.url ?? '', key: String(req.headers['x-api-key'] ?? req.headers.authorization) });
+      res.writeHead(status, { 'content-type': 'application/json' });
+      res.end(
+        status === 200
+          ? JSON.stringify({ data: [], has_more: false, first_id: null, last_id: null })
+          : JSON.stringify({ type: 'error', error: { type: 'authentication_error', message: 'nope' } }),
+      );
+    });
+    await new Promise<void>(done => server!.listen(0, '127.0.0.1', done));
+    return { baseURL: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, seen };
+  }
+
+  it('asks for one model and resolves when the key is accepted', async () => {
+    const { baseURL, seen } = await serve(200);
+    await expect(checkApiKey({ apiKey: ' sk-ant-good ', baseURL })).resolves.toBeUndefined();
+    expect(seen).toHaveLength(1);
+    expect(seen[0]!.url).toContain('/v1/models');
+    expect(seen[0]!.url).toContain('limit=1');
+    expect(seen[0]!.key).toContain('sk-ant-good');
+    expect(seen[0]!.key).not.toMatch(/\s\s|\s$/); // trimmed
+  });
+
+  it('rejects a refused key with bad_key, once, with no retry', async () => {
+    const { baseURL, seen } = await serve(401);
+    await expect(checkApiKey({ apiKey: 'sk-ant-bad', baseURL })).rejects.toMatchObject({ code: 'bad_key' });
+    expect(seen).toHaveLength(1);
+  });
+
+  it('rejects with offline when nothing answers', async () => {
+    const { baseURL } = await serve(200);
+    server!.close();
+    await expect(checkApiKey({ apiKey: 'sk-ant-x', baseURL })).rejects.toMatchObject({ code: 'offline' });
+  });
+
+  it('rejects a blank key with no_key, without a call', async () => {
+    await expect(checkApiKey({ apiKey: '  ' })).rejects.toMatchObject({ code: 'no_key' });
+  });
+
+  it('never puts the key in the error', async () => {
+    const { baseURL } = await serve(401);
+    const error = await checkApiKey({ apiKey: 'sk-ant-secret', baseURL }).catch((e: unknown) => e);
+    expect(JSON.stringify([String(error), (error as Error).message])).not.toContain('sk-ant-secret');
   });
 });

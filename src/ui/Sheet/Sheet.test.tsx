@@ -1,5 +1,5 @@
 import { FluentProvider, webLightTheme } from '@fluentui/react-components';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Button } from '../Button';
 import { stubMatchMedia } from '../ListDetail/stubMatchMedia';
@@ -56,5 +56,22 @@ describe('Sheet', () => {
     const onOpenChange = sheet(820);
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('keeps the children mounted when resized across 600 px', () => {
+    const matchMedia = stubMatchMedia(360);
+    render(
+      <FluentProvider theme={webLightTheme}>
+        <Sheet open onOpenChange={vi.fn()} title="Pick a day" actions={{ primary: <Button>Done</Button> }}>
+          <input aria-label="Note" />
+        </Sheet>
+      </FluentProvider>,
+    );
+    const input = screen.getByLabelText('Note');
+    fireEvent.change(input, { target: { value: 'typed' } });
+    act(() => matchMedia.setWidth(820));
+    expect(screen.getByRole('dialog').className).not.toContain('fui-OverlayDrawer');
+    expect(screen.getByLabelText('Note')).toBe(input);
+    expect((input as HTMLInputElement).value).toBe('typed');
   });
 });

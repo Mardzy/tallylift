@@ -25,6 +25,7 @@ describe('MoreScreen', () => {
       '#/splits',
       '#/exercises',
       '#/more/settings',
+      '#/more/coach',
       '#/more/about',
     ]);
     const first = screen.getAllByRole('list')[0]!;

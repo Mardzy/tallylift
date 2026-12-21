@@ -10,7 +10,7 @@ describe('visibleGroups', () => {
     expect(groups.map(g => g.items.map(i => i.id))).toEqual([
       ['profile', 'quickAdd'],
       ['splits', 'exercises'],
-      ['settings', 'about'],
+      ['settings', 'aiCoach', 'about'],
     ]);
   });
 
@@ -19,8 +19,8 @@ describe('visibleGroups', () => {
       visibleGroups(on)
         .find(g => g.id === 'app')
         ?.items.map(i => i.id);
-    expect(app({ ...off, syncConnected: true })).toEqual(['settings', 'githubSync', 'about']);
-    expect(app({ ...off, flagExample: true })).toEqual(['settings', 'about', 'flagExample']);
+    expect(app({ ...off, syncConnected: true })).toEqual(['settings', 'githubSync', 'aiCoach', 'about']);
+    expect(app({ ...off, flagExample: true })).toEqual(['settings', 'aiCoach', 'about', 'flagExample']);
   });
 });
 
@@ -33,6 +33,7 @@ describe('itemForRoute', () => {
     expect(itemForRoute('exercises', MORE_ITEMS)).toBe('exercises');
     expect(itemForRoute('more/settings/developer', MORE_ITEMS)).toBe('settings');
     expect(itemForRoute('more/about', MORE_ITEMS)).toBe('about');
+    expect(itemForRoute('more/coach/key', MORE_ITEMS)).toBe('aiCoach');
   });
 
   it('finds nothing on Train, Results and More', () => {

@@ -10,6 +10,7 @@
 import type { ReactNode } from 'react';
 import type { WritableStore } from '../lib/store/fs-store';
 import { routes as about } from './features/about/routes';
+import { routes as chatSettings } from './features/chat-settings/routes';
 import { routes as developer } from './features/developer/routes';
 import { routes as firstRun } from './features/first-run/routes';
 import { routes as library } from './features/library/routes';
@@ -68,6 +69,7 @@ export const ROUTES: Route[] = [
   ...profile,
   ...more,
   ...developer,
+  ...chatSettings,
   ...about,
   ...sync,
 ];

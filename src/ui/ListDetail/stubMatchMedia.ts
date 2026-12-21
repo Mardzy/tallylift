@@ -1,11 +1,11 @@
 // Test helper: a window.matchMedia that answers `min-width` and `max-width` queries from a width you set.
 import { vi } from 'vitest';
 
-type Listener = () => void;
+type Listener = (event: { matches: boolean; media: string }) => void;
 
 export function stubMatchMedia(initialWidth: number) {
   let width = initialWidth;
-  const listeners = new Set<Listener>();
+  const listeners = new Map<Listener, string>();
   const matches = (query: string) => {
     const min = /min-width:\s*(\d+)px/.exec(query);
     const max = /max-width:\s*(\d+)px/.exec(query);
@@ -16,14 +16,14 @@ export function stubMatchMedia(initialWidth: number) {
       return matches(query);
     },
     media: query,
-    addEventListener: (_type: string, fn: Listener) => listeners.add(fn),
+    addEventListener: (_type: string, fn: Listener) => listeners.set(fn, query),
     removeEventListener: (_type: string, fn: Listener) => listeners.delete(fn),
   }));
   return {
     /** Resize the "window" and tell every listener. */
     setWidth(next: number) {
       width = next;
-      listeners.forEach(fn => fn());
+      listeners.forEach((query, fn) => fn({ matches: matches(query), media: query }));
     },
   };
 }

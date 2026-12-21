@@ -29,7 +29,7 @@ afterEach(cleanup);
 
 describe('useMoreGroups', () => {
   it('hides GitHub sync and the flag example by default', () => {
-    expect(appItems()).toEqual(['settings', 'about']);
+    expect(appItems()).toEqual(['settings', 'aiCoach', 'about']);
   });
 
   it('shows the flag example when its flag goes on', () => {

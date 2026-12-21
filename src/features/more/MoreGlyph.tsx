@@ -8,6 +8,7 @@ const MORE_GLYPHS: Record<MoreItemId, string> = {
   exercises: 'M3 6v4M5.5 4v8M10.5 4v8M13 6v4M5.5 8h5',
   settings: 'M3 5h6M12 5h1M3 11h1M7 11h6M10 3v4M5 9v4',
   githubSync: 'M3 7a5 5 0 018.5-2.5L13 6M13 3v3h-3M13 9a5 5 0 01-8.5 2.5L3 10M3 13v-3h3',
+  aiCoach: 'M3 4h10v7H8l-3 2.5V11H3zM6 7.5h4',
   about: 'M8 7v5M8 4.5v.5',
   flagExample: 'M4 14V3M4 3h8l-2 3 2 3H4',
 };

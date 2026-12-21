@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { resolve } from '../../routes';
 import { backFor, DESTINATIONS, layoutFor, leavesMore, sidebarDestinations } from './navModel';
 
-const SIDEBAR = ['#/profile', '#/profile/quick-add', '#/splits', '#/exercises', '#/more/settings', '#/more/about'];
+const SIDEBAR = [
+  '#/profile',
+  '#/profile/quick-add',
+  '#/splits',
+  '#/exercises',
+  '#/more/settings',
+  '#/more/coach',
+  '#/more/about',
+];
 
 /** The Back of a hash route, as the shell computes it. */
 const backOf = (route: string, layout: Parameters<typeof backFor>[3]) => {
