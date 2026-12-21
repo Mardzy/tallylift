@@ -9,9 +9,17 @@
 // Results are data and codes, never sentences (Code rule 3).
 import type { CommandContext, ReadStore } from '../commands/index.ts';
 import { ChatClientError, DEFAULT_MODEL, mapError } from './client.ts';
-import type { ChatClient, ChatMessage, ChatReply, ContentBlock, ErrorCode, SystemBlock } from './client.ts';
+import type {
+  ChatClient,
+  ChatMessage,
+  ChatReply,
+  ChatRequest,
+  ContentBlock,
+  ErrorCode,
+  SystemBlock,
+} from './client.ts';
 import { SYSTEM_PROMPT, volatileContext } from './prompt.ts';
-import { callRead, isReadTool } from './tools/read.ts';
+import { callRead, isReadTool, type ReadTool } from './tools/read.ts';
 import type { ToolRegistry } from './tools/registry.ts';
 import type { AgentWrites, ApplyOutcome, ToolOutcome, WriteTurn } from './tools/write.ts';
 
@@ -111,147 +119,184 @@ function applyResult(id: string, outcome: ApplyOutcome): ToolResult {
   });
 }
 
+/** What every step of the loop works on: the options, the conversation and the proposals waiting for the person. */
+interface Session {
+  client: ChatClient;
+  registry: ToolRegistry;
+  writes: AgentWrites;
+  store: ReadStore;
+  context: () => CommandContext;
+  model: () => string;
+  emit: (event: LoopEvent) => void;
+  messages: ChatMessage[];
+  pending: Pending | null;
+}
+
+/** Run a read tool call; fills its slot. */
+async function runRead(s: Session, tool: ReadTool, use: ToolUse, ctx: CommandContext): Promise<ToolResult> {
+  const out = await callRead(tool, s.store, ctx, use.input);
+  if (out.status === 'read') return result(use.id, out);
+  s.emit({ type: 'failed', tool: use.name, code: out.code });
+  return failedResult(use.id, out.code, out.detail);
+}
+
+/** Run one tool call; fills its slot, or leaves it null and records the proposal it waits on. */
+async function runTool(s: Session, use: ToolUse, index: number, p: Pending): Promise<void> {
+  const tool = s.registry.get(use.name);
+  if (!tool) {
+    p.slots[index] = failedResult(use.id, 'not_found');
+    return;
+  }
+  if (isReadTool(tool)) {
+    p.slots[index] = await runRead(s, tool, use, p.ctx);
+    return;
+  }
+  const out: ToolOutcome = await p.turn.call(tool, use.input);
+  if (out.status === 'proposed') {
+    const slots = p.waiting.get(out.proposal) ?? [];
+    if (slots.length === 0) {
+      p.ids.push(out.proposal);
+      s.emit({ type: 'proposal', id: out.proposal, reason: out.reason });
+    }
+    p.waiting.set(out.proposal, [...slots, index]);
+  } else if (out.status === 'failed') {
+    s.emit({ type: 'failed', tool: use.name, code: out.code });
+    p.slots[index] = failedResult(use.id, out.code, out.detail);
+  } else {
+    s.emit({ type: 'action', tool: use.name, input: use.input, action: out.action, files: out.files });
+    p.slots[index] = result(use.id, { status: 'applied', action: out.action, files: out.files, value: out.value });
+  }
+}
+
+async function buildRequest(s: Session, ctx: CommandContext): Promise<ChatRequest> {
+  const system: SystemBlock[] = [
+    { type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } },
+    { type: 'text', text: await volatileContext(s.store, ctx) },
+  ];
+  return { model: s.model(), system, tools: s.registry.definitions, messages: s.messages };
+}
+
+/** One model call; its reply, or the error as a result for the caller. */
+async function callModel(s: Session, ctx: CommandContext, signal?: AbortSignal): Promise<ChatReply | LoopResult> {
+  try {
+    const request = await buildRequest(s, ctx);
+    return await s.client.send(request, delta => s.emit({ type: 'text', delta }), signal);
+  } catch (error) {
+    if (signal?.aborted) return { status: 'stopped' };
+    const { code, retryAfter } = error instanceof ChatClientError ? error : mapError(error);
+    return retryAfter === undefined ? { status: 'error', code } : { status: 'error', code, retryAfter };
+  }
+}
+
+const isReply = (value: ChatReply | LoopResult): value is ChatReply => 'content' in value;
+
+/** Model calls until Claude answers in words, or something needs the person. */
+async function runSteps(s: Session, turn: WriteTurn, ctx: CommandContext, signal?: AbortSignal): Promise<LoopResult> {
+  for (let step = 0; step < MAX_STEPS; step++) {
+    const reply = await callModel(s, ctx, signal);
+    if (!isReply(reply)) return reply;
+    const uses = toolUsesOf(reply.content);
+    const failure = uses.length === 0 ? stopError(reply) : null;
+    if (failure) return { status: 'error', code: failure };
+    s.messages.push({ role: 'assistant', content: reply.content });
+    if (uses.length === 0) return { status: 'done' };
+    const p: Pending = {
+      slots: uses.map(() => null),
+      waiting: new Map(),
+      ids: [],
+      useIds: uses.map(u => u.id),
+      turn,
+      ctx,
+    };
+    for (const [index, use] of uses.entries()) await runTool(s, use, index, p);
+    if (p.waiting.size > 0) {
+      s.pending = p;
+      return { status: 'paused', proposals: [...p.ids] };
+    }
+    s.messages.push({ role: 'user', content: p.slots as ToolResult[] });
+  }
+  return { status: 'step_limit' };
+}
+
+/** Answer every call that waits with `cancelled`, dropping the cards. */
+function cancelPending(s: Session, p: Pending): ToolResult[] {
+  for (const [id, slots] of p.waiting) {
+    s.writes.dismiss(id);
+    for (const slot of slots) p.slots[slot] = result(p.useIds[slot] ?? '', { status: 'cancelled' });
+  }
+  p.waiting.clear();
+  return p.slots as ToolResult[];
+}
+
+async function sendMessage(s: Session, text: string, signal?: AbortSignal): Promise<LoopResult> {
+  const answers = s.pending ? cancelPending(s, s.pending) : [];
+  s.pending = null;
+  s.messages.push({ role: 'user', content: [...answers, { type: 'text', text }] });
+  const ctx = s.context();
+  return runSteps(s, s.writes.beginTurn(text, ctx), ctx, signal);
+}
+
+/** Apply a proposal and report it. A failed Apply drops the card: kept after a `partial_write`, it could be applied
+ * again and log a set twice; after the others Claude reads again and proposes anew. */
+async function applyProposal(s: Session, proposal: string): Promise<ApplyOutcome> {
+  const outcome = await s.writes.apply(proposal);
+  if (outcome.status === 'applied') {
+    s.emit({ type: 'action', tool: 'proposal', input: proposal, action: outcome.action, files: outcome.files });
+  } else {
+    s.writes.dismiss(proposal);
+    s.emit({ type: 'failed', tool: 'proposal', code: outcome.code });
+  }
+  return outcome;
+}
+
+async function resumeProposal(
+  s: Session,
+  proposal: string,
+  decision: Decision,
+  signal?: AbortSignal,
+): Promise<LoopResult> {
+  const p = s.pending;
+  const slots = p?.waiting.get(proposal);
+  if (!p || !slots) return { status: 'done' };
+  if (decision === 'cancel') {
+    s.writes.dismiss(proposal);
+    for (const slot of slots) p.slots[slot] = result(p.useIds[slot] ?? '', { status: 'cancelled' });
+  } else {
+    const outcome = await applyProposal(s, proposal);
+    for (const slot of slots) p.slots[slot] = applyResult(p.useIds[slot] ?? '', outcome);
+  }
+  p.waiting.delete(proposal);
+  if (p.waiting.size > 0) return { status: 'paused', proposals: [...p.waiting.keys()] };
+  s.pending = null;
+  s.messages.push({ role: 'user', content: p.slots as ToolResult[] });
+  return runSteps(s, p.turn, p.ctx, signal);
+}
+
 export function createAgentLoop(options: AgentLoopOptions): AgentLoop {
-  const { client, registry, writes, store } = options;
-  const emit = options.onEvent ?? (() => {});
-  const model = options.model ?? (() => DEFAULT_MODEL);
-  let messages: ChatMessage[] = [];
-  let pending: Pending | null = null;
+  const s: Session = {
+    client: options.client,
+    registry: options.registry,
+    writes: options.writes,
+    store: options.store,
+    context: options.context,
+    model: options.model ?? (() => DEFAULT_MODEL),
+    emit: options.onEvent ?? (() => {}),
+    messages: [],
+    pending: null,
+  };
   let queue: Promise<unknown> = Promise.resolve();
   const serial = <T>(work: () => Promise<T>): Promise<T> => {
     const run = queue.then(work);
     queue = run.catch(() => {});
     return run;
   };
-
-  /** Run one tool call; fills its slot, or leaves it null and records the proposal it waits on. */
-  async function runTool(use: ToolUse, index: number, ctx: CommandContext, p: Pending): Promise<void> {
-    const tool = registry.get(use.name);
-    if (!tool) {
-      p.slots[index] = failedResult(use.id, 'not_found');
-      return;
-    }
-    if (isReadTool(tool)) {
-      const out = await callRead(tool, store, ctx, use.input);
-      if (out.status === 'failed') emit({ type: 'failed', tool: use.name, code: out.code });
-      p.slots[index] =
-        out.status === 'read'
-          ? result(use.id, out)
-          : failedResult(use.id, out.code, 'detail' in out ? out.detail : undefined);
-      return;
-    }
-    const out: ToolOutcome = await p.turn.call(tool, use.input);
-    if (out.status === 'proposed') {
-      const slots = p.waiting.get(out.proposal) ?? [];
-      if (slots.length === 0) {
-        p.ids.push(out.proposal);
-        emit({ type: 'proposal', id: out.proposal, reason: out.reason });
-      }
-      p.waiting.set(out.proposal, [...slots, index]);
-      return;
-    }
-    if (out.status === 'failed') {
-      emit({ type: 'failed', tool: use.name, code: out.code });
-      p.slots[index] = failedResult(use.id, out.code, out.detail);
-      return;
-    }
-    emit({ type: 'action', tool: use.name, input: use.input, action: out.action, files: out.files });
-    p.slots[index] = result(use.id, { status: 'applied', action: out.action, files: out.files, value: out.value });
-  }
-
-  const request = async (ctx: CommandContext) => {
-    const system: SystemBlock[] = [
-      { type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } },
-      { type: 'text', text: await volatileContext(store, ctx) },
-    ];
-    return { model: model(), system, tools: registry.definitions, messages };
-  };
-
-  /** Model calls until Claude answers in words, or something needs the person. */
-  async function run(turn: WriteTurn, ctx: CommandContext, signal?: AbortSignal): Promise<LoopResult> {
-    for (let step = 0; step < MAX_STEPS; step++) {
-      let reply: ChatReply;
-      try {
-        reply = await client.send(await request(ctx), delta => emit({ type: 'text', delta }), signal);
-      } catch (error) {
-        if (signal?.aborted) return { status: 'stopped' };
-        const mapped = error instanceof ChatClientError ? error : mapError(error);
-        return mapped.retryAfter === undefined
-          ? { status: 'error', code: mapped.code }
-          : { status: 'error', code: mapped.code, retryAfter: mapped.retryAfter };
-      }
-      const uses = toolUsesOf(reply.content);
-      const failure = uses.length === 0 ? stopError(reply) : null;
-      if (failure) return { status: 'error', code: failure };
-      messages.push({ role: 'assistant', content: reply.content });
-      if (uses.length === 0) return { status: 'done' };
-      const p: Pending = {
-        slots: uses.map(() => null),
-        waiting: new Map(),
-        ids: [],
-        useIds: uses.map(u => u.id),
-        turn,
-        ctx,
-      };
-      for (const [index, use] of uses.entries()) await runTool(use, index, ctx, p);
-      if (p.waiting.size > 0) {
-        pending = p;
-        return { status: 'paused', proposals: [...p.ids] };
-      }
-      messages.push({ role: 'user', content: p.slots as ToolResult[] });
-    }
-    return { status: 'step_limit' };
-  }
-
-  /** Answer every call that waits with `cancelled`, dropping the cards. */
-  function cancelPending(p: Pending): ToolResult[] {
-    for (const [id, slots] of p.waiting) {
-      writes.dismiss(id);
-      for (const slot of slots) p.slots[slot] = result(p.useIds[slot] ?? '', { status: 'cancelled' });
-    }
-    p.waiting.clear();
-    return p.slots as ToolResult[];
-  }
-
   return {
-    send: (text, signal) =>
-      serial(async () => {
-        const answers = pending ? cancelPending(pending) : [];
-        pending = null;
-        messages.push({ role: 'user', content: [...answers, { type: 'text', text }] });
-        const ctx = options.context();
-        return run(writes.beginTurn(text, ctx), ctx, signal);
-      }),
-    resume: (proposal, decision, signal) =>
-      serial(async () => {
-        const p = pending;
-        const slots = p?.waiting.get(proposal);
-        if (!p || !slots) return { status: 'done' };
-        if (decision === 'cancel') {
-          writes.dismiss(proposal);
-          for (const slot of slots) p.slots[slot] = result(p.useIds[slot] ?? '', { status: 'cancelled' });
-        } else {
-          const outcome = await writes.apply(proposal);
-          if (outcome.status === 'applied') {
-            emit({ type: 'action', tool: 'proposal', input: proposal, action: outcome.action, files: outcome.files });
-          } else {
-            // A failed Apply drops the card. A card kept after a `partial_write` could be applied again and log a
-            // set twice; for the others Claude can read again and propose anew.
-            writes.dismiss(proposal);
-            emit({ type: 'failed', tool: 'proposal', code: outcome.code });
-          }
-          for (const slot of slots) p.slots[slot] = applyResult(p.useIds[slot] ?? '', outcome);
-        }
-        p.waiting.delete(proposal);
-        if (p.waiting.size > 0) return { status: 'paused', proposals: [...p.waiting.keys()] };
-        pending = null;
-        messages.push({ role: 'user', content: p.slots as ToolResult[] });
-        return run(p.turn, p.ctx, signal);
-      }),
+    send: (text, signal) => serial(() => sendMessage(s, text, signal)),
+    resume: (proposal, decision, signal) => serial(() => resumeProposal(s, proposal, decision, signal)),
     reset: () => {
-      if (pending) cancelPending(pending);
-      pending = null;
-      messages = [];
+      if (s.pending) cancelPending(s, s.pending);
+      s.pending = null;
+      s.messages = [];
     },
   };
 }

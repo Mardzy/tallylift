@@ -256,7 +256,8 @@ export function createAgentWrites(runner: CommandRunner, fs: DataFs): AgentWrite
         const found = proposals.get(id);
         if (!found) return { status: 'failed', code: 'not_found' };
         const outcome = await applyCalls(core, found.ctx, found.calls);
-        // A failed Apply keeps the card, so the person can try again (after a stale file reloads, say).
+        // A failed Apply keeps the card here; the loop (loop.ts) dismisses it once it has told Claude, so a card that
+        // half rolled back (`partial_write`) is never applied twice.
         if (outcome.status === 'applied') proposals.delete(id);
         return outcome;
       }),

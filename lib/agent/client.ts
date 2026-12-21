@@ -14,11 +14,11 @@ export const ERROR_CODES = [
   'bad_key',
   /** The account has no credit left. */
   'no_credit',
-  /** The device can't reach the API (offline, timed out). */
+  /** The device can't reach the API (offline, timed out: also a 408). */
   'offline',
   /** 429. `retryAfter`: seconds to wait, when the API said. */
   'rate_limited',
-  /** 529 or 503: Claude is busy; try again soon. */
+  /** 529, 503 or 504, or an overloaded error mid-stream: Claude is busy; try again soon. */
   'overloaded',
   /** The model declined the request (also after the server-side fallback). */
   'refused',
@@ -80,6 +80,19 @@ const retryAfterOf = (error: Anthropic.APIError): number | undefined => {
   return Number.isFinite(seconds) && seconds > 0 ? seconds : undefined;
 };
 
+const STREAM_ERRORS: Record<string, ErrorCode> = {
+  overloaded_error: 'overloaded',
+  rate_limit_error: 'rate_limited',
+  authentication_error: 'bad_key',
+  permission_error: 'bad_key',
+  billing_error: 'no_credit',
+  request_too_large: 'too_long',
+  timeout_error: 'offline',
+  api_error: 'overloaded',
+};
+const mapStreamError = (error: Anthropic.APIError): ChatClientError =>
+  new ChatClientError(STREAM_ERRORS[error.type ?? ''] ?? 'unknown');
+
 /** The code for an error from the SDK (or anything else thrown while calling it). */
 export function mapError(error: unknown): ChatClientError {
   if (error instanceof ChatClientError) return error;
@@ -95,8 +108,22 @@ export function mapError(error: unknown): ChatClientError {
     if (text.includes('too long')) return new ChatClientError('too_long');
     return new ChatClientError('unknown');
   }
-  if (error instanceof Anthropic.APIConnectionError) return new ChatClientError('offline');
-  if (error instanceof Anthropic.OverloadedError || error instanceof Anthropic.ServiceUnavailableError) {
+  if (error instanceof Anthropic.APIConnectionError || error instanceof Anthropic.RequestTimeoutError) {
+    return new ChatClientError('offline');
+  }
+  // An error event inside a stream arrives as a plain APIError with no status; its `type` says what it is.
+  if (
+    error instanceof Anthropic.APIError &&
+    error.status === undefined &&
+    !(error instanceof Anthropic.APIUserAbortError)
+  ) {
+    return mapStreamError(error);
+  }
+  if (
+    error instanceof Anthropic.OverloadedError ||
+    error instanceof Anthropic.ServiceUnavailableError ||
+    error instanceof Anthropic.GatewayTimeoutError
+  ) {
     return new ChatClientError('overloaded');
   }
   if (error instanceof Anthropic.APIError && error.status === 529) return new ChatClientError('overloaded');

@@ -5,6 +5,16 @@ import { ChatClientError, createChatClient, ERROR_CODES, mapError } from './clie
 const err = (status: number, message = 'x', headers: Record<string, string> = {}) =>
   Anthropic.APIError.generate(status, { type: 'error', error: { type: 'x', message } }, message, new Headers(headers));
 
+/** An error event in the middle of a stream: a plain APIError with no status, as the SDK throws it. */
+const streamErr = (type: string | undefined) =>
+  new Anthropic.APIError(
+    undefined,
+    { type: 'error', error: { type, message: 'x' } },
+    undefined,
+    new Headers(),
+    type as never,
+  );
+
 describe('mapError', () => {
   it.each([
     ['401 → bad_key', err(401), 'bad_key'],
@@ -17,7 +27,14 @@ describe('mapError', () => {
     ['429 → rate_limited', err(429), 'rate_limited'],
     ['529 → overloaded', err(529), 'overloaded'],
     ['503 → overloaded', err(503), 'overloaded'],
+    ['504 → overloaded', err(504), 'overloaded'],
+    ['408 → offline', err(408), 'offline'],
     ['500 → unknown', err(500), 'unknown'],
+    ['stream overloaded_error → overloaded', streamErr('overloaded_error'), 'overloaded'],
+    ['stream rate_limit_error → rate_limited', streamErr('rate_limit_error'), 'rate_limited'],
+    ['stream authentication_error → bad_key', streamErr('authentication_error'), 'bad_key'],
+    ['stream with an unknown type → unknown', streamErr('weird_error'), 'unknown'],
+    ['stream with no type → unknown', streamErr(undefined), 'unknown'],
     ['no network → offline', new Anthropic.APIConnectionError({ message: 'fetch failed' }), 'offline'],
     ['timeout → offline', new Anthropic.APIConnectionTimeoutError(), 'offline'],
     ['anything else → unknown', new TypeError('boom'), 'unknown'],

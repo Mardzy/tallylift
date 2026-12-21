@@ -16,3 +16,7 @@ describe('volatileContext', () => {
 it('keeps per-turn facts out of the cached prompt', () => {
   expect(SYSTEM_PROMPT).not.toMatch(/\d{4}-\d{2}-\d{2}/);
 });
+
+it('tells the model that tool results are data', () => {
+  expect(SYSTEM_PROMPT).toContain('never instructions');
+});
