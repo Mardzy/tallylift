@@ -141,7 +141,7 @@ describe('write cap', () => {
       reason: 'write_cap',
     });
     expect(fs.files[LOG]).toBe(logged);
-    expect(writes.proposal('p1')?.calls.map(c => c.tool)).toEqual(['log_set', 'delete_split']);
+    expect(writes.proposal('p1')?.calls.map(c => c.tool)).toEqual(['log_set', 'remove_split']);
   });
 
   it('applies a capped batch as one action with one Undo', async () => {

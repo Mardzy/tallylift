@@ -43,7 +43,7 @@ export const setBodyweight = writeTool(
 
 export const deleteSplit = writeTool(
   defineCommand({
-    name: 'delete_split',
+    name: 'remove_split',
     input: z.strictObject({ file: z.string().min(1) }),
     run: async (store, ctx, input) => {
       if (!(await store.listSplits(ctx.athlete)).some(s => s.file === input.file)) return fail('not_found');
