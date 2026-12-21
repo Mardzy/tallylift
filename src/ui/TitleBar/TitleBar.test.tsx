@@ -1,0 +1,43 @@
+import { Button, FluentProvider, webLightTheme } from '@fluentui/react-components';
+import { render, screen, cleanup } from '@testing-library/react';
+import { describe, expect, it, afterEach } from 'vitest';
+import { TitleBar, type TitleBarProps } from './TitleBar';
+
+afterEach(cleanup);
+
+const bar = (props: TitleBarProps) =>
+  render(
+    <FluentProvider theme={webLightTheme}>
+      <TitleBar {...props} />
+    </FluentProvider>,
+  );
+
+describe('TitleBar', () => {
+  it('has one h1, the title', () => {
+    bar({ title: 'Train' });
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole('heading', { level: 1, name: 'Train' })).toBeTruthy();
+  });
+
+  it('has no Back link without a parent', () => {
+    bar({ title: 'Train' });
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  it('shows Back as a link named by its label', () => {
+    bar({ title: 'Splits', backHref: '#/more', backLabel: 'Back to More' });
+    expect(screen.getByRole('link', { name: 'Back to More' }).getAttribute('href')).toBe('#/more');
+  });
+
+  it('shows up to two actions', () => {
+    bar({ title: 'Splits', actions: [<Button key="a">Add</Button>, <Button key="b">Sort</Button>] });
+    expect(screen.getByRole('button', { name: 'Add' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Sort' })).toBeTruthy();
+  });
+
+  it('compact and mirrored change the look but keep the h1', () => {
+    const plain = bar({ title: 'A' }).container.querySelector('h1')!.getAttribute('class');
+    const compact = bar({ title: 'A', compact: true, mirrored: true }).container.querySelector('h1');
+    expect(compact!.getAttribute('class')).not.toBe(plain);
+  });
+});

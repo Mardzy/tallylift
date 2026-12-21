@@ -2,6 +2,7 @@ import Page from '../../Page';
 import type { Route } from '../../routes';
 import { FlagExample } from './FlagExample';
 import { FlagsScreen } from './FlagsScreen';
+import { GalleryScreen } from './GalleryScreen';
 import { strings } from './strings';
 
 /** Feature flags, and the example screen that stays hidden until its flag is on. */
@@ -13,6 +14,16 @@ export const routes: Route[] = [
     render: () => (
       <Page title={strings.flagsTitle}>
         <FlagsScreen />
+      </Page>
+    ),
+  },
+  {
+    path: 'profile/settings/developer/gallery',
+    tab: 'more',
+    parent: () => '#/profile/settings/developer',
+    render: () => (
+      <Page title={strings.galleryTitle}>
+        <GalleryScreen />
       </Page>
     ),
   },

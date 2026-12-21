@@ -11,9 +11,14 @@ describe('typedNumbers', () => {
     ['8,8,7', [8, 8, 7]],
   ])('reads %s', (text, numbers) => expect(typedNumbers(text)).toEqual(numbers));
 
-  it('reads a comma both as a decimal and as a list', () => {
-    expect(typedNumbers('62,5')).toEqual([62.5, 62, 5]);
-  });
+  it.each([
+    ['62,5', [62.5]],
+    ['62,5 for 5', [62.5, 5]],
+    ['8,8', [8.8]],
+    ['8, 8', [8, 8]],
+  ])('reads one comma between digits as a decimal comma: %s', (text, numbers) =>
+    expect(typedNumbers(text)).toEqual(numbers),
+  );
 
   it('finds nothing in words', () => expect(typedNumbers('eighty for eight')).toEqual([]));
 });
@@ -31,6 +36,19 @@ describe('untypedNumbers', () => {
     expect(untypedNumbers([82.5, 8], '80 for 8')).toEqual([82.5]);
     expect(untypedNumbers([62.5], '62 for 5')).toEqual([62.5]);
   });
+
+  it.each([
+    [[62], [62]],
+    [[5], [5]],
+    [
+      [62, 5],
+      [62, 5],
+    ],
+    [[63], [63]],
+    [[6.25], [6.25]],
+  ])('never takes part of "62,5" as typed: %j', (values, untyped) =>
+    expect(untypedNumbers(values, '62,5')).toEqual(untyped),
+  );
 
   it('matches 100 typed as 100.0 and ignores a sign', () => {
     expect(untypedNumbers([100, -2], '100.0, waist down 2')).toEqual([]);
