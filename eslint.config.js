@@ -35,6 +35,8 @@ const STORE_FILES = [
   'src/shared/settings/useSettingsStore.ts',
   'src/shared/onboarding/useOnboardingStore.ts',
   'src/shared/sync/useSyncStore.ts',
+  // The AI coach's API key, model and About flag, on the device only (#127).
+  'src/shared/coach/useCoachStore.ts',
   // The data folder's path and the browser demo's files live in localStorage, as they did in Shell.tsx.
   'src/app/dataFolder.ts',
 ];

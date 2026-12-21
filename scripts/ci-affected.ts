@@ -36,6 +36,7 @@ export const SILO_TAGS = [
   '@first-run',
   '@results',
   '@github-sync',
+  '@chat',
 ];
 
 // Exact paths owned by one silo's e2e tag.
@@ -64,6 +65,7 @@ export const SILO_FILES: Record<string, string[]> = {
   '@profile': ['src/ProfileScreen.tsx', 'src/SettingsScreen.tsx', 'e2e/profile.spec.ts'],
   '@shell': ['src/AboutScreen.tsx', 'e2e/shell.spec.ts'],
   '@github-sync': ['e2e/github-sync.spec.ts'],
+  '@chat': ['e2e/chat.spec.ts'],
 };
 
 const SILO_OF = new Map(Object.entries(SILO_FILES).flatMap(([tag, files]) => files.map(f => [f, tag] as const)));
@@ -79,6 +81,7 @@ export const FEATURE_DIRS: Record<string, string> = {
   'src/features/profile/': '@profile',
   'src/features/about/': '@shell',
   'src/features/sync/': '@github-sync',
+  'src/features/chat-settings/': '@chat',
   'src/features/developer/': '@shell',
 };
 const featureOf = (f: string) => Object.entries(FEATURE_DIRS).find(([dir]) => f.startsWith(dir))?.[1];

@@ -1,0 +1,94 @@
+import type { ModelId } from '../../shared/coach';
+
+const MODEL_TEXT: Record<ModelId, { name: string; hint: string }> = {
+  'claude-opus-5-5': { name: 'Opus 5.5', hint: 'Default. Best for building and changing splits' },
+  'claude-sonnet-5-5': { name: 'Sonnet 5.5', hint: 'Faster, costs less' },
+  'claude-haiku-5-5': { name: 'Haiku 5.5', hint: 'Fastest and cheapest; fine for logging sets' },
+};
+const KEY_STEPS = [
+  { before: 'Make a ', link: 'Claude Console', after: ' account.' },
+  { before: '', link: 'Add credits', after: '.' },
+  { before: '', link: 'Create an API key', after: ' and copy it.' },
+] as const;
+
+export const strings = {
+  title: 'AI coach',
+  back: 'Back',
+  backToMore: 'Back to More',
+  backToCoach: 'Back to AI coach',
+  menuHint: 'Log and change things by typing',
+
+  // The settings screen, #/more/coach
+  ready: 'Ready',
+  notSetUp: 'Not set up',
+  statusReady: ({ model, ending }: { model: string; ending: string }) => `${model} · key ending ${ending}`,
+  statusNotSetUp: 'Add your own Anthropic API key to turn it on',
+  setUp: 'Set up the AI coach',
+  keyHeader: 'API key',
+  replaceKey: 'Replace key',
+  replaceKeyHint: 'Paste a new key; it is checked before it is saved',
+  removeKey: 'Remove key',
+  removeKeyHint: 'The AI coach stops until you add one',
+  removeAction: 'Remove',
+  modelHeader: 'Model',
+  modelLabel: 'Model',
+  helpHeader: 'Help',
+  aboutRow: 'About the AI coach',
+  aboutRowHint: 'What it does, what it costs, what it sends',
+  separate: 'The AI coach is separate from the coach plugin that writes your program and weekly reviews.',
+  removeTitle: 'Remove your API key?',
+  removeText: 'The AI coach stops working until you add a key again. Your training data is not touched.',
+  removeCancel: 'Cancel',
+  removeConfirm: 'Remove key',
+  removedToast: 'Key removed from this device',
+
+  modelName: (model: ModelId) => MODEL_TEXT[model].name,
+  modelHint: (model: ModelId) => MODEL_TEXT[model].hint,
+
+  // The key form, #/more/coach/key
+  addKeyTitle: 'Add your API key',
+  replaceKeyTitle: 'Replace API key',
+  keyLabel: 'Anthropic API key',
+  keyHint: 'Starts with sk-ant-. It stays on this device and is never synced.',
+  checkAndSave: 'Check and save',
+  checking: 'Checking…',
+  cancel: 'Cancel',
+  noKeyYet: "Don't have a key?",
+  howToGet: 'How to get one',
+  sentenceEnd: '.',
+  badKey: "Anthropic didn't accept this key. Copy it again from the Claude Console; it starts with sk-ant-.",
+  offline: "Couldn't reach Anthropic. Check your connection and try again; nothing was saved.",
+  otherError: "Couldn't check the key just now. Try again in a moment; nothing was saved.",
+  savedToast: 'Key checked. The AI coach is ready',
+  replacedToast: 'Key replaced',
+
+  // About the AI coach, #/more/coach/about
+  aboutTitle: 'About the AI coach',
+  getStarted: 'Get started',
+  doesTitle: 'What it does',
+  doesText:
+    'Type what you did or what you want, on any screen: "50 for 10, then 50 for 7", "swap Cable Curl for Hammer Curl", "weighed 82.4 today", "what did I lift last Push day?". It logs sets, changes your split, adds bodyweight and measurements, and answers questions about your training.',
+  doesRule:
+    'Numbers you type are saved straight away, with Undo. Changes to your split and anything it deletes wait for you to tap Apply.',
+  keyTitle: 'Your own API key',
+  keyText:
+    'The AI coach is Claude, called with your own Anthropic API key. Each message is billed to your Anthropic API account, pay as you go from prepaid credits.',
+  keyNotPlan: "It isn't part of a Claude Pro or Max subscription",
+  keyNotPlanRest: ", and a claude.ai subscription doesn't cover it.",
+  costTitle: 'What it costs',
+  costText:
+    'Logging a workout costs a few cents. Building a split costs more, because it thinks longer and writes more. The model you pick changes this: Opus costs the most, Haiku the least.',
+  optionalTitle: "It's optional",
+  optionalText: 'Everything else in TallyLift works without a key, and offline.',
+  getKeyTitle: 'How to get a key',
+  /** The three steps to a key, in order: the text around each link. */
+  getKeyStep: (n: 0 | 1 | 2) => KEY_STEPS[n],
+  limitPre: 'Set a ',
+  limit: 'monthly spend limit',
+  limitMid: " so it can't cost more than you expect, and ",
+  topUp: 'top up',
+  limitPost: ' when credits run low.',
+  privacyTitle: 'Privacy',
+  privacyText:
+    'Your messages, and the training data the AI coach looks up to answer them, are sent to Anthropic. The key stays on this device: it never goes into your data folder or to GitHub. Remove it at any time in AI coach settings.',
+};

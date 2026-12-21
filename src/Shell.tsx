@@ -26,6 +26,7 @@ const MENU: [href: string, label: string, hint: string, flag?: FlagName][] = [
   ['#/profile/quick-add', 'Quick add', 'Log a set on any day'],
   ['#/splits', 'Splits', 'Your sessions and their exercises'],
   ['#/exercises', 'Exercises', 'Search and edit the library'],
+  ['#/more/coach', 'AI coach', 'Log and change things by typing'],
   ['#/more/about', 'About and credits', 'Data sources and thanks'],
   ['#/profile/settings', 'Settings', 'Theme, units and left-handed mode'],
   ['#/more/flag-example', 'Flag example', 'Shown only while its feature flag is on', 'flagExample'],
