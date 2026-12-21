@@ -54,11 +54,9 @@ describe('which CI jobs a PR needs', () => {
   });
 
   it('a test next to the code: typecheck, unit and build only', () => {
-    expect(affected(['src/features/first-run/wizard/planEdits.test.ts'])).toMatchObject({
-      app: true,
-      e2e: [],
-      visual: false,
-    });
+    for (const f of ['src/features/first-run/wizard/planEdits.test.ts', 'lib/commands/define.test.ts']) {
+      expect(affected([f])).toMatchObject({ app: true, e2e: [], visual: false });
+    }
   });
 
   it('new shared folders run every e2e job', () => {
