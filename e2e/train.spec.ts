@@ -274,10 +274,10 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
   });
 
   test("T10 a failed save says 'Not saved', keeps what you typed and writes nothing", async ({ page }) => {
-    await page.getByLabel("Reps", { exact: true }).fill("150"); // the form takes it, the store refuses it
+    await page.getByLabel("Reps", { exact: true }).fill("0"); // the form takes it, the store refuses it (a set has at least one rep)
     await page.getByRole("button", { name: "Log set 1" }).click();
     await expect(page.getByRole("alert")).toContainText("Not saved");
-    await expect(page.getByLabel("Reps", { exact: true })).toHaveValue("150");
+    await expect(page.getByLabel("Reps", { exact: true })).toHaveValue("0");
     await expect(page.getByRole("button", { name: "Log set 1" })).toBeEnabled();
     expect(await actual(page)).not.toContain("Underhand Lat Pulldown");
   });
@@ -285,11 +285,11 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
   test("T10 a failed edit stays an edit, so a retry updates the set instead of logging a new one", async ({ page }) => {
     await page.getByRole("button", { name: "Log set 1" }).click();
     await page.getByRole("button", { name: "Edit set 1" }).click();
-    await page.getByLabel("Reps", { exact: true }).fill("150");
+    await page.getByLabel("Reps", { exact: true }).fill("0");
     await page.getByRole("button", { name: "Update set 1" }).click();
     await expect(page.getByRole("alert")).toContainText("Not saved");
     await expect(page.getByText("Editing set 1")).toBeVisible();
-    await expect(page.getByLabel("Reps", { exact: true })).toHaveValue("150");
+    await expect(page.getByLabel("Reps", { exact: true })).toHaveValue("0");
     await page.getByLabel("Reps", { exact: true }).fill("6");
     await page.getByRole("button", { name: "Update set 1" }).click();
     await expect(setRow(page, 1)).toContainText("62.5 × 6");
