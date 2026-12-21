@@ -1,0 +1,55 @@
+import { Button, Subtitle1, Title3 } from '@fluentui/react-components';
+import type * as React from 'react';
+import { ChevronIcon } from '../ChevronIcon';
+import { useTitleBarStyles } from './useTitleBarStyles.styles';
+
+type Back = { backHref: string; backLabel: string } | { backHref?: undefined; backLabel?: undefined };
+
+export type TitleBarProps = Back & {
+  /** The page title, and the page's one h1. */
+  title: string;
+  /** Up to two icon buttons at the end of the bar, 48 px each. */
+  actions?: [React.ReactNode, React.ReactNode?];
+  /** One line in `Subtitle1`, for phone landscape. */
+  compact?: boolean;
+  /** Left-handed mode: Back on the right, actions on the left. */
+  mirrored?: boolean;
+  className?: string;
+};
+
+/** The top of a screen: Back when there is a parent, the title, and up to two actions. */
+export function TitleBar({
+  title,
+  backHref,
+  backLabel,
+  actions,
+  compact = false,
+  mirrored = false,
+  className,
+}: TitleBarProps) {
+  const classes = useTitleBarStyles({ compact, mirrored, className });
+  const Heading = compact ? Subtitle1 : Title3;
+  return (
+    <header className={classes.root}>
+      {backHref !== undefined && (
+        <Button
+          as="a"
+          href={backHref}
+          appearance="subtle"
+          className={classes.back}
+          aria-label={backLabel}
+          icon={<ChevronIcon direction={mirrored ? 'right' : 'left'} />}
+        />
+      )}
+      <Heading as="h1" className={classes.title}>
+        {title}
+      </Heading>
+      {actions && (
+        <div className={classes.actions}>
+          {actions[0]}
+          {actions[1]}
+        </div>
+      )}
+    </header>
+  );
+}
