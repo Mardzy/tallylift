@@ -47,6 +47,17 @@ describe('your numbers only', () => {
     expect(outcome).toMatchObject({ status: 'proposed', reason: 'untyped_numbers', untyped: [62.5] });
   });
 
+  it.each([
+    ['62 for 8', 62, 8, [62]],
+    ['62.5 for 5', 62.5, 5, [5]],
+    ['62 for 5', 62, 5, [62, 5]],
+  ])('asks to confirm, never applies, "62,5 for 8" sent as %s', async (_, load, reps, untyped) => {
+    const { fs, writes } = sampleWrites();
+    const outcome = await writes.beginTurn('bench 62,5 for 8', SAMPLE_CTX).call(logSet, set(load, reps));
+    expect(outcome).toEqual({ status: 'proposed', proposal: 'p1', reason: 'untyped_numbers', untyped });
+    expect(fs.files).toEqual(sampleFiles());
+  });
+
   it('sets no range limits: a typed 400 applies', async () => {
     const { writes } = sampleWrites();
     const outcome = await writes.beginTurn('bodyweight 400', SAMPLE_CTX).call(setBodyweight, { value: 400 });
