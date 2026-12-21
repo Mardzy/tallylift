@@ -50,16 +50,16 @@ test.describe("App shell and navigation", { tag: "@shell" }, () => {
       await expect(nav.getByRole("link", { name: "Results" })).toHaveAttribute("aria-current", "page");
     });
 
-    test("deep links open the right screen, and the toast clears the bottom bar", async ({ page }) => {
+    test("deep links open the right screen, and the toast shows at the top of the screen", async ({ page }) => {
       await page.goto("/#/splits");
       await expect(page.locator("header")).toContainText("Splits");
       await page.goto("/#/profile/quick-add");
       await expect(page.getByRole("button", { name: "Save set" })).toBeVisible();
-      await page.goto("/#/today");
-      await page.getByRole("button", { name: "Log set 1" }).click();
-      const toast = (await page.getByRole("status").boundingBox())!;
-      const nav = (await page.getByRole("navigation", { name: "Main" }).boundingBox())!;
-      expect(toast.y + toast.height).toBeLessThanOrEqual(nav.y);
+      await page.goto("/#/exercises/new");
+      await page.getByLabel("Name", { exact: true }).fill("Toast Check");
+      await page.getByRole("button", { name: "Add exercise" }).click();
+      const toast = (await page.getByRole("status", { name: "Notification" }).boundingBox())!;
+      expect(toast.y).toBeLessThan(page.viewportSize()!.height / 4);
     });
 
     test("change data folder (in Settings, not Profile) returns to setup", async ({ page }) => {

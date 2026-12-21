@@ -112,13 +112,3 @@ describe('GitHub config store', () => {
     expect(localStorage.getItem('tallylift.github')).toBeNull();
   });
 });
-
-describe('toast store', () => {
-  it('shows and dismisses a toast', async () => {
-    const { dismissToast, showToast, useToastStore } = await import('../src/toast');
-    showToast('Saved');
-    expect(useToastStore.getState().toast?.text).toBe('Saved');
-    dismissToast();
-    expect(useToastStore.getState().toast).toBeNull();
-  });
-});

@@ -43,13 +43,11 @@ src/FirstRun.tsx
 src/HistoryScreen.tsx
 src/Loaded.tsx
 src/LogSet.tsx
-src/Onboarding.tsx
 src/OneOff.tsx
 src/Page.tsx
 src/ProfileScreen.tsx
 src/SessionsScreen.tsx
 src/SettingsScreen.tsx
-src/Shell.tsx
 src/TodayPlan.tsx
 src/Wizard.tsx
 src/Workout.tsx
@@ -63,9 +61,7 @@ src/components/ReviewLifts.tsx
 src/components/Rules.tsx
 src/components/SessionSheet.tsx
 src/components/SetCell.tsx
-src/data/hooks.tsx
 src/pages/ReviewPage.tsx
-src/toast.tsx
 test/plan-helpers.ts
 test/plan-rotation.test.ts
 test/session.test.ts
