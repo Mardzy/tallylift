@@ -29,7 +29,22 @@ const tags = (tag: string, key?: true) => (key ? [tag, "@key"] : [tag]);
  */
 const goto = async (page: Page, hash: string) => {
   await page.goto(`/#/${hash}`);
-  await page.evaluate(() => window.scrollTo(0, 0));
+  await toTop(page);
+};
+
+/**
+ * Put the window at the top and prove it. A focused element left from the clicks that start the sample (or a focus
+ * change after a route change) can scroll the page after `scrollTo(0, 0)`, and an offset survives growing the window:
+ * the shell's bottom padding keeps a grown page 64px taller than the window. That shifted whole shots on slow runs.
+ */
+const toTop = async (page: Page) => {
+  await page.evaluate(async () => {
+    (document.activeElement as HTMLElement | null)?.blur();
+    window.scrollTo(0, 0);
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    window.scrollTo(0, 0);
+  });
+  await expect.poll(() => page.evaluate(() => window.scrollY), { message: "the page is scrolled before the screenshot" }).toBe(0);
 };
 const go = (hash: string) => (page: Page) => goto(page, hash);
 const more = async (page: Page) => {
@@ -174,6 +189,7 @@ for (const [mode, settings] of Object.entries(MODES)) {
           const height = await page.evaluate(() => document.documentElement.scrollHeight);
           await page.setViewportSize({ width: viewport.width, height: Math.max(viewport.height, height) });
         }
+        await toTop(page);
         await expect(s.part ? s.part(page) : page).toHaveScreenshot(`${s.name}-${mode}.png`);
       });
     }
