@@ -30,7 +30,10 @@ const tags = (tag: string, key?: true) => (key ? [tag, "@key"] : [tag]);
 const goto = async (page: Page, hash: string) => {
   await page.goto(`/#/${hash}`);
   await toTop(page);
+  opened.add(page);
 };
+/** Pages whose screen was opened at its top by `goto`. Other shots scroll on purpose (e.g. Train, after its clicks). */
+const opened = new WeakSet<Page>();
 
 /**
  * Put the window at the top and prove it. A focused element left from the clicks that start the sample (or a focus
@@ -181,6 +184,7 @@ for (const [mode, settings] of Object.entries(MODES)) {
         await expect(heading(page)).toContainText("Underhand Lat Pulldown");
         await s.open(page);
         await page.evaluate(() => document.fonts.ready);
+        if (opened.has(page)) await toTop(page);
         if (s.full) {
           // Grow the window to the page's height instead of using fullPage, which would paint the
           // fixed bottom bar in the middle of a long page. Measured once: a layout sized to 100vh would keep
@@ -189,7 +193,7 @@ for (const [mode, settings] of Object.entries(MODES)) {
           const height = await page.evaluate(() => document.documentElement.scrollHeight);
           await page.setViewportSize({ width: viewport.width, height: Math.max(viewport.height, height) });
         }
-        await toTop(page);
+        if (opened.has(page)) await toTop(page);
         await expect(s.part ? s.part(page) : page).toHaveScreenshot(`${s.name}-${mode}.png`);
       });
     }
