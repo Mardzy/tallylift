@@ -1,0 +1,56 @@
+import type { Route, Tab } from '../../routes';
+
+/** How the app is navigated at the current width (docs/design/flows/navigation.md#navigation-by-size). */
+export type NavLayout = 'bar' | 'rail' | 'sidebar';
+
+/** Under 600 px a bottom bar, 600 to 1023 px a rail, from 1024 px a sidebar. */
+export function layoutFor(width: { medium: boolean; large: boolean }): NavLayout {
+  if (width.large) {
+    return 'sidebar';
+  }
+  return width.medium ? 'rail' : 'bar';
+}
+
+export interface Destination {
+  tab: Tab;
+  href: string;
+}
+
+/** The three destinations, in the order of the bar and the rail. */
+export const DESTINATIONS: readonly Destination[] = [
+  { tab: 'today', href: '#/today' },
+  { tab: 'history', href: '#/history' },
+  { tab: 'more', href: '#/more' },
+];
+
+/** The destinations the sidebar lists itself: the More screen is replaced by the rows under it. */
+export function sidebarDestinations(): Destination[] {
+  return DESTINATIONS.filter(d => d.tab !== 'more');
+}
+
+/** From 1024 px there is no More screen: its rows are in the sidebar, so #/more goes to the first of them. */
+export function leavesMore(route: string, layout: NavLayout): boolean {
+  return layout === 'sidebar' && route === 'more';
+}
+
+export const MORE_REDIRECT = '#/profile';
+
+/**
+ * Where Back goes from a screen: its parent route. None on a destination (no parent), and none from 1024 px on a
+ * screen that is a sidebar item (`sidebarHrefs`), since the sidebar is beside it. Never `history.back()`.
+ */
+export function backFor(
+  entry: Pick<Route, 'parent'>,
+  params: Record<string, string>,
+  route: string,
+  layout: NavLayout,
+  sidebarHrefs: readonly string[],
+): string | null {
+  if (!entry.parent) {
+    return null;
+  }
+  if (layout === 'sidebar' && sidebarHrefs.includes(`#/${route}`)) {
+    return null;
+  }
+  return entry.parent(params);
+}

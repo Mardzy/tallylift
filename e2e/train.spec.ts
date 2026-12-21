@@ -149,7 +149,7 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
     await expect(setRow(page, 1)).toContainText("20 × 10");
     await more(page, /^Exercises/);
     await page.reload();
-    await expect(page.getByRole("button", { name: "More" })).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("link", { name: "More", exact: true })).toHaveAttribute("aria-current", "page");
     await expect(page.getByLabel("Search exercises")).toBeVisible(); // the tab survives a reload
   });
 
@@ -368,9 +368,9 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
   test.describe("Today is the one place for the active workout", () => {
     test.beforeEach(async ({ page }) => { await page.setViewportSize({ width: 360, height: 740 }); });
 
-    test("T1 the bar is Train, Results and the menu; the old Sessions link lands on Train", async ({ page }) => {
+    test("T1 the bar is Train, Results and More; the old Sessions link lands on Train", async ({ page }) => {
       const nav = page.getByRole("navigation", { name: "Main" });
-      await expect(nav.getByRole("link")).toHaveText(["Train", "Results"]);
+      await expect(nav.getByRole("link")).toHaveText(["Train", "Results", "More"]);
       await expect(nav.getByRole("link", { name: "Sessions" })).toHaveCount(0);
       await page.goto("/#/exercises");
       await page.goto("/#/sessions");

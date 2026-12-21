@@ -2,7 +2,7 @@ import { MeasurementsEditPage, Profile, ProfileEditPage } from '../../ProfileScr
 import type { Route } from '../../routes';
 import SettingsScreen from '../../SettingsScreen';
 
-/** Profile, its edit screens and Settings. Back from each goes up to Profile or More. */
+/** Profile and its edit screens, and Settings (which lives under More). Back from each goes up to Profile or More. */
 export const routes: Route[] = [
   {
     path: 'profile',
@@ -43,7 +43,7 @@ export const routes: Route[] = [
     ),
   },
   {
-    path: 'profile/settings',
+    path: 'more/settings',
     tab: 'more',
     parent: () => '#/more',
     render: c => <SettingsScreen dir={c.dir} onChangeFolder={c.changeFolder} sync={c.sync} />,
