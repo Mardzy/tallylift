@@ -7,6 +7,7 @@ import '@fontsource/barlow/600.css';
 import '@fontsource/barlow-condensed/600.css';
 import '@fontsource/barlow-condensed/700.css';
 import '@fontsource/barlow-condensed/800.css';
+import { AppProviders } from './app/AppProviders';
 import Shell from './Shell';
 
 const root = document.getElementById('root');
@@ -14,6 +15,8 @@ if (!root) throw new Error('index.html has no #root element');
 
 createRoot(root).render(
   <StrictMode>
-    <Shell />
+    <AppProviders>
+      <Shell />
+    </AppProviders>
   </StrictMode>,
 );

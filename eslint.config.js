@@ -22,11 +22,22 @@ const NEW_CODE = ['src/app/**', 'src/ui/**', 'src/shared/**', 'src/features/**']
 const TEST_FILES = ['test/**', 'e2e/**', '**/*.test.{ts,tsx}', '**/*.spec.{ts,tsx}'];
 /** Code rule 5: the screen state hooks, the only place with `await`, store calls and `try`/`catch`. */
 const STATE_HOOKS = NEW_CODE.map(dir => `${dir.replace('/**', '')}/**/use*State.{ts,tsx}`);
+/** The app's data-folder plumbing (#101): opens a folder's file system and watches its writes, for useStoreProviderState. */
+const FS_PLUMBING = ['src/app/dataFolder.ts', 'src/app/watchWrites.ts'];
 /**
  * Code rule 8: the global stores that may use zustand and localStorage. No new one without an issue that says why
  * (docs/conventions.md#state); add it here in that issue's PR.
  */
-const STORE_FILES = ['src/shared/flags/useFlagsStore.ts', 'src/shared/storage/**'];
+const STORE_FILES = [
+  'src/shared/flags/useFlagsStore.ts',
+  'src/shared/storage/**',
+  // App foundation (#101): the stores legacy screens read through src/settings.ts, src/Onboarding.tsx and src/data/github-sync.ts.
+  'src/shared/settings/useSettingsStore.ts',
+  'src/shared/onboarding/useOnboardingStore.ts',
+  'src/shared/sync/useSyncStore.ts',
+  // The data folder's path and the browser demo's files live in localStorage, as they did in Shell.tsx.
+  'src/app/dataFolder.ts',
+];
 /** Feature flags are read with useFlag/isFlagOn; only the flags module and the developer screen touch the store. */
 const FLAG_OWNERS = ['src/shared/flags/**', 'src/features/developer/**'];
 const NODE_FILES = ['scripts/**', '.claude/**', '*.config.{js,ts}', 'eslint-rules/**', '.pnpmfile.cjs', ...TEST_FILES];
@@ -302,7 +313,7 @@ export default defineConfig(
       ],
     },
   },
-  { files: STATE_HOOKS, rules: { 'tallylift/state-in-state-hooks': 'off' } },
+  { files: [...STATE_HOOKS, ...FS_PLUMBING], rules: { 'tallylift/state-in-state-hooks': 'off' } },
   { files: STORE_FILES, rules: { 'tallylift/no-new-store': 'off', 'tallylift/storage-in-stores': 'off' } },
   { files: FLAG_OWNERS, rules: { 'tallylift/flags-through-hooks': 'off' } },
   {

@@ -13,6 +13,7 @@ import { githubApi, type RepoRef } from '../../lib/store/github-api';
 import { memoryFs } from '../../lib/store/memory-fs';
 import { syncedFs, type Sync, type SyncState } from '../../lib/store/synced-fs';
 import { legacyJsonStorage } from '../shared/storage/legacyJsonStorage';
+import { setSyncState, useSyncStore } from '../shared/sync';
 import { tauriFs } from './tauri-fs';
 
 export interface GitHubConfig extends RepoRef {
@@ -68,7 +69,7 @@ export function disconnect(): void {
   void useGitHubConfigStore.persist.clearStorage();
   active?.stop();
   active = null;
-  useSyncStore.setState({ state: null });
+  setSyncState(null);
 }
 
 /** A DataFs whose root is only known after an async call (Tauri's app data dir). */
@@ -104,8 +105,6 @@ interface Active {
   stop: () => void;
 }
 let active: Active | null = null;
-/** The running sync's status, for the Settings card. Memory only: the queue itself is saved by syncedFs. */
-const useSyncStore = create<{ state: SyncState | null }>()(() => ({ state: null }));
 
 /** The synced DataFs for the saved config (one per app run), with its sync schedule running. */
 export function githubFs(onPulled: () => void): (DataFs & Sync) | null {
@@ -127,7 +126,7 @@ export function githubFs(onPulled: () => void): (DataFs & Sync) | null {
     // Every local write (and status change) lands here: push 10 minutes after the last one.
     clearTimeout(timer);
     if (Object.keys(fs.state().pending).length) timer = setTimeout(run, IDLE_MS);
-    useSyncStore.setState({ state: fs.state() });
+    setSyncState(fs.state());
   });
   const hidden = () => document.visibilityState === 'hidden' && Object.keys(fs.state().pending).length && run();
   const online = () => run();
@@ -144,7 +143,7 @@ export function githubFs(onPulled: () => void): (DataFs & Sync) | null {
       removeEventListener('pagehide', hidden);
     },
   };
-  useSyncStore.setState({ state: fs.state() });
+  setSyncState(fs.state());
   run();
   return fs;
 }

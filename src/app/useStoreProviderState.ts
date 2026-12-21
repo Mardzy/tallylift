@@ -1,0 +1,54 @@
+import { useEventCallback } from '@fluentui/react-components';
+import { useQueryClient } from '@tanstack/react-query';
+import * as React from 'react';
+import exercises from '../../exercises.json';
+import { createFsStore } from '../../lib/store/fs-store';
+import type { ExerciseNames } from '../../lib/types';
+import { invalidateAll, invalidateForPath } from '../data/hooks';
+import { storeSource } from '../data/source';
+import { fsFor, readDataDir, writeDataDir } from './dataFolder';
+import { watchWrites } from './watchWrites';
+
+/**
+ * The data folder and the store over it, and what keeps the queries honest: a write invalidates the queries that read
+ * the file, a completed GitHub sync and the window regaining focus invalidate all of them.
+ *
+ * `revision` and `bump` are for the legacy screens, which re-read the data when `revision` changes; they go at the
+ * close-out (#107).
+ */
+export function useStoreProviderState() {
+  const client = useQueryClient();
+  const [dir, setDirState] = React.useState<string | null>(readDataDir);
+  const [revision, setRevision] = React.useState(0);
+  const bump = useEventCallback(() => setRevision(r => r + 1));
+  const onPulled = useEventCallback(() => {
+    void invalidateAll(client);
+    bump();
+  });
+  const onWrite = useEventCallback((path: string) => void invalidateForPath(client, path));
+
+  const store = React.useMemo(() => {
+    const fs = dir ? fsFor(dir, onPulled) : null;
+    return fs ? createFsStore(watchWrites(fs, onWrite), exercises as ExerciseNames) : null;
+  }, [dir, onPulled, onWrite]);
+  const source = React.useMemo(() => (store ? storeSource(store) : null), [store]);
+
+  React.useEffect(() => {
+    const onFocus = () => void invalidateAll(client);
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, [client]);
+
+  /** Open another data folder (or none, with null): the cache belongs to the old one, so it goes. */
+  const setDir = useEventCallback((next: string | null) => {
+    writeDataDir(next);
+    void client.cancelQueries();
+    client.clear();
+    setDirState(next);
+  });
+  const changeFolder = useEventCallback(() => setDir(null));
+
+  return { dir, store, source, revision, bump, onPulled, setDir, changeFolder };
+}
+
+export type StoreProviderState = ReturnType<typeof useStoreProviderState>;

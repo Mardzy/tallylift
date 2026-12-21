@@ -1,31 +1,79 @@
-// Data for components: wrap the app in <DataProvider>, then call useSessionIndex(),
-// useSession(date) or useReview(id). Components never see where the data comes from.
+// Data for components: wrap the app in <DataProvider>, then call useSessionIndex(), useSession(date) or useReview(id).
+// Components never see where the data comes from.
 //
-// The hooks return the core of TanStack Query's useQuery result (data, error, status,
-// isPending/isError/isSuccess/isLoading/isFetching, refetch), so switching to TanStack
-// later only changes this file.
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import type { ReviewData, SessionData, SessionIndex } from "../../lib/types";
-import type { SessionSource } from "./source";
+// Built on TanStack Query (the app mounts a QueryClientProvider in src/app/). The hooks keep the names and the result
+// shape they had, so screens written against them don't change. What refetches, and when:
+//   - a write to a file invalidates the queries that read that file (`invalidateForPath`, called from the store);
+//   - a completed GitHub sync, and the window regaining focus, invalidate everything (`invalidateAll`);
+//   - bumping `revision` (what legacy screens do after a write) invalidates everything too.
+import { useQuery, useQueryClient, type QueryClient, type QueryKey } from '@tanstack/react-query';
+import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import type { ReviewData, SessionData, SessionIndex } from '../../lib/types';
+import type { SessionSource } from './source';
 
-interface DataContextValue {
-  source: SessionSource;
-  /** Bumped when the data changes (dev server); every hook then fetches again. */
-  revision: number;
+/** Every query key of this file starts with `data`. */
+export const dataKeys = {
+  all: ['data'] as const,
+  index: () => ['data', 'index'] as const,
+  session: (date: string) => ['data', 'session', date] as const,
+  review: (id: string) => ['data', 'review', id] as const,
+};
+
+const LOG = /^athletes\/[^/]+\/log\/[^/]+\.md$/;
+const REVIEW = /^athletes\/[^/]+\/reviews\/([^/]+)\.md$/;
+const EXERCISES = new Set(['exercises.md', 'exercises.app.json']);
+
+/**
+ * The queries that read a file, as key prefixes. A day's log feeds every page (history and previous results come from
+ * all logs), and so do the exercise names; a review file feeds only that review and the list of reviews. Everything else
+ * in the folder (program, profile, splits, the athlete marker) is read by no query here, so a write there refetches nothing.
+ */
+export function keysReading(path: string): QueryKey[] {
+  if (LOG.test(path) || EXERCISES.has(path)) return [dataKeys.all];
+  const review = REVIEW.exec(path)?.[1];
+  return review === undefined ? [] : [dataKeys.index(), dataKeys.review(review)];
 }
 
-const DataContext = createContext<DataContextValue | null>(null);
+/** After a write to `path`: refetch what reads it, and nothing else. */
+export async function invalidateForPath(client: QueryClient, path: string): Promise<void> {
+  await Promise.all(keysReading(path).map(queryKey => client.invalidateQueries({ queryKey })));
+}
 
-/** Gives the hooks a source. Bump `revision` (after writing a log) and every hook fetches again. */
-export function DataProvider({ source, revision, children }: { source: SessionSource; revision: number; children: ReactNode }) {
-  const value = useMemo(() => ({ source, revision }), [source, revision]);
+/** After a completed sync, a focus, or a legacy bump: refetch everything on screen. */
+export async function invalidateAll(client: QueryClient): Promise<void> {
+  await client.invalidateQueries();
+}
+
+const DataContext = createContext<SessionSource | null>(null);
+
+/**
+ * Gives the hooks a source. Bump `revision` (after writing a log) and every query fetches again; a new `source`
+ * (another data folder) is the caller's cue to clear the cache.
+ */
+export function DataProvider({
+  source,
+  revision,
+  children,
+}: {
+  source: SessionSource;
+  revision: number;
+  children: ReactNode;
+}) {
+  const client = useQueryClient();
+  const seen = useRef(revision);
+  useEffect(() => {
+    if (seen.current === revision) return;
+    seen.current = revision;
+    void invalidateAll(client);
+  }, [client, revision]);
+  const value = useMemo(() => source, [source]);
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }
 
 export interface QueryResult<T> {
   data: T | undefined;
   error: Error | null;
-  status: "pending" | "error" | "success";
+  status: 'pending' | 'error' | 'success';
   isPending: boolean;
   isError: boolean;
   isSuccess: boolean;
@@ -36,60 +84,31 @@ export interface QueryResult<T> {
   refetch: () => void;
 }
 
-/**
- * Fetch `key` and keep the latest result; `key: null` waits. `initialData` (a built
- * page's embedded data) is shown on the first render, so nothing loads.
- */
-function useQuery<T>(key: string | null, fetch: (s: SessionSource) => Promise<T>, initialData: T | undefined): QueryResult<T> {
-  const ctx = useContext(DataContext);
-  if (!ctx) throw new Error("wrap the app in <DataProvider>");
-  const { source, revision } = ctx;
-  const [state, setState] = useState<{ key: string | null; data?: T | undefined; error: Error | null }>({ key, data: initialData, error: null });
-  const [fetching, setFetching] = useState(false);
-  const [tick, setTick] = useState(0);
-  const refetch = useCallback(() => setTick((t) => t + 1), []);
-
-  useEffect(() => {
-    if (key === null) return;
-    let current = true;
-    setFetching(true);
-    fetch(source)
-      .then(
-        (data) => current && setState({ key, data, error: null }),
-        (e: unknown) => current && setState({ key, error: e instanceof Error ? e : new Error(String(e)) }),
-      )
-      .finally(() => current && setFetching(false));
-    return () => {
-      current = false;
-    };
-    // `fetch` depends only on `key`.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, source, revision, tick]);
-
-  const mine = state.key === key;
-  const data = mine ? state.data : initialData;
-  const error = mine ? state.error : null;
-  const status = error ? "error" : data !== undefined ? "success" : "pending";
+/** Fetch under `key` and keep the latest result; `key: null` waits. */
+function useData<T>(key: QueryKey | null, fetch: (s: SessionSource) => Promise<T>): QueryResult<T> {
+  const source = useContext(DataContext);
+  if (!source) throw new Error('wrap the app in <DataProvider>');
+  const q = useQuery({ queryKey: key ?? ['data', 'idle'], queryFn: () => fetch(source), enabled: key !== null });
   return {
-    data,
-    error,
-    status,
-    isPending: status === "pending",
-    isError: status === "error",
-    isSuccess: status === "success",
-    isLoading: status === "pending" && fetching,
-    isFetching: fetching,
-    refetch,
+    data: q.data,
+    error: q.error,
+    status: q.status,
+    isPending: q.isPending,
+    isError: q.isError,
+    isSuccess: q.isSuccess,
+    isLoading: q.isLoading,
+    isFetching: q.isFetching,
+    refetch: () => void q.refetch(),
   };
 }
 
 /** Which days exist and which one to show first. */
-export const useSessionIndex = (): QueryResult<SessionIndex> => useQuery("index", (s) => s.index(), undefined);
+export const useSessionIndex = (): QueryResult<SessionIndex> => useData(dataKeys.index(), s => s.index());
 
 /** One day's session page data. Waits until a date is known. */
 export const useSession = (date: string | null): QueryResult<SessionData> =>
-  useQuery(date, (s) => s.session(date ?? ""), undefined);
+  useData(date ? dataKeys.session(date) : null, s => s.session(date ?? ''));
 
 /** One review's page data. Waits until an id is known. */
 export const useReview = (id: string | null): QueryResult<ReviewData> =>
-  useQuery(id ? `review:${id}` : null, (s) => s.review(id ?? ""), undefined);
+  useData(id ? dataKeys.review(id) : null, s => s.review(id ?? ''));
