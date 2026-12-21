@@ -47,6 +47,9 @@ describe('Segmented', () => {
     wrap(<Segmented label="Theme" options={options} value="dark" onChange={onChange} />);
     fireEvent.keyDown(screen.getByRole('radio', { name: from }), { key });
     expect(onChange).toHaveBeenCalledWith(expected);
+    expect(document.activeElement).toBe(
+      screen.getByRole('radio', { name: expected === 'system' ? 'System' : expected === 'dark' ? 'Dark' : 'Light' }),
+    );
   });
 
   it('ignores other keys', () => {
