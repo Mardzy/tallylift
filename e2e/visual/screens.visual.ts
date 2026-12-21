@@ -29,31 +29,20 @@ const tags = (tag: string, key?: true) => (key ? [tag, "@key"] : [tag]);
  */
 const goto = async (page: Page, hash: string) => {
   await page.goto(`/#/${hash}`);
-  await toTop(page);
-  opened.add(page);
-};
-/** Pages whose screen was opened at its top by `goto`. Other shots scroll on purpose (e.g. Train, after its clicks). */
-const opened = new WeakSet<Page>();
-
-/**
- * Put the window at the top and prove it. A focused element left from the clicks that start the sample (or a focus
- * change after a route change) can scroll the page after `scrollTo(0, 0)`, and an offset survives growing the window:
- * the shell's bottom padding keeps a grown page 64px taller than the window. That shifted whole shots on slow runs.
- */
-const toTop = async (page: Page) => {
-  await page.evaluate(async () => {
-    (document.activeElement as HTMLElement | null)?.blur();
-    window.scrollTo(0, 0);
-    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-    window.scrollTo(0, 0);
-  });
-  await expect.poll(() => page.evaluate(() => window.scrollY), { message: "the page is scrolled before the screenshot" }).toBe(0);
+  await page.evaluate(() => window.scrollTo(0, 0));
 };
 const go = (hash: string) => (page: Page) => goto(page, hash);
 const more = async (page: Page) => {
   await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "More" }).click();
   await expect(page.getByRole("dialog", { name: "More" })).toBeVisible();
 };
+
+/**
+ * Park the pointer on the page's top-left corner, where nothing is interactive. The click that started the sample
+ * leaves it wherever the button was, and whichever control ends up under it when the screen is laid out is drawn
+ * hovered, or not, depending on timing (e.g. "Build my own" or "I'm not sure yet" in the wizard).
+ */
+const parkPointer = (page: Page) => page.mouse.move(0, 0);
 
 const SHOTS: Shot[] = [
   // Silo 3: Train
@@ -167,6 +156,7 @@ for (const [mode, settings] of Object.entries(MODES)) {
     test(`welcome ${mode}`, { tag: tags("@first-run", true) }, async ({ page }) => {
       await page.goto("/");
       await expect(page.getByRole("button", { name: "Get started" })).toBeVisible();
+      await parkPointer(page);
       await expect(page).toHaveScreenshot(`welcome-${mode}.png`);
     });
 
@@ -174,6 +164,7 @@ for (const [mode, settings] of Object.entries(MODES)) {
       await page.goto("/");
       await page.getByRole("button", { name: "Get started" }).click();
       await expect(page.getByRole("button", { name: "Build my split" })).toBeVisible();
+      await parkPointer(page);
       await expect(page).toHaveScreenshot(`start-choice-${mode}.png`);
     });
 
@@ -184,7 +175,6 @@ for (const [mode, settings] of Object.entries(MODES)) {
         await expect(heading(page)).toContainText("Underhand Lat Pulldown");
         await s.open(page);
         await page.evaluate(() => document.fonts.ready);
-        if (opened.has(page)) await toTop(page);
         if (s.full) {
           // Grow the window to the page's height instead of using fullPage, which would paint the
           // fixed bottom bar in the middle of a long page. Measured once: a layout sized to 100vh would keep
@@ -193,7 +183,7 @@ for (const [mode, settings] of Object.entries(MODES)) {
           const height = await page.evaluate(() => document.documentElement.scrollHeight);
           await page.setViewportSize({ width: viewport.width, height: Math.max(viewport.height, height) });
         }
-        if (opened.has(page)) await toTop(page);
+        await parkPointer(page);
         await expect(s.part ? s.part(page) : page).toHaveScreenshot(`${s.name}-${mode}.png`);
       });
     }
