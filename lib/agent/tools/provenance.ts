@@ -8,21 +8,18 @@ const NUMBER_TOKEN = /\d+(?:[.,]\d+)*/g;
 const sameNumber = (a: number, b: number) => Math.abs(a - b) < 1e-9;
 
 /**
- * Every number in what the person typed. A dot is a decimal point. A comma is read both ways, since people write
- * both "62,5" (a decimal comma) and "8,8,7" (a list of reps): "62,5" gives 62.5, 62 and 5. Anything between
+ * Every number in what the person typed, each read one way only, so a write must carry exactly what was typed.
+ * A dot is a decimal point. One comma between two digit groups is a decimal comma: "62,5" is 62.5, never 62 or 5,
+ * so a set logged as 62 kg or 5 reps from "62,5" waits for a confirm card. Two or more commas make a list of reps:
+ * "8,8,7" is 8, 8 and 7 (so is "8, 8" with a space; "8,8" alone reads as 8.8 and asks first). Anything between
  * numbers separates them, so "80x8", "80×8", "80 for 8" and "80kg 8" all give 80 and 8.
  */
 export function typedNumbers(text: string): number[] {
-  const out: number[] = [];
-  for (const [token] of text.matchAll(NUMBER_TOKEN)) {
+  return [...text.matchAll(NUMBER_TOKEN)].flatMap(([token]) => {
     const parts = token.split(',');
-    if (parts.length === 2 && !token.includes('.')) out.push(Number(parts.join('.')));
-    for (const part of parts) {
-      const value = Number(part);
-      if (Number.isFinite(value)) out.push(value);
-    }
-  }
-  return out;
+    const values = parts.length === 2 && !token.includes('.') ? [parts.join('.')] : parts;
+    return values.map(Number).filter(Number.isFinite);
+  });
 }
 
 /** Every number anywhere in a tool's input (objects and arrays, at any depth), in order. */

@@ -1,4 +1,5 @@
 import { Body1, Button, mergeClasses } from '@fluentui/react-components';
+import { ListGroup, ListRow } from '../../ui';
 import { FlagRow } from './FlagRow';
 import { strings } from './strings';
 import { useFlagsScreenState } from './useFlagsScreenState';
@@ -20,6 +21,13 @@ export function FlagsScreen({ className }: { className?: string }) {
       <Button disabled={!state.anyOverride} onClick={state.reset}>
         {strings.reset}
       </Button>
+      <ListGroup>
+        <ListRow
+          title={strings.galleryLink}
+          secondary={strings.galleryLinkSecondary}
+          href="#/profile/settings/developer/gallery"
+        />
+      </ListGroup>
     </section>
   );
 }

@@ -1,4 +1,5 @@
 // Every tool the AI coach can call (#120): the definitions sent to the model, and a lookup by name for its calls.
+import { EXERCISE_TOOLS } from './exercises.ts';
 import { PROFILE_TOOLS } from './profile.ts';
 import { READ_TOOLS, type ReadTool } from './read.ts';
 import { SET_TOOLS } from './sets.ts';
@@ -16,7 +17,13 @@ export interface ToolRegistry {
 }
 
 /** The AI coach's tools. The command issues (#121-#124) add theirs here; registry.test.ts checks each is strict. */
-export const AGENT_TOOLS: AgentTool[] = [...READ_TOOLS, ...SET_TOOLS, ...PROFILE_TOOLS, ...SPLIT_TOOLS];
+export const AGENT_TOOLS: AgentTool[] = [
+  ...READ_TOOLS,
+  ...SET_TOOLS,
+  ...PROFILE_TOOLS,
+  ...SPLIT_TOOLS,
+  ...EXERCISE_TOOLS,
+];
 
 /** Build the registry; throws on a duplicate name, since the model could never pick between them. */
 export function createToolRegistry(tools: AgentTool[]): ToolRegistry {

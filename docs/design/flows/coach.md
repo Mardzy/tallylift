@@ -99,7 +99,8 @@ wide panel sizes are in the project files, `tallylift/chat/`.
 
 - **What applies straight away** (an action line): adding or changing a set, a bodyweight or measurement entry (an
   earlier one too) or a profile detail, and starting the due session, when every number came from what you typed this
-  turn. Changing an entry is treated like changing a set: your own numbers, shown before → after, with Undo.
+  turn, exactly as typed: "62,5" is 62.5, so a set sent as 62 kg or 5 reps from it asks first on a confirm card.
+  Changing an entry is treated like changing a set: your own numbers, shown before → after, with Undo.
   Starting the session that is due counts as a set-level write because it is the same as tapping Start on Train and
   changes nothing in the rotation; a different session is structure. (This reads Paul's "sessions need Apply" as the
   rotation, not the due one; one line in the PR asks him to confirm.)

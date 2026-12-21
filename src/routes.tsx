@@ -22,7 +22,7 @@ import History, { ReviewScreen } from './HistoryScreen';
 import SettingsScreen from './SettingsScreen';
 import LogSet from './LogSet';
 import Workout from './Workout';
-import { FlagExample, FlagsScreen, strings as developerStrings } from './features/developer';
+import { FlagExample, FlagsScreen, GalleryScreen, strings as developerStrings } from './features/developer';
 import { isFlagOn, type FlagName } from './shared/flags';
 
 /** The bottom-bar tab a screen belongs to: it stays highlighted while that screen is open. */
@@ -183,6 +183,15 @@ export const ROUTES: Route[] = [
     render: () => (
       <Page title={developerStrings.flagsTitle}>
         <FlagsScreen />
+      </Page>
+    ),
+  },
+  {
+    path: 'profile/settings/developer/gallery',
+    tab: 'more',
+    render: () => (
+      <Page title={developerStrings.galleryTitle}>
+        <GalleryScreen />
       </Page>
     ),
   },
