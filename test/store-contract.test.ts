@@ -140,8 +140,6 @@ describe('writing what the coach would write', () => {
       ['20', 'AMRAP'],
       ['20', '8+'],
       ['20', '0'],
-      ['20', '101'],
-      ['1200', '5'],
       ['heavy', '5'],
       ['20', '8.5'],
     ]) {
@@ -151,6 +149,14 @@ describe('writing what the coach would write', () => {
       ).rejects.toThrow(/not a set/);
     }
     expect(coachLineErrors('- Leg Press: 20x8')).toEqual([]);
+  });
+
+  test('the app writes any load and reps typed, past what the coach calls plausible (Paul, 2026-12-20)', async () => {
+    const { fs, store } = storeOver(files);
+    await store.appendSet('alex', '2026-12-15', 'Leg Press', '1200', '101');
+    expect(fs.files[`${LOG}/2026-12-15.md`]).toContain('- Leg Press: 1200x101\n');
+    // The coach's validate flags it; that call is the coach's, not a limit in the app.
+    expect(coachLineErrors('- Leg Press: 1200x101')).not.toEqual([]);
   });
 
   test('deleting the last set of a planned day makes it planned again', async () => {
