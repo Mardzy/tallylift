@@ -11,12 +11,15 @@ const sameNumber = (a: number, b: number) => Math.abs(a - b) < 1e-9;
  * Every number in what the person typed, each read one way only, so a write must carry exactly what was typed.
  * A dot is a decimal point. One comma between two digit groups is a decimal comma: "62,5" is 62.5, never 62 or 5,
  * so a set logged as 62 kg or 5 reps from "62,5" waits for a confirm card. Two or more commas make a list of reps:
- * "8,8,7" is 8, 8 and 7 (so is "8, 8" with a space; "8,8" alone reads as 8.8 and asks first). Anything between
- * numbers separates them, so "80x8", "80×8", "80 for 8" and "80kg 8" all give 80 and 8.
+ * "8,8,7" is 8, 8 and 7 (so is "8, 8" with a space; "8,8" alone reads as 8.8 and asks first). A comma before
+ * exactly three digits ("1,000") is a thousands separator or a decimal comma, and nobody can tell which: it
+ * gives no number, so any write using it asks first (Paul, 2026-12-21: always clear ambiguity with a question).
+ * Anything between numbers separates them, so "80x8", "80×8", "80 for 8" and "80kg 8" all give 80 and 8.
  */
 export function typedNumbers(text: string): number[] {
   return [...text.matchAll(NUMBER_TOKEN)].flatMap(([token]) => {
     const parts = token.split(',');
+    if (parts.length === 2 && !token.includes('.') && /^\d{3}$/.test(parts[1] ?? '')) return [];
     const values = parts.length === 2 && !token.includes('.') ? [parts.join('.')] : parts;
     return values.map(Number).filter(Number.isFinite);
   });
@@ -34,4 +37,75 @@ export function numbersIn(input: unknown): number[] {
 export function untypedNumbers(values: number[], text: string): number[] {
   const typed = typedNumbers(text);
   return values.filter(value => !typed.some(t => sameNumber(t, Math.abs(value))));
+}
+
+/** What a phrase says about which typed numbers are loads and which are reps. */
+export interface TypedRoles {
+  loads: number[];
+  reps: number[];
+}
+/** One number as typed: a comma before one digit not followed by more is a decimal comma ("62,5"). */
+const NUM = String.raw`\d+(?:\.\d+|,\d+(?![\d,]))?`;
+const toNumber = (text: string) => Number(text.replace(',', '.'));
+const LOAD_UNIT = new RegExp(String.raw`(${NUM})\s*(?:kg|lbs?)\b`, 'gi');
+const REPS_WORD = new RegExp(String.raw`(${NUM})\s*reps?\b`, 'gi');
+const PAIR = new RegExp(
+  String.raw`(${NUM})\s*(?:kg|lbs?)?\s*(?:x|×|for|@)\s*(${NUM})((?:\s*,\s*\d+(?!\d)(?![.,]\d)(?!\s*(?:kg|lbs?|x|×|for|@)))*)`,
+  'gi',
+);
+
+/**
+ * The roles the phrase gives its numbers, by unit and position: a number before `kg`/`lb`, or before `x`, `×`, `for`
+ * or `@`, is a load; one after them, or before `reps`, is reps; a list after the reps ("62,5 x 8, 8, 7") is more
+ * reps. A number with no such cue ("60 8") has no role. If a unit or "reps" says the first number of a pair is reps
+ * or the second is the load ("8 x 60 kg"), the pair is read the other way round.
+ */
+export function typedRoles(text: string): TypedRoles {
+  const roles: TypedRoles = { loads: [], reps: [] };
+  const marked = (re: RegExp) => new Set([...text.matchAll(re)].map(m => toNumber(m[1] ?? '')));
+  const loadMarked = marked(LOAD_UNIT);
+  const repsMarked = marked(REPS_WORD);
+  for (const [, a = '', b = '', tail = ''] of text.matchAll(PAIR)) {
+    const [first, second] = [toNumber(a), toNumber(b)];
+    const flipped = repsMarked.has(first) || (loadMarked.has(second) && !loadMarked.has(first));
+    const list = tail
+      .split(',')
+      .map(t => t.trim())
+      .filter(Boolean)
+      .map(Number);
+    if (flipped) {
+      roles.reps.push(first);
+      roles.loads.push(second);
+    } else {
+      roles.loads.push(first);
+      roles.reps.push(second, ...list);
+    }
+  }
+  const unique = (values: number[]) => [...new Set(values)];
+  return { loads: unique([...roles.loads, ...loadMarked]), reps: unique([...roles.reps, ...repsMarked]) };
+}
+
+/** Every `{ load, reps }` pair in a tool's input (an `expected` set is what the person saw, not a write). */
+export function loadsAndReps(input: unknown): { load?: number; reps?: number }[] {
+  if (Array.isArray(input)) return input.flatMap(loadsAndReps);
+  if (typeof input !== 'object' || input === null) return [];
+  const own = input as Record<string, unknown>;
+  const num = (v: unknown) => (typeof v === 'number' ? v : undefined);
+  const [load, reps] = [num(own.load), num(own.reps)];
+  const here = load !== undefined || reps !== undefined ? [{ load, reps }] : [];
+  const nested = Object.entries(own).filter(([key]) => key !== 'expected');
+  return [...here, ...nested.flatMap(([, v]) => loadsAndReps(v))] as { load?: number; reps?: number }[];
+}
+
+/**
+ * True when the phrase gives a number one role (load or reps) and the input puts it in the other: "60 for 8" sent
+ * as 8 kg for 60 reps. A number the phrase gives both roles, or none, is not swapped.
+ */
+export function swappedRoles(input: unknown, text: string): boolean {
+  const { loads, reps } = typedRoles(text);
+  const only = (n: number, mine: number[], other: number[]) =>
+    other.some(v => sameNumber(v, Math.abs(n))) && !mine.some(v => sameNumber(v, Math.abs(n)));
+  return loadsAndReps(input).some(
+    ({ load, reps: r }) => (load !== undefined && only(load, loads, reps)) || (r !== undefined && only(r, reps, loads)),
+  );
 }

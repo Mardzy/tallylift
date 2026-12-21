@@ -99,7 +99,10 @@ wide panel sizes are in the project files, `tallylift/chat/`.
 
 - **What applies straight away** (an action line): adding or changing a set, a bodyweight or measurement entry (an
   earlier one too) or a profile detail, and starting the due session, when every number came from what you typed this
-  turn, exactly as typed: "62,5" is 62.5, so a set sent as 62 kg or 5 reps from it asks first on a confirm card.
+  turn, exactly as typed: "62,5" is 62.5, so a set sent as 62 kg or 5 reps from it asks first on a confirm card. So does "1,000" (a thousands separator or a
+  decimal comma, nobody can tell), and a number the phrase gives one role but the call puts in the other ("60 for
+  8" sent as 8 kg for 60 reps). A phrase with no cues ("60 8") has no roles and applies. Any ambiguity asks first
+  (Paul, 2026-12-21).
   Changing an entry is treated like changing a set: your own numbers, shown before → after, with Undo.
   Starting the session that is due counts as a set-level write because it is the same as tapping Start on Train and
   changes nothing in the rotation; a different session is structure. (This reads Paul's "sessions need Apply" as the
