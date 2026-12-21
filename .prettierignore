@@ -34,7 +34,6 @@ lib/review.ts
 lib/session.ts
 lib/store/fs-store.ts
 lib/store/memory-fs.ts
-lib/templates.ts
 lib/units.ts
 playwright.config.ts
 src/AboutScreen.tsx
@@ -69,6 +68,5 @@ src/pages/ReviewPage.tsx
 src/toast.tsx
 test/plan-helpers.ts
 test/plan-rotation.test.ts
-test/plan-validation.test.ts
 test/session.test.ts
 tsconfig.json
