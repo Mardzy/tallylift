@@ -1,4 +1,4 @@
-import { useArrowNavigationGroup } from '@fluentui/react-components';
+import * as React from 'react';
 import { SegmentedItem } from './SegmentedItem';
 import { useSegmentedStyles } from './useSegmentedStyles.styles';
 
@@ -16,12 +16,36 @@ export interface SegmentedProps<T extends string> {
   className?: string;
 }
 
-/** A choice of one among a few, as a row of buttons that wraps. The chosen one is filled with the inverted colours. */
+/** The step each arrow key takes along the options, before a right-to-left row flips left and right. */
+const arrowStep: Record<string, 1 | -1> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+
+/**
+ * A choice of one among a few, as a row of buttons that wraps. The chosen one is filled with the inverted colours.
+ * It is a radiogroup: Tab reaches the chosen option only, and the arrow keys move to the next or previous option,
+ * wrapping, selecting it and focusing it together.
+ */
 export function Segmented<T extends string>({ label, options, value, onChange, className }: SegmentedProps<T>) {
   const classes = useSegmentedStyles({ className });
-  const arrows = useArrowNavigationGroup({ axis: 'horizontal', circular: true });
+  const select = React.useCallback(
+    (event: React.KeyboardEvent<HTMLDivElement>) => {
+      const key = arrowStep[event.key];
+      const from = options.findIndex(
+        option => option.value === (event.target as HTMLElement).getAttribute('data-value'),
+      );
+      if (!key || from < 0) return;
+      const rtl = getComputedStyle(event.currentTarget).direction === 'rtl';
+      const step = rtl && (event.key === 'ArrowLeft' || event.key === 'ArrowRight') ? -key : key;
+      const to = (from + step + options.length) % options.length;
+      const next = options[to];
+      if (!next) return;
+      event.preventDefault();
+      onChange(next.value);
+      event.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]')[to]?.focus();
+    },
+    [options, onChange],
+  );
   return (
-    <div role="radiogroup" aria-label={label} className={classes.root} {...arrows}>
+    <div role="radiogroup" aria-label={label} className={classes.root} onKeyDown={select}>
       {options.map(option => (
         <SegmentedItem
           key={option.value}

@@ -52,4 +52,20 @@ describe('Stepper', () => {
     fireEvent.blur(input);
     expect(onChange).toHaveBeenLastCalledWith(72.5);
   });
+
+  it('takes a comma as the decimal mark', () => {
+    const onChange = stepper();
+    const input = screen.getByRole('spinbutton', { name: 'Weight' });
+    fireEvent.change(input, { target: { value: '62,5' } });
+    fireEvent.blur(input);
+    expect(onChange).toHaveBeenLastCalledWith(62.5);
+  });
+
+  it('does not turn an empty field into 0', () => {
+    const onChange = stepper();
+    const input = screen.getByRole('spinbutton', { name: 'Weight' });
+    fireEvent.change(input, { target: { value: '' } });
+    fireEvent.blur(input);
+    expect(onChange).not.toHaveBeenCalled();
+  });
 });
