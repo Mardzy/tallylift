@@ -41,6 +41,8 @@ export interface WriteTool {
   readonly definition: ToolDefinition;
   readonly command: Command;
   readonly tier: WriteTier;
+  /** Its confirm card is in the danger style: it deletes something (a split, an exercise). */
+  readonly destructive: boolean;
   /** The numbers the person must have typed for an `apply` call to run; every number in the input by default. */
   readonly numbers: (input: unknown) => number[];
 }
@@ -49,6 +51,8 @@ export interface WriteToolOptions {
   tier: WriteTier;
   /** What the tool does, for the model (not shown to the person). */
   description: string;
+  /** Deletes something: its confirm card is in the danger style (#129). Default false. */
+  destructive?: boolean;
   numbers?: (input: unknown) => number[];
 }
 
@@ -59,6 +63,7 @@ export function writeTool(command: Command, options: WriteToolOptions): WriteToo
     definition: { name, description: options.description, input_schema, strict: true },
     command,
     tier: options.tier,
+    destructive: options.destructive ?? false,
     numbers: options.numbers ?? numbersIn,
   };
 }
