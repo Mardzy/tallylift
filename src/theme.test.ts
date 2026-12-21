@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Theme } from '@fluentui/react-components';
-import { COLOURS, SESSION_COLOUR, appTheme, sessionColour, sessionTheme } from './theme';
+import { COLOURS, appTheme, sessionColour, sessionTheme } from './theme';
 
 /** WCAG relative luminance of a #rrggbb colour. */
 function luminance(hex: string): number {
@@ -116,9 +116,6 @@ describe.each(MODES)('appTheme (%s)', (mode, dark) => {
   });
 });
 
-/** Every session name the app knows, plus an unknown one. */
-const SESSIONS = [...Object.keys(SESSION_COLOUR), 'Some one-off', undefined];
-
 describe('sessionTheme', () => {
   it.each(MODES)('gives every session the one app theme (%s)', (_mode, dark) => {
     for (const title of ['Push A', 'Legs', undefined]) {
@@ -126,23 +123,23 @@ describe('sessionTheme', () => {
     }
   });
 
-  // These replace the contrast checks the e2e specs used to read from computed styles (#135).
+  // These replace the contrast checks the e2e specs used to read from computed styles (#135). Every session gets
+  // the same theme (above), so one session stands for all.
   describe.each(MODES)('contrast (%s)', (_mode, dark) => {
-    it.each(SESSIONS)('heading text on a card reaches 7:1 (%s)', title => {
-      const t = sessionTheme(title, dark);
+    const t = sessionTheme('Pull A', dark);
+
+    it('heading text on a card reaches 7:1', () => {
       for (const card of [t.colorNeutralBackground1, t.colorNeutralBackground2]) {
         expect(contrast(t.colorNeutralForeground1, card)).toBeGreaterThanOrEqual(7);
       }
     });
 
-    it.each(SESSIONS)('white on the session colour reaches 4.5:1 (%s)', title => {
-      const t = sessionTheme(title, dark);
+    it('white on the session colour (the accent) reaches 4.5:1', () => {
       expect(t.colorNeutralForegroundOnBrand).toBe('#ffffff');
       expect(contrast('#ffffff', t.colorBrandBackground)).toBeGreaterThanOrEqual(4.5);
     });
 
-    it.each(SESSIONS)('success text (a logged set) on a card reaches 4.5:1 (%s)', title => {
-      const t = sessionTheme(title, dark);
+    it('success text (a logged set) on a card reaches 4.5:1', () => {
       expect(contrast(t.colorStatusSuccessForeground1, t.colorNeutralBackground1)).toBeGreaterThanOrEqual(4.5);
     });
   });

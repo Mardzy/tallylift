@@ -9,12 +9,16 @@ test.describe("Profile, settings and units", { tag: "@profile" }, () => {
     const open = async (page: Page) => {
       await more(page, /Settings/);
     };
+    /** The page background the app paints on <html> from its live theme (useDarkMode), not the saved setting. */
+    const pageBackground = (page: Page) => page.evaluate(() => document.documentElement.style.background);
 
     test("dark theme applies and persists across reload", async ({ page }) => {
       await page.setViewportSize({ width: 360, height: 740 });
       await open(page);
+      const light = await pageBackground(page);
       await page.getByRole("radio", { name: "Dark" }).click();
       await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+      await expect.poll(() => pageBackground(page)).not.toBe(light); // the app repaints live, no reload needed
       await page.getByRole("link", { name: "Train" }).click();
       await expect(heading(page)).toBeVisible();
       await page.getByRole("button", { name: "Log set 1" }).click();
@@ -47,8 +51,10 @@ test.describe("Profile, settings and units", { tag: "@profile" }, () => {
       expect(await page.evaluate(() => document.documentElement.style.colorScheme)).toBe("light");
       await more(page, /Settings/);
       await expect(page.getByRole("radio", { name: "Light" })).toHaveAttribute("aria-checked", "true");
+      const light = await pageBackground(page);
       await page.getByRole("radio", { name: "System" }).click();
       await expect(page.locator("html")).toHaveAttribute("data-theme", "system");
+      await expect.poll(() => pageBackground(page)).not.toBe(light); // System follows the dark device live
       await page.reload(); // index.html's inline script reads the saved choice and follows the device
       await expect(page.locator("html")).toHaveAttribute("data-theme", "system");
       expect(await page.evaluate(() => document.documentElement.style.colorScheme)).toBe("dark");
