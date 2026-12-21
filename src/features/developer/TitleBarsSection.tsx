@@ -1,5 +1,4 @@
-import { Button } from '@fluentui/react-components';
-import { TitleBar } from '../../ui';
+import { Button, TitleBar } from '../../ui';
 import { GalleryGlyph } from './GalleryGlyph';
 import { GallerySection } from './GallerySection';
 import { strings } from './strings';

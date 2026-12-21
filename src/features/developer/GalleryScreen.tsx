@@ -1,6 +1,10 @@
 import { mergeClasses } from '@fluentui/react-components';
+import { ActionRowsSection } from './ActionRowsSection';
+import { ButtonsSection } from './ButtonsSection';
+import { ControlsSection } from './ControlsSection';
 import { ListDetailSection } from './ListDetailSection';
 import { RowsSection } from './RowsSection';
+import { SheetsSection } from './SheetsSection';
 import { StatesSection } from './StatesSection';
 import { TilesSection } from './TilesSection';
 import { TitleBarsSection } from './TitleBarsSection';
@@ -18,6 +22,10 @@ export function GalleryScreen({ className }: { className?: string }) {
       role="region"
       aria-label={strings.galleryLabel}
     >
+      <ButtonsSection />
+      <ActionRowsSection />
+      <ControlsSection state={state} />
+      <SheetsSection state={state} />
       <TilesSection />
       <RowsSection />
       <TitleBarsSection />
