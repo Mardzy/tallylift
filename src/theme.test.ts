@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Theme } from '@fluentui/react-components';
-import { appTheme, sessionTheme } from './theme';
+import { COLOURS, SESSION_COLOUR, appTheme, sessionColour, sessionTheme } from './theme';
 
 /** WCAG relative luminance of a #rrggbb colour. */
 function luminance(hex: string): number {
@@ -116,10 +116,46 @@ describe.each(MODES)('appTheme (%s)', (mode, dark) => {
   });
 });
 
+/** Every session name the app knows, plus an unknown one. */
+const SESSIONS = [...Object.keys(SESSION_COLOUR), 'Some one-off', undefined];
+
 describe('sessionTheme', () => {
   it.each(MODES)('gives every session the one app theme (%s)', (_mode, dark) => {
     for (const title of ['Push A', 'Legs', undefined]) {
       expect(sessionTheme(title, dark)).toEqual(appTheme(dark));
     }
+  });
+
+  // These replace the contrast checks the e2e specs used to read from computed styles (#135).
+  describe.each(MODES)('contrast (%s)', (_mode, dark) => {
+    it.each(SESSIONS)('heading text on a card reaches 7:1 (%s)', title => {
+      const t = sessionTheme(title, dark);
+      for (const card of [t.colorNeutralBackground1, t.colorNeutralBackground2]) {
+        expect(contrast(t.colorNeutralForeground1, card)).toBeGreaterThanOrEqual(7);
+      }
+    });
+
+    it.each(SESSIONS)('white on the session colour reaches 4.5:1 (%s)', title => {
+      const t = sessionTheme(title, dark);
+      expect(t.colorNeutralForegroundOnBrand).toBe('#ffffff');
+      expect(contrast('#ffffff', t.colorBrandBackground)).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it.each(SESSIONS)('success text (a logged set) on a card reaches 4.5:1 (%s)', title => {
+      const t = sessionTheme(title, dark);
+      expect(contrast(t.colorStatusSuccessForeground1, t.colorNeutralBackground1)).toBeGreaterThanOrEqual(4.5);
+    });
+  });
+});
+
+describe('sessionColour', () => {
+  it('gives Pull A the red', () => {
+    expect(sessionColour('Pull A')).toEqual(COLOURS.red);
+    expect(sessionColour('pull a')).toEqual(COLOURS.red);
+  });
+
+  it('falls back to red for an unknown session', () => {
+    expect(sessionColour('Some one-off')).toEqual(COLOURS.red);
+    expect(sessionColour(undefined)).toEqual(COLOURS.red);
   });
 });

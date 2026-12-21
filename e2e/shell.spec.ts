@@ -207,21 +207,19 @@ test.describe("App shell and navigation", { tag: "@shell" }, () => {
       await page.reload();
       const b = (await nav(page).getByRole("button", { name: "More" }).boundingBox())!;
       expect(b.x).toBeLessThan(90);
+      await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
       await nav(page).getByRole("button", { name: "More" }).click();
-      const bg = await page.getByRole("dialog", { name: "More" }).evaluate((e) => getComputedStyle(e).backgroundColor);
-      expect(bg).not.toBe("rgb(255, 255, 255)");
-      await page.screenshot({ path: "test-results/more-left-dark-360.png" });
+      await expect(page.getByRole("dialog", { name: "More" }).getByRole("link", { name: /^Settings/ })).toBeVisible();
     });
   });
 
-  test.describe("Add buttons are round + icons beside the intro text", () => {
+  test.describe("Add buttons are icons beside the intro text", () => {
     test.beforeEach(async ({ page }) => { await page.setViewportSize({ width: 360, height: 740 }); });
     const check = async (page: Page, name: string, side: "right" | "left") => {
       const add = page.getByRole("link", { name, exact: true });
       const b = (await add.boundingBox())!;
-      expect(Math.round(b.width)).toBe(48);
-      expect(Math.round(b.height)).toBe(48);
-      await expect(add).toHaveCSS("border-radius", "50%");
+      expect(b.width).toBeGreaterThanOrEqual(48);
+      expect(b.height).toBeGreaterThanOrEqual(48);
       await expect(add).not.toContainText(/\w/); // an icon, no words
       if (side === "right") expect(b.x + b.width).toBeGreaterThan(300); else expect(b.x).toBeLessThan(60);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);

@@ -12,6 +12,10 @@ Both run the real UI in Chromium (touch) against the browser demo's sample data 
 | `pnpm visual --grep @train` | One silo's screenshots |
 | `pnpm exec playwright test --project=visual-tablet` | One size's screenshots (sizes below) |
 
+Specs assert behaviour, accessibility minimums (touch targets of at least 48 px, no sideways scroll) and relative
+order (left-handed mode mirrors A and B), never looks: colours, fonts, sizes and gaps belong to `pnpm visual` and the
+theme's token tests in `src/theme.test.ts`.
+
 Specs find elements by role and visible text, written out literally. Don't import a feature's `strings.ts` into a spec:
 the literal text is what catches an unintended wording change.
 
@@ -57,8 +61,9 @@ phone size. To cover a screen at every size, mark it `key: true`; to add a size,
 the `visual` job's matrix in `check.yml` (`test/visual-sizes.test.ts` checks the two match).
 
 The clock is frozen at 2026-12-11 09:00, fonts are bundled, animations and the caret are off, and each screen opens
-scrolled to its top. Long pages grow the window to their full height, so the bottom bar stays at the bottom. A screen
-may differ from its baseline by at most 0.1% of its pixels.
+scrolled to its top. Long pages grow the window to their full height, so the bottom bar stays at the bottom. A pixel
+counts as different once its colour moves past a `threshold` of 0.02 (Playwright's default of 0.2 let a whole theme
+shift through, #135), and a screen may differ from its baseline by at most 0.1% of its pixels.
 
 **Baselines are made on Linux in the `mcr.microsoft.com/playwright:v1.63.0-noble` image**, the same image the `visual`
 CI job compares in. Fonts render slightly differently on a Mac, so don't commit baselines made on one.
