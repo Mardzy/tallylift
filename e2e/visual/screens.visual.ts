@@ -37,6 +37,13 @@ const more = async (page: Page) => {
   await expect(page.getByRole("dialog", { name: "More" })).toBeVisible();
 };
 
+/**
+ * Park the pointer on the page's top-left corner, where nothing is interactive. The click that started the sample
+ * leaves it wherever the button was, and whichever control ends up under it when the screen is laid out is drawn
+ * hovered, or not, depending on timing (e.g. "Build my own" or "I'm not sure yet" in the wizard).
+ */
+const parkPointer = (page: Page) => page.mouse.move(0, 0);
+
 const SHOTS: Shot[] = [
   // Silo 3: Train
   { name: "train-planned", key: true, tag: "@train", open: go("today"), full: true },
@@ -149,6 +156,7 @@ for (const [mode, settings] of Object.entries(MODES)) {
     test(`welcome ${mode}`, { tag: tags("@first-run", true) }, async ({ page }) => {
       await page.goto("/");
       await expect(page.getByRole("button", { name: "Get started" })).toBeVisible();
+      await parkPointer(page);
       await expect(page).toHaveScreenshot(`welcome-${mode}.png`);
     });
 
@@ -156,6 +164,7 @@ for (const [mode, settings] of Object.entries(MODES)) {
       await page.goto("/");
       await page.getByRole("button", { name: "Get started" }).click();
       await expect(page.getByRole("button", { name: "Build my split" })).toBeVisible();
+      await parkPointer(page);
       await expect(page).toHaveScreenshot(`start-choice-${mode}.png`);
     });
 
@@ -174,6 +183,7 @@ for (const [mode, settings] of Object.entries(MODES)) {
           const height = await page.evaluate(() => document.documentElement.scrollHeight);
           await page.setViewportSize({ width: viewport.width, height: Math.max(viewport.height, height) });
         }
+        await parkPointer(page);
         await expect(s.part ? s.part(page) : page).toHaveScreenshot(`${s.name}-${mode}.png`);
       });
     }
