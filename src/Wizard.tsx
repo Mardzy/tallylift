@@ -6,7 +6,7 @@ import { Button, Input, Select, tokens } from "@fluentui/react-components";
 import { todayIso } from "../lib/dates";
 import { parseProgram } from "../lib/program";
 import type { WritableStore } from "../lib/store/fs-store";
-import { STARTER, coverageNotes, exampleFor, formatReps, parseReps, planToLog, planToProgram, roundSets, templatePool, validatePlan, type Plan } from "../lib/templates";
+import { STARTER, coverageNotes, exampleFor, formatReps, parseReps, planToLog, planToProgram, roundSets, templatePool, validatePlan, planIssueText, type Plan } from "../lib/templates";
 import type { ExerciseNames } from "../lib/types";
 import { fromKg, weightUnit } from "../lib/units";
 import ConfirmDialog from "./ConfirmDialog";
@@ -108,7 +108,7 @@ export default function Wizard({ store, library, revision, onChanged }: { store:
   const kgFor = (exercise: string, from: Plan["sessions"][number]): number => from.slots.at(-1)?.kg ?? (library[exercise]?.mechanic === "isolation" ? 10 : 20);
   const addSlot = (si: number, exercise: string) => editSession(si, (s) => ({ ...s, slots: [...s.slots, { exercise, sets: 3, reps: [8, 12], kg: kgFor(exercise, s) }] }));
 
-  const errors = plan ? validatePlan(plan) : [];
+  const errors = plan ? validatePlan(plan).map(planIssueText) : [];
 
   const finish = async () => {
     if (!plan) return;

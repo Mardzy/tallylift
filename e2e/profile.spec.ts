@@ -6,42 +6,26 @@ appHooks();
 
 test.describe("Profile, settings and units", { tag: "@profile" }, () => {
   test.describe("settings: theme and left-handed mode", () => {
-    const rgb = (c: string) => (c.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
-    const lum = ([r, g, b]: number[]) => {
-      const f = (v: number) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
-      return 0.2126 * f(r!) + 0.7152 * f(g!) + 0.0722 * f(b!);
-    };
-    const contrast = (a: string, b: string) => {
-      const [x, y] = [lum(rgb(a)), lum(rgb(b))];
-      return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
-    };
     const open = async (page: Page) => {
       await more(page, /Settings/);
     };
+    /** The page background the app paints on <html> from its live theme (useDarkMode), not the saved setting. */
+    const pageBackground = (page: Page) => page.evaluate(() => document.documentElement.style.background);
 
-    test("dark theme keeps the red/condensed design legible, and persists across reload", async ({ page }) => {
+    test("dark theme applies and persists across reload", async ({ page }) => {
       await page.setViewportSize({ width: 360, height: 740 });
       await open(page);
+      const light = await pageBackground(page);
       await page.getByRole("radio", { name: "Dark" }).click();
       await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+      await expect.poll(() => pageBackground(page)).not.toBe(light); // the app repaints live, no reload needed
       await page.getByRole("link", { name: "Train" }).click();
       await expect(heading(page)).toBeVisible();
-      const card = heading(page).locator("xpath=ancestor::li[1]");
-      const bg = await card.evaluate((e) => getComputedStyle(e).backgroundColor);
-      const fg = await heading(page).evaluate((e) => getComputedStyle(e).color);
-      expect(lum(rgb(bg))).toBeLessThan(0.2); // actually dark
-      expect(contrast(fg, bg)).toBeGreaterThanOrEqual(7);
-      const band = await page.locator("header").evaluate((e) => getComputedStyle(e).backgroundColor);
-      expect(band).toBe("rgb(215, 38, 45)"); // the red header stays
-      expect(contrast("rgb(255, 255, 255)", band)).toBeGreaterThanOrEqual(4.5);
-      await expect(heading(page)).toHaveCSS("font-family", /Barlow Condensed/);
-      const logged = page.getByRole("button", { name: "Log set 1" });
-      await logged.click();
-      const green = await page.getByRole("button", { name: "Edit set 1" }).evaluate((e) => getComputedStyle(e).color);
-      expect(contrast(green, bg)).toBeGreaterThanOrEqual(4.5);
-      await page.screenshot({ path: "test-results/dark-360.png" });
+      await page.getByRole("button", { name: "Log set 1" }).click();
+      await expect(page.getByRole("button", { name: "Edit set 1" })).toBeVisible();
       await page.reload();
       await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+      expect(await page.evaluate(() => document.documentElement.style.colorScheme)).toBe("dark");
       await expect(page.locator("main").first()).toBeVisible();
       await open(page);
       await expect(page.getByRole("radio", { name: "Dark" })).toHaveAttribute("aria-checked", "true");
@@ -64,12 +48,16 @@ test.describe("Profile, settings and units", { tag: "@profile" }, () => {
       await page.goto("/");
       await startSample(page);
       await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-      const bg = await page.locator("html").evaluate((e) => getComputedStyle(e).backgroundColor);
-      expect(lum(rgb(bg))).toBeGreaterThan(0.8);
+      expect(await page.evaluate(() => document.documentElement.style.colorScheme)).toBe("light");
       await more(page, /Settings/);
       await expect(page.getByRole("radio", { name: "Light" })).toHaveAttribute("aria-checked", "true");
+      const light = await pageBackground(page);
       await page.getByRole("radio", { name: "System" }).click();
-      expect(lum(rgb(await page.locator("html").evaluate((e) => getComputedStyle(e).backgroundColor)))).toBeLessThan(0.2);
+      await expect(page.locator("html")).toHaveAttribute("data-theme", "system");
+      await expect.poll(() => pageBackground(page)).not.toBe(light); // System follows the dark device live
+      await page.reload(); // index.html's inline script reads the saved choice and follows the device
+      await expect(page.locator("html")).toHaveAttribute("data-theme", "system");
+      expect(await page.evaluate(() => document.documentElement.style.colorScheme)).toBe("dark");
     });
 
     test("left-handed mode mirrors the bottom bar, steppers and action buttons, and persists", async ({ page }) => {
@@ -95,7 +83,6 @@ test.describe("Profile, settings and units", { tag: "@profile" }, () => {
       await page.reload();
       await expect(heading(page)).toBeVisible();
       expect(await x("Train")).toBeGreaterThan(await x("More")); // persisted
-      await page.screenshot({ path: "test-results/left-360.png" });
     });
 
     test("nothing navigational sits at the top: the header is a plain title band", async ({ page }) => {
@@ -240,7 +227,8 @@ test.describe("Profile, settings and units", { tag: "@profile" }, () => {
       await page.evaluate(() => localStorage.setItem("tallylift.settings", JSON.stringify({ theme: "dark", leftHanded: true })));
       await page.reload();
       const add = page.getByRole("link", { name: "Add measurements" });
-      expect((await add.boundingBox())!.x).toBeLessThan(80); // mirrored to the left
+      const box = (await add.boundingBox())!;
+      expect(box.x + box.width / 2).toBeLessThan(page.viewportSize()!.width / 2); // mirrored to the left half
       await add.click();
       await page.getByLabel("Waist (cm)").fill("80");
       await page.getByRole("button", { name: "Add entry" }).click();

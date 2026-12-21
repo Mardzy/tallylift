@@ -34,7 +34,6 @@ lib/review.ts
 lib/session.ts
 lib/store/fs-store.ts
 lib/store/memory-fs.ts
-lib/templates.ts
 lib/units.ts
 playwright.config.ts
 src/AboutScreen.tsx
@@ -44,13 +43,11 @@ src/FirstRun.tsx
 src/HistoryScreen.tsx
 src/Loaded.tsx
 src/LogSet.tsx
-src/Onboarding.tsx
 src/OneOff.tsx
 src/Page.tsx
 src/ProfileScreen.tsx
 src/SessionsScreen.tsx
 src/SettingsScreen.tsx
-src/Shell.tsx
 src/TodayPlan.tsx
 src/Wizard.tsx
 src/Workout.tsx
@@ -64,12 +61,8 @@ src/components/ReviewLifts.tsx
 src/components/Rules.tsx
 src/components/SessionSheet.tsx
 src/components/SetCell.tsx
-src/data/hooks.tsx
 src/pages/ReviewPage.tsx
-src/theme.ts
-src/toast.tsx
 test/plan-helpers.ts
 test/plan-rotation.test.ts
-test/plan-validation.test.ts
 test/session.test.ts
 tsconfig.json

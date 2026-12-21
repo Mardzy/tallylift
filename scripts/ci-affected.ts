@@ -1,8 +1,10 @@
 // Which CI jobs a PR needs, from the files it changes. Used by the `changes` job in .github/workflows/check.yml.
 //
-//   git diff --name-only <base> HEAD | node scripts/ci-affected.ts
+//   git diff --name-only <base> HEAD | node scripts/ci-affected.ts [--github]
 //
-// Prints JSON: { app, e2e, visual, cargo, reasons }.
+// Prints JSON: { app, e2e, visual, cargo, reasons }. With --github it also appends the job outputs (githubOutputs) to
+// $GITHUB_OUTPUT and the "Jobs this PR runs" summary (summary) to $GITHUB_STEP_SUMMARY. Without it nothing else
+// changes: the workflow runs the base branch's copy, so open PRs keep calling it the old way until #114.
 // - Docs and editor config (markdown, docs/, .claude/) need nothing beyond lint.
 // - A file owned by one silo runs that silo's e2e job, plus @shell (navigation crosses every screen) and visual.
 //   Only files used inside their own silo are listed (test/ci-affected.test.ts checks the imports); a file other
@@ -11,6 +13,7 @@
 // - The smoke spec (e2e/smoke.spec.ts, @smoke) runs in its own `smoke` job on every PR, so it isn't picked here.
 // The silo of each file comes from src/README.md and lib/README.md (Files by silo). Keep the two in step.
 
+import { appendFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 export type Affected = {
@@ -79,8 +82,8 @@ export const FEATURE_DIRS: Record<string, string> = {
   'src/features/developer/': '@shell',
 };
 const featureOf = (f: string) => Object.entries(FEATURE_DIRS).find(([dir]) => f.startsWith(dir))?.[1];
-// Tests next to the code (src/**/*.test.ts(x)) need typecheck, unit and build, like test/.
-const isColocatedTest = (f: string) => f.startsWith('src/') && /\.test\.tsx?$/.test(f);
+// Tests next to the code (src/**/*.test.ts(x), lib/**/*.test.ts) need typecheck, unit and build, like test/.
+const isColocatedTest = (f: string) => (f.startsWith('src/') || f.startsWith('lib/')) && /\.test\.tsx?$/.test(f);
 
 // Not every .md: sample-data/ holds the markdown the demo (and so every e2e test) runs on, so nothing under it is docs,
 // not even a README.md (src/data/sample.ts bundles every .md there).
@@ -168,10 +171,47 @@ export function affected(files: string[]): Affected {
   return out;
 }
 
-// CLI: changed file names on stdin, JSON on stdout.
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// The `changes` job's outputs, one `key=value` line each; e2e is the JSON list its matrix reads.
+export function githubOutputs(a: Affected): string {
+  return [`app=${a.app}`, `visual=${a.visual}`, `cargo=${a.cargo}`, `e2e=${JSON.stringify(a.e2e)}`].join('\n') + '\n';
+}
+
+// Markdown for the run's summary page: which jobs run and, collapsed, why.
+export function summary(a: Affected): string {
+  return (
+    [
+      '### Jobs this PR runs',
+      '',
+      `- typecheck, unit, build: ${a.app}`,
+      `- e2e: ${a.e2e.join(', ') || 'none'}`,
+      `- visual: ${a.visual}`,
+      `- cargo check: ${a.cargo}`,
+      '',
+      '<details><summary>Why</summary>',
+      '',
+      ...a.reasons.map(r => `- ${r}`),
+      '',
+      '</details>',
+    ].join('\n') + '\n'
+  );
+}
+
+// CLI: changed file names on stdin, JSON on stdout; --github also writes the job outputs and summary.
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   let input = '';
   process.stdin.setEncoding('utf8');
   for await (const chunk of process.stdin) input += chunk;
-  console.log(JSON.stringify(affected(input.split('\n'))));
+  const a = affected(input.split('\n'));
+  if (process.argv.includes('--github')) {
+    const { GITHUB_OUTPUT, GITHUB_STEP_SUMMARY } = process.env;
+    if (!GITHUB_OUTPUT || !GITHUB_STEP_SUMMARY) {
+      console.error('--github needs GITHUB_OUTPUT and GITHUB_STEP_SUMMARY set');
+      process.exit(1);
+    }
+    appendFileSync(GITHUB_OUTPUT, githubOutputs(a));
+    appendFileSync(GITHUB_STEP_SUMMARY, summary(a));
+    console.log(JSON.stringify(a, null, 2));
+  } else {
+    console.log(JSON.stringify(a));
+  }
 }

@@ -6,7 +6,7 @@ Seven workflows and one shared setup step.
 |---|---|---|
 | `workflows/check.yml` | every PR, every push to `main`, manual | All checks below, each its own job, in parallel |
 | `workflows/tauri.yml` | PRs and pushes to `main` that touch `src-tauri/`, `package.json` or the lockfile | `cargo check` of the Rust shell for Android (aarch64); not required, since it doesn't run on every PR |
-| `workflows/auto-revert.yml` | when a `check` run on a push to `main` fails | Re-runs the failed jobs once; if they fail again, opens a PR that reverts that commit (see [When main goes red](#when-main-goes-red)) |
+| `workflows/auto-revert.yml` | when a `check` run on a push to `main` fails | Re-runs the failed jobs once; if they fail again, `scripts/auto-revert.ts` decides whether to revert and opens a PR that reverts that commit (see [When main goes red](#when-main-goes-red)) |
 | `workflows/agent-guard.yml` | every PR (runs main's copy of the script) | The `agent-guard` check: fails a PR labelled `agent` that changes a file only a human may change; for other PRs, passes and lists those files ([docs/factory.md](../docs/factory.md)) |
 | `workflows/scope.yml` | every PR (runs main's copy of the script) | The `scope` check: lists the files a PR changes outside the `## Scope` of the issue it closes; warns only, not required ([docs/conventions.md](../docs/conventions.md#guard-rails)) |
 | `workflows/factory-metrics.yml` | Mondays, manual | Agent loop numbers for the last week on the summary page ([docs/factory.md](../docs/factory.md#metrics)) |
@@ -51,7 +51,7 @@ component that only one silo uses, add it to `SILO_FILES` to get the faster run.
 |---|---|---|
 | `lint` | ESLint rules and Prettier formatting. Also writes the size and style metrics for `src/` (`scripts/code-metrics.ts`) and feature flags older than 60 days (`scripts/flags.ts`, as warnings) to the run's summary page | `pnpm lint` and `pnpm format:check` (`pnpm format` fixes formatting, `pnpm lint --fix` fixes what ESLint can) |
 | `typecheck` | Type errors | `pnpm typecheck` |
-| `unit` | Vitest tests in `test/` and next to the code in `src/` | `pnpm test` |
+| `unit` | Vitest tests in `test/` and next to the code in `src/` and `lib/` | `pnpm test` |
 | `build` | Vite production build | `pnpm build` |
 | `e2e (@train)` … `e2e (@results)` | One silo's end-to-end tests: `@train`, `@shell`, `@profile`, `@library`, `@splits`, `@first-run`, `@results` | `pnpm e2e --grep @train` (any tag) |
 | `smoke` | The core journey on every PR, even a docs-only one: open the demo, log a set, it shows as logged and survives a reload (`e2e/smoke.spec.ts`, `@smoke`) | `pnpm e2e --grep @smoke` |
@@ -143,13 +143,14 @@ binds admins too. It:
 - requires an extra approval for unattributed changes (`require_extra_approval_for_unattributed_changes`), commits
   no person made. A commit from the `update screenshots` workflow (`github-actions[bot]`) counts, so after it
   the PR's runs wait as **action required** until Paul approves them on the PR;
-- requires the `ci` check, with the branch up to date with `main` before merge ("Require branches to be up to date");
+- requires the `ci` and `agent-guard` checks, without requiring the branch to be up to date with `main` ("Require
+  branches to be up to date" is off, so an open PR doesn't need `main` merged in each time `main` moves);
 - allows squash merge only;
 - blocks force-pushes and deleting `main`;
 - has a code coverage rule (80% minimum). Nothing in CI uploads coverage to GitHub yet, so the rule has no report to
   check; confirm what it does on a PR before relying on it.
 
-`ci` is the only required check. It waits for every job in `check.yml` and fails if one failed or was cancelled, so it
+`ci` is the only required build check (`agent-guard` is the other required check: [docs/factory.md](../docs/factory.md)). It waits for every job in `check.yml` and fails if one failed or was cancelled, so it
 stands in for all of them. Don't require a job such as `e2e (@train)` or `visual` directly: a PR that doesn't need one
 never reports it, so GitHub would wait for it forever.
 
@@ -170,12 +171,13 @@ id=$(gh api repos/Mardzy/tallylift/rulesets --jq '.[] | select(.name == "Main") 
 gh api repos/Mardzy/tallylift/rulesets/$id | jq '{name, target, enforcement, conditions, bypass_actors,
   rules: (.rules | map(
     if .type == "pull_request" then .parameters.allowed_merge_methods = ["squash"]
-    elif .type == "required_status_checks" then .parameters.strict_required_status_checks_policy = true
-      | .parameters.required_status_checks = [{context: "ci", integration_id: 15368}]
+    elif .type == "required_status_checks" then .parameters.strict_required_status_checks_policy = false
+      | .parameters.required_status_checks = [{context: "ci", integration_id: 15368},
+          {context: "agent-guard", integration_id: 15368}]
     else . end))} | del(.. | nulls)' | gh api -X PUT repos/Mardzy/tallylift/rulesets/$id --input -
 ```
 
-`integration_id` 15368 is GitHub Actions, so only a `ci` check reported by Actions counts. `del(.. | nulls)` drops
+`integration_id` 15368 is GitHub Actions, so only `ci` and `agent-guard` checks reported by Actions count. `del(.. | nulls)` drops
 unset fields such as the coverage rule's `max_coverage_drop`, which the read returns as `null`.
 
 To see the current state (read only):

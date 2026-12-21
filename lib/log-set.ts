@@ -3,8 +3,9 @@
 //
 // What the app writes must pass the coach plugin's own validator (`scripts/lib/parse-sets.mjs`
 // and `scripts/lib/parse-log.mjs` in the plugin), because the coach plans from these files:
-//   - a set is written `<load>x<reps>` with a plain Latin x and no spaces; reps are a whole number 1–100,
-//     load is a number up to 1000 or BW / BW+n / BW-n;
+//   - a set is written `<load>x<reps>` with a plain Latin x and no spaces; reps are a whole number from 1,
+//     load is a number or BW / BW+n / BW-n. No upper limits: a typed 300 kg is the person's call (Paul, 2026-12-20),
+//     so the coach's `validate` (which calls past 100 reps or 1000 kg implausible) may flag what it reads;
 //   - the day's `status:` is `done` once it has a logged set (the coach ignores sets on a `planned` or
 //     `skipped` day). When every set is deleted again it goes back to `planned` (the coach rejects `done`
 //     with nothing logged), unless the day has cardio; a day left with nothing at all is removed by the store;
@@ -26,8 +27,6 @@ export interface SetToLog {
 }
 
 const LOAD = /^(?:\d+(?:\.\d+)?|BW(?:[+-]\d+(?:\.\d+)?)?)$/i;
-const MAX_LOAD = 1000;
-const MAX_REPS = 100;
 const LINE = /^-\s*([^:]+):\s*(.+)$/;
 /** `@8`, ` @ 8.5`: the coach accepts any spacing around the @. */
 const RPE = /\s*@\s*(\d{1,2}(?:\.5)?)\s*$/;
@@ -37,8 +36,8 @@ export function formatSet(load: string, reps: string): string {
   // A comma-decimal keyboard types "62,5".
   const l = load.trim().replace(/\s+/g, "").replace(/^bw/i, "BW").replace(/(\d),(\d)/, "$1.$2");
   const r = reps.trim();
-  if (!LOAD.test(l) || (!l.startsWith("BW") && Number(l) > MAX_LOAD)) throw new Error(`"${load}" × "${reps}" is not a set: weight must be a number up to ${MAX_LOAD} kg, or BW / BW+10`);
-  if (!/^\d+$/.test(r) || Number(r) < 1 || Number(r) > MAX_REPS) throw new Error(`"${load}" × "${reps}" is not a set: reps must be a whole number from 1 to ${MAX_REPS}`);
+  if (!LOAD.test(l)) throw new Error(`"${load}" × "${reps}" is not a set: weight must be a number, or BW / BW+10`);
+  if (!/^\d+$/.test(r) || Number(r) < 1) throw new Error(`"${load}" × "${reps}" is not a set: reps must be a whole number from 1`);
   const text = `${l}x${Number(r)}`;
   if (parseSets(text).length !== 1) throw new Error(`"${load}" × "${reps}" is not a set (use e.g. 62.5 and 8)`);
   return text;

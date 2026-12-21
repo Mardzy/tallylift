@@ -27,6 +27,7 @@ Until the two are shared as a package, **a parser fix in one must be mirrored in
 | `store/synced-fs.ts` | `DataFs` over a local copy, synced with a GitHub repo: queue, one-commit pushes, merges and conflicts | sync (#16) |
 | `store/sync-guards.ts` | Checks on log files before a merge result or a push is accepted (no doubled exercises, no damaged files) | sync (#16) |
 | `store/github-api.ts`, `store/merge3.ts`, `store/git-sha.ts` | GitHub REST calls, line-based three-way merge, git blob ids | sync (#16) |
+| `commands/` | One command per change (`defineCommand`): a strict zod schema in the person's units that validates forms and becomes the AI coach's tool schema (`toToolSchema`), a `run` over the store, and codes (`codes.ts`) instead of sentences. `createCommandRunner` records each file a command wrote, before and after, for undo. Tests sit next to it (`pnpm test lib/commands`) | 1 |
 | `parse-log.ts` | Parse one day's log | 1 |
 | `log-set.ts` | Add, edit or delete a set in a day's `## Actual` | 1 |
 | `profile.ts` | The app's block in `profile.md` | 1 |
