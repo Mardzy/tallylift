@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { createFsStore, StaleLogError, type DataFs, type WritableStore } from '../store/fs-store.ts';
 import type { ExerciseNames } from '../types.ts';
 import type { Units } from '../units.ts';
-import type { CommandCode, CommandDetail, InputIssue } from './codes.ts';
+import type { FailureCode, FailureDetail, InputIssue } from './codes.ts';
 import { recordingFs, type FileChange } from './recording-fs.ts';
 
 /** Everything a command needs besides the store, so it is pure apart from the store. */
@@ -18,7 +18,7 @@ export interface CommandContext {
   today: string;
 }
 
-export type CommandFailure = { ok: false; code: CommandCode; detail?: CommandDetail };
+export type CommandFailure = { ok: false; code: FailureCode; detail?: FailureDetail };
 /** What `run` returns: a value, or a code. */
 export type CommandOutcome<T> = { ok: true; value: T } | CommandFailure;
 /**
@@ -57,7 +57,7 @@ export function defineCommand<S extends CommandInput, T>(command: Command<S, T>)
 }
 
 export const ok = <T>(value: T): CommandOutcome<T> => ({ ok: true, value });
-export const fail = (code: CommandCode, detail?: CommandDetail): CommandFailure =>
+export const fail = (code: FailureCode, detail?: FailureDetail): CommandFailure =>
   detail ? { ok: false, code, detail } : { ok: false, code };
 
 const toIssue = (issue: z.core.$ZodIssue): InputIssue => {

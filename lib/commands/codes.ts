@@ -1,7 +1,7 @@
-// Why a command refused. Codes only (Code rule 3): a feature's strings.ts turns each into words, and the chat
-// agent reads the code and its detail to decide what to ask or do next.
+// Why a command failed: the code on every `{ ok: false }` result. Codes only (Code rule 3): a feature's strings.ts
+// turns each into words, and the chat agent reads the code and its detail to decide what to ask or do next.
 
-export const COMMAND_CODES = [
+export const FAILURE_CODES = [
   /** The input doesn't match the command's schema; `detail.issues` says where. Nothing was read or written. */
   'invalid_input',
   /** A named thing (exercise, day, split, set) isn't in the data folder. */
@@ -16,7 +16,7 @@ export const COMMAND_CODES = [
   'refused_format',
 ] as const;
 
-export type CommandCode = (typeof COMMAND_CODES)[number];
+export type FailureCode = (typeof FAILURE_CODES)[number];
 
 /** One place where the input failed its schema: the path into the input and zod's issue code, never its message. */
 export interface InputIssue {
@@ -27,7 +27,7 @@ export interface InputIssue {
 }
 
 /** What a failure carries besides its code. Every field is a value, never a sentence. */
-export interface CommandDetail {
+export interface FailureDetail {
   issues?: InputIssue[];
   candidates?: string[];
   /** The file the failure is about, relative to the data folder. */
