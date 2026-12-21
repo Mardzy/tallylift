@@ -1,8 +1,11 @@
 import { FluentProvider, webLightTheme } from '@fluentui/react-components';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { stubNoAnimation } from '../../ui/noAnimation';
 import { stubMatchMedia } from '../../ui/ListDetail/stubMatchMedia';
 import { GalleryScreen } from './GalleryScreen';
+
+beforeAll(stubNoAnimation);
 
 afterEach(() => {
   cleanup();
@@ -20,7 +23,17 @@ describe('GalleryScreen', () => {
   it('shows a section for every kind of component', () => {
     stubMatchMedia(360);
     show();
-    for (const name of ['Icon tiles', 'List rows', 'Title bars', 'Empty and loading', 'List and detail']) {
+    for (const name of [
+      'Buttons',
+      'Action rows',
+      'Segmented and stepper',
+      'Sheets and dialogs',
+      'Icon tiles',
+      'List rows',
+      'Title bars',
+      'Empty and loading',
+      'List and detail',
+    ]) {
       expect(screen.getByRole('heading', { name, level: 2 })).toBeTruthy();
     }
   });
@@ -46,5 +59,16 @@ describe('GalleryScreen', () => {
     show();
     expect(screen.getByText(/The list pane/)).toBeTruthy();
     expect(screen.getByText(/The detail pane/)).toBeTruthy();
+  });
+
+  it('has a radiogroup, a stepper, and buttons that open the sheet and the dialogs', () => {
+    stubMatchMedia(360);
+    show();
+    expect(screen.getByRole('radiogroup', { name: 'Theme' })).toBeTruthy();
+    expect(screen.getByRole('spinbutton', { name: 'Weight' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('radio', { name: 'Dark' }));
+    expect(screen.getByRole('radio', { name: 'Dark' }).getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Open danger confirm' }));
+    expect(screen.getByRole('dialog', { name: 'Delete this set?' })).toBeTruthy();
   });
 });

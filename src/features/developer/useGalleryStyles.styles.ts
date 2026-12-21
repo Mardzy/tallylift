@@ -15,7 +15,9 @@ export const useGalleryStyles = makeStyles({
     padding: tokens.spacingHorizontalNone,
     listStyleType: 'none',
   },
-  // Fluent's Button is 32 px tall; the 48 px Button is #84. Until then the gallery's own sample button is sized here.
+  // Fluent's Switch is shorter than a thumb target; the gallery's sample switch is sized here.
   button: { minHeight: tapTarget, minWidth: tapTarget },
+  flush: { display: 'block', margin: tokens.spacingVerticalNone },
+  wrap: { display: 'flex', flexWrap: 'wrap', gap: tokens.spacingHorizontalM },
   tile: { display: 'flex', flexDirection: 'column', alignItems: 'center', rowGap: tokens.spacingVerticalXS },
 });

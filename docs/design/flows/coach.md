@@ -162,11 +162,14 @@ Each is a `MessageBar` in the transcript; nothing in it is ever a partial write.
 | `overloaded` | warning | Claude is busy right now. Try again in a moment. | Try again |
 | `refused` | info | The AI coach can't help with that. | none |
 | `too_long` | info | This conversation is too long to continue. | **New conversation** |
+| `unknown` | danger | Something went wrong talking to Claude, and nothing was half written. | Try again |
+| `step_limit` (loop) | info | The AI coach stopped after too many steps. Say what's still to do and it will carry on. | none |
 | `not_found` (guard) | danger | There's no exercise called "Bench Press" in Push A, so nothing was written. | One chip per candidate the command returns ("Incline Press"); a chip resends the message with that name |
 | `stale` (guard, or Undo) | warning | Your log changed on another device while the AI coach was working, so nothing was written. | Try again |
 
-- Codes come from `lib/`: `no_key`, `bad_key`, `offline`, `rate_limited`, `overloaded`, `refused`, `too_long` from the
-  agent loop (#126), `no_credit` too (the API's "credit balance too low" error, added to #126 and #131 with this
+- Codes come from `lib/`: `no_key`, `bad_key`, `offline`, `rate_limited`, `overloaded`, `refused`, `too_long`, `unknown` (any other
+  failure) and `step_limit` (a message cut off after 12 model calls) from the agent loop (#126; a 504 counts as
+  `overloaded`, a 408 as `offline`), `no_credit` too (the API's "credit balance too low" error, added to #126 and #131 with this
   spec), and the guard codes `not_found` and `stale` from the commands and the undo journal (#120). The words live in
   the chat feature's `strings.ts`. Try again resends the last message (#131).
 - Offline also shows the app's offline banner; the composer stays usable so a message can be retried.
@@ -214,7 +217,7 @@ From #118; the build issues #127 to #131 check their part against these.
 | AI coach: bodyweight and measurements | Profile | "Weighed 82.4, waist 86", "That was 82.1" | Delete an entry (red card) | Action lines with Undo |
 | AI coach: ask | Any screen | Question, answer from the log | none | **Open Wed 16 Dec**: Results day (sheet closes on a phone) |
 | AI coach: first use and the key | The button with no key, or More → AI coach | No-key sheet, About, key form, Check and save | Bad key, offline; Back goes up into More | The starting screen with the AI coach open; Remove key (confirm) |
-| AI coach: errors | A message | `bad_key`, `no_credit`, `offline`, `rate_limited`, `overloaded`, `refused`, `too_long`, `not_found`, `stale`; past 20 writes | Fix the key; Try again; New conversation; a candidate chip; the rest on one confirm card | The conversation, nothing half written |
+| AI coach: errors | A message | `bad_key`, `no_credit`, `offline`, `rate_limited`, `overloaded`, `refused`, `too_long`, `unknown`, `step_limit`, `not_found`, `stale`; past 20 writes | Fix the key; Try again; New conversation; a candidate chip; the rest on one confirm card | The conversation, nothing half written |
 
 ## Route coverage
 
