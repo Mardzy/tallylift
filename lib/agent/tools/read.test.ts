@@ -132,7 +132,7 @@ describe('read tools', () => {
       value: { exercises: [], more: false },
     });
     expect(await empty(getSplit)).toMatchObject({ code: 'not_found', detail: { candidates: [] } });
-    expect(await empty(listSplits)).toEqual({ status: 'read', value: { splits: [] } });
+    expect(await empty(listSplits)).toEqual({ status: 'read', value: { splits: [], more: false } });
     expect(await empty(getProfile)).toMatchObject({
       value: { age: null, height: null, goals: [], bodyweight: { entries: [] }, measurements: { entries: [] } },
     });
@@ -156,7 +156,13 @@ describe('setOut', () => {
     expect(setOut({ load: 'BW', reps: '12' }, 'metric')).toEqual({ bodyweight: true, reps: 12 });
     expect(setOut({ load: 'BW+10', reps: '8' }, 'metric')).toEqual({ bodyweight: true, load: 10, unit: 'kg', reps: 8 });
     expect(setOut({ load: 'BW-20', reps: 'AMRAP' }, 'metric')).toMatchObject({ load: -20, reps: 'AMRAP' });
-    expect(setOut({ load: 'heavy', reps: '5' }, 'metric')).toEqual({ load: 'heavy', reps: 5 });
+    expect(setOut({ load: '60-65', reps: '8' }, 'metric')).toEqual({ loadRange: [60, 65], unit: 'kg', reps: 8 });
+    expect(setOut({ load: '60-65', reps: '8' }, 'imperial')).toEqual({
+      loadRange: [132.3, 143.3],
+      unit: 'lb',
+      reps: 8,
+    });
+    expect(setOut({ load: 'heavy', reps: '5' }, 'metric')).toEqual({ loadText: 'heavy', reps: 5 });
   });
 });
 
@@ -378,6 +384,11 @@ describe('splits', () => {
         },
         { split: 'old.md', title: 'Old full body', status: 'active', active: false, sessions: ['Full'] },
       ],
+      more: false,
+    });
+    expect(await read(listSplits, { limit: 1 }, seed())).toMatchObject({
+      splits: [{ split: 'program.md' }],
+      more: true,
     });
     const missing = await callRead(getSplit, setup(seed()).store, SAMPLE_CTX, { split: 'legs' });
     expect(missing).toMatchObject({ code: 'not_found', detail: { candidates: ['program.md', 'old.md'] } });
@@ -438,6 +449,62 @@ describe('get_profile', () => {
     });
     expect(at(value, 'measurements', 'unit')).toBe('in');
     expect(at(value, 'measurements', 'entries', 0, 'values', 0)).toEqual({ name: 'waist', value: 33.9 });
+  });
+});
+
+describe('lookups keyed by what the model sends', () => {
+  it('never find what every object inherits', async () => {
+    const { store } = setup();
+    for (const id of ['__proto__', 'constructor', 'toString', 'hasOwnProperty']) {
+      expect(await callRead(getReview, store, SAMPLE_CTX, { id })).toEqual({
+        status: 'failed',
+        code: 'not_found',
+        detail: { candidates: ['2026-W50'] },
+      });
+    }
+    expect(await callRead(getDay, store, SAMPLE_CTX, { date: '2026-12-31' })).toEqual({
+      status: 'failed',
+      code: 'not_found',
+    });
+  });
+
+  it('refuse a blank query, split or review id', async () => {
+    const { store } = setup();
+    for (const [tool, input] of [
+      [searchExercises, { query: '   ' }],
+      [getSplit, { split: ' ' }],
+      [getReview, { id: '' }],
+      [exerciseHistory, { exercise: '' }],
+    ] as const) {
+      expect(await callRead(tool, store, SAMPLE_CTX, input)).toMatchObject({ code: 'invalid_input' });
+    }
+  });
+});
+
+describe('get_review caps', () => {
+  it('caps the id list, analysis and proposals and says when it cut', async () => {
+    const seed: Record<string, string> = sampleFiles();
+    const review = seed['athletes/sam/reviews/2026-W50.md']!;
+    for (let w = 1; w <= 25; w++) seed[`athletes/sam/reviews/2026-W${String(w).padStart(2, '0')}.md`] = review;
+    const value = await read(getReview, {}, seed);
+    expect(at(value, 'id')).toBe('2026-W50');
+    expect(at(value, 'reviews')).toHaveLength(20);
+    expect(at(value, 'reviewsMore')).toBe(true);
+    expect(at(value, 'analysisMore')).toBe(false);
+    expect(at(value, 'proposalsMore')).toBe(false);
+    expect(JSON.stringify(value).length).toBeLessThan(8 * 1024);
+  });
+
+  it('cuts a long analysis', async () => {
+    const seed: Record<string, string> = sampleFiles();
+    const bullets = Array.from({ length: 60 }, (_, i) => `- Note ${i}`).join('\n');
+    seed['athletes/sam/reviews/2026-W50.md'] = seed['athletes/sam/reviews/2026-W50.md']!.replace(
+      '## Analysis\n',
+      `## Analysis\n${bullets}\n\n`,
+    );
+    const value = await read(getReview, {}, seed);
+    expect(at(value, 'analysis')).toHaveLength(50);
+    expect(at(value, 'analysisMore')).toBe(true);
   });
 });
 

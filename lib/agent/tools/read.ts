@@ -96,7 +96,11 @@ const found = (value: unknown): RunResult => ({ ok: true, value });
 
 /** A set in the person's units. `bodyweight`: the load is what is added (+) or taken off (-); none is plain BW. */
 export interface SetOut {
-  load?: number | string;
+  load?: number;
+  /** A planned load range ("60-65"), both ends converted. */
+  loadRange?: [number, number];
+  /** A load that isn't a number or a range, as written, with no unit since it can't be converted. */
+  loadText?: string;
   unit?: 'kg' | 'lb';
   bodyweight?: true;
   /** A number, or the planned text ("8+", "AMRAP", "8-12"). */
@@ -104,6 +108,7 @@ export interface SetOut {
 }
 
 const NUMBER = /^\d+(?:\.\d+)?$/;
+const RANGE = /^(\d+(?:\.\d+)?)\s*[-–]\s*(\d+(?:\.\d+)?)$/;
 const BODYWEIGHT = /^BW(?:\s*([+-])\s*(\d+(?:\.\d+)?))?$/i;
 
 /** A logged or planned set ("62.5"/"9+", "BW+10"/"8") as the model reads it, converted from kg. */
@@ -117,7 +122,10 @@ export function setOut(set: LogSet, units: Units): SetOut {
     const kg = Number(bw[2]) * (bw[1] === '-' ? -1 : 1);
     return { bodyweight: true, load: fromKg(kg, units), unit, reps };
   }
-  return NUMBER.test(load) ? { load: fromKg(Number(load), units), unit, reps } : { load, reps };
+  if (NUMBER.test(load)) return { load: fromKg(Number(load), units), unit, reps };
+  const range = load.match(RANGE);
+  if (range) return { loadRange: [fromKg(Number(range[1]), units), fromKg(Number(range[2]), units)], unit, reps };
+  return { loadText: load, reps };
 }
 
 export interface ExerciseOut {
@@ -198,7 +206,8 @@ export const getDay = readTool(
   'One day: its session, status, and per exercise the planned and the logged sets, in order (set 1 first).',
   z.strictObject({ date: DATE }),
   async (store, ctx, { date }) => {
-    const log = (await store.readLogs(ctx.athlete))[date];
+    const logs = await store.readLogs(ctx.athlete);
+    const log = Object.hasOwn(logs, date) ? logs[date] : undefined;
     return log ? found(dayOut(date, log, ctx.units)) : fail('not_found');
   },
 );
@@ -367,18 +376,21 @@ export const getSplit = readTool(
 
 export const listSplits = readTool(
   'list_splits',
-  'Every split: the active one (split "program.md") and the saved ones, with title, status and session names.',
-  z.strictObject({}),
-  async (store, ctx) =>
-    found({
-      splits: (await splits(store, ctx.athlete)).map(({ file, program }) => ({
+  `Every split: the active one (split "program.md") and the saved ones, with title, status and session names. At most limit (default ${DEFAULT_LIMIT}); more: true means there are more.`,
+  z.strictObject({ limit: LIMIT }),
+  async (store, ctx, input) => {
+    const all = capped(await splits(store, ctx.athlete), input.limit ?? DEFAULT_LIMIT);
+    return found({
+      splits: all.items.map(({ file, program }) => ({
         split: file,
         title: program.title,
         status: program.status,
         active: file === ACTIVE,
         sessions: program.sessions.map(s => s.name),
       })),
-    }),
+      more: all.more,
+    });
+  },
 );
 
 // ---------- Profile and reviews ----------
@@ -419,24 +431,34 @@ export const getProfile = readTool(
 
 export const getReview = readTool(
   'get_review',
-  `A weekly review written by the coach plugin: its period, analysis, proposals with what was decided, and the stats report (cut to ${REPORT_CHARS} characters, reportCut: true when cut). Left out, id is the newest. reviews lists the ids, newest first.`,
+  `A weekly review written by the coach plugin: its period, analysis, proposals with what was decided, and the stats report (cut to ${REPORT_CHARS} characters, reportCut: true when cut). Left out, id is the newest. reviews lists the ids, newest first (reviewsMore: true when older ones are left out); analysis and proposals are capped too (analysisMore, proposalsMore).`,
   z.strictObject({ id: z.string().trim().min(1).optional() }),
   async (store, ctx, input) => {
     const reviews = await store.readReviews(ctx.athlete);
     const ids = Object.keys(reviews).sort().reverse();
     const id = input.id ?? ids[0];
-    const review = id === undefined ? undefined : reviews[id];
+    // Own keys only: an id like "__proto__" or "constructor" must not find what every object inherits.
+    const review = id !== undefined && Object.hasOwn(reviews, id) ? reviews[id] : undefined;
     if (!review) return fail('not_found', { candidates: ids.slice(0, DEFAULT_LIMIT) });
+    const listed = capped(ids, DEFAULT_LIMIT);
+    const analysis = capped(
+      review.analysis.map(a => a.text),
+      MAX_LIMIT,
+    );
+    const proposals = capped(review.proposals, MAX_LIMIT);
     return found({
       id,
       from: review.from,
       to: review.to,
       mock: review.mock,
-      analysis: review.analysis.map(a => a.text),
-      proposals: review.proposals,
+      analysis: analysis.items,
+      analysisMore: analysis.more,
+      proposals: proposals.items,
+      proposalsMore: proposals.more,
       report: review.report.slice(0, REPORT_CHARS),
       reportCut: review.report.length > REPORT_CHARS,
-      reviews: capped(ids, DEFAULT_LIMIT).items,
+      reviews: listed.items,
+      reviewsMore: listed.more,
     });
   },
 );
