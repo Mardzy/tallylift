@@ -1,5 +1,4 @@
-import { Button } from '@fluentui/react-components';
-import { EmptyState, SkeletonRows } from '../../ui';
+import { Button, EmptyState, SkeletonRows } from '../../ui';
 import { GalleryGlyph } from './GalleryGlyph';
 import { GallerySection } from './GallerySection';
 import { strings } from './strings';
@@ -15,11 +14,7 @@ export function StatesSection() {
           icon={<GalleryGlyph />}
           title={strings.emptyTitle}
           text={strings.emptyText}
-          action={
-            <Button appearance="primary" className={classes.button}>
-              {strings.emptyAction}
-            </Button>
-          }
+          action={<Button appearance="primary">{strings.emptyAction}</Button>}
         />
         <SkeletonRows count={3} label={strings.loadingLabel} />
       </div>

@@ -1,5 +1,5 @@
-import { Body1, Button, mergeClasses } from '@fluentui/react-components';
-import { ListGroup, ListRow } from '../../ui';
+import { Body1, mergeClasses } from '@fluentui/react-components';
+import { Button, ListGroup, ListRow } from '../../ui';
 import { FlagRow } from './FlagRow';
 import { strings } from './strings';
 import { useFlagsScreenState } from './useFlagsScreenState';

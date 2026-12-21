@@ -15,6 +15,10 @@ export const breakpointLarge = '1024px';
 export const contentMaxWidth = '720px';
 /** Under this width an action row stacks its buttons. */
 export const compactActionRowMax = '420px';
+/** The display face for numbers and headlines. */
+export const numberFont = '"Barlow Condensed", sans-serif';
+/** The tallest a bottom sheet or sheet dialog grows. */
+export const sheetMaxHeight = '95dvh';
 export const iconTileSize = '32px';
 export const listPaneWidth = '360px';
 export const detailMaxWidth = '960px';
