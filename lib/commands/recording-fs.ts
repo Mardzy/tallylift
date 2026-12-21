@@ -19,13 +19,18 @@ export interface RecordingFs extends DataFs {
 export function recordingFs(fs: DataFs): RecordingFs {
   let journal: Map<string, FileChange> | null = null;
   const textOf = async (path: string) => ((await fs.exists(path)) ? fs.readText(path) : null);
-  /** Read the before text once per file, run the change, then note the after text. */
+  /**
+   * Read the before text once per file, run the change, then note the after text. A change that throws leaves
+   * the file as it was, so it is noted only if an earlier change to the same file succeeded.
+   */
   const note = async (path: string, change: () => Promise<void>, after: string | null) => {
     const open = journal;
-    if (open && !open.has(path)) open.set(path, { path, before: await textOf(path), after: null });
+    const before = open && !open.has(path) ? await textOf(path) : undefined;
     await change();
-    const entry = open?.get(path);
+    if (!open) return;
+    const entry = open.get(path);
     if (entry) entry.after = after;
+    else open.set(path, { path, before: before ?? null, after });
   };
   return {
     readText: path => fs.readText(path),

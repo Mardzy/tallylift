@@ -82,8 +82,8 @@ export const FEATURE_DIRS: Record<string, string> = {
   'src/features/developer/': '@shell',
 };
 const featureOf = (f: string) => Object.entries(FEATURE_DIRS).find(([dir]) => f.startsWith(dir))?.[1];
-// Tests next to the code (src/**/*.test.ts(x)) need typecheck, unit and build, like test/.
-const isColocatedTest = (f: string) => f.startsWith('src/') && /\.test\.tsx?$/.test(f);
+// Tests next to the code (src/**/*.test.ts(x), lib/**/*.test.ts) need typecheck, unit and build, like test/.
+const isColocatedTest = (f: string) => (f.startsWith('src/') || f.startsWith('lib/')) && /\.test\.tsx?$/.test(f);
 
 // Not every .md: sample-data/ holds the markdown the demo (and so every e2e test) runs on, so nothing under it is docs,
 // not even a README.md (src/data/sample.ts bundles every .md there).

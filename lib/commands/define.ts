@@ -21,8 +21,23 @@ export interface CommandContext {
 export type CommandFailure = { ok: false; code: CommandCode; detail?: CommandDetail };
 /** What `run` returns: a value, or a code. */
 export type CommandOutcome<T> = { ok: true; value: T } | CommandFailure;
-/** What a caller gets: the outcome, plus on success every file the command changed (for the chat's undo, #120). */
-export type CommandResult<T> = { ok: true; value: T; wrote: FileChange[] } | CommandFailure;
+/**
+ * What a caller gets: the outcome, plus every file the command changed (for the chat's undo, #120). A failure
+ * carries `wrote` too: a command that wrote a file and then failed still changed it.
+ */
+export type CommandResult<T> = ({ ok: true; value: T } | CommandFailure) & { wrote: FileChange[] };
+
+/** `run` threw something other than a stale log. The original error is `cause`; `wrote` is what it changed first. */
+export class CommandError extends Error {
+  constructor(
+    readonly command: string,
+    readonly wrote: FileChange[],
+    options: { cause: unknown },
+  ) {
+    super(`command ${command} threw`, options);
+    this.name = 'CommandError';
+  }
+}
 
 /** A command's input schema: always a strict object, so extra keys are refused (and `additionalProperties: false`). */
 export type CommandInput = z.ZodObject<z.ZodRawShape, z.core.$strict>;
@@ -61,10 +76,19 @@ export function parseInput<S extends CommandInput>(
     : fail('invalid_input', { issues: parsed.error.issues.map(toIssue) });
 }
 
+/** The store's read side. Writes go through `run`, so every write lands in the right command's `wrote`. */
+export type ReadStore = Pick<
+  WritableStore,
+  'defaultAthlete' | 'readLogs' | 'readReviews' | 'readExerciseNames' | 'readProgramMd' | 'listSplits' | 'readProfileMd'
+>;
+
 export interface CommandRunner {
-  /** The store commands write through. Read through it too, so both see the same files. */
-  readonly store: WritableStore;
-  /** Validate `raw`, run the command, and report what it wrote. Runs one at a time, so journals never mix. */
+  /** Read through the same store commands write through, so both see the same files. Read only: write with `run`. */
+  readonly store: ReadStore;
+  /**
+   * Validate `raw`, run the command, and report what it wrote, also on a failure. Runs one at a time, so journals
+   * never mix. Throws CommandError (with `wrote`) when `run` throws anything but a stale log.
+   */
   run<S extends CommandInput, T>(command: Command<S, T>, ctx: CommandContext, raw: unknown): Promise<CommandResult<T>>;
 }
 
@@ -73,9 +97,13 @@ export function createCommandRunner(fs: DataFs, exercises: ExerciseNames): Comma
   const recorder = recordingFs(fs);
   const store = createFsStore(recorder, exercises);
   let queue: Promise<unknown> = Promise.resolve();
-  const runOne = async <S extends CommandInput, T>(command: Command<S, T>, ctx: CommandContext, raw: unknown) => {
+  const runOne = async <S extends CommandInput, T>(
+    command: Command<S, T>,
+    ctx: CommandContext,
+    raw: unknown,
+  ): Promise<CommandResult<T>> => {
     const parsed = parseInput(command, raw);
-    if (!parsed.ok) return parsed;
+    if (!parsed.ok) return { ...parsed, wrote: [] };
     const attempt = async (): Promise<CommandOutcome<T>> => {
       try {
         return await command.run(store, ctx, parsed.input);
@@ -87,11 +115,9 @@ export function createCommandRunner(fs: DataFs, exercises: ExerciseNames): Comma
     recorder.begin();
     // Close the journal also when `run` throws, so the next command starts clean.
     const outcome = await attempt().catch((error: unknown) => {
-      recorder.end();
-      throw error;
+      throw new CommandError(command.name, recorder.end(), { cause: error });
     });
-    const wrote = recorder.end();
-    return outcome.ok ? { ...outcome, wrote } : outcome;
+    return { ...outcome, wrote: recorder.end() };
   };
   return {
     store,
@@ -122,7 +148,11 @@ function assertClosed(node: unknown, at: string): void {
   for (const [key, value] of Object.entries(schema)) assertClosed(value, `${at}/${key}`);
 }
 
-/** The agent tool for a command: its name and its input schema as JSON schema (the input side of any defaults). */
+/**
+ * The agent tool for a command: its name and its input schema as JSON schema (the input side of any defaults).
+ * Every object must be strict, so `z.record` (open keys) throws: use an array of strict objects instead, for
+ * example `z.array(z.strictObject({ name, value }))` for measurements by name.
+ */
 export function toToolSchema(command: Command): ToolSchema {
   const schema: JsonSchema = { ...z.toJSONSchema(command.input, { io: 'input', unrepresentable: 'throw' }) };
   delete schema.$schema;

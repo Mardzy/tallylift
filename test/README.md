@@ -3,14 +3,14 @@
 [Vitest](https://vitest.dev) tests for [`lib/`](../lib/README.md): parsers, store, log writing and the plan engine.
 They are pure: no browser, no clock (dates are passed in), and files come from `sample-data/` or memory.
 
-Tests for new UI code live **next to the code** in `src/` ([conventions](../docs/conventions.md#tests)): pure functions
+Tests for new code live **next to the code** in `src/` and `lib/` (for example `lib/commands/`) ([conventions](../docs/conventions.md#tests)): pure functions
 in `<name>.test.ts`, hooks and components in `<name>.test.tsx`. `.tsx` tests run in happy-dom with React Testing Library
 (`render`, `renderHook`); `.ts` tests run in Node. `test/dom-env.test.tsx` proves that setup works.
 
 | Command | What |
 |---|---|
 | `pnpm check` | Typecheck, then every unit test. Run before every push |
-| `pnpm test` | Every unit test (`test/` and the tests next to the code in `src/`) |
+| `pnpm test` | Every unit test (`test/` and the tests next to the code in `src/` and `lib/`) |
 | `pnpm test test/plan*` | One silo's tests: name files with the silo's prefix and pass it |
 | `pnpm test test/session.test.ts -t "<name>"` | One file, only tests whose name matches |
 

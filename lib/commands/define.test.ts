@@ -1,8 +1,19 @@
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { z } from 'zod';
 import { StaleLogError } from '../store/fs-store.ts';
+import { memoryFs } from '../store/memory-fs.ts';
+import { NAMES } from '../../test/store-helpers.ts';
 import { toKg } from '../units.ts';
-import { defineCommand, fail, ok, parseInput, toToolSchema, type CommandResult } from './define.ts';
+import {
+  CommandError,
+  createCommandRunner,
+  defineCommand,
+  fail,
+  ok,
+  parseInput,
+  toToolSchema,
+  type CommandResult,
+} from './define.ts';
 import { changedByStore, runCommand, sampleFiles, sampleRunner, SAMPLE_CTX } from './test-helpers.ts';
 
 /** A sample command in the shape the per-area issues (#121-#124) will use. */
@@ -66,6 +77,7 @@ describe('running a command', () => {
           { path: [], code: 'unrecognized_keys', keys: ['extra'] },
         ],
       },
+      wrote: [],
     });
   });
 
@@ -108,7 +120,7 @@ describe('running a command', () => {
     const noop = defineCommand({ name: 'noop', input: z.strictObject({}), run: async () => ok(true) });
     const refuse = defineCommand({ name: 'refuse', input: z.strictObject({}), run: async () => fail('not_found') });
     expect(await runCommand(noop, {})).toMatchObject({ result: { ok: true, wrote: [] } });
-    expect((await runCommand(refuse, {})).result).toEqual({ ok: false, code: 'not_found' });
+    expect((await runCommand(refuse, {})).result).toEqual({ ok: false, code: 'not_found', wrote: [] });
   });
 
   it('turns a stale log into the stale code, and rethrows anything else with the journal closed', async () => {
@@ -123,6 +135,7 @@ describe('running a command', () => {
       ok: false,
       code: 'stale',
       detail: { path: 'athletes/sam/log/2026-12-11.md' },
+      wrote: [],
     });
     const { runner } = sampleRunner();
     const broken = defineCommand({
@@ -133,9 +146,60 @@ describe('running a command', () => {
         throw new Error('boom');
       },
     });
-    await expect(runner.run(broken, SAMPLE_CTX, {})).rejects.toThrow('boom');
+    const thrown: unknown = await runner.run(broken, SAMPLE_CTX, {}).catch((e: unknown) => e);
+    expect(thrown).toBeInstanceOf(CommandError);
+    expect(thrown).toMatchObject({ command: 'broken', cause: new Error('boom') });
+    expect((thrown as CommandError).wrote.map(w => w.path)).toEqual(['athletes/sam/log/2026-12-12.md']);
     const next = await runner.run(saveExercise, SAMPLE_CTX, { id: 'Dip', name: 'Dip' });
     expect(next.ok && next.wrote.map(w => w.path)).not.toContain('athletes/sam/log/2026-12-12.md');
+  });
+
+  it('reports what a command wrote before it failed, so undo can revert it', async () => {
+    const writeThenFail = defineCommand({
+      name: 'write_then_fail',
+      input: z.strictObject({ stale: z.boolean() }),
+      run: async (store, ctx, input) => {
+        await store.appendSet(ctx.athlete, ctx.today, 'Bench Press', '80', '8');
+        if (input.stale) throw new StaleLogError('athletes/sam/log/2026-12-11.md', 'Cable Curl');
+        return fail('not_found');
+      },
+    });
+    for (const stale of [false, true]) {
+      const { result, changed } = await runCommand(writeThenFail, { stale });
+      expect(result).toMatchObject({ ok: false, code: stale ? 'stale' : 'not_found' });
+      expect(result.wrote).toEqual([
+        { path: 'athletes/sam/log/2026-12-12.md', before: null, after: changed['athletes/sam/log/2026-12-12.md'] },
+      ]);
+    }
+  });
+
+  it('does not report a write that failed as a removed file', async () => {
+    const fs = memoryFs(sampleFiles());
+    const failing = {
+      ...fs,
+      writeText: async (path: string, text: string) => {
+        if (path.endsWith('2026-12-13.md')) throw new Error('disk full');
+        return fs.writeText(path, text);
+      },
+    };
+    const runner = createCommandRunner(failing, NAMES);
+    const tryTwo = defineCommand({
+      name: 'try_two',
+      input: z.strictObject({}),
+      run: async (store, ctx) => {
+        await store.appendSet(ctx.athlete, '2026-12-12', 'Bench Press', '80', '8');
+        await store.appendSet(ctx.athlete, '2026-12-13', 'Bench Press', '80', '8').catch(() => '');
+        return ok(null);
+      },
+    });
+    const result = await runner.run(tryTwo, SAMPLE_CTX, {});
+    expect(result.wrote.map(w => [w.path, w.after === null])).toEqual([['athletes/sam/log/2026-12-12.md', false]]);
+  });
+
+  it('gives screens a read-only store, so every write goes through run', () => {
+    const { runner } = sampleRunner();
+    expectTypeOf(runner.store).not.toHaveProperty('appendSet');
+    expectTypeOf(runner.store).toHaveProperty('readLogs');
   });
 
   it('runs commands one at a time so their journals never mix', async () => {
@@ -196,5 +260,14 @@ describe('toToolSchema', () => {
       run: async () => ok(null),
     });
     expect(() => toToolSchema(loose)).toThrow('/properties/set');
+  });
+
+  it('refuses a record, whose keys are open', () => {
+    const record = defineCommand({
+      name: 'record',
+      input: z.strictObject({ measurements: z.record(z.string(), z.number()) }),
+      run: async () => ok(null),
+    });
+    expect(() => toToolSchema(record)).toThrow('/properties/measurements');
   });
 });
