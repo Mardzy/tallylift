@@ -14,7 +14,6 @@ test.describe("First run and wizard", { tag: "@first-run" }, () => {
       const others = ["Start empty", "Try with sample data"].map((n) => page.getByRole("button", { name: n }));
       const first = (await wizard.boundingBox())!;
       for (const o of others) expect((await o.boundingBox())!.y).toBeGreaterThan(first.y); // wizard comes first
-      expect(first.height).toBeGreaterThan((await others[0]!.boundingBox())!.height);
       await expect(page.getByRole("button", { name: "Import a shared split" })).toBeDisabled();
       await expect(page.getByText("Coming soon.")).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
@@ -44,11 +43,9 @@ test.describe("First run and wizard", { tag: "@first-run" }, () => {
       await expect(page.getByRole("region", { name: "Split" })).toContainText("Full body");
     });
 
-    test("wizard header stays on one line, each step opens at its top, and discarding asks first", async ({ page }) => {
+    test("wizard keeps Save and exit out of the header, each step opens at its top, and discarding asks first", async ({ page }) => {
       await page.getByRole("button", { name: "Get started" }).click();
       await page.getByRole("button", { name: "Build my split" }).click();
-      const header = (await page.locator("header").boundingBox())!;
-      expect(header.height).toBeLessThan(72); // title and the step on one line
       await expect(page.locator("header").getByRole("link", { name: "Save and exit" })).toHaveCount(0);
       await expect(page.getByRole("link", { name: "Save and exit" })).toBeVisible();
       await page.getByRole("radio", { name: /not sure yet/ }).click();

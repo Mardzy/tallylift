@@ -15,7 +15,7 @@ export default defineConfig({
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   use: { baseURL: "http://localhost:5173", viewport: { width: 390, height: 800 }, hasTouch: true, locale: "en-GB", timezoneId: "Europe/London", trace: "off" },
   updateSnapshots: process.env.CI ? "none" : "missing",
-  expect: { toHaveScreenshot: { animations: "disabled", caret: "hide", scale: "css", maxDiffPixelRatio: 0.001 } },
+  expect: { toHaveScreenshot: { animations: "disabled", caret: "hide", scale: "css", threshold: 0.02, maxDiffPixelRatio: 0.001 } },
   projects: [
     { name: "e2e", testMatch: /.*\.spec\.ts/ },
     ...Object.entries(SIZES).map(([size, viewport]) => ({

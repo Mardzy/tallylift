@@ -97,11 +97,11 @@ test.describe("Results and past days", { tag: "@results" }, () => {
       await expect(page.getByRole("region", { name: "Days" })).toBeVisible();
     });
 
-    test("a review opened cold (reload) gets the page resets too", async ({ page }) => {
+    test("a review opened cold (reload) shows its page without sideways scroll", async ({ page }) => {
       await page.goto("/#/history/review/2026-W50");
       await page.reload();
       await expect(page.getByRole("region", { name: "Lifts" })).toBeVisible();
-      expect(await page.evaluate(() => [getComputedStyle(document.body).margin, getComputedStyle(document.body).boxSizing])).toEqual(["0px", "border-box"]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
     });
 
     test("a review that does not exist says so and offers the way back", async ({ page }) => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Theme } from '@fluentui/react-components';
-import { appTheme, sessionTheme } from './theme';
+import { COLOURS, appTheme, sessionColour, sessionTheme } from './theme';
 
 /** WCAG relative luminance of a #rrggbb colour. */
 function luminance(hex: string): number {
@@ -121,5 +121,38 @@ describe('sessionTheme', () => {
     for (const title of ['Push A', 'Legs', undefined]) {
       expect(sessionTheme(title, dark)).toEqual(appTheme(dark));
     }
+  });
+
+  // These replace the contrast checks the e2e specs used to read from computed styles (#135). Every session gets
+  // the same theme (above), so one session stands for all.
+  describe.each(MODES)('contrast (%s)', (_mode, dark) => {
+    const t = sessionTheme('Pull A', dark);
+
+    it('heading text on a card reaches 7:1', () => {
+      for (const card of [t.colorNeutralBackground1, t.colorNeutralBackground2]) {
+        expect(contrast(t.colorNeutralForeground1, card)).toBeGreaterThanOrEqual(7);
+      }
+    });
+
+    it('white on the session colour (the accent) reaches 4.5:1', () => {
+      expect(t.colorNeutralForegroundOnBrand).toBe('#ffffff');
+      expect(contrast('#ffffff', t.colorBrandBackground)).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it('success text (a logged set) on a card reaches 4.5:1', () => {
+      expect(contrast(t.colorStatusSuccessForeground1, t.colorNeutralBackground1)).toBeGreaterThanOrEqual(4.5);
+    });
+  });
+});
+
+describe('sessionColour', () => {
+  it('gives Pull A the red', () => {
+    expect(sessionColour('Pull A')).toEqual(COLOURS.red);
+    expect(sessionColour('pull a')).toEqual(COLOURS.red);
+  });
+
+  it('falls back to red for an unknown session', () => {
+    expect(sessionColour('Some one-off')).toEqual(COLOURS.red);
+    expect(sessionColour(undefined)).toEqual(COLOURS.red);
   });
 });
