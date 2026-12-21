@@ -46,17 +46,7 @@ jobs:
             cp scripts/ci-affected.ts "$RUNNER_TEMP/ci-affected.ts"
             echo package.json > changed.txt   # not a PR, or the base has no script yet: run everything
           fi
-          node "$RUNNER_TEMP/ci-affected.ts" < changed.txt > affected.json
-          node -e '
-            const a = require("./affected.json");
-            const out = ["app", "visual", "cargo"].map((k) => `${k}=${a[k]}`);
-            out.push(`e2e=${JSON.stringify(a.e2e)}`);
-            require("fs").appendFileSync(process.env.GITHUB_OUTPUT, out.join("\n") + "\n");
-            const summary = ["### Jobs this PR runs", "", `- typecheck, unit, build: ${a.app}`, `- e2e: ${a.e2e.join(", ") || "none"}`,
-              `- visual: ${a.visual}`, `- cargo check: ${a.cargo}`, "", "<details><summary>Why</summary>", "", ...a.reasons.map((r) => `- ${r}`), "", "</details>"];
-            require("fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary.join("\n") + "\n");
-            console.log(JSON.stringify(a, null, 2));
-          '
+          node "$RUNNER_TEMP/ci-affected.ts" --github < changed.txt
 
   lint:
     name: lint

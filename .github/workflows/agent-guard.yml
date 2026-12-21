@@ -41,29 +41,17 @@ jobs:
         run: |
           # Ever labelled `agent`, from the PR's issue events. An API error fails the step (bash -e), never passes it.
           if [ "$AGENT" != true ]; then
-            for page in $(seq 1 10); do
-              events=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/events?per_page=100&page=$page")
-              [ "$(echo "$events" | jq length)" = 0 ] && break
-              if [ "$(echo "$events" | jq 'any(.[]; .event == "labeled" and .label.name == "agent")')" = true ]; then
-                AGENT=true
-                echo "The \`agent\` label was removed, but this was an agent PR, so the limits still apply." >> "$GITHUB_STEP_SUMMARY"
-                break
-              fi
-            done
+            ever=$(node scripts/pr-files.ts ever-labelled agent)
+            if [ "$ever" = true ]; then
+              AGENT=true
+              echo "The \`agent\` label was removed, but this was an agent PR, so the limits still apply." >> "$GITHUB_STEP_SUMMARY"
+            fi
           fi
 
-          # A rename lists both its old and new path. GitHub lists at most 3,000 files; past that, fail rather than
-          # pass on a partial list.
-          : > "$RUNNER_TEMP/files.txt"
-          complete=false
-          for page in $(seq 1 30); do
-            batch=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100&page=$page" \
-              --jq '.[] | .filename, (.previous_filename // empty)')
-            if [ -z "$batch" ]; then complete=true; break; fi
-            echo "$batch" >> "$RUNNER_TEMP/files.txt"
-          done
-          if [ "$complete" != true ]; then
-            echo "agent-guard: the PR changes more files than the API lists (3,000), so they can't all be checked." \
+          # A rename lists both its old and new path. The script fails on an API error or a list past GitHub's 3,000
+          # files, rather than pass on a partial list.
+          if ! node scripts/pr-files.ts files > "$RUNNER_TEMP/files.txt"; then
+            echo "agent-guard: the PR's files could not all be listed (see the log), so they can't be checked." \
               | tee -a "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
