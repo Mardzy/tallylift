@@ -213,6 +213,39 @@ jobs:
             playwright-report/
             test-results/
 
+  # axe-core on the screens the visual job photographs, in both modes, at phone size (e2e/a11y/a11y.spec.ts). It runs
+  # whenever `visual` does (ci-affected.ts), in one job beside the visual matrix, so it adds no time to a run.
+  a11y:
+    name: a11y
+    needs: changes
+    if: needs.changes.outputs.visual == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    container:
+      image: mcr.microsoft.com/playwright:v1.63.0-noble
+      options: --init
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - run: pnpm a11y
+      - name: How to fix or accept it
+        if: failure()
+        run: |
+          {
+            echo "### a11y: axe found a problem that is not in e2e/a11y/known.ts"
+            echo
+            echo "The failure names the rule, the screen, the mode and the first elements. Fix it, or, for a problem that"
+            echo "predates the change, add it to \`e2e/a11y/known.ts\` with the issue that removes it. An entry that no longer"
+            echo "fires fails too: remove it. The \`a11y-report\` artifact has the full report."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: a11y-report
+          path: |
+            playwright-report/
+            test-results/
+
   # Compile-checks the Rust shell (src-tauri) for desktop Linux on every PR, so it can be required.
   # tauri.yml (path-filtered) adds the Android check.
   cargo:
@@ -245,7 +278,7 @@ jobs:
   # A skipped job is fine: ci-affected.ts decided the PR doesn't need it.
   ci:
     name: ci
-    needs: [changes, lint, typecheck, unit, build, e2e, smoke, visual, cargo]
+    needs: [changes, lint, typecheck, unit, build, e2e, smoke, visual, a11y, cargo]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 2

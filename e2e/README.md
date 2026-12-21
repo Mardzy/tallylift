@@ -11,6 +11,7 @@ Both run the real UI in Chromium (touch) against the browser demo's sample data 
 | `pnpm visual` | Looks: screenshots compared with the baselines in `visual/__screenshots__/`, at every size |
 | `pnpm visual --grep @train` | One silo's screenshots |
 | `pnpm exec playwright test --project=visual-tablet` | One size's screenshots (sizes below) |
+| `pnpm a11y` | Accessibility: axe on every screen the visual spec opens ([below](#accessibility)) |
 
 Specs find elements by role and visible text, written out literally. Don't import a feature's `strings.ts` into a spec:
 the literal text is what catches an unintended wording change.
@@ -81,6 +82,25 @@ For a restyle that changes many screens at once (#47), add the label once the PR
 images per size in the diff, and add it again after any later visual fix.
 
 Locally, `pnpm visual:update` regenerates baselines for a quick look, but CI's copy is the one to commit.
+
+## Accessibility
+
+`a11y/a11y.spec.ts` runs [axe-core](https://github.com/dequelabs/axe-core) (through `@axe-core/playwright`) on the
+welcome screen, the start choice and every entry in `SHOTS` (`visual/screens.ts`, shared with the visual spec), in light
+and in dark + left-handed, at phone size: 62 scans. Each uses the tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`,
+`wcag22aa` and `best-practice`, and fails on any violation not in `a11y/known.ts`. The failure names the rule, the
+screen, the mode and the first elements (selector and HTML). It is its own Playwright project, so `pnpm e2e` and
+`pnpm visual` don't run it, and its own CI job (`a11y`) that runs whenever `visual` does.
+
+`known.ts` lists each violation that exists today as a rule, the screens it fires on (both modes) and the issue whose
+change removes it. **To add one**, only for a problem that predates your change: add the rule and screen with the
+issue that fixes it. **To remove one**, delete its entry when the change that fixes it lands: an entry that no longer
+fires fails the run ("remove it from known.ts"), so the list only shrinks. A new screen goes into `SHOTS`, and both
+specs pick it up.
+
+axe finds roughly a third to half of WCAG problems. It doesn't cover states the visual spec doesn't open (the log-set
+sheet, confirm dialogs, toasts, GitHub setup and sync, weight and measurement forms) or the other sizes, and keyboard
+order and screen-reader wording still need a manual pass.
 
 ## What these tests can't cover
 

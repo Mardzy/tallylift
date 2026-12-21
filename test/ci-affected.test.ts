@@ -102,6 +102,12 @@ describe('which CI jobs a PR needs', () => {
     expect(affected(['e2e/visual/__screenshots__/train-light.png'])).toMatchObject({ e2e: [], visual: true });
   });
 
+  it('the a11y spec and its known list run the visual jobs, and the a11y job with them, and nothing else', () => {
+    for (const f of ['e2e/a11y/a11y.spec.ts', 'e2e/a11y/known.ts', 'e2e/visual/screens.ts']) {
+      expect(affected([f]), f).toMatchObject({ app: true, e2e: [], visual: true, cargo: false });
+    }
+  });
+
   it('every e2e spec in the repo is mapped to its own silo (the smoke spec has its own job)', () => {
     for (const spec of readdirSync('e2e').filter(f => f.endsWith('.spec.ts') && `e2e/${f}` !== SMOKE_SPEC)) {
       const tag = `@${spec.replace('.spec.ts', '')}`;

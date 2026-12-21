@@ -102,7 +102,8 @@ const isLintConfig = (f: string) =>
   f === 'eslint.config.js' || f.startsWith('eslint-rules/') || f === 'prettier.config.js' || f === '.prettierignore';
 const isCargo = (f: string) => f.startsWith('src-tauri/') || f === 'scripts/with-cargo.sh';
 const isUnitOnly = (f: string) => f.startsWith('test/');
-const isVisualOnly = (f: string) => f.startsWith('e2e/visual/');
+// The visual and a11y jobs run together: both open the screens in e2e/visual/screens.ts.
+const isVisualOnly = (f: string) => f.startsWith('e2e/visual/') || f.startsWith('e2e/a11y/');
 // The `smoke` job runs it on every PR anyway; typecheck still needs to see it.
 export const SMOKE_SPEC = 'e2e/smoke.spec.ts';
 // The CI definition itself and the tool versions: everything runs, cargo included.
@@ -143,7 +144,7 @@ export function affected(files: string[]): Affected {
     } else if (isVisualOnly(f)) {
       out.app = true;
       out.visual = true;
-      why(f, 'visual tests or baselines, visual');
+      why(f, 'visual or a11y tests, or baselines, visual and a11y');
     } else if (featureOf(f)) {
       const tag = featureOf(f) as string;
       tags.add(tag);

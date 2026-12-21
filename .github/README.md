@@ -25,11 +25,11 @@ A PR runs only the jobs its files need. The first job, `changes`, lists the file
 | The PR changes | Jobs that run |
 |---|---|
 | Only docs or editor config (`README.md` files outside `sample-data/`, `CONTRIBUTING.md`, `AGENTS.md`, `CLAUDE.md`, `docs/`, `.claude/`, `eslint.config.js`, `eslint-rules/`, `prettier.config.js`, `.prettierignore`) | `lint` |
-| A screen or component only its own silo uses (`SILO_FILES` in the script), or that silo's spec | `lint`, `typecheck`, `unit`, `build`, that silo's e2e job plus `e2e (@shell)`, `visual` |
+| A screen or component only its own silo uses (`SILO_FILES` in the script), or that silo's spec | `lint`, `typecheck`, `unit`, `build`, that silo's e2e job plus `e2e (@shell)`, `visual`, `a11y` |
 | Anything else: `lib/`, `sample-data/`, shared pieces such as `Page.tsx`, `settings.ts`, `Shell.tsx`, `routes.tsx`, `e2e/helpers.ts`, a new file | every job except `cargo check` |
 | `src-tauri/` or `scripts/with-cargo.sh` | `lint`, `cargo check` |
 | `test/` | `lint`, `typecheck`, `unit`, `build` |
-| `e2e/visual/` | `lint`, `typecheck`, `unit`, `build`, `visual` |
+| `e2e/visual/`, `e2e/a11y/` | `lint`, `typecheck`, `unit`, `build`, `visual`, `a11y` |
 | CI or toolchain (`check.yml`, `.github/actions/`, `package.json`, the lockfile, `.nvmrc`, the script itself) | everything |
 
 Every e2e job runs `@shell` alongside the silo's own job because navigation crosses every screen. When in doubt the
@@ -57,13 +57,14 @@ component that only one silo uses, add it to `SILO_FILES` to get the faster run.
 | `smoke` | The core journey on every PR, even a docs-only one: open the demo, log a set, it shows as logged and survives a reload (`e2e/smoke.spec.ts`, `@smoke`) | `pnpm e2e --grep @smoke` |
 | `e2e (untagged)` | Any e2e test without one of those tags or `@smoke`, so a new spec is never skipped | `pnpm e2e --grep-invert "@train\|@shell\|@profile\|@library\|@splits\|@first-run\|@results"` |
 | `visual (phone)` … `visual (wide)` | One form factor's screenshots against its baselines, in `mcr.microsoft.com/playwright:v1.63.0-noble` | `pnpm exec playwright test --project=visual-phone` (any size), or `pnpm visual` for all; matches CI only inside that image (see below) |
+| `a11y` | axe-core on every screen the visual spec opens, both modes, at phone size (62 scans); runs whenever `visual` does, in the same image. A violation not in `e2e/a11y/known.ts`, or a known one that no longer fires, fails it | `pnpm a11y` ([how to add or remove an exception](../e2e/README.md#accessibility)) |
 | `cargo check` | The Rust shell in `src-tauri` compiles for desktop Linux | `pnpm build && cd src-tauri && cargo check` |
 | `ci` | Waits for every job above and fails if one failed or was cancelled (a skipped job is fine). The one check to require | runs on GitHub only |
 
 Before pushing: `pnpm lint && pnpm format:check && pnpm check && pnpm build && pnpm e2e`.
 
 When a job fails, the PR shows the failing line as an annotation (lint, e2e, visual), and failed e2e and visual jobs
-upload their Playwright report as an artifact (`e2e-results-<silo>`, `visual-report-<size>`) on the run's summary page. The
+upload their Playwright report as an artifact (`e2e-results-<silo>`, `visual-report-<size>`, `a11y-report`) on the run's summary page. The
 visual report has the expected, actual and diff image for each screen.
 
 ### Lint and formatting

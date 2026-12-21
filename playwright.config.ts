@@ -1,7 +1,7 @@
 import { defineConfig } from "@playwright/test";
 import { FULL_SIZE, SIZES } from "./e2e/visual/sizes";
 
-// Two projects against the browser demo's sample data:
+// These projects run against the browser demo's sample data:
 // - e2e: the real UI in Chromium at phone width (behaviour). One spec per silo, tagged (@train, @shell, ...).
 // - visual-<size>: screenshots compared with the baselines in e2e/visual/__screenshots__/<size>/ (looks), one
 //   project per form factor in e2e/visual/sizes.ts. No retries, so a flaky screenshot fails loudly instead of
@@ -17,7 +17,10 @@ export default defineConfig({
   updateSnapshots: process.env.CI ? "none" : "missing",
   expect: { toHaveScreenshot: { animations: "disabled", caret: "hide", scale: "css", maxDiffPixelRatio: 0.001 } },
   projects: [
-    { name: "e2e", testMatch: /.*\.spec\.ts/ },
+    { name: "e2e", testMatch: /.*\.spec\.ts/, testIgnore: /a11y\// },
+    // axe on every screen the visual spec opens, in both modes, at phone size (e2e/a11y/a11y.spec.ts). Its own
+    // project, so `pnpm e2e` and `pnpm visual` don't run it; run it with `pnpm a11y`.
+    { name: "a11y", testDir: "e2e/a11y", testMatch: /.*\.spec\.ts/, retries: 0, use: { viewport: SIZES.phone } },
     ...Object.entries(SIZES).map(([size, viewport]) => ({
       name: `visual-${size}`,
       testDir: "e2e/visual",
