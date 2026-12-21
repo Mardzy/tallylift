@@ -58,6 +58,28 @@ describe('your numbers only', () => {
     expect(fs.files).toEqual(sampleFiles());
   });
 
+  it('proposes "60 for 8" sent as 8 kg for 60 reps, and writes nothing', async () => {
+    const { fs, writes } = sampleWrites();
+    const outcome = await writes.beginTurn('bench 60 for 8', SAMPLE_CTX).call(logSet, set(8, 60));
+    expect(outcome).toEqual({ status: 'proposed', proposal: 'p1', reason: 'swapped_numbers' });
+    expect(fs.files).toEqual(sampleFiles());
+  });
+
+  it('applies "60 for 8" sent as 60 kg for 8 reps, and a bare "60 8" either way', async () => {
+    const { writes } = sampleWrites();
+    const turn = (text: string) => writes.beginTurn(text, SAMPLE_CTX);
+    expect((await turn('bench 60 for 8').call(logSet, set(60, 8))).status).toBe('applied');
+    expect((await turn('bench 60 8').call(logSet, set(8, 60))).status).toBe('applied');
+  });
+
+  it('asks first about "1,000", whichever value was sent', async () => {
+    const { writes } = sampleWrites();
+    const one = await writes.beginTurn('bodyweight 1,000', SAMPLE_CTX).call(setBodyweight, { value: 1000 });
+    const two = await writes.beginTurn('bodyweight 1,000', SAMPLE_CTX).call(setBodyweight, { value: 1 });
+    expect(one).toMatchObject({ status: 'proposed', reason: 'untyped_numbers', untyped: [1000] });
+    expect(two).toMatchObject({ status: 'proposed', reason: 'untyped_numbers', untyped: [1] });
+  });
+
   it('sets no range limits: a typed 400 applies', async () => {
     const { writes } = sampleWrites();
     const outcome = await writes.beginTurn('bodyweight 400', SAMPLE_CTX).call(setBodyweight, { value: 400 });

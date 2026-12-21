@@ -4,6 +4,8 @@
 //   profile details); `confirm` tools return a proposal that runs only when the person taps Apply (structure and
 //   deletes).
 // - Your numbers only: an `apply` call whose numbers weren't all typed this turn becomes a proposal (provenance.ts).
+// - Right field: a typed number the phrase gives one role (load or reps) but the input puts in the other
+//   ("60 for 8" sent as 8 kg for 60 reps) also becomes a proposal (`swapped_numbers`).
 // - Write cap: past WRITE_CAP write calls in one turn, the rest go into one proposal (one confirm card).
 // - A failed call changes nothing: anything it wrote first is reverted. A command that throws comes back as `crashed`;
 //   one whose write can't be reverted (the file changed in between) comes back as `partial_write`.
@@ -22,7 +24,7 @@ import {
 } from '../../commands/index.ts';
 import type { DataFs } from '../../store/fs-store.ts';
 import { createUndoJournal, mergeChanges, revert, type UndoJournal, type UndoOutcome } from '../undo.ts';
-import { numbersIn, untypedNumbers } from './provenance.ts';
+import { numbersIn, swappedRoles, untypedNumbers } from './provenance.ts';
 
 /** Write calls one turn may make before the rest wait for Apply. */
 export const WRITE_CAP = 20;
@@ -69,7 +71,7 @@ export function writeTool(command: Command, options: WriteToolOptions): WriteToo
 }
 
 /** Why a call waits for Apply. */
-export type ProposalReason = 'confirm_tier' | 'untyped_numbers' | 'write_cap';
+export type ProposalReason = 'confirm_tier' | 'untyped_numbers' | 'swapped_numbers' | 'write_cap';
 /** A command that threw: something unexpected, not a code the command chose. Nothing it wrote is kept. */
 export const CRASHED = 'crashed';
 /**
@@ -205,6 +207,10 @@ function createTurn(
     if (untyped.length > 0) {
       const proposal = core.propose('untyped_numbers', ctx, [{ tool, input: raw }]);
       return { status: 'proposed', proposal, reason: 'untyped_numbers', untyped };
+    }
+    if (swappedRoles(parsed.input, text)) {
+      const proposal = core.propose('swapped_numbers', ctx, [{ tool, input: raw }]);
+      return { status: 'proposed', proposal, reason: 'swapped_numbers' };
     }
     const outcome = await runOne(core, tool, ctx, raw);
     if (!outcome.ok) return failed(outcome);

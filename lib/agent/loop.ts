@@ -21,7 +21,7 @@ import type {
 import { SYSTEM_PROMPT, volatileContext } from './prompt.ts';
 import { callRead, isReadTool, type ReadTool } from './tools/read.ts';
 import type { ToolRegistry } from './tools/registry.ts';
-import type { AgentWrites, ApplyOutcome, ToolOutcome, WriteTurn } from './tools/write.ts';
+import type { AgentWrites, ApplyOutcome, ProposalReason, ToolOutcome, WriteTurn } from './tools/write.ts';
 
 /** Model calls one message may take; a runaway tool loop stops here. */
 export const MAX_STEPS = 12;
@@ -32,7 +32,7 @@ export type LoopEvent =
   /** A write ran. `action` is its Undo id (null when nothing changed). */
   | { type: 'action'; tool: string; input: unknown; action: string | null; files: string[] }
   /** A write waits for Apply: show its card (`writes.proposal(id)`). */
-  | { type: 'proposal'; id: string; reason: 'confirm_tier' | 'untyped_numbers' | 'write_cap' }
+  | { type: 'proposal'; id: string; reason: ProposalReason }
   /** A call failed; `code` is a tool failure code. */
   | { type: 'failed'; tool: string; code: string };
 
