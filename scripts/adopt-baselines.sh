@@ -38,12 +38,22 @@ fi
 
 # Only PNG files under the baselines folder, nothing else (no scripts, no links).
 if [ -n "$(git diff --name-only "$made^" "$made" | grep -v -E "^$dir/.*\.png$" || true)" ] \
-  || git diff --raw "$made^" "$made" | grep -q -E '^:12|^:\S+ 12'; then
+  || git diff --raw "$made^" "$made" | awk '$1 ~ /^:(12|16)/ || $2 ~ /^(12|16)/ {bad=1} END {exit !bad}'; then
   echo "$scratch changes something other than PNG baselines; not adopting it." >&2
   exit 1
 fi
 
-if git diff --quiet HEAD "$made" -- "$dir"; then echo "Nothing to adopt: the baselines already match."; exit 0; fi
+if git diff --quiet HEAD "$made" -- "$dir"; then
+  # A commit of ours that an earlier push failed to send is not "nothing to adopt": send it.
+  if [ -n "$(git log "origin/$branch..HEAD" --format=%H -1 2> /dev/null)" ]; then
+    git push -q origin "$branch"
+    git push -q origin --delete "$scratch" || true
+    echo "The baselines were already committed here; pushed them."
+  else
+    echo "Nothing to adopt: the baselines already match."
+  fi
+  exit 0
+fi
 git diff --binary "$made^" "$made" -- "$dir" | git apply --index
 git commit -q -m "$(git log -1 --format=%B "$made")"
 git push -q origin "$branch"

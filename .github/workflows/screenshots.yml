@@ -41,8 +41,8 @@ jobs:
   pick:
     # Never on main (baselines change only through a PR), and never from a fork (its branch can't be pushed).
     if: >-
-      (github.event_name == 'workflow_dispatch' && github.ref_type == 'branch' && github.ref_name != 'main') ||
-      (github.event.label.name == 'update-screenshots' && github.event.pull_request.head.repo.full_name == github.repository)
+      (github.event_name == 'workflow_dispatch' && github.ref_type == 'branch' && github.ref_name != 'main' && !startsWith(github.ref_name, 'screenshots/')) ||
+      (github.event.label.name == 'update-screenshots' && github.event.pull_request.head.repo.full_name == github.repository && !startsWith(github.event.pull_request.head.ref, 'screenshots/'))
     runs-on: ubuntu-latest
     timeout-minutes: 3
     outputs:
@@ -200,7 +200,7 @@ jobs:
 
   # A PR closed without merging leaves no use for its scratch branch (merged PRs: the thread deletes it on adopting).
   cleanup:
-    if: github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event.action == 'closed' && !github.event.pull_request.merged && github.event.pull_request.head.repo.full_name == github.repository
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -210,7 +210,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           BRANCH: ${{ github.event.pull_request.head.ref }}
-        run: gh api -X DELETE "repos/${{ github.repository }}/git/refs/heads/screenshots/$BRANCH" || true
+        run: |
+          # Only a baselines commit goes: a real branch that happens to share the name stays.
+          msg=$(gh api "repos/${{ github.repository }}/commits/screenshots/$BRANCH" --jq .commit.message 2> /dev/null || true)
+          case "$msg" in
+            "Update visual baselines:"*) gh api -X DELETE "repos/${{ github.repository }}/git/refs/heads/screenshots/$BRANCH" ;;
+          esac
 
   # Runs whether the update passed, failed or was skipped, so the label never stays on the PR.
   unlabel:

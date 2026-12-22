@@ -10,7 +10,7 @@ An **agent PR** is a PR with the `agent` label (the loop's author thread adds it
 | Files | Why |
 |---|---|
 | `.github/workflows/`, `.github/actions/` | CI decides what "green" means, and release workflows ship the app |
-| `.github/CODEOWNERS`, `scripts/agent-guard.ts`, `scripts/ci-affected.ts`, `scripts/factory-metrics.ts` | The rails themselves, which checks a PR runs, and how agents are measured |
+| `.github/CODEOWNERS`, `scripts/agent-guard.ts`, `scripts/ci-affected.ts`, `scripts/factory-metrics.ts`, `scripts/adopt-baselines.sh` | The rails themselves, which checks a PR runs, and how agents are measured |
 | `eslint.config.js`, `eslint-rules/` | The lint rules that enforce the Code rules: loosening one would turn a red CI green |
 | `package.json`, `.pnpmfile.cjs`, `pnpm-workspace.yaml`, `.npmrc`, `.nvmrc`, `tsconfig*.json`, `vite.config.*`, `vitest.config.*`, `playwright.config.*`, `prettier.config.*` | Scripts, dependencies, install, Node, compiler, build, test and format settings CI runs with. A dependency an agent needs goes on the issue for a human to add |
 | `src-tauri/tauri*.conf.json`, `src-tauri/capabilities/`, `src-tauri/gen/android/**` gradle files and `AndroidManifest.xml` | App identity, bundling, signing and native permissions |
