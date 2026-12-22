@@ -4,7 +4,9 @@ import { useListDetailStyles } from './useListDetailStyles.styles';
 import { useMediaQuery } from './useMediaQuery';
 
 export interface ListDetailProps {
+  /** The list pane (360 px wide from 1024 px). Used by Results, Exercises, Splits and Train. */
   list: React.ReactNode;
+  /** The detail pane (at most 960 px wide). Used by the same screens, for the selected item. */
   detail: React.ReactNode;
   /** Under 1024 px: show the detail (true) or the list (false). From 1024 px both always show. */
   showDetail: boolean;

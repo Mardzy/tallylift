@@ -1,7 +1,9 @@
+import { Caption1 } from '@fluentui/react-components';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { StoryGlyph } from '../../../.storybook/StoryGlyph';
 import { ICON_TILE_COLOURS } from '../tokens';
 import { IconTile } from '.';
+import { useIconTileStoryStyles } from './useIconTileStoryStyles.styles';
 
 /**
  * A 32 px coloured rounded square that holds an icon, at the start of a `ListRow`. The tile is decoration
@@ -21,11 +23,17 @@ export const Blue: Story = {};
 
 /** All nine colours. The glyph is white in light and near black in dark, except on yellow, which is always dark. */
 export const AllColours: Story = {
-  render: args => (
-    <>
-      {ICON_TILE_COLOURS.map(colour => (
-        <IconTile key={colour} {...args} color={colour} />
-      ))}
-    </>
-  ),
+  render: function Render(args) {
+    const classes = useIconTileStoryStyles();
+    return (
+      <ul className={classes.list}>
+        {ICON_TILE_COLOURS.map(colour => (
+          <li key={colour} className={classes.item}>
+            <IconTile {...args} color={colour} />
+            <Caption1 block>{colour}</Caption1>
+          </li>
+        ))}
+      </ul>
+    );
+  },
 };
