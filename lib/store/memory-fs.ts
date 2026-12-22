@@ -3,7 +3,7 @@ import type { DataFs } from "./fs-store.ts";
 
 export function memoryFs(files: Record<string, string> = {}): DataFs & { files: Record<string, string> } {
   const store = { ...files };
-  const prefix = (dir: string) => dir.replace(/\/+$/, "") + "/";
+  const prefix = (dir: string) => (dir.replace(/\/+$/, "") ? dir.replace(/\/+$/, "") + "/" : "");
   return {
     files: store,
     readText: async (p) => {
