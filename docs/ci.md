@@ -59,7 +59,8 @@ component that only one silo uses, add it to `SILO_FILES` to get the faster run.
 | `e2e (group-1)` … `e2e (group-3)` | The silos' end-to-end tests in three jobs (`@train` `@results`; `@shell` `@profile` `@chat`; `@library` `@splits` `@first-run` `@github-sync` and untagged), each silo a separate step in its job, so the log names the silo that failed | `pnpm e2e --grep @train` (any tag) |
 | `smoke` | The core journey on every PR, even a docs-only one: open the demo, log a set, it shows as logged and survives a reload (`e2e/smoke.spec.ts`, `@smoke`) | `pnpm e2e --grep @smoke` |
 | untagged (in `e2e (group-3)`) | Any e2e test without one of those tags or `@smoke`, so a new spec is never skipped | `pnpm e2e --grep-invert "@train\|@shell\|@profile\|@library\|@splits\|@first-run\|@results"` |
-| `visual (phones)`, `(tablets)`, `(desktops)` | Two or three form factors' screenshots against its baselines, in `mcr.microsoft.com/playwright:v1.66.0-noble` | `pnpm exec playwright test --project=visual-phone` (any size), or `pnpm visual` for all; matches CI only inside that image (see below) |
+| `visual (phone)` | The phone size's screenshots (every screen) against its baselines, in `mcr.microsoft.com/playwright:v1.66.0-noble`. The only visual job a PR runs | `pnpm exec playwright test --project=visual-phone` (any size), or `pnpm visual` for all; matches CI only inside that image (see below) |
+| `visual more (more-1)`, `(more-2)` | The other six sizes against their baselines. Only on pushes to main and manual runs, **advisory** (`continue-on-error`, not part of `ci`): a red one means those baselines drifted, refresh them as described under Updating screenshots | `pnpm exec playwright test --project=visual-tablet` (any size) |
 | `cargo check` | The Rust shell in `src-tauri` compiles for desktop Linux | `pnpm build && cd src-tauri && cargo check` |
 | `ci` | Waits for every job above and fails if one failed or was cancelled (a skipped job is fine). The one check to require | runs on GitHub only |
 
@@ -117,10 +118,15 @@ finds the old server's PID in Vite's lock and refuses to start.
 Baselines must be made in the Playwright image the `visual` job uses; fonts render differently on a Mac. To accept
 an intended visual change on a PR:
 
-- add the label **update-screenshots** to the PR (every screen at every size); or
+- add the label **update-screenshots** to the PR (every screen at the phone size, the only size a PR is gated on); or
 - **Actions > update screenshots > Run workflow**, choose the PR's branch under "Use workflow from", and optionally
   narrow it to some `sizes` and `screens`, or `gh workflow run "update screenshots" --ref <branch> -f sizes="tablet
   laptop" -f screens=@train`. `fresh` remakes a size from scratch, dropping baselines of removed screens.
+
+A PR updates the **phone** baselines only. The other sizes are compared after a merge by the advisory `visual more`
+jobs, which turn red once a merged UI change has moved their screens. Refresh them in one PR when that happens, not
+in every UI PR: run **update screenshots** on a branch with `sizes` = `rest` (all sizes but phone), adopt the scratch
+commit, and open the PR. `sizes` = `all` does phone and the rest at once.
 
 The manual run uses the branch's own copy of `screenshots.yml`, so a branch made before the manual trigger
 reached `main` fails with "does not have a workflow_dispatch trigger": merge `main` into it first, or use the label.

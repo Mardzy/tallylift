@@ -43,7 +43,7 @@ reopening, steppers, and persistence (data, tab and selected exercise) across a 
 ## Visual regression
 
 `visual/screens.visual.ts` takes one screenshot per screen, in **light** and in **dark + left-handed**, at every form
-factor in `visual/sizes.ts`. Each size is its own Playwright project (`visual-<size>`) with its baselines in
+factor in `visual/sizes.ts`. A PR is gated on the **phone** size only; the other sizes are checked after a merge (below). Each size is its own Playwright project (`visual-<size>`) with its baselines in
 `visual/__screenshots__/<size>/`:
 
 | Size | Viewport | Screens |
@@ -59,7 +59,7 @@ factor in `visual/sizes.ts`. Each size is its own Playwright project (`visual-<s
 The **key screens** are tagged `@key` (`key: true` in the spec): one of each layout and sheet style, so a restyle
 can't break a wide layout unseen. States that only differ inside one card (a logged set, a wizard step) stay at
 phone size. To cover a screen at every size, mark it `key: true`; to add a size, add it to `visual/sizes.ts` and to
-the `visual` job's `group` matrix in `check.yml` (`test/visual-sizes.test.ts` checks the two match).
+the `visual-more` job's `group` matrix in `check.yml` (`test/visual-sizes.test.ts` checks the two match).
 
 The clock is frozen at 2026-12-11 09:00, fonts are bundled, animations and the caret are off, and each screen opens
 scrolled to its top. Long pages grow the window to their full height, so the bottom bar stays at the bottom. A pixel
@@ -72,20 +72,21 @@ CI job compares in. Fonts render slightly differently on a Mac, so don't commit 
 **Baselines change only through the `update screenshots` workflow.** In CI a missing baseline fails the test instead
 of being written. To accept an intended change on a PR:
 
-- add the **update-screenshots** label: every screen at every size; or
+- add the **update-screenshots** label: every screen at the phone size; or
 - run **Actions > update screenshots > Run workflow** on the PR's branch, optionally narrowed to some `sizes`
-  (`tablet laptop`) and `screens` (a `--grep`, such as `@train`). Tick `fresh` to remake a size's folder from
+  (`tablet laptop`, `rest` for all but phone, `all`; the default is `phone`) and `screens` (a `--grep`, such as `@train`). Tick `fresh` to remake a size's folder from
   scratch, which also drops the baselines of screens that no longer exist.
 
 Each size is made in its own job and compared once more. The images go in one commit to the scratch branch
 `screenshots/<branch>`, which the PR's thread adopts with `scripts/adopt-baselines.sh <branch>` as its own commit (the
 label is removed again; see [Updating screenshots](../docs/ci.md#updating-screenshots)). Only images that differ are rewritten, so the PR diff shows exactly the screens that
-changed; review them there. The `visual (phones|tablets|desktops)` CI jobs run a few sizes each, in parallel; when one fails, its
-`visual-report-<group>` artifact has the expected, actual and diff image for each screen, and its run summary says how
-to accept the change.
+changed; review them there. The `visual (phone)` CI job is the PR gate; when it fails, its
+`visual-report-phone` artifact has the expected, actual and diff image for each screen, and its run summary says how
+to accept the change. The other six sizes run in the advisory `visual more` jobs on main (they block nothing); when
+one goes red, refresh those baselines in a single PR with `sizes` = `rest`.
 
 For a restyle that changes many screens at once (#47), add the label once the PR's visuals are final, review the
-images per size in the diff, and add it again after any later visual fix.
+images in the diff, and add it again after any later visual fix.
 
 Locally, `pnpm visual:update` regenerates baselines for a quick look, but CI's copy is the one to commit.
 
