@@ -49,6 +49,21 @@ These differences are deliberate: the app reads hand-edited files without failin
 `## Actual`. Sets on a `planned` or `skipped` day, and cardio-only days, don't move it (`lib/active.ts`
 `startedHistory`, tested in `test/plan-next-up.test.ts`).
 
+Next up follows "bump, don't skip" (`lib/active.ts` `dueIndex`). The app keeps the session that is *due* (the
+rotation's first at the start) and the set of rotation sessions done out of turn since it became due. Walking the
+counted days oldest first:
+
+- the due session done: *due* moves to the next session in the rotation, passing over any in the set, and the set
+  is emptied. If every other session is in the set (a whole cycle), *due* moves to the session right after the one
+  just done, so Next up is never the session just done;
+- another session in the rotation done: it joins the set, and the due session stays next;
+- a session outside the rotation (a one-off or an activity): nothing.
+
+Names compare case-insensitively. Out-of-turn sessions count only until the due one is done, so old repeats can't
+change today's Next up. The coach plugin's own planner may still follow the old rule (the pointer jumps to the
+session done) until it is changed there ([#93](https://github.com/Mardzy/tallylift/issues/93)), so after a swap the
+app's Next up and the coach's plan can disagree.
+
 ## Forward compatibility
 
 Updates keep the user's data folder, so a new version must open what every older version wrote.

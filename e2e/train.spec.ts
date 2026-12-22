@@ -32,6 +32,7 @@ import { chip, more, openEx, heading, setRow, sheet, appHooks } from "./helpers"
 //  T25 Overview lists every exercise and the rules, with Back to Train
 //  T26 From 1024 px the exercises are on the left and the open one, with its entry, on the right
 //  T27 Phone landscape: a compact title bar, and the entry beside the set table
+//  T28 Doing a different session leaves the one that was due as Next up (bump, don't skip)
 appHooks();
 
 /** The `## Actual` section of the sample session's day (2026-12-11), as written to the browser demo's files. */
@@ -531,6 +532,27 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
       await expect(page.locator("header")).toContainText("Full body");
       expect(await logs()).toBe(2);
       await expect(heading(page)).toContainText("Leg Press");
+    });
+
+    test("T28 doing a different session leaves the one that was due as Next up (bump, don't skip)", async ({ page }) => {
+      await page.evaluate(() => localStorage.clear());
+      await page.goto("/");
+      await page.getByRole("button", { name: "Get started" }).click();
+      await page.getByRole("button", { name: "Build my split" }).click();
+      await page.getByRole("link", { name: "View popular workout splits" }).click();
+      await page.getByRole("button", { name: /^Upper \/ lower/ }).click();
+      await page.getByRole("button", { name: "Select Upper / lower" }).click();
+      await page.getByRole("button", { name: "Next" }).click();
+      await page.getByRole("button", { name: "Start this split" }).click();
+      await expect(page.locator("header")).toContainText("Upper A");
+      await page.getByRole("button", { name: "More actions" }).click();
+      await page.getByRole("menuitem", { name: "Do a different session" }).click();
+      await sheet(page, "Do a different session").getByRole("button", { name: /Lower A/ }).click();
+      await expect(page.locator("header")).toContainText("Lower A");
+      await expect(page.getByRole("heading", { name: "Next up: Upper A" })).toBeVisible();
+      await page.getByRole("button", { name: /^Log set 1/ }).click();
+      await expect(page.getByRole("button", { name: "Edit set 1" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Next up: Upper A" })).toBeVisible();
     });
 
     test("T19 once sets are logged today, the session can't be swapped or replaced by a one-off", async ({ page }) => {
