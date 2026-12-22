@@ -151,11 +151,11 @@ const makeSdk = (apiKey: string, options: ChatClientOptions, extra: { maxRetries
  * key; rejects with a ChatClientError (`bad_key`, `offline`, …) and never keeps or echoes the key. No retries, so a
  * person who is offline hears it at once.
  */
-export async function checkApiKey(options: ChatClientOptions): Promise<void> {
+export async function checkApiKey(options: ChatClientOptions, signal?: AbortSignal): Promise<void> {
   const apiKey = options.apiKey?.trim();
   if (!apiKey) throw new ChatClientError('no_key');
   try {
-    await makeSdk(apiKey, options, { maxRetries: 0 }).models.list({ limit: 1 });
+    await makeSdk(apiKey, options, { maxRetries: 0 }).models.list({ limit: 1 }, { signal });
   } catch (error) {
     throw mapError(error);
   }

@@ -75,7 +75,7 @@ export const strings = {
   keyNotPlanRest: ", and a claude.ai subscription doesn't cover it.",
   costTitle: 'What it costs',
   costText:
-    'Logging a workout costs a few cents. Building a split costs more, because it thinks longer and writes more. The model you pick changes this: Opus costs the most, Haiku the least.',
+    'You pay Anthropic for each message, as you go. What a message costs depends on the model you pick and on how much it has to read and write, so a long task such as building a split costs more than logging a set. Opus costs the most, Haiku the least. Anthropic shows your actual spend in its Console.',
   optionalTitle: "It's optional",
   optionalText: 'Everything else in TallyLift works without a key, and offline.',
   getKeyTitle: 'How to get a key',
