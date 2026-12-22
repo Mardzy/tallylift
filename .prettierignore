@@ -40,7 +40,6 @@ src/Loaded.tsx
 src/LogSet.tsx
 src/OneOff.tsx
 src/Page.tsx
-src/ProfileScreen.tsx
 src/SessionsScreen.tsx
 src/SettingsScreen.tsx
 src/TodayPlan.tsx
