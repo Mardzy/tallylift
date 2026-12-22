@@ -1,30 +1,31 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import {
-  DISCLAIMER_KEY,
-  DISCLAIMER_VERSION,
-  hasAgreedToDisclaimer,
-  readDisclaimerAck,
-  recordDisclaimerAck,
-} from './disclaimerAck';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { DISCLAIMER_KEY, DISCLAIMER_VERSION, readDisclaimerAck, recordDisclaimerAck } from './disclaimerAck';
 
-afterEach(() => localStorage.clear());
+afterEach(() => {
+  vi.restoreAllMocks();
+  localStorage.clear();
+});
 
 describe('disclaimerAck', () => {
   it('has not agreed on a fresh device', () => {
     expect(readDisclaimerAck()).toBeNull();
-    expect(hasAgreedToDisclaimer()).toBe(false);
   });
 
   it('remembers the version and the time of the agreement', () => {
     recordDisclaimerAck(new Date('2026-12-22T12:00:00Z'));
     expect(readDisclaimerAck()).toEqual({ version: DISCLAIMER_VERSION, at: '2026-12-22T12:00:00.000Z' });
-    expect(hasAgreedToDisclaimer()).toBe(true);
   });
 
-  it('reads a corrupt or older saved value as not agreed', () => {
+  it('reads a corrupt saved value as not agreed', () => {
     localStorage.setItem(DISCLAIMER_KEY, '{not json');
     expect(readDisclaimerAck()).toBeNull();
-    localStorage.setItem(DISCLAIMER_KEY, JSON.stringify({ version: 0, at: '2026-01-01T00:00:00.000Z' }));
-    expect(hasAgreedToDisclaimer()).toBe(false);
+  });
+
+  it('does not throw when storage refuses the write', () => {
+    vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+    expect(() => recordDisclaimerAck()).not.toThrow();
+    expect(readDisclaimerAck()).toBeNull();
   });
 });

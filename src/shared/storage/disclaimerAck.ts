@@ -24,13 +24,13 @@ export function readDisclaimerAck(): DisclaimerAck | null {
   }
 }
 
-/** Remember that the current disclaimer was agreed to now. */
+/** Remember that the current disclaimer was agreed to now. Storage that is full or blocked must not stop Get started. */
 export function recordDisclaimerAck(now: Date = new Date()): void {
   const ack: DisclaimerAck = { version: DISCLAIMER_VERSION, at: now.toISOString() };
-  localStorage.setItem(DISCLAIMER_KEY, JSON.stringify(ack));
-}
-
-/** Whether the current version of the disclaimer was agreed to. */
-export function hasAgreedToDisclaimer(): boolean {
-  return (readDisclaimerAck()?.version ?? 0) >= DISCLAIMER_VERSION;
+  // eslint-disable-next-line tallylift/state-in-state-hooks -- Get started must work even when storage is full or blocked; this file is storage plumbing, not a screen
+  try {
+    localStorage.setItem(DISCLAIMER_KEY, JSON.stringify(ack));
+  } catch {
+    // Not remembered; the welcome screen shows the notice again next time.
+  }
 }
