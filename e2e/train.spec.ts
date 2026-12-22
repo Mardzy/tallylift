@@ -32,6 +32,7 @@ import { chip, more, openEx, heading, setRow, sheet, appHooks } from "./helpers"
 //  T25 Overview lists every exercise and the rules, with Back to Train
 //  T26 From 1024 px the exercises are on the left and the open one, with its entry, on the right
 //  T27 Phone landscape: a compact title bar, and the entry beside the set table
+//  T28 Log a workout: Back and Cancel go to Train, a copy fills the rows, every button is 48 px tall
 appHooks();
 
 /** The `## Actual` section of the sample session's day (2026-12-11), as written to the browser demo's files. */
@@ -181,6 +182,23 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
     }
     await page.getByRole("link", { name: "Cancel" }).click();
     await expect(page).toHaveURL(/#\/more$/);
+    await page.getByRole("link", { name: /Quick add/ }).click();
+    await page.getByRole("link", { name: "Back", exact: true }).click();
+    await expect(page).toHaveURL(/#\/more$/);
+  });
+
+  test("T28 Log a workout: Back and Cancel go to Train, a copy fills the rows, every button is 48 px tall", async ({ page }) => {
+    await page.goto("/#/oneoff");
+    await expect(page.locator("header")).toContainText("Log a workout");
+    await page.getByLabel("Copy a session").selectOption({ index: 1 });
+    await expect(page.getByRole("group", { name: "Exercise 1" })).toBeVisible();
+    for (const name of ["Exercise 1: fewer sets", "Exercise 1: more sets", "Move exercise 1 down", "Remove exercise 1", "Start logging"]) {
+      const box = (await page.getByRole("button", { name, exact: true }).boundingBox())!;
+      expect(box.height, name).toBeGreaterThanOrEqual(48);
+    }
+    expect((await page.getByRole("link", { name: "Cancel" }).boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    await page.getByRole("link", { name: "Back", exact: true }).click();
+    await expect(page).toHaveURL(/#\/today$/);
   });
 
   test("T20 a double tap on Quick add's Save logs one set", async ({ page }) => {
