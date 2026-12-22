@@ -1,6 +1,7 @@
 {
   "name": "tallylift",
   "private": true,
+  "version": "0.1.0",
   "description": "TallyLift: a training log app (Tauri 2 + React) that reads and writes the coach plugin's markdown data folder.",
   "type": "module",
   "packageManager": "pnpm@12.29.0",

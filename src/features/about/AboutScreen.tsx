@@ -1,4 +1,5 @@
 import { disclaimerSections, disclaimerStrings } from '../../shared/disclaimer';
+import { APP_VERSION } from '../../shared/version';
 import { ListGroup, ListRow, SectionHeader, TitleBar } from '../../ui';
 import { strings } from './strings';
 import { useAboutState } from './useAboutState';
@@ -23,6 +24,7 @@ export function AboutScreen({ back, className }: AboutScreenProps) {
       <section className={classes.root} aria-label={strings.credits}>
         <ListGroup header={<SectionHeader>{strings.credits}</SectionHeader>}>
           <ListRow title={strings.appName} secondary={strings.appText} mirrored={mirrored} />
+          <ListRow title={strings.version({ version: APP_VERSION })} mirrored={mirrored} />
           <ListRow title={strings.inspired} secondary={strings.inspiredText} href={INSPIRED_BY} mirrored={mirrored} />
         </ListGroup>
       </section>

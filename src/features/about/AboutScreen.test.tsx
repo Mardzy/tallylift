@@ -1,5 +1,6 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
+import pkg from '../../../package.json';
 import { AboutScreen } from './AboutScreen';
 
 afterEach(cleanup);
@@ -21,6 +22,11 @@ describe('AboutScreen', () => {
     expect(screen.getByRole('region', { name: 'Credits' })).toBeTruthy();
     expect(screen.getByRole('link', { name: /Inspired by/ })).toBeTruthy();
     expect(screen.getByText(/A training log that keeps your data in plain files/)).toBeTruthy();
+  });
+
+  it('shows the app version from package.json', () => {
+    render(<AboutScreen back={null} />);
+    expect(screen.getByText(`Version ${pkg.version}`)).toBeTruthy();
   });
 
   it('shows the health and safety text, with the doctor and own-risk lines', () => {
