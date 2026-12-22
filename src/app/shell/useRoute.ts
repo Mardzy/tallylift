@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { resolve } from '../../routes';
+import { trackHistory } from '../../shared/forms/historyGuard';
 
 export type ResolvedRoute = ReturnType<typeof resolve>;
 
@@ -7,7 +8,7 @@ export type ResolvedRoute = ReturnType<typeof resolve>;
 function read(): ResolvedRoute {
   const route = resolve(location.hash.replace(/^#\/?/, ''));
   if (route.redirected) {
-    history.replaceState(null, '', `#/${route.route}`);
+    history.replaceState(history.state, '', `#/${route.route}`);
   }
   return route;
 }
@@ -16,6 +17,7 @@ function read(): ResolvedRoute {
 export function useRoute(): ResolvedRoute {
   const [route, setRoute] = React.useState(read);
   React.useEffect(() => {
+    trackHistory(); // so a changed form can tell Back from a link
     const onChange = () => setRoute(read());
     window.addEventListener('hashchange', onChange);
     return () => window.removeEventListener('hashchange', onChange);

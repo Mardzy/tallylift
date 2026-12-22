@@ -30,6 +30,13 @@ describe('useRoute', () => {
     expect(result.current.entry.tab).toBe('more');
   });
 
+  it('keeps the entry state when it replaces an unknown link', () => {
+    history.replaceState({ keep: 1 }, '', '#/nowhere');
+    renderHook(() => useRoute());
+    expect(location.hash).toBe('#/today');
+    expect(history.state).toEqual({ keep: 1 });
+  });
+
   it('replaces an unknown link with Train in the address bar', () => {
     location.hash = '#/nowhere';
     const { result } = renderHook(() => useRoute());
