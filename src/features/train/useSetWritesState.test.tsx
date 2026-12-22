@@ -19,6 +19,7 @@ const row: SessionRow = {
 };
 
 function setup(store: Partial<WritableStore>, over: { editing?: number | null; setIndex?: number } = {}) {
+  const select = vi.fn();
   const refetch = vi.fn();
   const endEdit = vi.fn();
   const full = { defaultAthlete: async () => 'sam', ...store } as WritableStore;
@@ -31,11 +32,11 @@ function setup(store: Partial<WritableStore>, over: { editing?: number | null; s
       editing: over.editing ?? null,
       shown: {},
       refetch,
-      select: vi.fn(),
+      select,
       endEdit,
     }),
   );
-  return { ...hook, refetch, endEdit };
+  return { ...hook, refetch, endEdit, select };
 }
 
 describe('useSetWritesState', () => {
@@ -78,6 +79,17 @@ describe('useSetWritesState', () => {
     await act(async () => void (await result.current.undo()));
     expect(updateSet).toHaveBeenCalledWith('sam', '2026-12-01', 'bench', 1, null, { load: '52.5', reps: '8' });
     expect(result.current.lastLogged).toBeNull();
+  });
+
+  it('undo goes back to the exercise it undoes', async () => {
+    const { result, select } = setup({
+      appendSet: vi.fn().mockResolvedValue(''),
+      updateSet: vi.fn().mockResolvedValue(''),
+    });
+    await act(async () => void (await result.current.save('52.5', '8')));
+    select.mockClear();
+    await act(async () => void (await result.current.undo()));
+    expect(select).toHaveBeenCalledWith('bench');
   });
 
   it('reports a failed save and refetches a stale day', async () => {

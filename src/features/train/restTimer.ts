@@ -17,9 +17,15 @@ export interface RestTimer {
   stop: () => void;
 }
 
-export function useRestTimer(): RestTimer {
+/** `resetKey`: when it changes (another day), the rest stops. */
+export function useRestTimer(resetKey?: string | null): RestTimer {
   const [startedAt, setStartedAt] = React.useState<number | null>(null);
   const [now, setNow] = React.useState(0);
+  const [key, setKey] = React.useState(resetKey);
+  if (key !== resetKey) {
+    setKey(resetKey);
+    setStartedAt(null);
+  }
 
   React.useEffect(() => {
     if (startedAt === null) return;

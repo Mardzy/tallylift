@@ -42,4 +42,11 @@ describe('useRestTimer', () => {
     act(() => void vi.advanceTimersByTime(5_000));
     expect(result.current.seconds).toBeNull();
   });
+
+  it('stops when the reset key changes', () => {
+    const { result, rerender } = renderHook(({ day }) => useRestTimer(day), { initialProps: { day: 'a' } });
+    act(() => result.current.start());
+    rerender({ day: 'b' });
+    expect(result.current.seconds).toBeNull();
+  });
 });

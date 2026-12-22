@@ -4,10 +4,15 @@
 const doneKey = (date: string) => `tallylift.done.${date}`;
 const openKey = (date: string) => `tallylift.ex.${date}`;
 
-/** Written only by this module, as JSON; anything else reads as nothing. */
+/** A missing, unreadable or corrupt value reads as nothing, as it did before the rebuild. */
 const read = (key: string): unknown => {
-  const raw = localStorage.getItem(key);
-  return raw === null ? null : (JSON.parse(raw) as unknown);
+  // eslint-disable-next-line tallylift/state-in-state-hooks -- a bad saved value must not crash Train; this file is the storage plumbing, not a screen
+  try {
+    const raw = localStorage.getItem(key);
+    return raw === null ? null : (JSON.parse(raw) as unknown);
+  } catch {
+    return null;
+  }
 };
 
 /** Ids of the exercises marked done by hand on `date`. */

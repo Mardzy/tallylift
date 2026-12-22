@@ -25,4 +25,11 @@ describe('trainProgress', () => {
     expect(readDoneByHand('2026-12-01')).toEqual([]);
     expect(readOpenExercise('2026-12-01')).toBeNull();
   });
+
+  it('reads a corrupt value as nothing', () => {
+    localStorage.setItem('tallylift.done.2026-12-01', 'not json');
+    localStorage.setItem('tallylift.ex.2026-12-01', '"unterminated');
+    expect(readDoneByHand('2026-12-01')).toEqual([]);
+    expect(readOpenExercise('2026-12-01')).toBeNull();
+  });
 });

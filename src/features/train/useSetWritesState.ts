@@ -32,7 +32,7 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export function useSetWritesState(i: Inputs) {
   const { store, date, row, setIndex, editing, shown, refetch } = i;
-  const rest = useRestTimer();
+  const rest = useRestTimer(date);
   const saving = React.useRef(false);
   const [busy, setBusy] = React.useState(false);
   const [saveError, setSaveError] = React.useState<string | null>(null);
@@ -41,11 +41,15 @@ export function useSetWritesState(i: Inputs) {
   const lastLogged = logged?.date === date ? logged : null;
   const { hold, holdUntilRead } = useSaveHold(shown);
 
-  const run = async (job: (athlete: string) => Promise<unknown>, after: () => void, ignoreHold = false) => {
+  const run = async (
+    job: (athlete: string) => Promise<unknown>,
+    after: () => void,
+    opts: { exercise?: string; ignoreHold?: boolean } = {},
+  ) => {
     // A double tap must not log two sets: ignore taps while saving, and keep the button off for a moment after.
-    if (!date || !row || saving.current || (hold && !ignoreHold)) return false;
+    if (!date || !row || saving.current || (hold && !opts.ignoreHold)) return false;
     saving.current = true;
-    i.select(row.id);
+    i.select(opts.exercise ?? row.id);
     setBusy(true);
     setSaveError(null);
     try {
@@ -106,7 +110,7 @@ export function useSetWritesState(i: Inputs) {
         setLastLogged(null);
         rest.stop();
       },
-      true,
+      { exercise, ignoreHold: true },
     );
   };
 
