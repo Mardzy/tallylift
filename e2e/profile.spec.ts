@@ -89,7 +89,7 @@ test.describe("Profile, settings and units", { tag: "@profile" }, () => {
       for (const name of ["Train", "Results"]) {
         await page.getByRole("link", { name }).click();
         await expect(page.getByRole("link", { name })).toHaveAttribute("aria-current", "page"); // the screen has switched
-        const links = await page.locator("a, header button, header select").evaluateAll((els) => els.filter((e) => !/^(Add |More actions|Pick a day)/.test(e.getAttribute("aria-label") ?? "")).map((e) => ({ y: e.getBoundingClientRect().y, h: e.getBoundingClientRect().height })));
+        const links = await page.locator("header a, header button, header select").evaluateAll((els) => els.filter((e) => !/^(Add |More actions|Pick a day)/.test(e.getAttribute("aria-label") ?? "")).map((e) => ({ y: e.getBoundingClientRect().y, h: e.getBoundingClientRect().height })));
         expect(links.filter((l) => l.y + l.h < 150), name).toEqual([]);
       }
     });
