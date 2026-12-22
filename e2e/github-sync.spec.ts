@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { startSample } from './helpers';
 
 // GitHub sync end to end, against a fake GitHub API served by page.route (no network, no token).
 
@@ -25,8 +26,22 @@ function fakeGitHub(files: Record<string, string>) {
   commits.set(branch, { tree: first, message: 'initial' });
   const gh = {
     commits,
+    /** While true every request fails as if the network were down. */
+    down: false,
+    /** Someone else commits to the branch (a coach chat, another phone): a file's new text, or null to delete it. */
+    external(changes: Record<string, string | null>) {
+      const t = new Map(trees.get(commits.get(branch)!.tree));
+      for (const [p, text] of Object.entries(changes)) {
+        if (text === null) t.delete(p);
+        else t.set(p, put(text));
+      }
+      const id = `c${commits.size}`;
+      commits.set(id, { tree: makeTree(t), message: 'elsewhere' });
+      branch = id;
+    },
     file: (path: string) => blobs.get(trees.get(commits.get(branch)!.tree)!.get(path) ?? ''),
     async handle(route: Route) {
+      if (gh.down) return route.abort('internetdisconnected');
       const req = route.request();
       const url = new URL(req.url());
       const path = url.pathname.replace('/repos/me/training', '');
@@ -103,6 +118,41 @@ async function connect(page: Page) {
   await page.getByRole('button', { name: 'Connect' }).click();
 }
 
+const FILES = {
+  '.coach.json': '{ "schema": 1, "units": "kg", "default_athlete": "me", "athletes": { "me": { "name": "Me" } } }\n',
+  'exercises.md': '| Exercise | Aliases |\n|---|---|\n| Bench Press | bench |\n',
+};
+const DAY = () => `athletes/me/log/${today()}.md`;
+
+/** Log one set of Bench Press, 80 x 5, on today. */
+async function logSet(page: Page) {
+  await page.goto('/#/profile/quick-add');
+  await page.getByLabel(/Weight/).fill('80');
+  await page.getByLabel('Reps').fill('5');
+  await page.getByRole('button', { name: 'Save set' }).click();
+  await expect(page.getByRole('status')).toContainText('80x5');
+}
+
+const status = (page: Page) => page.getByRole('status', { name: 'Sync status' });
+const syncNow = (page: Page) => page.getByRole('button', { name: 'Sync now' }).click();
+
+/** Connected, with one set synced, one more logged here and the same line changed on GitHub: a file that needs a choice. */
+async function inConflict(page: Page) {
+  const gh = fakeGitHub(FILES);
+  await page.route('https://api.github.com/**', r => gh.handle(r));
+  await connect(page);
+  await logSet(page);
+  await page.goto('/#/more/sync');
+  await syncNow(page);
+  await expect(status(page)).toContainText('Everything is synced');
+  await logSet(page);
+  gh.external({ [DAY()]: gh.file(DAY())!.replace('80x5', '80x3') });
+  await page.goto('/#/more/sync');
+  await syncNow(page);
+  await expect(page.getByRole('region', { name: 'Files that need a choice' })).toBeVisible();
+  return gh;
+}
+
 test(
   'connect a repo, log a set offline-first, then sync it as one commit',
   { tag: '@github-sync' },
@@ -125,11 +175,11 @@ test(
     await page.getByRole('button', { name: 'Save set' }).click();
     expect(gh.commits.size).toBe(1); // nothing pushed per set
 
-    await page.goto('/#/profile/settings');
-    const card = page.getByRole('region', { name: 'GitHub sync' });
+    await page.goto('/#/more/sync');
+    const card = status(page);
     await expect(card).toContainText('me/training · main');
     await expect(card).toContainText('1 change waiting to sync');
-    await card.getByRole('button', { name: 'Sync now' }).click();
+    await syncNow(page);
     await expect(card).toContainText('Everything is synced');
     expect(gh.commits.size).toBe(2); // two sets, one commit
     expect([...gh.commits.values()][1]!.message).toBe(`Log ${today()} (TallyLift, browser)`);
@@ -171,10 +221,10 @@ test(
     await page.getByLabel('Reps').fill('5');
     await page.getByRole('button', { name: 'Save set' }).click();
     await expect(page.getByRole('status')).toContainText('80x5');
-    await page.goto('/#/profile/settings');
+    await page.goto('/#/more/sync');
     await page.getByRole('button', { name: 'Disconnect' }).click();
     await expect(page.getByText(/stay on this device and sync when you connect this repository again/)).toBeVisible();
-    await page.getByRole('button', { name: 'Disconnect' }).last().click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Disconnect' }).click();
     await expect(page.getByRole('button', { name: 'Get started' })).toBeVisible();
     expect(await page.evaluate(() => localStorage.getItem('tallylift.github'))).toBeNull();
     expect(gh.commits.size).toBe(1);
@@ -204,3 +254,90 @@ test('a read-only or classic token is refused before anything is saved', { tag: 
   await expect(page.getByRole('alert')).toContainText('classic token');
   expect(await page.evaluate(() => localStorage.getItem('tallylift.github'))).toBeNull();
 });
+
+test('the sync screen shows synced, waiting and unreachable', { tag: '@github-sync' }, async ({ page }) => {
+  const gh = fakeGitHub(FILES);
+  await page.route('https://api.github.com/**', r => gh.handle(r));
+  await connect(page);
+  await page.goto('/#/more/sync');
+  await expect(page.getByRole('heading', { level: 1, name: 'GitHub sync' })).toBeVisible();
+  await expect(status(page)).toContainText('Everything is synced');
+  await logSet(page);
+  await page.goto('/#/more/sync');
+  await expect(status(page)).toContainText('1 change waiting to sync');
+  gh.down = true;
+  await syncNow(page);
+  await expect(status(page)).toContainText('Offline: changes are kept on this device');
+  await expect(status(page)).toContainText('1 change waiting to sync'); // nothing was lost
+  gh.down = false;
+  await syncNow(page);
+  await expect(status(page)).toContainText('Everything is synced');
+});
+
+test('Back goes up to More, and More lists GitHub sync', { tag: '@github-sync' }, async ({ page }) => {
+  const gh = fakeGitHub(FILES);
+  await page.route('https://api.github.com/**', r => gh.handle(r));
+  await connect(page);
+  await page.goto('/#/more');
+  await page.getByRole('link', { name: 'GitHub sync' }).click();
+  await expect(page).toHaveURL(/#\/more\/sync$/);
+  await page.getByRole('link', { name: 'Back' }).click();
+  await expect(page).toHaveURL(/#\/more$/);
+});
+
+test(
+  'a conflict: More counts it, and Keep mine pushes this device’s file',
+  { tag: '@github-sync' },
+  async ({ page }) => {
+    const gh = await inConflict(page);
+    await expect(status(page)).toContainText('1 file needs you to pick a copy');
+    await page.goto('/#/more');
+    await expect(page.getByRole('link', { name: 'GitHub sync' })).toContainText('1 file needs your choice');
+    await page.getByRole('link', { name: 'GitHub sync' }).click();
+    await page.getByRole('button', { name: 'Keep mine' }).click();
+    await expect(status(page)).toContainText('Everything is synced');
+    await expect(page.getByRole('region', { name: 'Files that need a choice' })).toHaveCount(0);
+    expect(gh.file(DAY())).toMatch(/: 80x5, 80x5/);
+    await page.goto('/#/more');
+    await expect(page.getByRole('link', { name: 'GitHub sync' })).not.toContainText('needs your choice');
+  },
+);
+
+test(
+  "Keep GitHub's sets this device's file aside, and Put back returns it",
+  { tag: '@github-sync' },
+  async ({ page }) => {
+    const gh = await inConflict(page);
+    await page.getByRole('button', { name: "Keep GitHub's" }).click();
+    await expect(page.getByRole('region', { name: 'Files that need a choice' })).toHaveCount(0);
+    const copies = page.getByRole('region', { name: 'Set-aside copies' });
+    await expect(copies).toContainText('set aside');
+    expect(gh.file(DAY())).toMatch(/: 80x3/);
+    await copies.getByRole('button', { name: 'Put back' }).click();
+    await expect(copies).toHaveCount(0);
+    await expect(status(page)).toContainText('1 change waiting to sync');
+  },
+);
+
+test('a set-aside copy can be deleted', { tag: '@github-sync' }, async ({ page }) => {
+  await inConflict(page);
+  await page.getByRole('button', { name: "Keep GitHub's" }).click();
+  const copies = page.getByRole('region', { name: 'Set-aside copies' });
+  await copies.getByRole('button', { name: 'Delete' }).click();
+  await expect(copies).toHaveCount(0);
+  await expect(status(page)).toContainText('Everything is synced');
+});
+
+test(
+  'without sync, #/more/sync goes home and More has no GitHub sync row',
+  { tag: '@github-sync' },
+  async ({ page }) => {
+    await page.goto('/');
+    await startSample(page);
+    await page.goto('/#/more/sync');
+    await expect(page).toHaveURL(/#\/today$/);
+    await page.goto('/#/more');
+    await expect(page.getByRole('link', { name: 'Settings' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'GitHub sync' })).toHaveCount(0);
+  },
+);

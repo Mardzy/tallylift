@@ -105,7 +105,7 @@ Every route in `src/routes.tsx` and every screen outside the router, with its sc
 |---|---|---|
 | Welcome, Start (`FirstRun.tsx`) | `welcome`, `start` | "Use an existing data folder" only on desktop, as today |
 | Folder picker | `folder` | Checking the folder holds coach plugin data before using it |
-| GitHub setup (`GitHubSetup.tsx`) | `github`, `connecting` | With branch and the classic-token error |
+| GitHub setup (`features/sync/GitHubSetup.tsx`) | `github`, `connecting` | With branch and the classic-token error |
 | `#/today` | `today` | Active, Up next, No active split with Resume, empty, draft card, first-session hint, profile card |
 | `#/today` Overview | `overview` | In the `…` menu |
 | `#/oneoff` | `oneoff` | Save as spare or Add to rotation |

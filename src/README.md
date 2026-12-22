@@ -67,7 +67,7 @@ Each silo owns its files; see [CONTRIBUTING.md](../CONTRIBUTING.md) for how silo
 | 6 Profile, settings, units | `features/profile/`, `SettingsScreen.tsx`, `settings.ts`, `useDarkMode.ts`, `theme.ts` |
 | 7 App shell | `app/shell/` (bar, rail, sidebar, Back), `features/more/`, `features/about/`, `routes.tsx`, `Page.tsx`, `toast.tsx`, `ConfirmDialog.tsx`, `components/Header.tsx`, `components/IconButton.tsx` |
 | 8 Native shell | `data/tauri-fs.ts` |
-| GitHub sync (#16) | `data/github-sync.ts`, `GitHubSetup.tsx` (welcome screen step), `SyncCard.tsx` (Settings card); see [docs/github-sync.md](../docs/github-sync.md) |
+| GitHub sync (#16) | `data/github-sync.ts`, `features/sync/` (the sync screen at `#/more/sync`, and the welcome screen step); see [docs/github-sync.md](../docs/github-sync.md) |
 | Shared | `Loaded.tsx`, `components/Credit.tsx`, `components/sheetStyles.ts`, `pages/pageStyles.ts` |
 
 The review page (`pages/ReviewPage.tsx`) opens from Results at `#/history/review/<id>` (`ReviewScreen` in `HistoryScreen.tsx`, until the review slice moves it).

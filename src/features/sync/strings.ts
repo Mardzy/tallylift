@@ -1,0 +1,66 @@
+export const strings = {
+  title: 'GitHub sync',
+  back: 'Back',
+  statusLabel: 'Sync status',
+  /** The repository line: "owner/repo · branch". */
+  repo: ({ owner, repo, branch }: { owner: string; repo: string; branch: string }) => `${owner}/${repo} · ${branch}`,
+  status: {
+    conflicts: (count: number) => `${count} ${count === 1 ? 'file needs' : 'files need'} you to pick a copy.`,
+    pending: (count: number) => `${count} ${count === 1 ? 'change' : 'changes'} waiting to sync.`,
+    synced: 'Everything is synced.',
+    syncing: 'Syncing…',
+    lastSynced: (when: string) => `Last synced ${when}.`,
+    neverSynced: 'Not synced yet.',
+  },
+  conflicts: {
+    heading: 'Files that need a choice',
+    help: "Pick which copy to use. If you keep GitHub's, this device's copy is set aside below so you can put it back.",
+    title: (file: string) => `${file} wasn't synced`,
+    reason: 'Changed on GitHub and here, on the same lines.',
+    keepMine: 'Keep mine',
+    keepTheirs: "Keep GitHub's",
+    /** The button names spoken to a screen reader, with the file they apply to. */
+    keepMineFor: (file: string) => `Keep mine, ${file}`,
+    keepTheirsFor: (file: string) => `Keep GitHub's, ${file}`,
+  },
+  copies: {
+    heading: 'Set-aside copies',
+    help: "This device's versions you replaced with GitHub's. Only on this device.",
+    label: ({ file, when }: { file: string; when: string }) => `${file}, set aside ${when}`,
+    putBack: 'Put back',
+    delete: 'Delete',
+    putBackFor: (file: string) => `Put back, ${file}`,
+    deleteFor: (file: string) => `Delete, ${file}`,
+  },
+  syncNow: 'Sync now',
+  disconnect: 'Disconnect',
+  confirm: {
+    title: 'Disconnect GitHub?',
+    cancel: 'Cancel',
+    confirm: 'Disconnect',
+    clean: 'The token is removed from this device. Your data on GitHub is not changed.',
+    waiting: (count: number) =>
+      `${count} ${count === 1 ? "change hasn't" : "changes haven't"} synced yet. They stay on this device and sync when you connect this repository again. The token is removed.`,
+  },
+  failed: 'That did not work. Try again.',
+  syncFailed: 'The sync did not run. Try again.',
+  /** The row on Settings that opens the sync screen. */
+  settingsLink: { title: 'GitHub sync', text: 'Status, conflicts and Disconnect' },
+  setup: {
+    title: 'Sync with GitHub',
+    lead: 'Keep your log in the same GitHub repository as your coach plugin data, so your phone, laptop and coach chats all see it.',
+    repository: 'Repository',
+    repositoryPlaceholder: 'owner/training',
+    branch: 'Branch',
+    token: 'Token',
+    tokenHintBefore: 'Make a ',
+    tokenLink: 'fine-grained token',
+    tokenHintAfter:
+      ' for this one repository with Contents: Read and write. It stays on this device and is never written to your data.',
+    connect: 'Connect',
+    connecting: 'Connecting…',
+    back: 'Back',
+    repoInvalid: 'Enter the repository as owner/name, for example "me/training".',
+    tokenMissing: 'Paste a GitHub token.',
+  },
+};

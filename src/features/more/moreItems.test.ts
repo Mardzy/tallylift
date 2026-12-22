@@ -25,8 +25,9 @@ describe('visibleGroups', () => {
 });
 
 describe('itemsForRoute', () => {
-  it('marks every item that shares the link, Settings and GitHub sync', () => {
-    expect(itemsForRoute('more/settings', MORE_ITEMS)).toEqual(['settings', 'githubSync']);
+  it('marks GitHub sync on its own screen, and Settings on Settings', () => {
+    expect(itemsForRoute('more/sync', MORE_ITEMS)).toEqual(['githubSync']);
+    expect(itemsForRoute('more/settings', MORE_ITEMS)).toEqual(['settings']);
   });
 
   it('finds the item whose link is the longest prefix of the route', () => {
@@ -35,7 +36,7 @@ describe('itemsForRoute', () => {
     expect(itemsForRoute('profile/quick-add', MORE_ITEMS)).toEqual(['quickAdd']);
     expect(itemsForRoute('splits/Pull%20A/edit', MORE_ITEMS)).toEqual(['splits']);
     expect(itemsForRoute('exercises', MORE_ITEMS)).toEqual(['exercises']);
-    expect(itemsForRoute('more/settings/developer', MORE_ITEMS)).toEqual(['settings', 'githubSync']);
+    expect(itemsForRoute('more/settings/developer', MORE_ITEMS)).toEqual(['settings']);
     expect(itemsForRoute('more/about', MORE_ITEMS)).toEqual(['about']);
     expect(itemsForRoute('more/coach/key', MORE_ITEMS)).toEqual(['aiCoach']);
   });
