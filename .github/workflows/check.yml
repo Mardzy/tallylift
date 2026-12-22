@@ -1,6 +1,6 @@
 name: check
 # Every PR and every push to main. Each check is its own job so they run in parallel and a failure names what broke.
-# Run any of them locally with the command in .github/README.md.
+# Run any of them locally with the command in docs/ci.md.
 # On a PR, the `changes` job picks the jobs its files need (scripts/ci-affected.ts): a docs-only PR runs lint only,
 # a silo's PR runs that silo's e2e job. Pushes to main and manual runs always run everything.
 on:

@@ -1,6 +1,6 @@
 # Revert first, fix later: when `check` fails on a push to main, re-run the failed jobs once to rule out a flake, and if
 # they fail again, open a PR that reverts that one commit. The revert PR goes through CI like any other and a human
-# merges it. See "When main goes red" in .github/README.md.
+# merges it. See "When main goes red" in docs/ci.md.
 #
 # workflow_run fires for every completed `check` run, including the re-run (run_attempt 2), so one workflow handles
 # both steps. It always runs from main's copy of this file, never a PR's.

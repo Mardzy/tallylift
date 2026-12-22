@@ -1,5 +1,5 @@
 // ESLint flat config. It follows Fluent UI v9's own config (@fluentui/eslint-plugin's flat/react in
-// microsoft/fluentui) and adds the TallyLift rules from the cleanup plan. See .github/README.md#lint-and-formatting.
+// microsoft/fluentui) and adds the TallyLift rules from the cleanup plan. See docs/ci.md#lint-and-formatting.
 //
 // Two levels:
 // - New code: src/app, src/ui, src/shared and src/features pass every rule below from day one.
