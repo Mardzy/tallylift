@@ -27,6 +27,7 @@ export function ChatComposer({ className }: { className?: string }) {
         <Textarea
           ref={setField}
           className={classes.field}
+          textarea={{ className: classes.text }}
           aria-label={strings.composerLabel}
           placeholder={strings.composerPlaceholder}
           resize="none"
