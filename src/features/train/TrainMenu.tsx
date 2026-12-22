@@ -4,12 +4,12 @@ import { requestOpenCoach } from '../../shared/coach';
 import { Button } from '../../ui';
 import { MoreIcon } from './MoreIcon';
 import { strings } from './strings';
-import { useTrainContext } from './TrainContext';
+import { useTrainScreenContext } from './TrainContext';
 
 /** Train's `…` menu: Different session (not once a set is logged), Log a workout, Overview and the AI coach. */
 export function TrainMenu() {
-  const started = useTrainContext(s => s.swap.started);
-  const openSession = useTrainContext(s => s.openSession);
+  const started = useTrainScreenContext(s => s.swap.started);
+  const openSession = useTrainScreenContext(s => s.openSession);
   const trigger = React.useRef<HTMLButtonElement>(null);
   // The AI coach's button fades out while Log set or a stepper is under it: this row is the way in that is always there.
   const openCoach = React.useCallback(() => requestOpenCoach(trigger.current), []);
