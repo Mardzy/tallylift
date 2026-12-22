@@ -2,9 +2,8 @@
 import { useEffect, type ReactNode } from "react";
 import { FluentProvider, makeStaticStyles, makeStyles, tokens } from "@fluentui/react-components";
 import Header from "./components/Header";
-import { useStyles as usePhone } from "./components/PhoneSession";
 import { usePageStyles } from "./pages/pageStyles";
-import { sessionTheme } from "./theme";
+import { displayFont, sessionTheme } from "./theme";
 import { useSettings } from "./settings";
 import useDarkMode from "./useDarkMode";
 
@@ -17,12 +16,21 @@ export const useGlobalStyles = makeStaticStyles({
 const useStyles = makeStyles({
   page: { minHeight: "100vh", backgroundColor: tokens.colorNeutralBackground3, color: tokens.colorNeutralForeground1, font: "16px/1.5 Barlow, system-ui, sans-serif" },
   lead: { margin: "0 2px 14px", color: tokens.colorNeutralForeground3, fontSize: "15px" },
+  card: {
+    backgroundColor: tokens.colorNeutralBackground1,
+    borderRadius: "12px",
+    border: `1px solid ${tokens.colorNeutralStroke2}`,
+    padding: "12px 14px 10px",
+  },
+  name: { font: `700 19px/1.15 ${displayFont}` },
+  kit: { display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "13px", color: tokens.colorNeutralForeground3 },
+  count: { fontWeight: 600, color: tokens.colorNeutralForeground1, whiteSpace: "nowrap" },
 });
 
 /** Standard card used by list pages. */
 export function useCards() {
-  const p = usePhone();
-  return { card: p.card, name: p.name, kit: p.kit, count: p.count };
+  const { card, name, kit, count } = useStyles();
+  return { card, name, kit, count };
 }
 
 /** Round red "+" button. Put it at the end of a row; the row mirrors in left-handed mode. */

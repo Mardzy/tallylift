@@ -1,4 +1,5 @@
 import { makeResetStyles, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
+import { phoneLandscape } from '../../ui/tokens';
 
 export const exerciseClassNames = { root: 'tl-Exercise' };
 
@@ -13,7 +14,22 @@ const useRootBaseClassName = makeResetStyles({
   border: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
 });
 
+const landscape = `@media ${phoneLandscape}`;
+
 const useStyles = makeStyles({
+  /** The set table and the entry: stacked, or side by side in phone landscape where the screen is too short. */
+  body: {
+    display: 'flex',
+    flexDirection: 'column',
+    rowGap: tokens.spacingVerticalM,
+    [landscape]: {
+      display: 'grid',
+      gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+      columnGap: tokens.spacingHorizontalL,
+      alignItems: 'start',
+    },
+  },
+  entry: { [landscape]: { paddingTop: tokens.spacingVerticalNone, borderTopStyle: 'none' } },
   /** An action row that continues the group above it: 12 px from it, not the 20 px that opens a new group. */
   tight: { paddingTop: tokens.spacingVerticalNone },
   collapsed: { padding: tokens.spacingHorizontalNone },

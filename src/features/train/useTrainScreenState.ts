@@ -5,6 +5,7 @@ import { isComplete, planNext } from '../../../lib/active';
 import { todayIso } from '../../../lib/dates';
 import type { WritableStore } from '../../../lib/store/fs-store';
 import { useSettingsStore } from '../../shared/settings';
+import { breakpointLarge, phoneLandscape, useMediaQuery } from '../../ui';
 import { useSessionSwapState } from './useSessionSwapState';
 import { useSplitActionsState } from './useSplitActionsState';
 import { useSplitInfoState } from './useSplitInfoState';
@@ -25,6 +26,9 @@ export function useTrainScreenState({ store, revision, onChanged }: TrainScreenO
   const split = useSplitInfoState(store, revision);
   const units = useSettingsStore(s => s.units);
   const mirrored = useSettingsStore(s => s.leftHanded);
+  // From 1024 px the exercises sit beside the open one; in phone landscape the title bar shrinks and the entry sits beside the sets.
+  const wide = useMediaQuery(`(min-width: ${breakpointLarge})`);
+  const compact = useMediaQuery(phoneLandscape);
   // Nothing active (the newest day is finished and older than today): offer the split's next session. It is only
   // written when tapped (UpNext), so opening the app never leaves a planned day behind.
   const [proposal, setProposal] = React.useState<{ date: string; text: string } | null>(null);
@@ -77,6 +81,8 @@ export function useTrainScreenState({ store, revision, onChanged }: TrainScreenO
     proposal,
     units,
     mirrored,
+    wide,
+    compact,
     reset,
     store,
     revision,

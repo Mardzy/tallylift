@@ -18,6 +18,18 @@ export const strings = {
   removeText: 'It leaves this session. The rest of the plan stays as it is.',
   removeCancel: 'Cancel',
   removeConfirm: 'Remove',
+  rotationHeading: 'Rotation',
+  rotationPosition: ({ position }: { position: number }) => `Position ${position}`,
+  rotationMoveUp: ({ name, position }: { name: string; position: number }) => `Move ${name}, position ${position}, up`,
+  rotationMoveDown: ({ name, position }: { name: string; position: number }) =>
+    `Move ${name}, position ${position}, down`,
+  rotationRemove: ({ name, position }: { name: string; position: number }) =>
+    `Remove ${name}, position ${position}, from the rotation`,
+  rotationAddLabel: 'Add a session to the rotation',
+  rotationAddPlaceholder: 'Choose a session',
+  rotationRemoveTitle: ({ name }: { name: string }) => `Remove ${name} from the rotation?`,
+  rotationRemoveText: 'The session stays in the plan. It just stops coming up in the rotation.',
+  rotationUnknownPosition: ({ position }: { position: number }) => `Position ${position}, not a session of this plan`,
   /** Plain text for a plan problem, with the names it needs. `lib/` returns the codes. */
   issue: (issue: PlanIssue): string => {
     switch (issue.code) {

@@ -1,5 +1,5 @@
 import { makeResetStyles, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
-import { contentMaxWidth } from '../../ui/tokens';
+import { breakpointLarge, contentMaxWidth } from '../../ui/tokens';
 
 export const trainWorkoutClassNames = { root: 'tl-TrainWorkout' };
 
@@ -16,6 +16,11 @@ const useRootBaseClassName = makeResetStyles({
 });
 
 const useStyles = makeStyles({
+  /**
+   * The workout beside its exercises needs more than the 720 px column. It is sized by the space it is given, never by its
+   * content, so the AI coach panel beside Train keeps its width instead of the panes pushing it narrower.
+   */
+  wide: { [`@media (min-width: ${breakpointLarge})`]: { maxWidth: 'none', contain: 'inline-size' } },
   summary: {
     display: 'flex',
     justifyContent: 'space-between',
@@ -34,8 +39,11 @@ const useStyles = makeStyles({
   foot: { color: tokens.colorNeutralForeground3 },
 });
 
-export function useTrainWorkoutStyles(props: { className?: string | undefined }) {
+export function useTrainWorkoutStyles(props: { wide?: boolean; className?: string | undefined }) {
   const root = useRootBaseClassName();
   const classes = useStyles();
-  return { ...classes, root: mergeClasses(trainWorkoutClassNames.root, root, props.className) };
+  return {
+    ...classes,
+    root: mergeClasses(trainWorkoutClassNames.root, root, props.wide && classes.wide, props.className),
+  };
 }
