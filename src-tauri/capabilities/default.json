@@ -36,16 +36,16 @@
           "path": "$APPCONFIG/**"
         },
         {
-          "path": "/data/user/0/app.tallylift.spike"
+          "path": "/data/user/0/app.tallylift"
         },
         {
-          "path": "/data/user/0/app.tallylift.spike/**"
+          "path": "/data/user/0/app.tallylift/**"
         },
         {
-          "path": "/data/data/app.tallylift.spike"
+          "path": "/data/data/app.tallylift"
         },
         {
-          "path": "/data/data/app.tallylift.spike/**"
+          "path": "/data/data/app.tallylift/**"
         }
       ]
     }

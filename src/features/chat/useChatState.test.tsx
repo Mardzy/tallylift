@@ -268,10 +268,19 @@ describe('undo', () => {
     expect(invalidate).toHaveBeenCalled();
   });
 
-  it('says not_found for an unknown id, without throwing', async () => {
+  it('ignores an unknown id, without throwing', async () => {
     const { result } = await logged();
     await act(() => result.current.undo('nope'));
-    expect(result.current.items.at(-1)).toMatchObject({ kind: 'failed', tool: 'undo', code: 'not_found' });
+    expect(result.current.items.find(i => i.kind === 'action')).toMatchObject({ undone: false });
+  });
+
+  it('keeps Undone when a double tap makes a second undo find the action gone', async () => {
+    const { result, id } = await logged();
+    await act(() => result.current.undo(id));
+    await act(() => result.current.undo(id));
+    const line = result.current.items.find(i => i.kind === 'action');
+    expect(line).toMatchObject({ undone: true });
+    expect(line).not.toHaveProperty('already');
   });
 
   it('shows nothing in a new conversation when an undo fails after it started', async () => {
@@ -286,12 +295,26 @@ describe('undo', () => {
     expect(result.current.items).toEqual([]);
   });
 
+  it('marks a crashed undo as failed, not stale, and stays undoable', async () => {
+    const { result, writes, id } = await logged();
+    vi.spyOn(writes, 'undo').mockRejectedValueOnce(new Error('boom'));
+    await act(() => result.current.undo(id));
+    expect(result.current.items.find(i => i.kind === 'action')).toMatchObject({ undone: false, undoError: 'failed' });
+  });
+
+  it('marks a crashed undo as failed, not stale, and stays undoable', async () => {
+    const { result, writes, id } = await logged();
+    vi.spyOn(writes, 'undo').mockRejectedValueOnce(new Error('boom'));
+    await act(() => result.current.undo(id));
+    expect(result.current.items.find(i => i.kind === 'action')).toMatchObject({ undone: false, undoError: 'failed' });
+  });
+
   it('says stale when the file changed since, and stays undoable', async () => {
     const { result, fs, id } = await logged();
     fs.files[LOG] = `${fs.files[LOG] ?? ''}\nchanged elsewhere\n`;
     await act(() => result.current.undo(id));
-    expect(result.current.items.at(-1)).toMatchObject({ kind: 'failed', tool: 'undo', code: 'stale' });
-    expect(result.current.items.find(i => i.kind === 'action')).toMatchObject({ undone: false });
+    expect(result.current.items.find(i => i.kind === 'action')).toMatchObject({ undone: false, undoError: 'stale' });
+    expect(result.current.items.some(i => i.kind === 'failed')).toBe(false);
   });
 });
 

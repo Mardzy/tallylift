@@ -4,7 +4,6 @@ import type { ChatItem } from './items';
 /** The sentence a notice item says. */
 export function noticeText(item: ChatItem): string {
   if (item.kind === 'stepLimit') return errorStrings.stepLimit;
-  if (item.kind === 'failed' && item.tool === 'undo') return errorStrings.undoStale;
   if (item.kind === 'failed') return item.code === 'stale' ? errorStrings.stale : errorStrings.notFound;
   if (item.kind !== 'error') return '';
   switch (item.code) {

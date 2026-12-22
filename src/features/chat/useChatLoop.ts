@@ -25,7 +25,8 @@ export function useChatLoop({
   queryClient: QueryClient;
 }): () => AgentLoop {
   const onEvent = useEventCallback((event: LoopEvent) => {
-    setItems(list => applyEvent(list, event, nextKey()));
+    const { units, today } = latest.current.env.context();
+    setItems(list => applyEvent(list, event, nextKey(), { units, today }));
     if (event.type === 'action') {
       for (const file of event.files) void invalidateForPath(queryClient, file);
     }

@@ -18,9 +18,6 @@ describe('noticeText', () => {
     );
     expect(noticeText({ key: 'k', kind: 'stepLimit' })).toContain('too many steps');
   });
-  it('says nothing was undone for a failed Undo', () => {
-    expect(noticeText({ key: 'k', kind: 'failed', tool: 'undo', code: 'stale' })).toContain('nothing was undone');
-  });
   it('labels each action', () => {
     expect(actionLabel('fixKey')).toBe('Fix the key');
     expect(actionLabel('retry')).toBe('Try again');

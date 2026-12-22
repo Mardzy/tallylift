@@ -75,6 +75,12 @@ exercise. App-only fields (kit, side, cues, links, archived) go in `exercises.ap
 **Display names** for exercises come from the bundled [`exercises.json`](../exercises.json), keyed by the name used in
 the logs.
 
+## Older formats
+
+A new version must open every older format and keep what it does not understand: the rule is in
+[lib/store/CONTRACT.md](../lib/store/CONTRACT.md#forward-compatibility), and each released format has a made-up
+folder under [`test/fixtures/formats/`](../test/fixtures/formats/).
+
 ## Sample data
 
 [`sample-data/`](../sample-data/) holds small **fake** data (athlete "sam") that the browser demo and the tests run on.

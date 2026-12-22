@@ -3,6 +3,7 @@ import { ActionRowsSection } from './ActionRowsSection';
 import { ButtonsSection } from './ButtonsSection';
 import { ControlsSection } from './ControlsSection';
 import { ListDetailSection } from './ListDetailSection';
+import { PlanEditorSection } from './PlanEditorSection';
 import { RowsSection } from './RowsSection';
 import { SheetsSection } from './SheetsSection';
 import { StatesSection } from './StatesSection';
@@ -30,6 +31,7 @@ export function GalleryScreen({ className }: { className?: string }) {
       <RowsSection />
       <TitleBarsSection />
       <StatesSection />
+      <PlanEditorSection state={state} />
       <ListDetailSection showDetail={state.showDetail} onShowDetail={state.setShowDetail} />
     </div>
   );
