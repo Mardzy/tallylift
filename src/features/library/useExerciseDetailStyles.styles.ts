@@ -16,6 +16,7 @@ const useRootBaseClassName = makeResetStyles({
 });
 
 const useStyles = makeStyles({
+  headingMirrored: { flexDirection: 'row-reverse' },
   heading: {
     display: 'flex',
     alignItems: 'center',
@@ -66,12 +67,12 @@ const useStyles = makeStyles({
   dot: { fill: tokens.colorBrandForeground1 },
 });
 
-export function useExerciseDetailStyles(props: { className?: string | undefined } = {}) {
+export function useExerciseDetailStyles(props: { className?: string | undefined; mirrored?: boolean } = {}) {
   const root = useRootBaseClassName();
   const classes = useStyles();
   return {
     root: mergeClasses(exerciseDetailClassNames.root, root, props.className),
-    heading: classes.heading,
+    heading: mergeClasses(classes.heading, props.mirrored && classes.headingMirrored),
     section: classes.section,
     note: classes.note,
     description: classes.description,

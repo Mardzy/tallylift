@@ -57,6 +57,19 @@ describe('LibraryScreen', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Exercises' })).toBeTruthy();
     expect(screen.getByRole('searchbox', { name: 'Search exercises' })).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Back' })).toBeNull();
+    expect(screen.getByRole('region', { name: 'Cable Curl' })).toBeTruthy();
+    await waitFor(() =>
+      expect(
+        screen.getAllByRole('link', { name: /^Cable Curl/ }).some(l => l.getAttribute('aria-current') === 'page'),
+      ).toBe(true),
+    );
+  });
+
+  it('from 1024 px an unknown exercise has no second link to the list', async () => {
+    stubMatchMedia(1280);
+    renderScreen('Nope');
+    expect(await screen.findByText('No such exercise')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'All exercises' })).toBeNull();
   });
 
   it('from 1024 px with nothing picked, asks to pick an exercise', () => {

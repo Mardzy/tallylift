@@ -1,3 +1,4 @@
+import * as React from 'react';
 import { MessageBar, MessageBarBody, Title3 } from '@fluentui/react-components';
 import { Button, EmptyState, SkeletonRows, TitleBar } from '../../ui';
 import { EditGlyph } from './EditGlyph';
@@ -24,7 +25,8 @@ export function ExerciseDetailScreen({ className }: { className?: string }) {
   const back = useExerciseDetailContext(s => s.back);
   const embedded = useExerciseDetailContext(s => s.embedded);
   const mirrored = useExerciseDetailContext(s => s.mirrored);
-  const classes = useExerciseDetailStyles({ className });
+  const headingId = React.useId();
+  const classes = useExerciseDetailStyles({ className, mirrored });
   const text = strings.detail;
   const backProps = back === null ? {} : { backHref: back, backLabel: strings.back };
   const edit = (
@@ -39,10 +41,12 @@ export function ExerciseDetailScreen({ className }: { className?: string }) {
   );
   const Page = embedded ? 'section' : 'main';
   return (
-    <Page aria-label={embedded ? (exercise?.name ?? strings.title) : undefined}>
+    <Page aria-labelledby={embedded ? headingId : undefined}>
       {embedded ? (
         <div className={classes.heading}>
-          <Title3 as="h2">{exercise?.name ?? strings.title}</Title3>
+          <Title3 as="h2" id={headingId}>
+            {exercise?.name ?? strings.title}
+          </Title3>
           {exercise && edit}
         </div>
       ) : (
@@ -65,9 +69,11 @@ export function ExerciseDetailScreen({ className }: { className?: string }) {
             title={text.notFoundTitle}
             text={text.notFoundText}
             action={
-              <Button as="a" href={LIST_HREF}>
-                {text.notFoundAction}
-              </Button>
+              embedded ? undefined : (
+                <Button as="a" href={LIST_HREF}>
+                  {text.notFoundAction}
+                </Button>
+              )
             }
           />
         )}
