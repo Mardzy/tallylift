@@ -1,0 +1,64 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, renderHook, waitFor } from '@testing-library/react';
+import type * as React from 'react';
+import { afterEach, describe, expect, it } from 'vitest';
+import exercises from '../../../exercises.json';
+import { createFsStore } from '../../../lib/store/fs-store';
+import { memoryFs } from '../../../lib/store/memory-fs';
+import type { ExerciseNames } from '../../../lib/types';
+import { sampleFiles } from '../../data/sample';
+import { setSettings } from '../../shared/settings';
+import { useResultsState } from './useResultsState';
+
+afterEach(() => {
+  cleanup();
+  setSettings({ leftHanded: false });
+});
+
+async function setup(files: Record<string, string> = sampleFiles, day: string | null = null) {
+  const store = createFsStore(memoryFs({ ...files }), exercises as ExerciseNames);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const wrapper = ({ children }: { children: React.ReactNode }) => (
+    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  );
+  const renderDay = (d: string) => `day ${d}`;
+  const hook = renderHook(() => useResultsState({ store, day, back: '#/history', renderDay }), { wrapper });
+  expect(hook.result.current.loading).toBe(true);
+  await waitFor(() => expect(hook.result.current.loading).toBe(false));
+  return hook.result;
+}
+
+describe('useResultsState', () => {
+  it('groups the logged days by month, newest first, with the reviews beside them', async () => {
+    const r = await setup({ ...sampleFiles });
+    expect(r.current.error).toBeNull();
+    expect(r.current.empty).toBe(false);
+    expect(r.current.months.map(m => m.label)).toEqual(['Dec. 2026']);
+    expect(r.current.months[0]?.days.map(d => d.day)).toEqual(['2026-12-11', '2026-12-08', '2026-12-04']);
+    expect(r.current.reviewIds).toEqual(['2026-W50']);
+  });
+
+  it('marks a planned day with no sets as having 0 sets', async () => {
+    const r = await setup();
+    expect(r.current.months[0]?.days[0]?.sets).toBe(0);
+    expect(r.current.months[0]?.days[1]?.sets).toBeGreaterThan(0);
+  });
+
+  it('is empty on an empty data folder', async () => {
+    const r = await setup({ '.coach.json': sampleFiles['.coach.json']! });
+    expect(r.current.empty).toBe(true);
+  });
+
+  it('passes the picked day, Back and the day slot through', async () => {
+    const r = await setup(sampleFiles, '2026-12-08');
+    expect(r.current.day).toBe('2026-12-08');
+    expect(r.current.back).toBe('#/history');
+    expect(r.current.renderDay('2026-12-08')).toBe('day 2026-12-08');
+  });
+
+  it('follows the left-handed setting', async () => {
+    setSettings({ leftHanded: true });
+    const r = await setup();
+    expect(r.current.mirrored).toBe(true);
+  });
+});

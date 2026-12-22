@@ -4,6 +4,9 @@ import { appHooks } from "./helpers";
 // Silo: Results and past days. Run alone with `pnpm e2e --grep @results`.
 appHooks();
 
+/** A logged day's row link in the Results list (a row is named by its session, so find it by where it goes). */
+const dayLink = (page: Page, day: string) => page.getByRole("main").locator(`a[href="#/history/${day}"]`).first();
+
 test.describe("Results and past days", { tag: "@results" }, () => {
   test.describe("past days and the active tab", () => {
     test.beforeEach(async ({ page }) => { await page.setViewportSize({ width: 360, height: 740 }); });
@@ -11,11 +14,13 @@ test.describe("Results and past days", { tag: "@results" }, () => {
 
     test("a day opened from Results is a past workout under Results, with a way back to the active workout", async ({ page }) => {
       await nav(page).getByRole("link", { name: "Results" }).click();
-      await page.getByRole("button", { name: "Open 2026-12-08" }).click();
+      await dayLink(page, "2026-12-08").click();
       await expect(page).toHaveURL(/#\/history\/2026-12-08$/);
       await expect(nav(page).getByRole("link", { name: "Results" })).toHaveAttribute("aria-current", "page");
       await expect(nav(page).getByRole("link", { name: "Train" })).not.toHaveAttribute("aria-current", "page");
-      await expect(page.locator("header")).toContainText("Past workout");
+      await expect(page.locator("header").first()).toContainText("Dec. 8 '26"); // the title bar, with Back to Results
+      await expect(page.getByRole("link", { name: "Back", exact: true })).toHaveAttribute("href", "#/history");
+      await expect(page.locator("header").last()).toContainText("Past workout");
       await expect(page.getByRole("region", { name: "Past workout" })).toContainText("Dec. 8 '26");
       await expect(page.getByLabel("Day")).toHaveCount(0);
       await page.getByRole("link", { name: "Back to today's workout" }).click();
@@ -54,24 +59,70 @@ test.describe("Results and past days", { tag: "@results" }, () => {
     });
   });
 
+  test.describe("list and detail from 1024 px", () => {
+    test.beforeEach(async ({ page }) => { await page.setViewportSize({ width: 1280, height: 800 }); await page.goto("/#/history"); });
+
+    test("the list and the picked day sit side by side, and picking another replaces the detail without Back", async ({ page }) => {
+      await expect(page.getByText("Pick a day to see its sets.")).toBeVisible();
+      await dayLink(page, "2026-12-08").click();
+      await expect(page).toHaveURL(/#\/history\/2026-12-08$/);
+      await expect(page.getByRole("region", { name: "Past workout" })).toContainText("Dec. 8 '26");
+      const list = await page.getByRole("heading", { name: "Dec. 2026" }).boundingBox();
+      const detail = await page.getByRole("region", { name: "Past workout" }).boundingBox();
+      expect(list!.x + list!.width).toBeLessThanOrEqual(detail!.x);
+      await expect(page.getByRole("link", { name: "Back", exact: true })).toHaveCount(0);
+      await dayLink(page, "2026-12-04").click();
+      await expect(page.getByRole("region", { name: "Past workout" })).toContainText("Dec. 4 '26");
+      await expect(page.getByRole("link", { name: "Back", exact: true })).toHaveCount(0);
+    });
+  });
+
   test.describe("the list and the review", () => {
     test.beforeEach(async ({ page }) => { await page.setViewportSize({ width: 360, height: 740 }); });
 
-    test("Results lists the reviews, then every day newest first", async ({ page }) => {
+    test("Results lists the weekly review, then the days newest first under a month header", async ({ page }) => {
       await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Results" }).click();
       await expect(page).toHaveURL(/#\/history$/);
-      await expect(page.locator("header")).toContainText("Results");
-      await expect(page.getByRole("region", { name: "Reviews" }).getByRole("link")).toHaveText(["Week 50, 2026 · Coach review›"]);
-      const days = page.getByRole("region", { name: "Days" }).getByRole("button");
-      await expect(days).toHaveCount(3);
-      await expect(days.nth(0)).toHaveAccessibleName("Open 2026-12-11");
-      await expect(days.nth(2)).toHaveAccessibleName("Open 2026-12-04");
-      await expect(days.nth(1)).toContainText("done · 2/2");
+      await expect(page.getByRole("heading", { level: 1, name: "Results" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Week 50, 2026" })).toHaveAttribute("href", "#/history/review/2026-W50");
+      await expect(page.getByRole("main").getByRole("heading", { level: 2 })).toHaveText(["Weekly reviews", "Dec. 2026"]);
+      const days = page.getByRole("main").locator('a[href^="#/history/2026"], a[href="#/history/2026-12-11"]');
+      await expect(days.evaluateAll(els => els.map(e => e.getAttribute("href")))).resolves.toEqual(["#/history/2026-12-11", "#/history/2026-12-08", "#/history/2026-12-04"]);
+      await expect(page.getByText(/^Dec\. 8 '26 · 5 sets$/)).toBeVisible();
+    });
+
+    test("a planned day with no sets says Not done and Log it now opens it", async ({ page }) => {
+      await page.goto("/#/history");
+      await expect(page.getByText("Dec. 11 '26 · Not done")).toBeVisible();
+      await expect(page.getByRole("button", { name: /^Bump/ })).toHaveCount(0);
+      await page.getByRole("link", { name: /^Log it now/ }).click();
+      await expect(page).toHaveURL(/#\/history\/2026-12-11$/);
+      await expect(page.getByRole("region", { name: "Past workout" })).toBeVisible();
+    });
+
+    test("every row and button is at least 48 px tall, with no sideways scroll", async ({ page }) => {
+      await page.goto("/#/history");
+      await expect(page.getByText("Dec. 11 '26 · Not done")).toBeVisible();
+      for (const el of await page.getByRole("main").locator("li").all()) expect((await el.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+      for (const el of await page.getByRole("main").getByRole("link", { name: /^Log it now/ }).all()) expect((await el.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+    });
+
+    test("an empty data folder shows Nothing logged yet and a way to Train", async ({ page }) => {
+      await page.evaluate(() => localStorage.clear());
+      await page.goto("/");
+      await page.reload();
+      await page.getByRole("button", { name: "Get started" }).click();
+      await page.getByRole("button", { name: "Start empty" }).click();
+      await page.goto("/#/history");
+      await expect(page.getByText("Nothing logged yet")).toBeVisible();
+      await page.getByRole("link", { name: "Go to Train" }).click();
+      await expect(page).toHaveURL(/#\/today$/);
     });
 
     test("a review opens from Results, shows the period, lifts and decisions, and goes back", async ({ page }) => {
       await page.goto("/#/history");
-      await page.getByRole("link", { name: "Open review 2026-W50" }).click();
+      await page.getByRole("link", { name: "Week 50, 2026" }).click();
       await expect(page).toHaveURL(/#\/history\/review\/2026-W50$/);
       await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Results" })).toHaveAttribute("aria-current", "page");
       const header = page.locator("header");
@@ -90,7 +141,7 @@ test.describe("Results and past days", { tag: "@results" }, () => {
       await expect(page.getByText("e1RM 80.0 kg")).toBeVisible();
       await page.getByRole("link", { name: "Back to Results" }).click();
       await expect(page).toHaveURL(/#\/history$/);
-      await expect(page.getByRole("region", { name: "Days" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Dec. 2026" })).toBeVisible();
     });
 
     test("a review opened cold (reload) shows its page without sideways scroll", async ({ page }) => {
