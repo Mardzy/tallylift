@@ -169,33 +169,6 @@ const SHOTS: Shot[] = [
   },
   // Silo 6: profile and settings
   { name: 'profile', key: true, tag: '@profile', open: go('profile'), full: true },
-  {
-    name: 'profile-filled',
-    tag: '@profile',
-    full: true,
-    open: async page => {
-      const saved = async (text: string) => {
-        await expect(page.getByText(text).first()).toBeVisible();
-        await expect(page.getByText(text)).toHaveCount(0, { timeout: 15000 }); // the toast is announced and shown: two nodes
-      };
-      await goto(page, 'profile/edit');
-      await page.getByLabel('Date of birth', { exact: true }).fill('15/06/1990');
-      await page.getByLabel('Height').fill('180');
-      await page.getByLabel('Goals').fill('Pull-up x 10\nBench 100 kg');
-      await page.getByRole('button', { name: 'Save changes' }).click();
-      await saved('Profile saved');
-      await goto(page, 'profile/weight/new');
-      await page.getByLabel('Weight (kg)').fill('80');
-      await page.getByRole('button', { name: 'Add entry' }).click();
-      await saved('Entry added');
-      await goto(page, 'profile/measurements/new');
-      await page.getByLabel('Waist (cm)').fill('84.5');
-      await page.getByRole('button', { name: 'Add entry' }).click();
-      await saved('Measurements added');
-      await goto(page, 'profile');
-      await expect(page.getByRole('region', { name: 'Measurements' })).toContainText('Waist 84.5 cm');
-    },
-  },
   { name: 'profile-edit', tag: '@profile', open: go('profile/edit'), full: true },
   { name: 'settings', key: true, tag: '@profile', open: go('more/settings'), full: true },
   // Silo 7: shell

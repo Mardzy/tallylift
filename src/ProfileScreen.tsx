@@ -1,11 +1,13 @@
 // Profile: date of birth, height, goals and dated bodyweight entries, written to profile.md (app block only).
+import IconButton from "./components/IconButton";
 import { useEffect, useRef, useState } from "react";
 import { Button, Input, Textarea } from "@fluentui/react-components";
-import { dmyToIso, isoToDmy, todayIso } from "../lib/dates";
+import { dmyToIso, isoToDmy, todayIso, formatDate } from "../lib/dates";
 import { MEASURES, ageOf, parseProfile, setProfile, validateDate, validateMeasurement, type MeasureKey, type Measurement, validateProfileFields, validateWeight, type Profile as ProfileData } from "../lib/profile";
 import { formatHeight, fromCm, fromKg, heightUnit, parseImperialHeight, precisionError, toKg, weightUnit } from "../lib/units";
 import type { WritableStore } from "../lib/store/fs-store";
-import Page from "./Page";
+import ConfirmDialog from "./ConfirmDialog";
+import Page, { AddButton, useCards } from "./Page";
 import { useSettings } from "./settings";
 import { showToast } from "./toast";
 
@@ -40,6 +42,86 @@ function useProfile(store: WritableStore, revision: number): Loaded | { error: s
     return () => { on = false; };
   }, [store, revision]);
   return s;
+}
+
+export function ProfileDetails({ store, revision, onChanged }: { store: WritableStore; revision: number; onChanged: () => void }) {
+  const c = useCards();
+  const { leftHanded, units } = useSettings();
+  const d = useProfile(store, revision);
+  const [confirm, setConfirm] = useState<string | null>(null);
+  const [confirmM, setConfirmM] = useState<string | null>(null);
+  if (!d) return <p style={{ margin: "18px 2px" }}>Loading…</p>;
+  if ("error" in d) return <p role="alert">Couldn't read your data: {d.error}</p>;
+  const { athlete, profile: p } = d;
+  const save = (next: ProfileData) => store.updateProfile(athlete, (md) => setProfile(md, next)).then(onChanged);
+  const removeWeight = async (date: string) => {
+    const gone = p.weights.find((w) => w.date === date);
+    await save({ ...p, weights: p.weights.filter((w) => w.date !== date) });
+    if (gone) showToast(`Deleted ${formatDate(date)}`, { label: "Undo", run: async () => {
+      await store.updateProfile(athlete, (md) => { const cur = parseProfile(md); return setProfile(md, { ...cur, weights: [...cur.weights.filter((w) => w.date !== date), gone] }); });
+      onChanged();
+    } });
+  };
+  const removeMeasurement = async (date: string) => {
+    const gone = p.measurements.find((m) => m.date === date);
+    await save({ ...p, measurements: p.measurements.filter((m) => m.date !== date) });
+    if (gone) showToast(`Deleted measurements ${formatDate(date)}`, { label: "Undo", run: async () => {
+      await store.updateProfile(athlete, (md) => { const cur = parseProfile(md); return setProfile(md, { ...cur, measurements: [...cur.measurements.filter((m) => m.date !== date), gone] }); });
+      onChanged();
+    } });
+  };
+  return (
+    <>
+      <section className={c.card} aria-label="About you">
+        <div style={{ display: "flex", alignItems: "center", gap: 2 }}><strong>About you</strong><IconButton kind="pencil" label="Edit profile" href="#/profile/edit" /></div>
+        <dl style={{ margin: "6px 0 10px" }}>
+          <dt>Date of birth</dt><dd style={{ margin: "0 0 4px" }}>{p.birthDate ? <a href="#/profile/edit" style={{ color: "inherit" }}>{isoToDmy(p.birthDate)}</a> : "Not set"}</dd>
+          <dt>Age</dt><dd style={{ margin: "0 0 4px" }}>{ageOf(p) ?? "Not set"}</dd>
+          <dt>Height</dt><dd style={{ margin: "0 0 4px" }}>{p.heightCm ? formatHeight(p.heightCm, units) : "Not set"}</dd>
+          <dt>Goals</dt>
+          <dd style={{ margin: 0 }}>{p.goals.length ? <ul style={{ margin: 0, paddingLeft: 18 }}>{p.goals.map((g) => <li key={g}>{g}</li>)}</ul> : "None yet"}</dd>
+        </dl>
+      </section>
+      <section className={c.card} aria-label="Bodyweight">
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexDirection: leftHanded ? "row-reverse" : "row" }}>
+          <strong>Bodyweight</strong>
+          <AddButton href="#/profile/weight/new" label="Add bodyweight" />
+        </div>
+        {!p.weights.length && <p style={{ margin: "6px 0" }}>No entries yet.</p>}
+        <ul style={{ listStyle: "none", margin: "6px 0 10px", padding: 0 }}>
+          {p.weights.map((w) => (
+            <li key={w.date} style={{ display: "flex", alignItems: "center", gap: 6, minHeight: 48 }}>
+              <a href={`#/profile/weight/${w.date}`} style={{ color: "inherit", textDecoration: "none", minHeight: 48, display: "inline-flex", alignItems: "center" }}>{formatDate(w.date)}: <strong style={{ marginLeft: 4 }}>{fromKg(w.kg, units)} {weightUnit(units)}</strong></a>
+              <IconButton kind="pencil" label={`Edit ${formatDate(w.date)}`} href={`#/profile/weight/${w.date}`} />
+              <span style={{ flex: 1 }} />
+              <IconButton kind="trash" label={`Delete ${formatDate(w.date)}`} onClick={() => setConfirm(w.date)} />
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section className={c.card} aria-label="Measurements">
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexDirection: leftHanded ? "row-reverse" : "row" }}>
+          <strong>Measurements</strong>
+          <AddButton href="#/profile/measurements/new" label="Add measurements" />
+        </div>
+        {!p.measurements.length && <p style={{ margin: "6px 0" }}>No entries yet. Log any of neck, chest, waist and more.</p>}
+        <ul style={{ listStyle: "none", margin: "6px 0 0", padding: 0 }}>
+          {p.measurements.map((m) => (
+            <li key={m.date} style={{ display: "flex", alignItems: "center", gap: 6, minHeight: 48, padding: "4px 0" }}>
+              <a href={`#/profile/measurements/${m.date}`} style={{ color: "inherit", textDecoration: "none", flex: 1, minWidth: 0 }}>
+                <strong>{formatDate(m.date)}</strong>
+                <span style={{ display: "block", fontSize: 14 }}>{MEASURES.filter(({ key }) => m[key] !== undefined).map(({ key, label }) => `${label} ${fromCm(m[key]!, units)} ${heightUnit(units)}`).join(" · ")}</span>
+              </a>
+              <IconButton kind="pencil" label={`Edit measurements ${formatDate(m.date)}`} href={`#/profile/measurements/${m.date}`} />
+              <IconButton kind="trash" label={`Delete measurements ${formatDate(m.date)}`} onClick={() => setConfirmM(m.date)} />
+            </li>
+          ))}
+        </ul>
+      </section>
+      {confirmM && <ConfirmDialog title={`Delete measurements ${formatDate(confirmM)}?`} text="This entry is removed. You can undo this right after." confirm="Delete" danger onCancel={() => setConfirmM(null)} onConfirm={() => { const x = confirmM; setConfirmM(null); void removeMeasurement(x); }} />}
+      {confirm && <ConfirmDialog title={`Delete ${formatDate(confirm)}?`} text="This bodyweight entry is removed. You can undo this right after." confirm="Delete" danger onCancel={() => setConfirm(null)} onConfirm={() => { const x = confirm; setConfirm(null); void removeWeight(x); }} />}
+    </>
+  );
 }
 
 function EditForm({ d, store, onChanged }: { d: Loaded; store: WritableStore; onChanged: () => void }) {
@@ -186,6 +268,23 @@ export function MeasurementsEditPage({ store, revision, date, onChanged }: { sto
       {!d ? <p>Loading…</p> : "error" in d ? <p role="alert">Couldn't read your data: {d.error}</p>
         : date && !d.profile.measurements.some((m) => m.date === date) ? <p role="alert">No such entry.</p>
         : <MeasurementForm key={date ?? "new"} d={d} store={store} date={date} onChanged={onChanged} />}
+    </Page>
+  );
+}
+
+/** The Profile tab: details plus links to Settings and Quick add. */
+export function Profile({ store, revision, onChanged }: { store: WritableStore; revision: number; onChanged: () => void }) {
+  const link = { display: "flex", alignItems: "center", minHeight: 52, padding: "0 14px", textDecoration: "none", color: "inherit" } as const;
+  const c = useCards();
+  return (
+    <Page title="Profile">
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <ProfileDetails store={store} revision={revision} onChanged={onChanged} />
+        <section className={c.card} style={{ padding: 0 }} aria-label="Tools">
+          <a href="#/profile/settings" style={link}>Settings: theme and left-handed mode</a>
+          <a href="#/profile/quick-add" style={link}>Quick add: log a set on any day</a>
+        </section>
+      </div>
     </Page>
   );
 }

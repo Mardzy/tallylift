@@ -53,8 +53,6 @@ const useStyles = makeStyles({
     flexGrow: '1',
     rowGap: tokens.spacingVerticalXXS,
   },
-  // Fluent's Text sets its own text-align, so a mirrored row pins its lines to the right edge instead.
-  textMirrored: { alignItems: 'flex-end' },
   secondary: { color: tokens.colorNeutralForeground2 },
   trailing: { flexShrink: '0', color: tokens.colorNeutralForeground2 },
   chevron: { color: tokens.colorNeutralForeground3 },
@@ -75,7 +73,7 @@ export function useListRowStyles(props: { hasTile: boolean; mirrored: boolean; c
     root: mergeClasses(listRowClassNames.root, rootBase, inset, props.className),
     link: mergeClasses(row, classes.link),
     body: row,
-    text: mergeClasses(classes.text, props.mirrored && classes.textMirrored),
+    text: classes.text,
     secondary: classes.secondary,
     trailing: classes.trailing,
     chevron: classes.chevron,
