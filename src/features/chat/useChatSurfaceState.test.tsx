@@ -1,0 +1,77 @@
+import { act, cleanup, renderHook } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { setSettings } from '../../shared/settings';
+import { stubMatchMedia } from '../../ui/ListDetail/stubMatchMedia';
+import { chatStore } from './useChatStore';
+import { useChatInlineOpen, useChatSurfaceState } from './useChatSurfaceState';
+
+beforeEach(() => setSettings({ leftHanded: false }));
+afterEach(() => {
+  cleanup();
+  chatStore.setState({ isOpen: false, opener: null });
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+describe('useChatSurfaceState', () => {
+  it('picks the surface from the width and follows a resize', () => {
+    const media = stubMatchMedia(599);
+    const { result } = renderHook(() => useChatSurfaceState());
+    expect(result.current.mode).toBe('sheet');
+    act(() => media.setWidth(600));
+    expect(result.current.mode).toBe('panel');
+    act(() => media.setWidth(1440));
+    expect(result.current.mode).toBe('inline');
+  });
+
+  it('mirrors in left-handed mode', () => {
+    stubMatchMedia(820);
+    setSettings({ leftHanded: true });
+    const { result } = renderHook(() => useChatSurfaceState());
+    expect(result.current.mirrored).toBe(true);
+  });
+
+  it('closes from a drawer close request, and ignores an open request', () => {
+    stubMatchMedia(820);
+    const { result } = renderHook(() => useChatSurfaceState());
+    act(() => chatStore.getState().open());
+    act(() => result.current.onOpenChange(undefined, { open: true }));
+    expect(result.current.isOpen).toBe(true);
+    act(() => result.current.onOpenChange(undefined, { open: false }));
+    expect(result.current.isOpen).toBe(false);
+  });
+
+  it('closes on Escape from anywhere, only while open', () => {
+    stubMatchMedia(820);
+    const { result } = renderHook(() => useChatSurfaceState());
+    act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
+    expect(result.current.isOpen).toBe(false);
+    act(() => chatStore.getState().open());
+    act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
+    expect(result.current.isOpen).toBe(false);
+  });
+
+  it('gives focus back to the opener after closing', () => {
+    vi.useFakeTimers();
+    stubMatchMedia(820);
+    const opener = document.createElement('button');
+    document.body.append(opener);
+    opener.focus();
+    renderHook(() => useChatSurfaceState());
+    act(() => chatStore.getState().open());
+    act(() => chatStore.getState().close());
+    act(() => void vi.runAllTimers());
+    expect(document.activeElement).toBe(opener);
+    opener.remove();
+  });
+
+  it('is beside the content only when open from 1440 px', () => {
+    const media = stubMatchMedia(1440);
+    const { result } = renderHook(() => useChatInlineOpen());
+    expect(result.current).toBe(false);
+    act(() => chatStore.getState().open());
+    expect(result.current).toBe(true);
+    act(() => media.setWidth(1439));
+    expect(result.current).toBe(false);
+  });
+});

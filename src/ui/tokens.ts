@@ -12,6 +12,12 @@ export const sidebarWidth = '240px';
 export const breakpointMedium = '600px';
 /** From here the navigation is a sidebar and list and detail sit side by side. */
 export const breakpointLarge = '1024px';
+/** From here the AI coach panel sits beside the content instead of over it. */
+export const breakpointWide = '1440px';
+/** The AI coach side panel. */
+export const chatPanelWidth = '400px';
+/** The AI coach's drawers sit above the bottom bar, which has its own layer until the new shell (#85) lands. */
+export const chatLayer = 100;
 export const contentMaxWidth = '720px';
 /** Under this width an action row stacks its buttons. */
 export const compactActionRowMax = '420px';

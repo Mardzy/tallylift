@@ -1,7 +1,7 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { appHooks, clearErrors, more } from './helpers';
 
-// Silo: the AI coach. This file holds its settings part (#127); the chat itself comes with #128.
+// Silo: the AI coach. This file holds its settings part (#127) and its sheet and side panel (#168); the chat itself comes with #128.
 // Run alone with `pnpm e2e --grep @chat`. api.anthropic.com is always mocked: no real call, no real key.
 appHooks();
 
@@ -174,5 +174,113 @@ test.describe('AI coach settings', { tag: '@chat' }, () => {
         .filter(([, v]) => v.includes(KEY))
         .map(([k]) => k),
     ).toEqual(['tallylift.coach']);
+  });
+});
+
+// The sheet and side panel (#168). There is no button yet (#130), so each test opens it through its store, as the button will.
+const surface = (page: Page) => page.locator('[data-surface]');
+const openChat = (page: Page) =>
+  page.evaluate(async () =>
+    (await import(/* @vite-ignore */ '/src/features/chat/useChatStore' + '.ts')).chatStore.getState().open(),
+  );
+const content = (page: Page) => page.locator('.tl-ChatFrame__content');
+const width = async (page: Page) => (await content(page).boundingBox())!.width;
+
+test.describe('AI coach sheet and side panel', { tag: '@chat' }, () => {
+  test('360 px: a bottom sheet that Close, Escape and the scrim close', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await openChat(page);
+    await expect(surface(page)).toHaveAttribute('data-surface', 'sheet');
+    await expect
+      .poll(async () => {
+        const b = (await surface(page).boundingBox())!;
+        return Math.round(b.y + b.height);
+      })
+      .toBe(740);
+    expect((await surface(page).boundingBox())!.height).toBeGreaterThan(740 * 0.9);
+
+    await page.getByRole('button', { name: 'Close' }).click();
+    await expect(surface(page)).toHaveCount(0);
+
+    await openChat(page);
+    await page.keyboard.press('Escape');
+    await expect(surface(page)).toHaveCount(0);
+
+    await openChat(page);
+    await page.mouse.click(180, 10); // the scrim above the sheet
+    await expect(surface(page)).toHaveCount(0);
+  });
+
+  test('the header has a title and a Close button of 48 px, and no New conversation yet', async ({ page }) => {
+    await openChat(page);
+    await expect(page.getByRole('heading', { name: 'AI coach' })).toBeVisible();
+    const close = (await page.getByRole('button', { name: 'Close' }).boundingBox())!;
+    expect(close.width).toBeGreaterThanOrEqual(48);
+    expect(close.height).toBeGreaterThanOrEqual(48);
+    await expect(page.getByRole('button', { name: 'New conversation' })).toHaveCount(0);
+  });
+
+  test('Close returns focus to the element that opened it and leaves the scroll alone', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 500 });
+    await page.evaluate(() => window.scrollTo(0, 120));
+    const before = await page.evaluate(() => scrollY);
+    expect(before).toBeGreaterThan(0);
+    const opener = page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'More' });
+    await opener.focus();
+    await openChat(page);
+    await expect(surface(page)).toBeVisible();
+    await page.getByRole('button', { name: 'Close' }).click();
+    await expect(surface(page)).toHaveCount(0);
+    await expect(opener).toBeFocused();
+    expect(await page.evaluate(() => scrollY)).toBe(before);
+  });
+
+  test('820 px: a side panel of 400 px over the content, with no scrim, and the screen still works', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 820, height: 900 });
+    const full = await width(page);
+    await openChat(page);
+    await expect(surface(page)).toHaveAttribute('data-surface', 'panel');
+    await expect
+      .poll(async () => {
+        const b = (await surface(page).boundingBox())!;
+        return Math.round(b.x + b.width);
+      })
+      .toBe(820); // after the slide-in
+    expect((await surface(page).boundingBox())!.width).toBeCloseTo(400, 0);
+    expect(await width(page)).toBe(full);
+    // The screen behind takes taps: the exercises list still switches exercises.
+    await page.locator('ol[aria-label=Exercises] > li').nth(1).getByRole('button').first().click();
+    await expect(page.locator('h3')).toContainText('Cable Curl');
+    await expect(surface(page)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(surface(page)).toHaveCount(0);
+  });
+
+  test('1440 px: the panel sits beside the content, which narrows', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const full = await width(page);
+    await openChat(page);
+    await expect(surface(page)).toHaveAttribute('data-surface', 'inline');
+    const box = (await surface(page).boundingBox())!;
+    expect(box.width).toBeCloseTo(400, 0);
+    expect(await width(page)).toBeCloseTo(full - 400, 0);
+    await page.getByRole('button', { name: 'Close' }).click();
+    await expect(surface(page)).toHaveCount(0);
+    expect(await width(page)).toBeCloseTo(full, 0);
+  });
+
+  test('left-handed: the panel opens on the left and the header mirrors', async ({ page }) => {
+    await page.evaluate(() =>
+      localStorage.setItem('tallylift.settings', JSON.stringify({ theme: 'light', leftHanded: true })),
+    );
+    await page.reload();
+    await page.setViewportSize({ width: 820, height: 900 });
+    await openChat(page);
+    await expect.poll(async () => Math.round((await surface(page).boundingBox())!.x)).toBe(0); // after the slide-in
+    const title = (await page.getByRole('heading', { name: 'AI coach' }).boundingBox())!;
+    const close = (await page.getByRole('button', { name: 'Close' }).boundingBox())!;
+    expect(close.x).toBeLessThan(title.x);
   });
 });

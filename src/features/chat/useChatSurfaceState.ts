@@ -1,0 +1,57 @@
+import * as React from 'react';
+import { useSettings } from '../../shared/settings';
+import { breakpointMedium, breakpointWide, useMediaQuery } from '../../ui';
+import { surfaceMode, type SurfaceMode } from './surfaceMode';
+import { chatStore, useChatStore } from './useChatStore';
+
+export interface ChatSurfaceState {
+  isOpen: boolean;
+  mode: SurfaceMode;
+  /** Left-handed mode: the panel opens on the left and the header mirrors. */
+  mirrored: boolean;
+  close: () => void;
+  onOpenChange: (_: unknown, data: { open: boolean }) => void;
+}
+
+/** The surface for the current width, and closing it with focus going back to what opened it. */
+export function useChatSurfaceState(): ChatSurfaceState {
+  const isOpen = useChatStore(s => s.isOpen);
+  const close = useChatStore(s => s.close);
+  const medium = useMediaQuery(`(min-width: ${breakpointMedium})`);
+  const wide = useMediaQuery(`(min-width: ${breakpointWide})`);
+  const { leftHanded } = useSettings();
+  const wasOpen = React.useRef(false);
+  React.useEffect(() => {
+    if (isOpen) {
+      wasOpen.current = true;
+      return;
+    }
+    if (!wasOpen.current) return;
+    wasOpen.current = false;
+    const { opener } = chatStore.getState();
+    // After the drawer has unmounted and released its focus trap.
+    const timer = setTimeout(() => opener?.focus(), 0);
+    return () => clearTimeout(timer);
+  }, [isOpen]);
+  // Escape closes it wherever focus is: beside the content, or on the screen behind a side panel.
+  React.useEffect(() => {
+    if (!isOpen) return;
+    const escape = (e: KeyboardEvent) => e.key === 'Escape' && close();
+    window.addEventListener('keydown', escape);
+    return () => window.removeEventListener('keydown', escape);
+  }, [isOpen, close]);
+  const onOpenChange = React.useCallback(
+    (_: unknown, data: { open: boolean }) => {
+      if (!data.open) close();
+    },
+    [close],
+  );
+  return { isOpen, mode: surfaceMode({ medium, wide }), mirrored: leftHanded, close, onOpenChange };
+}
+
+/** Whether the panel is open beside the content, which then narrows. */
+export function useChatInlineOpen(): boolean {
+  const isOpen = useChatStore(s => s.isOpen);
+  const wide = useMediaQuery(`(min-width: ${breakpointWide})`);
+  return isOpen && wide;
+}

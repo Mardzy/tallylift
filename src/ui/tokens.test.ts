@@ -9,6 +9,7 @@ describe('tokens', () => {
     expect([t.breakpointMedium, t.breakpointLarge, t.contentMaxWidth, t.compactActionRowMax].join()).toBe(
       '600px,1024px,720px,420px',
     );
+    expect([t.breakpointWide, t.chatPanelWidth].join()).toBe('1440px,400px');
     expect([t.iconTileSize, t.listPaneWidth, t.detailMaxWidth].join()).toBe('32px,360px,960px');
   });
 
