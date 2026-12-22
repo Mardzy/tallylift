@@ -17,8 +17,8 @@ export function ExerciseCues() {
         <Body1 className={classes.note}>{text.noCues}</Body1>
       ) : (
         <ListGroup>
-          {cues.map(cue => (
-            <ListRow key={cue} title={cue} mirrored={mirrored} />
+          {cues.map((cue, i) => (
+            <ListRow key={`${i}-${cue}`} title={cue} mirrored={mirrored} />
           ))}
         </ListGroup>
       )}

@@ -98,6 +98,21 @@ describe('ExerciseDetailScreen', () => {
     expect(screen.getByText(/Archived: hidden from pickers/)).toBeTruthy();
   });
 
+  it('mirrors the title bar and the action row when left-handed', async () => {
+    const classesOf = async () => {
+      const { unmount } = show('Leg Press');
+      const archive = await screen.findByRole('button', { name: 'Archive' });
+      const result = [screen.getByRole('banner').className, archive.parentElement!.className];
+      unmount();
+      return result;
+    };
+    const right = await classesOf();
+    setSettings({ leftHanded: true });
+    const left = await classesOf();
+    expect(left[0]).not.toBe(right[0]);
+    expect(left[1]).not.toBe(right[1]);
+  });
+
   it('has no Back when the shell shows none', async () => {
     show('Cable Curl', null);
     await screen.findByRole('heading', { level: 1, name: 'Cable Curl' });
