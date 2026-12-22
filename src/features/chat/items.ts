@@ -23,12 +23,20 @@ export type ChatItem =
   /** A write waiting for Apply (`proposal` is the id `AgentWrites.proposal` reads). */
   | { key: string; kind: 'proposal'; proposal: string; reason: ProposalReason; state: ProposalState }
   /** A call that failed; `code` is a tool failure code. */
-  | { key: string; kind: 'failed'; tool: string; code: string }
+  | { key: string; kind: 'failed'; tool: string; code: string; candidates?: string[] }
   | { key: string; kind: 'error'; code: ErrorCode; retryAfter?: number }
   /** Claude was cut off after too many steps. */
   | { key: string; kind: 'stepLimit' };
 
 export type ChatStatus = 'idle' | 'working' | 'paused';
+
+/** The names a failed command offered instead (`detail.candidates`), when it offered any. */
+export function candidatesOf(detail: unknown): string[] | undefined {
+  const list = (detail as { candidates?: unknown } | null | undefined)?.candidates;
+  if (!Array.isArray(list)) return undefined;
+  const names = list.filter((name): name is string => typeof name === 'string' && name !== '');
+  return names.length > 0 ? names : undefined;
+}
 
 /** The loop's `text` event: grow the answer in progress, or start one after anything else. */
 export function appendText(items: ChatItem[], delta: string, key: string): ChatItem[] {
@@ -67,7 +75,16 @@ export function applyEvent(items: ChatItem[], event: LoopEvent, key: string): Ch
     case 'proposal':
       return [...items, { key, kind: 'proposal', proposal: event.id, reason: event.reason, state: 'waiting' }];
     case 'failed':
-      return [...items, { key, kind: 'failed', tool: event.tool, code: event.code }];
+      return [
+        ...items,
+        {
+          key,
+          kind: 'failed',
+          tool: event.tool,
+          code: event.code,
+          ...(candidatesOf(event.detail) && { candidates: candidatesOf(event.detail) }),
+        } as ChatItem,
+      ];
   }
 }
 
@@ -105,4 +122,15 @@ export function cancelWaiting(items: ChatItem[]): ChatItem[] {
   return items.map(item =>
     item.kind === 'proposal' && item.state === 'waiting' ? { ...item, state: 'cancelled' } : item,
   );
+}
+
+/** The last thing the person said, which Try again sends once more. */
+export function lastUserText(items: ChatItem[]): string | null {
+  const last = items.findLast(item => item.kind === 'user');
+  return last?.kind === 'user' ? last.text : null;
+}
+
+/** The transcript without its error notices: a retry replaces them with whatever comes next. */
+export function withoutNotices(items: ChatItem[]): ChatItem[] {
+  return items.filter(item => item.kind !== 'error');
 }

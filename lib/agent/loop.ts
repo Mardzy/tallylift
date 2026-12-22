@@ -34,7 +34,7 @@ export type LoopEvent =
   /** A write waits for Apply: show its card (`writes.proposal(id)`). */
   | { type: 'proposal'; id: string; reason: ProposalReason }
   /** A call failed; `code` is a tool failure code. */
-  | { type: 'failed'; tool: string; code: string };
+  | { type: 'failed'; tool: string; code: string; detail?: unknown };
 
 export type LoopResult =
   | { status: 'done' }
@@ -136,7 +136,7 @@ interface Session {
 async function runRead(s: Session, tool: ReadTool, use: ToolUse, ctx: CommandContext): Promise<ToolResult> {
   const out = await callRead(tool, s.store, ctx, use.input);
   if (out.status === 'read') return result(use.id, out);
-  s.emit({ type: 'failed', tool: use.name, code: out.code });
+  s.emit({ type: 'failed', tool: use.name, code: out.code, ...(out.detail ? { detail: out.detail } : {}) });
   return failedResult(use.id, out.code, out.detail);
 }
 
@@ -160,7 +160,7 @@ async function runTool(s: Session, use: ToolUse, index: number, p: Pending): Pro
     }
     p.waiting.set(out.proposal, [...slots, index]);
   } else if (out.status === 'failed') {
-    s.emit({ type: 'failed', tool: use.name, code: out.code });
+    s.emit({ type: 'failed', tool: use.name, code: out.code, ...(out.detail ? { detail: out.detail } : {}) });
     p.slots[index] = failedResult(use.id, out.code, out.detail);
   } else {
     s.emit({ type: 'action', tool: use.name, input: use.input, action: out.action, files: out.files });

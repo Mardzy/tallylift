@@ -36,3 +36,36 @@ export const floatingButtonStrings = {
   text: 'AI',
   label: 'AI coach',
 };
+
+/** What the AI coach says when it can't answer (#131). Retry resends the last message. */
+export const errorStrings = {
+  tryAgain: 'Try again',
+  fixKey: 'Fix the key',
+  newConversation: 'New conversation',
+  setUp: 'Set up the AI coach',
+  noKey: 'There is no API key on this device yet.',
+  badKey: "Anthropic didn't accept your API key.",
+  noCredit: 'Your Anthropic account is out of credit. Top up in the Claude Console, then try again.',
+  offline: "You're offline. Everything else in TallyLift still works and syncs later.",
+  rateLimited: ({ seconds }: { seconds?: number | undefined }) =>
+    seconds === undefined
+      ? 'Too many messages in a short time. Try again in a moment.'
+      : `Too many messages in a short time. Try again in ${seconds} ${seconds === 1 ? 'second' : 'seconds'}.`,
+  overloaded: 'Claude is busy right now. Try again in a moment.',
+  refused: "The AI coach can't help with that.",
+  tooLong: 'This conversation is too long to continue.',
+  unknown: 'Something went wrong talking to Claude, and nothing was half written.',
+  stepLimit: "The AI coach stopped after too many steps. Say what's still to do and it will carry on.",
+  notFound: "The AI coach couldn't find that, so nothing was written.",
+  notFoundPick: 'Did you mean one of these?',
+  stale: 'Your log changed on another device while the AI coach was working, so nothing was written.',
+};
+
+/** The chat without a key (#131): the empty chat's place, with no composer. */
+export const noKeyStrings = {
+  heading: 'Set up the AI coach',
+  pitch:
+    'Log and change things by typing. It uses your own Anthropic API key, billed to you, and your key never leaves this device.',
+  setUp: 'Set up the AI coach',
+  notNow: 'Not now',
+};

@@ -596,3 +596,94 @@ test.describe('AI coach button', { tag: '@chat' }, () => {
     await expect(page.locator('table tbody tr').first()).toContainText('80');
   });
 });
+
+// What the AI coach says when it can't answer (#131): every state is a canned API reply, never a real call.
+test.describe('AI coach states', { tag: '@chat' }, () => {
+  const log = (page: Page) => page.getByRole('log');
+  const ask = async (page: Page, replies: Parameters<typeof mockChat>[1]) => {
+    await mockChat(page, replies);
+    await openChat(page);
+    await send(page, 'Bench 80 for 8');
+  };
+
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.clock.setFixedTime(new Date(`${DAY}T18:00:00`));
+  });
+
+  test('with no key: the pitch, no composer, and Set up opens the AI coach screen; Not now closes', async ({
+    page,
+  }) => {
+    await mockChat(page, [], { key: false });
+    await openChat(page);
+    const sheet = page.getByRole('dialog', { name: 'AI coach' });
+    await expect(sheet.getByRole('heading', { name: 'Set up the AI coach' })).toBeVisible();
+    await expect(sheet.getByRole('textbox')).toHaveCount(0);
+    await sheet.getByRole('button', { name: 'Not now' }).click();
+    await expect(sheet).toBeHidden();
+    await openChat(page);
+    await page.getByRole('button', { name: 'Set up the AI coach' }).click();
+    await expect(page).toHaveURL(/#\/more\/coach$/);
+    await expect(sheet).toBeHidden();
+  });
+
+  test('a bad key says so and Fix the key opens the key form', async ({ page }) => {
+    await ask(page, [{ status: 401 }]);
+    await expect(log(page).getByText("Anthropic didn't accept your API key.")).toBeVisible();
+    await page.getByRole('button', { name: 'Fix the key' }).click();
+    await expect(page).toHaveURL(/#\/more\/coach\/key$/);
+  });
+
+  test('out of credit says to top up, and Try again resends the same message', async ({ page }) => {
+    await mockChat(page, [{ status: 402 }, { text: 'Logged.' }]);
+    await openChat(page);
+    await send(page, 'Bench 80 for 8');
+    await expect(log(page).getByText(/out of credit/)).toBeVisible();
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(log(page).getByText('Logged.')).toBeVisible();
+    await expect(log(page).getByText(/out of credit/)).toHaveCount(0);
+    await expect(log(page).getByText('Bench 80 for 8')).toHaveCount(1);
+  });
+
+  test('offline says everything else still works, and the composer stays usable', async ({ page }) => {
+    await ask(page, [{ offline: true }]);
+    await expect(log(page).getByText(/You're offline/)).toBeVisible();
+    await expect(page.getByRole('textbox', { name: 'Message the AI coach' })).toBeEnabled();
+  });
+
+  test('a rate limit says how long to wait', async ({ page }) => {
+    // The SDK retries a 429 twice (waiting as the API says) before it gives up.
+    const limited = { status: 429, retryAfter: 1 };
+    await ask(page, [limited, limited, limited]);
+    await expect(log(page).getByText(/Try again in 1 second\./)).toBeVisible();
+  });
+
+  test('overloaded says Claude is busy', async ({ page }) => {
+    // The SDK retries a 529 twice before it gives up.
+    await ask(page, [{ status: 529 }, { status: 529 }, { status: 529 }]);
+    await expect(log(page).getByText('Claude is busy right now. Try again in a moment.')).toBeVisible();
+  });
+
+  test('a refusal says so, with no button to retry', async ({ page }) => {
+    await ask(page, [{ stopReason: 'refusal' }]);
+    await expect(log(page).getByText("The AI coach can't help with that.")).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
+  });
+
+  test('too long offers a new conversation, which brings the empty chat back', async ({ page }) => {
+    await ask(page, [{ stopReason: 'model_context_window_exceeded' }]);
+    await expect(log(page).getByText('This conversation is too long to continue.')).toBeVisible();
+    await page.getByRole('button', { name: 'New conversation' }).last().click();
+    await expect(page.getByRole('heading', { name: 'What did you do, or what do you need?' })).toBeVisible();
+  });
+
+  test('a command that finds nothing says nothing was written', async ({ page }) => {
+    const before = await actual(page);
+    await ask(page, [
+      { tools: [['log_sets', { exercise: 'Bench Pres', sets: [{ load: 80, reps: 8 }] }]] },
+      { text: 'I could not find it.' },
+    ]);
+    await expect(log(page).getByText('I could not find it.')).toBeVisible();
+    expect(await actual(page)).toBe(before);
+  });
+});
