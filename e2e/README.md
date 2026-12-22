@@ -30,6 +30,7 @@ the literal text is what catches an unintended wording change.
 | `first-run.spec.ts` | `@first-run` | 5 First run and wizard |
 | `profile.spec.ts` | `@profile` | 6 Profile, settings and units |
 | `shell.spec.ts` | `@shell` | 7 App shell and navigation |
+| `dirty-guard.spec.ts` | `@shell` | The unsaved-changes guard's history handling, on a bare page (`src/shared/forms/historyGuard.ts`) |
 | `github-sync.spec.ts` | `@github-sync` | GitHub sync (#16), against a fake GitHub API via `page.route` |
 | `chat.spec.ts` | `@chat` | The AI coach (#117): its settings (#127), against a mocked `api.anthropic.com` via `page.route` |
 | `smoke.spec.ts` | `@smoke` | Not a silo: one fast test of the core journey (open the demo, log a set, reload), run by the `smoke` CI job on every PR |
