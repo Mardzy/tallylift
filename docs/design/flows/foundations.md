@@ -127,7 +127,7 @@ Paul's rules, as one component (`src/ui/Button`):
 | `Sheet` | `Drawer` (bottom) under 600 px, `Dialog` from 600 px | `components/sheetStyles.ts` | Train, filters, pickers |
 | `ConfirmDialog` | `Dialog` | `ConfirmDialog.tsx` | every destructive action |
 | `ListDetail` | – | – | Results, Exercises, Splits, Train from 1024 px |
-| Navigation: `NavBar`, `NavRail`, `NavSidebar` | `TabList` | the bar in `Shell.tsx` | the shell (`src/app/`) |
+| Navigation: `NavBar`, `NavRail`, `NavSidebar` | `Link` (not `TabList`: every item is a real link with `aria-current`, so it opens in a new tab and works with the hash routes) | the bar in the old `Shell.tsx` | the shell (`src/app/shell/`) |
 | Toast | Fluent `Toaster` | `toast.tsx` | #41 B1; top of the screen, with a real Undo |
 | Message bar | Fluent `MessageBar` | inline errors | offline, sync, validation, AI coach errors |
 

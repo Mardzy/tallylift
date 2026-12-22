@@ -11,13 +11,13 @@ const MODES = {
 
 /** The sizes the gallery is shot at; the other projects skip it. */
 const SIZES = ['visual-phone', 'visual-laptop'];
-const GALLERY = '#/profile/settings/developer/gallery';
+const GALLERY = '#/more/settings/developer/gallery';
 const TAP = 48;
 
 const openGallery = async (page: Page) => {
   await page.goto('/');
   await startSample(page);
-  await page.goto(`/#/profile/settings/developer`);
+  await page.goto(`/#/more/settings/developer`);
   await page.getByRole('link', { name: 'UI gallery' }).click();
   await expect(page).toHaveURL(new RegExp(`${GALLERY}$`));
   await expect(page.getByRole('region', { name: 'UI components' })).toBeVisible();

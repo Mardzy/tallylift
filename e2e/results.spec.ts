@@ -39,7 +39,7 @@ test.describe("Results and past days", { tag: "@results" }, () => {
     });
 
     test("the highlighted tab matches where you are", async ({ page }) => {
-      const more = nav(page).getByRole("button", { name: "More" });
+      const more = nav(page).getByRole("link", { name: "More", exact: true });
       for (const [hash, on] of [["today", "Train"], ["history", "Results"], ["exercises/Cable%20Curl", "More"], ["splits/new", "More"], ["build", "More"], ["profile/edit", "More"], ["oneoff", "Train"]] as const) {
         await page.goto(`/#/${hash}`);
         for (const name of ["Train", "Results"]) {

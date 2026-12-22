@@ -1,0 +1,54 @@
+import { makeResetStyles, makeStaticStyles, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
+import { bottomBarHeight, contentMaxWidth } from '../../ui';
+
+export const shellClassNames = { root: 'tl-Shell', content: 'tl-Shell__content' };
+
+/** Page resets every screen relies on: no default margin, and padding inside a box's width. */
+export const useShellGlobalStyles = makeStaticStyles({
+  '*': { boxSizing: 'border-box' },
+  'html, body': { margin: '0' },
+  body: { overflowX: 'clip' },
+});
+
+const useRootBaseClassName = makeResetStyles({
+  display: 'flex',
+  minHeight: '100dvh',
+  backgroundColor: tokens.colorNeutralBackground3,
+  color: tokens.colorNeutralForeground1,
+  fontFamily: tokens.fontFamilyBase,
+});
+
+const useContentBaseClassName = makeResetStyles({
+  flexGrow: '1',
+  flexBasis: '0',
+  minWidth: tokens.spacingHorizontalNone,
+});
+
+const useStyles = makeStyles({
+  mirrored: { flexDirection: 'row-reverse' },
+  // Under 600 px the bar is fixed along the bottom, so the content stops above it.
+  withBar: { paddingBottom: `calc(${bottomBarHeight} + env(safe-area-inset-bottom))` },
+  // From 600 px one column, centred.
+  column: { maxWidth: contentMaxWidth, marginInline: 'auto', width: '100%' },
+  // From 1024 px the screens lay out their own panes.
+  wide: { maxWidth: 'none' },
+});
+
+export function useShellStyles(props: {
+  layout: 'bar' | 'rail' | 'sidebar';
+  mirrored: boolean;
+  className?: string | undefined;
+}) {
+  const root = useRootBaseClassName();
+  const content = useContentBaseClassName();
+  const classes = useStyles();
+  return {
+    root: mergeClasses(shellClassNames.root, root, props.mirrored && classes.mirrored, props.className),
+    content: mergeClasses(
+      shellClassNames.content,
+      content,
+      props.layout === 'bar' && classes.withBar,
+      props.layout === 'rail' && classes.column,
+    ),
+  };
+}

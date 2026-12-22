@@ -13,11 +13,7 @@ export function KeyRoute() {
   }, [first]);
   if (first) return null;
   return (
-    <CoachPage
-      title={replacing ? strings.replaceKeyTitle : strings.addKeyTitle}
-      backHref="#/more/coach"
-      backLabel={strings.backToCoach}
-    >
+    <CoachPage title={replacing ? strings.replaceKeyTitle : strings.addKeyTitle}>
       <KeyScreen />
     </CoachPage>
   );
