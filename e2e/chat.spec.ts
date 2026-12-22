@@ -49,7 +49,7 @@ test.describe('AI coach settings', { tag: '@chat' }, () => {
 
   test('More has an AI coach row; with no key it says Not set up and Set up opens About', async ({ page }) => {
     await more(page, /AI coach/);
-    await expect(page).toHaveURL(/#\/more\/coach\/(about|key)$/);
+    await expect(page).toHaveURL(/#\/more\/coach$/);
     await expect(page.getByRole('heading', { name: 'AI coach', level: 1 })).toBeVisible();
     await expect(page.getByText('Not set up')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Remove key' })).toHaveCount(0);
@@ -86,7 +86,7 @@ test.describe('AI coach settings', { tag: '@chat' }, () => {
     await page.goto('/#/more/coach/key');
     await expect(page).toHaveURL(/#\/more\/coach\/about$/);
     await page.getByRole('link', { name: 'Back', exact: true }).click();
-    await expect(page).toHaveURL(/#\/more\/coach\/(about|key)$/);
+    await expect(page).toHaveURL(/#\/more\/coach$/);
     await page.getByRole('link', { name: 'Back', exact: true }).click();
     await expect(page).toHaveURL(/#\/more$/);
   });
@@ -105,7 +105,7 @@ test.describe('AI coach settings', { tag: '@chat' }, () => {
     await mockAnthropic(page, 200);
     await page.getByLabel('Anthropic API key').fill(KEY);
     await page.getByRole('button', { name: 'Check and save' }).click();
-    await expect(page).toHaveURL(/#\/more\/coach\/(about|key)$/);
+    await expect(page).toHaveURL(/#\/more\/coach$/);
     await expect(page.getByRole('status').getByText('Key checked. The AI coach is ready')).toBeVisible();
     await expect(page.getByText('Ready', { exact: true })).toBeVisible();
     await expect(page.getByText('Opus 5.5 · key ending x7Qa')).toBeVisible();
