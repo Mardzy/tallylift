@@ -37,6 +37,8 @@ const useStyles = makeStyles({
     minWidth: tokens.spacingHorizontalNone,
     minHeight: tapTarget,
     alignSelf: 'center',
+    // Fluent reserves 2 px under the field for its accent line, which is switched off here.
+    paddingBottom: tokens.spacingVerticalNone,
     display: 'flex',
     alignItems: 'center',
     border: 'none',
@@ -50,8 +52,12 @@ const useStyles = makeStyles({
     },
     ':focus-within::after': { display: 'none' },
   },
+  // Fluent's textarea has its own 52 px minimum height; it is cleared so one row is exactly a button tall: the line
+  // plus equal padding above and below fills tapTarget.
   text: {
-    paddingBlock: tokens.spacingVerticalS,
+    display: 'block',
+    minHeight: '0',
+    paddingBlock: `calc((${tapTarget} - ${tokens.lineHeightBase300}) / 2)`,
     paddingInline: tokens.spacingHorizontalXS,
   },
   hint: { color: tokens.colorNeutralForeground3 },
