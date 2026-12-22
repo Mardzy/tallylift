@@ -117,9 +117,24 @@ describe('ChatSurface', () => {
     expect(screen.getByLabelText('Note')).toBe(input);
   });
 
-  it('has a 48 px title row of icon buttons named for what they do', () => {
+  it('has icon buttons of at least 48 px, named for what they do', () => {
     open(820, { hasMessages: true });
     expect(screen.getByRole('heading', { name: 'AI coach' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy();
+    for (const name of ['New conversation', 'Close']) {
+      const style = getComputedStyle(screen.getByRole('button', { name }));
+      expect(parseInt(style.minHeight, 10), name).toBeGreaterThanOrEqual(48);
+      expect(parseInt(style.minWidth, 10), name).toBeGreaterThanOrEqual(48);
+    }
+  });
+
+  it('keeps its children mounted across Close, so the conversation survives', () => {
+    open(820, { children: <input aria-label="Note" /> });
+    const input = screen.getByLabelText('Note') as HTMLInputElement;
+    fireEvent.change(input, { target: { value: 'typed' } });
+    act(() => chatStore.getState().close());
+    expect(chatStore.getState().isOpen).toBe(false);
+    act(() => chatStore.getState().open());
+    expect(screen.getByLabelText('Note')).toBe(input);
+    expect(input.value).toBe('typed');
   });
 });

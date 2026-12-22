@@ -21,6 +21,8 @@ let state: ChatState = {
   isOpen: false,
   opener: null,
   open: () => {
+    // Already open: keep the first opener, so Close gives focus back to the screen, not to something inside the chat.
+    if (state.isOpen) return;
     const active = document.activeElement;
     set({ isOpen: true, opener: active instanceof HTMLElement && active !== document.body ? active : null });
   },

@@ -51,6 +51,33 @@ describe('useChatSurfaceState', () => {
     expect(result.current.isOpen).toBe(false);
   });
 
+  it('leaves an Escape that dismisses a dialog or menu inside or behind it alone', () => {
+    stubMatchMedia(820);
+    const menu = document.createElement('div');
+    menu.setAttribute('role', 'menu');
+    const item = document.createElement('button');
+    menu.append(item);
+    document.body.append(menu);
+    const { result } = renderHook(() => useChatSurfaceState());
+    act(() => chatStore.getState().open());
+    act(() => void item.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+    expect(result.current.isOpen).toBe(true);
+    act(
+      () => void item.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })),
+    );
+    menu.remove();
+  });
+
+  it('ignores an Escape that something already handled', () => {
+    stubMatchMedia(820);
+    const { result } = renderHook(() => useChatSurfaceState());
+    act(() => chatStore.getState().open());
+    const handled = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+    handled.preventDefault();
+    act(() => void window.dispatchEvent(handled));
+    expect(result.current.isOpen).toBe(true);
+  });
+
   it('gives focus back to the opener after closing', () => {
     vi.useFakeTimers();
     stubMatchMedia(820);

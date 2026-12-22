@@ -36,7 +36,14 @@ export function useChatSurfaceState(): ChatSurfaceState {
   // Escape closes it wherever focus is: beside the content, or on the screen behind a side panel.
   React.useEffect(() => {
     if (!isOpen) return;
-    const escape = (e: KeyboardEvent) => e.key === 'Escape' && close();
+    const escape = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      // Escape that dismisses a menu, popover or dialog (in the chat or on the screen behind) is theirs, not ours.
+      const layer =
+        e.target instanceof Element ? e.target.closest('[role="dialog"],[role="menu"],[role="listbox"]') : null;
+      if (layer && !layer.hasAttribute('data-surface')) return;
+      close();
+    };
     window.addEventListener('keydown', escape);
     return () => window.removeEventListener('keydown', escape);
   }, [isOpen, close]);

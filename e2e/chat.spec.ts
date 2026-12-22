@@ -220,20 +220,24 @@ test.describe('AI coach sheet and side panel', { tag: '@chat' }, () => {
     await expect(page.getByRole('button', { name: 'New conversation' })).toHaveCount(0);
   });
 
-  test('Close returns focus to the element that opened it and leaves the scroll alone', async ({ page }) => {
-    await page.setViewportSize({ width: 360, height: 500 });
-    await page.evaluate(() => window.scrollTo(0, 120));
-    const before = await page.evaluate(() => scrollY);
-    expect(before).toBeGreaterThan(0);
-    const opener = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'More' });
-    await opener.focus();
-    await openChat(page);
-    await expect(surface(page)).toBeVisible();
-    await page.getByRole('button', { name: 'Close' }).click();
-    await expect(surface(page)).toHaveCount(0);
-    await expect(opener).toBeFocused();
-    expect(await page.evaluate(() => scrollY)).toBe(before);
-  });
+  for (const how of ['Close', 'Escape', 'scrim'] as const) {
+    test(`${how} returns focus to the element that opened it and leaves the scroll alone`, async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 500 });
+      await page.evaluate(() => window.scrollTo(0, 120));
+      const before = await page.evaluate(() => scrollY);
+      expect(before).toBeGreaterThan(0);
+      const opener = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'More' });
+      await opener.focus();
+      await openChat(page);
+      await expect(surface(page)).toBeVisible();
+      if (how === 'Close') await page.getByRole('button', { name: 'Close' }).click();
+      else if (how === 'Escape') await page.keyboard.press('Escape');
+      else await page.mouse.click(180, 10);
+      await expect(surface(page)).toHaveCount(0);
+      await expect(opener).toBeFocused();
+      expect(await page.evaluate(() => scrollY)).toBe(before);
+    });
+  }
 
   test('820 px: a side panel of 400 px over the content, with no scrim, and the screen still works', async ({
     page,
@@ -282,5 +286,18 @@ test.describe('AI coach sheet and side panel', { tag: '@chat' }, () => {
     const title = (await page.getByRole('heading', { name: 'AI coach' }).boundingBox())!;
     const close = (await page.getByRole('button', { name: 'Close' }).boundingBox())!;
     expect(close.x).toBeLessThan(title.x);
+  });
+
+  test('left-handed at 1440 px: the panel sits on the left and the content on the right', async ({ page }) => {
+    await page.evaluate(() =>
+      localStorage.setItem('tallylift.settings', JSON.stringify({ theme: 'light', leftHanded: true })),
+    );
+    await page.reload();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openChat(page);
+    await expect(surface(page)).toHaveAttribute('data-surface', 'inline');
+    const panel = (await surface(page).boundingBox())!;
+    const main = (await content(page).boundingBox())!;
+    expect(panel.x).toBeLessThan(main.x);
   });
 });

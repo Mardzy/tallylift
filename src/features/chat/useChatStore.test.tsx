@@ -26,4 +26,15 @@ describe('useChatStore', () => {
     chatStore.getState().open();
     expect(chatStore.getState().opener).toBeNull();
   });
+
+  it('keeps the first opener when opened again while open', () => {
+    const first = document.createElement('button');
+    const second = document.createElement('button');
+    document.body.append(first, second);
+    first.focus();
+    chatStore.getState().open();
+    second.focus();
+    chatStore.getState().open();
+    expect(chatStore.getState().opener).toBe(first);
+  });
 });

@@ -67,7 +67,8 @@ export function ChatSurface({ children, hasMessages = false, onNewConversation =
             {body}
           </OverlayDrawer>
         )}
-        {isOpen ? createPortal(children, host) : null}
+        {/* Always mounted, so the conversation survives Close; the host moves into the drawer while it is open. */}
+        {createPortal(children, host)}
       </ChatSurfaceProvider>
     </FluentProvider>
   );
