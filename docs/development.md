@@ -21,6 +21,11 @@ disk; clear the site's data to reset it. First time with pnpm or Node? See [CONT
 `pnpm build-storybook` writes `storybook-static/` (with `index.json`, the list of stories). Viewports are the visual
 tests' sizes (`e2e/visual/sizes.ts`).
 
+Without a dev server, an agent can run one story or look at renders: `pnpm stories:run <story-id>` runs the story's
+`play` function and prints PASS or FAIL, the console errors and a screenshot path (exit 1 on FAIL), and
+`pnpm stories:shots <story-id | area>` writes a PNG per story (an area is an id prefix such as `ui-button`). Both serve
+`storybook-static/` (building it first if missing) with Playwright and write to `test-results/stories/`, or `--out <folder>`.
+
 The design docs live in Storybook: **Docs > Tokens** (every token value, computed from the theme in `src/theme.ts` and
 `src/ui/tokens.ts`, light and dark) and **Docs > Foundations** (buttons rules, the component list, shared states).
 [`docs/design/flows/foundations.md`](design/flows/foundations.md) keeps the decisions and their reasons.
