@@ -11,12 +11,16 @@ const SETTINGS = [
   ['ANDROID_KEY_PASSWORD', 'keyPassword'],
 ] as const;
 
+// Java properties escapes, as Gradle reads them: `C:\\keys\\r.jks` in the file is `C:\keys\r.jks`.
+const ESCAPES: Record<string, string> = { t: '\t', n: '\n', r: '\r', f: '\f' };
+const unescapeValue = (value: string): string => value.replace(/\\(.)/g, (_, char: string) => ESCAPES[char] ?? char);
+
 export function parseProperties(text: string): Record<string, string> {
   const result: Record<string, string> = {};
   for (const line of text.split(/\r?\n/)) {
-    const match = /^\s*([^#!=\s][^=]*?)\s*=\s*(.*?)\s*$/.exec(line);
+    const match = /^\s*([^#!=:\s][^=:]*?)\s*[=:]\s*(.*?)\s*$/.exec(line);
     const [, key, value] = match ?? [];
-    if (key !== undefined && value !== undefined) result[key] = value;
+    if (key !== undefined && value !== undefined) result[key] = unescapeValue(value);
   }
   return result;
 }

@@ -28,4 +28,17 @@ describe('android signing check', () => {
       'storeFile must be an absolute path, got "keys/release.jks"',
     ]);
   });
+
+  it('prefers the environment over keystore.properties', () => {
+    const properties = { storeFile: 'relative.jks', storePassword: 'x', keyAlias: 'y', keyPassword: 'z' };
+    expect(signingProblems(env, properties)).toEqual([]);
+    expect(signingProblems({ ...env, ANDROID_KEYSTORE_PATH: '' }, properties)).toHaveLength(1);
+  });
+
+  it('reads properties like Java: colon separator and escaped backslashes', () => {
+    expect(parseProperties('storeFile: C:\\\\keys\\\\r.jks\nkeyAlias=a')).toEqual({
+      storeFile: 'C:\\keys\\r.jks',
+      keyAlias: 'a',
+    });
+  });
 });
