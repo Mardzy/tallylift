@@ -1,0 +1,56 @@
+import { validatePlan, type PlanIssue, type PlanSession, type PlanSlot } from '../../../lib/templates';
+
+export const MIN_SETS = 1;
+export const MAX_SETS = 10;
+const DEFAULT_KG = 20;
+
+/** The list with one item moved one place, or the same list at either end. */
+export function move<T>(list: readonly T[], index: number, by: -1 | 1): T[] {
+  const to = index + by;
+  if (index < 0 || index >= list.length || to < 0 || to >= list.length) return [...list];
+  const out = [...list];
+  [out[index], out[to]] = [out[to] as T, out[index] as T];
+  return out;
+}
+
+export const removeAt = <T>(list: readonly T[], index: number): T[] => list.filter((_, i) => i !== index);
+
+/** A new slot: 3 sets of 8-12, starting at the weight of the one before it. */
+export function newSlot(session: PlanSession, exercise: string): PlanSlot {
+  return { exercise, sets: 3, reps: [8, 12], kg: session.slots.at(-1)?.kg ?? DEFAULT_KG };
+}
+
+export const withSlots = (session: PlanSession, slots: PlanSlot[]): PlanSession => ({ ...session, slots });
+
+export function editSlot(session: PlanSession, index: number, change: Partial<PlanSlot>): PlanSession {
+  return withSlots(
+    session,
+    session.slots.map((slot, i) => (i === index ? { ...slot, ...change } : slot)),
+  );
+}
+
+/** What is wrong with this session on its own; the rotation is the caller's. */
+export function sessionIssues(session: PlanSession): PlanIssue[] {
+  const alone = { name: '', description: '', rotation: [session.name], sessions: [session] };
+  return validatePlan(alone).filter(i => !i.code.startsWith('rotation-'));
+}
+
+/** The issues about the session's name, shown under its field, and the rest, shown above the list. */
+export function splitIssues(issues: readonly PlanIssue[]): { name: PlanIssue[]; other: PlanIssue[] } {
+  const name = issues.filter(i => i.code.startsWith('session-name-'));
+  return { name, other: issues.filter(i => !name.includes(i)) };
+}
+
+/** The session's own issues and the ones the caller found, each once, name issues apart from the rest. */
+export function shownIssues(
+  session: PlanSession,
+  extra: readonly PlanIssue[],
+): { name: PlanIssue[]; other: PlanIssue[] } {
+  const seen = new Set<string>();
+  return splitIssues(
+    [...sessionIssues(session), ...extra].filter(i => {
+      const key = JSON.stringify(i);
+      return seen.has(key) ? false : (seen.add(key), true);
+    }),
+  );
+}

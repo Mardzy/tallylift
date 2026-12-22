@@ -151,3 +151,24 @@ test.describe('gallery buttons and action rows', () => {
     },
   );
 });
+
+test.describe('gallery plan editor', () => {
+  test.beforeEach(async ({ page: _page }, info) => {
+    test.skip(!SIZES.includes(info.project.name), 'the gallery is shot at phone and laptop only');
+  });
+
+  test('every plan editor button is 48 px tall', { tag: ['@shell', '@key'] }, async ({ page }) => {
+    await openGallery(page);
+    const buttons = page
+      .locator('section')
+      .filter({ has: page.getByRole('heading', { name: 'Plan editor' }) })
+      .locator('button:visible');
+    const count = await buttons.count();
+    expect(count).toBeGreaterThan(6);
+    for (let i = 0; i < count; i++) {
+      const box = (await buttons.nth(i).boundingBox())!;
+      const name = (await buttons.nth(i).getAttribute('aria-label')) ?? (await buttons.nth(i).innerText());
+      expect(box.height, `${name} height`).toBeCloseTo(BUTTON, 0);
+    }
+  });
+});
