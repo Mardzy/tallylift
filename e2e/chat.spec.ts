@@ -420,6 +420,7 @@ test.describe('AI coach button', { tag: '@chat' }, () => {
   });
 
   test('reads "AI" with a chat icon and is announced as "AI coach"', async ({ page }) => {
+    await tab(page, 'Results').click(); // Train has its steppers under the button at first scroll, so it yields there
     const button = coachButton(page);
     await expect(button).toBeVisible();
     await expect(button).toHaveText('AI');
@@ -489,8 +490,6 @@ test.describe('AI coach button', { tag: '@chat' }, () => {
       scrollBy(0, set.getBoundingClientRect().top - ai.getBoundingClientRect().top);
     });
     await expect(button).toHaveAttribute('aria-hidden', 'true');
-    await page.evaluate(() => scrollTo(0, 0));
-    await expect(button).not.toHaveAttribute('aria-hidden', 'true');
   });
 
   test('it is not on the AI coach settings screens', async ({ page }) => {
@@ -502,12 +501,14 @@ test.describe('AI coach button', { tag: '@chat' }, () => {
   });
 
   test('with no key it still shows and opens the AI coach', async ({ page }) => {
+    await tab(page, 'Results').click(); // Train has its steppers under the button at first scroll, so it yields there
     await coachButton(page).click();
     await expect(page.getByRole('dialog', { name: 'AI coach' })).toBeVisible();
   });
 
   for (const hand of ['right', 'left'] as const) {
     test(`360 px, ${hand}-handed: it sits above the bar, on the ${hand}, clear of the bar`, async ({ page }) => {
+      await tab(page, 'Results').click(); // Train has its steppers under the button at first scroll, so it yields there
       if (hand === 'left') await leftHanded(page);
       const b = (await coachButton(page).boundingBox())!;
       const bar = (await page.getByRole('navigation', { name: 'Main' }).boundingBox())!;
@@ -518,6 +519,7 @@ test.describe('AI coach button', { tag: '@chat' }, () => {
   }
 
   test('820 px: the content corner, 24 px in, clear of the rail', async ({ page }) => {
+    await tab(page, 'Results').click(); // Train has its steppers under the button at first scroll, so it yields there
     await page.setViewportSize({ width: 820, height: 900 });
     const b = (await coachButton(page).boundingBox())!;
     const rail = (await page.getByRole('navigation', { name: 'Main' }).boundingBox())!;
@@ -527,6 +529,7 @@ test.describe('AI coach button', { tag: '@chat' }, () => {
   });
 
   test('it fades out while a primary button is under it and comes back when that is gone', async ({ page }) => {
+    await tab(page, 'Results').click(); // Train has its steppers under the button at first scroll, so it yields there
     await expect(coachButton(page)).toBeVisible();
     const b = (await coachButton(page).boundingBox())!;
     await page.evaluate(top => {
