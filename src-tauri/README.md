@@ -52,8 +52,8 @@ rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-andro
 4. In the app tap **Try with sample data**, open an exercise on Train and save a set.
 5. Check the file on the phone (debug builds allow `run-as`):
    ```sh
-   adb shell run-as app.tallylift.spike find . -name "$(date +%F).md"
-   adb shell run-as app.tallylift.spike cat <path printed above>
+   adb shell run-as app.tallylift find . -name "$(date +%F).md"
+   adb shell run-as app.tallylift cat <path printed above>
    ```
 
 Then close and reopen the app and check the set is still there. The [e2e tests](../e2e/README.md) can't cover any of
@@ -96,4 +96,4 @@ Treat the steps above as untested until they have been run.
    a product.
 3. **fs scope.** Picked folders are granted at runtime and persisted-scope restores them. The static scope covers only
    the app's own folders: `$APPDATA`, `$APPLOCALDATA`, `$APPCONFIG` and the Android app data dirs
-   (`/data/user/0/app.tallylift.spike`, `/data/data/app.tallylift.spike`).
+   (`/data/user/0/app.tallylift`, `/data/data/app.tallylift`).
