@@ -691,6 +691,36 @@ test.describe('AI coach states', { tag: '@chat' }, () => {
     await expect(log(page).getByText('Bench 80 for 8')).toBeVisible();
   });
 
+  test('a change to a log that moved on says nothing was written, and Try again sends the message once more', async ({
+    page,
+  }) => {
+    const before = await actual(page);
+    await ask(page, [
+      // The set is 20 x 8 in the file; the model saw something else, so the guard refuses.
+      {
+        tools: [
+          [
+            'edit_set',
+            {
+              date: '2026-12-04',
+              exercise: 'Cable Curl',
+              set: 1,
+              expected: { load: 99, reps: 8 },
+              load: 80, // a number the person typed, so no confirm card
+            },
+          ],
+        ],
+      },
+      { text: 'It changed elsewhere.' },
+      { text: 'Fixed.' },
+    ]);
+    await expect(log(page).getByText(/Your log changed on another device/)).toBeVisible();
+    expect(await actual(page)).toBe(before);
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(log(page).getByText('Fixed.')).toBeVisible();
+    await expect(log(page).getByText(/Your log changed on another device/)).toHaveCount(0);
+  });
+
   test('a command that finds nothing: the notice offers the names it found, and a button sends one', async ({
     page,
   }) => {

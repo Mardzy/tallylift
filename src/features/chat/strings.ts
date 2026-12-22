@@ -58,6 +58,7 @@ export const errorStrings = {
   stepLimit: "The AI coach stopped after too many steps. Say what's still to do and it will carry on.",
   notFound: "The AI coach couldn't find that, so nothing was written.",
   notFoundPick: 'Did you mean one of these?',
+  undoStale: 'Your log changed on another device, so nothing was undone.',
   stale: 'Your log changed on another device while the AI coach was working, so nothing was written.',
 };
 

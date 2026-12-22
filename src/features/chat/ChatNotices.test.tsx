@@ -154,6 +154,7 @@ describe('a command the guards refuse', () => {
     await waitFor(() => expect(within(dialog).getByText('Logged to Incline Press.')).toBeTruthy());
     expect(requests).toHaveLength(3);
     expect(within(dialog).queryByText(errorStrings.notFound)).toBeNull();
+    expect(document.activeElement).toBe(within(dialog).getByRole('textbox', { name: 'Message the AI coach' }));
   });
 
   it('stale says nothing was written, and Try again sends that turn’s message once more and clears the notice', async () => {
