@@ -19,7 +19,6 @@ export interface MoreItem {
 
 /**
  * Every More item, in display order. The More screen (under 1024 px) and the sidebar (from 1024 px) show this list.
- * GitHub sync opens Settings until its own screen, `#/more/sync`, arrives with #91.
  */
 export const MORE_ITEMS: readonly MoreItem[] = [
   { id: 'profile', group: 'you', href: '#/profile', tile: 'blue' },
@@ -27,7 +26,7 @@ export const MORE_ITEMS: readonly MoreItem[] = [
   { id: 'splits', group: 'training', href: '#/splits', tile: 'purple' },
   { id: 'exercises', group: 'training', href: '#/exercises', tile: 'orange' },
   { id: 'settings', group: 'app', href: '#/more/settings', tile: 'slate' },
-  { id: 'githubSync', group: 'app', href: '#/more/settings', tile: 'teal', when: 'syncConnected' },
+  { id: 'githubSync', group: 'app', href: '#/more/sync', tile: 'teal', when: 'syncConnected' },
   { id: 'aiCoach', group: 'app', href: '#/more/coach', tile: 'green' },
   { id: 'about', group: 'app', href: '#/more/about', tile: 'pink' },
   { id: 'flagExample', group: 'app', href: '#/more/flag-example', tile: 'red', when: 'flagExample' },
@@ -50,8 +49,7 @@ export function visibleGroups(on: Record<MoreCondition, boolean>): MoreGroup[] {
 
 /**
  * The items a route belongs to: those whose link is the longest prefix of it (`#/profile/quick-add` is Quick add, not
- * Profile; `#/splits/Pull%20A` is Splits). Items sharing one link are all current (Settings and GitHub sync, until
- * #91 gives sync its own screen). Empty when none matches, such as on Train.
+ * Profile; `#/splits/Pull%20A` is Splits). Items sharing one link are all current. Empty when none matches, such as on Train.
  */
 export function itemsForRoute(route: string, items: readonly MoreItem[]): MoreItemId[] {
   const at = `#/${route}`;

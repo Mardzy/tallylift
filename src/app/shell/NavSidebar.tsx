@@ -1,4 +1,4 @@
-import { useMoreGroups } from '../../features/more';
+import { useMoreCounts, useMoreGroups } from '../../features/more';
 import { DestinationGlyph } from './DestinationGlyph';
 import { NavLink } from './NavLink';
 import { sidebarDestinations } from './navModel';
@@ -16,6 +16,7 @@ export function NavSidebar({ className }: { className?: string }) {
   const currentMore = useShellContext(s => s.currentMore);
   const onTrain = useShellContext(s => s.onTrain);
   const groups = useMoreGroups();
+  const counts = useMoreCounts();
   const classes = useNavStyles({ mirrored: leftHanded, className });
   return (
     <nav aria-label={strings.navLabel} className={classes.sidebar}>
@@ -33,7 +34,7 @@ export function NavSidebar({ className }: { className?: string }) {
           </li>
         ))}
         {groups.map(group => (
-          <SidebarGroup key={group.id} group={group} current={currentMore} />
+          <SidebarGroup key={group.id} group={group} counts={counts} current={currentMore} />
         ))}
       </ul>
     </nav>

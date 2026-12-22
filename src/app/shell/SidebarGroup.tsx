@@ -1,4 +1,4 @@
-import { Caption1Strong } from '@fluentui/react-components';
+import { Caption1Strong, CounterBadge } from '@fluentui/react-components';
 import * as React from 'react';
 import { moreStrings, MoreGlyph, type MoreGroup, type MoreItemId } from '../../features/more';
 import { NavLink } from './NavLink';
@@ -6,11 +6,13 @@ import { useNavStyles } from './useNavStyles.styles';
 
 export interface SidebarGroupProps {
   group: MoreGroup;
+  /** The number beside a row, by item. */
+  counts: Partial<Record<MoreItemId, number>>;
   current: MoreItemId[];
 }
 
 /** One group of More's rows in the sidebar, under its heading. */
-export function SidebarGroup({ group, current }: SidebarGroupProps) {
+export function SidebarGroup({ group, counts, current }: SidebarGroupProps) {
   const classes = useNavStyles({ mirrored: false });
   const labelId = React.useId();
   // A labelled list, not a heading: the page's own h1 comes first in the document.
@@ -28,6 +30,7 @@ export function SidebarGroup({ group, current }: SidebarGroupProps) {
               glyph={<MoreGlyph id={item.id} />}
               layout="sidebar"
               current={current.includes(item.id)}
+              {...(counts[item.id] ? { badge: <CounterBadge count={counts[item.id]!} color="danger" /> } : {})}
             />
           </li>
         ))}

@@ -79,8 +79,8 @@ on width (`#/more` to `#/profile` from 1024 px) lives in the shell and replaces 
   not draw its own link to the parent beside it.
 - The sidebar groups (*You*, *Training*, *App*) are labelled lists, not headings, so the page's own `h1` stays the
   first heading of the document. At 1024 px and up `#/more` paints nothing while it redirects to `#/profile`.
-- GitHub sync (only while connected) opens Settings until its own screen, `#/more/sync`, arrives (#91); until then
-  both rows are marked current on `#/more/settings`.
+- GitHub sync (only while connected) opens its own screen, `#/more/sync`, with a count on its row while a file needs a
+  choice. Settings keeps one row that opens it, so a person who looks there still finds it.
 
 ## Dead ends and duplicate paths
 
@@ -90,5 +90,5 @@ on width (`#/more` to `#/profile` from 1024 px) lives in the shell and replaces 
 | Settings at `#/profile/settings` but opened from the menu (`Shell.tsx:31`) | `#/more/settings`, old link redirects | The route matches where you find it |
 | Leaving the sample data means "Change data folder" (`SettingsScreen.tsx`) | While on sample data, Settings shows **Reset sample data** and **Stop using sample data** (confirm, then Welcome) | Says what it does; no folder talk for a demo |
 | A planned day not done shows "planned · 0/2" with nothing to do (`HistoryScreen.tsx`) | It shows **Not done** and offers **Log it now**; no Bump button (see [train.md](train.md#bump-dont-skip-29-no-bump-button)) | Gives the row an action |
-| Sync status only inside Settings (`SyncCard.tsx`) | A GitHub sync row in More (and in the sidebar) opens `#/more/sync`, with a count when a file needs a choice | A conflict that waits on you must be findable |
+| Sync status only inside Settings (the old `SyncCard.tsx`) | A GitHub sync row in More (and in the sidebar) opens `#/more/sync`, with a count when a file needs a choice | A conflict that waits on you must be findable |
 | Two ways to log a set on another day: day picker in Train and Quick add | Keep both: Quick add is for a single set on any day; the past day in Results is for a whole session | Different jobs; the day picker in Train goes away |

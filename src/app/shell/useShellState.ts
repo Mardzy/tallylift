@@ -1,6 +1,6 @@
 import { useEventCallback } from '@fluentui/react-components';
 import * as React from 'react';
-import { disconnect, isGitHubDir } from '../../data/github-sync';
+import { isGitHubDir } from '../../data/github-sync';
 import { itemsForRoute, MORE_ITEMS, useMoreGroups, type MoreItemId } from '../../features/more';
 import { useSettingsStore } from '../../shared/settings';
 import type { RouteContext } from '../../routes';
@@ -33,8 +33,6 @@ export interface ShellState {
     source: SessionSource;
     revision: number;
     github: boolean;
-    onChanged: () => void;
-    leaveGitHub: () => void;
   };
   /** Train was tapped: legacy Today goes back to today's workout. */
   onTrain: () => void;
@@ -71,10 +69,6 @@ export function useShellState(): ShellState {
       ),
     [route.route, groups],
   );
-  const leaveGitHub = useEventCallback(() => {
-    disconnect();
-    changeFolder();
-  });
   const onTrain = useEventCallback(() => window.dispatchEvent(new Event('tallylift-today')));
 
   const screen = React.useMemo(() => {
@@ -87,10 +81,8 @@ export function useShellState(): ShellState {
       source,
       revision,
       github: isGitHubDir(dir),
-      onChanged: bump,
-      leaveGitHub,
     };
-  }, [route.entry, route.params, store, dir, source, revision, bump, changeFolder, back, leaveGitHub]);
+  }, [route.entry, route.params, store, dir, source, revision, bump, changeFolder, back]);
   const leaving = leavesMore(route.route, layout);
   return {
     layout,
