@@ -56,10 +56,10 @@ export const errorStrings = {
   tooLong: 'This conversation is too long to continue.',
   unknown: 'Something went wrong talking to Claude, and nothing was half written.',
   stepLimit: "The AI coach stopped after too many steps. Say what's still to do and it will carry on.",
-  notFound: "The AI coach couldn't find that, so nothing was written.",
+  notFound: "The AI coach couldn't find that, so that change was not written.",
   notFoundPick: 'Did you mean one of these?',
   undoStale: 'Your log changed on another device, so nothing was undone.',
-  stale: 'Your log changed on another device while the AI coach was working, so nothing was written.',
+  stale: 'Your log changed on another device while the AI coach was working, so that change was not written.',
 };
 
 /** The chat without a key (#131): the empty chat's place, with no composer. */

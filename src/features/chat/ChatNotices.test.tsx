@@ -157,7 +157,7 @@ describe('a command the guards refuse', () => {
     expect(document.activeElement).toBe(within(dialog).getByRole('textbox', { name: 'Message the AI coach' }));
   });
 
-  it('stale says nothing was written, and Try again sends that turn’s message once more and clears the notice', async () => {
+  it('stale says that change was not written, and Try again sends that turn’s message once more and clears the notice', async () => {
     const { dialog, requests } = openChat(
       [call([['move', {}]]), say('Your log changed.'), say('Done.')],
       [refuse('stale', [])],

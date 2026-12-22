@@ -13,7 +13,9 @@ describe('noticeText', () => {
   });
   it('names the guard refusals and the step limit', () => {
     expect(noticeText({ key: 'k', kind: 'failed', tool: 't', code: 'stale' })).toContain('another device');
-    expect(noticeText({ key: 'k', kind: 'failed', tool: 't', code: 'not_found' })).toContain('nothing was written');
+    expect(noticeText({ key: 'k', kind: 'failed', tool: 't', code: 'not_found' })).toContain(
+      'that change was not written',
+    );
     expect(noticeText({ key: 'k', kind: 'stepLimit' })).toContain('too many steps');
   });
   it('says nothing was undone for a failed Undo', () => {

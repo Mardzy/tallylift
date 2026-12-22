@@ -104,7 +104,7 @@ describe('Transcript', () => {
       ),
       send,
     });
-    expect(screen.getByText(/nothing was written/)).toBeTruthy();
+    expect(screen.getByText(/that change was not written/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Incline Press' }));
     expect(send).toHaveBeenCalledWith('Incline Press');
     expect(screen.getByRole('button', { name: 'Bench Press' })).toBeTruthy();

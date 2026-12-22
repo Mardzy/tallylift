@@ -691,7 +691,7 @@ test.describe('AI coach states', { tag: '@chat' }, () => {
     await expect(log(page).getByText('Bench 80 for 8')).toBeVisible();
   });
 
-  test('a change to a log that moved on says nothing was written, and Try again sends the message once more', async ({
+  test('a change to a log that moved on says that change was not written, and Try again sends the message once more', async ({
     page,
   }) => {
     const before = await actual(page);
@@ -731,10 +731,10 @@ test.describe('AI coach states', { tag: '@chat' }, () => {
       { text: 'Which one did you mean?' },
       { text: 'Logged.' },
     ]);
-    await expect(log(page).getByText(/nothing was written/)).toBeVisible();
+    await expect(log(page).getByText(/that change was not written/)).toBeVisible();
     expect(await actual(page)).toBe(before);
     await log(page).getByRole('button', { name: 'Cable Curl' }).click();
     await expect(log(page).getByText('Logged.')).toBeVisible();
-    await expect(log(page).getByText(/nothing was written/)).toHaveCount(0);
+    await expect(log(page).getByText(/that change was not written/)).toHaveCount(0);
   });
 });
