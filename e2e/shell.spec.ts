@@ -69,7 +69,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       await page.goto('/#/profile/quick-add');
       await expect(page.getByRole('button', { name: 'Save set' })).toBeVisible();
       await page.goto('/#/exercises/new');
-      await page.getByLabel('Name', { exact: true }).fill('Toast Check');
+      await page.getByLabel(/^Name/).fill('Toast Check');
       await page.getByRole('button', { name: 'Add exercise' }).click();
       const toast = await box(page.getByRole('status', { name: 'Notification' }));
       expect(toast.y).toBeLessThan(page.viewportSize()!.height / 4);

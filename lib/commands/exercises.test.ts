@@ -70,14 +70,14 @@ async function screen(act: (store: ReturnType<typeof createFsStore>, names: Exer
 const takenBesides = (names: ExerciseNames, id: string | null) =>
   new Set(Object.entries(names).flatMap(([k, v]) => (k === id ? [] : [k.toLowerCase(), v.name.toLowerCase()])));
 
-/** The add form's Save (src/ExercisesScreen.tsx): the form as typed, validated, saved under its name. */
+/** The add form's Save (src/features/library/exerciseForm.ts): the form as typed, validated, saved under its name. */
 const screenAdd = (form: Partial<ExerciseForm>) =>
   screen(async (store, names) => {
     const { value } = validateExercise({ ...emptyForm(), ...form }, takenBesides(names, null));
     await store.saveExercise(value!.name, { ...value!, custom: true });
   });
 
-/** The edit form's Save (src/ExercisesScreen.tsx), with `form` typed over the exercise's current form. */
+/** The edit form's Save (src/features/library/exerciseForm.ts), with `form` typed over the exercise's current form. */
 const screenEdit = (id: string, form: Partial<ExerciseForm>) =>
   screen(async (store, names) => {
     const existing = names[id]!;
