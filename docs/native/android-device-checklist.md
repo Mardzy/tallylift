@@ -3,7 +3,9 @@
 Run this on your phone after any change to `src-tauri/`, the fs plugin or its scope. Tick each box (copy this list into
 the PR or issue and tick it there). Anything that fails: note the step and what you saw, plus `adb logcat` output if it crashed.
 
-App id: `app.tallylift.spike`. Commands run from the repo root on your Mac with the phone plugged in (`adb devices` lists it).
+App id: `app.tallylift`. Commands run from the repo root on your Mac with the phone plugged in (`adb devices` lists it).
+
+Upgrading from an older debug build? Its id ended in `.spike`, which Android treats as a different app. Sync your data first, then uninstall that app (`adb shell pm list packages | grep tallylift` shows the old id, `adb uninstall <that id>` removes it).
 
 ## 1. Build and install
 
@@ -30,13 +32,13 @@ App id: `app.tallylift.spike`. Commands run from the repo root on your Mac with 
 Debug builds only. This proves the set was written to a real file in the coach log format.
 
 ```sh
-adb shell run-as app.tallylift.spike find . -name "$(date +%F).md"
-adb shell run-as app.tallylift.spike cat <path printed above>
+adb shell run-as app.tallylift find . -name "$(date +%F).md"
+adb shell run-as app.tallylift cat <path printed above>
 ```
 
 - [ ] `find` prints a path like `./…/athletes/sam/log/YYYY-MM-DD.md` for today
 - [ ] `cat` shows the set you logged under `## Actual` (exercise name, weight × reps)
-- [ ] `adb shell run-as app.tallylift.spike ls -a <data folder>` shows `.coach.json` (dotfiles are in the fs scope)
+- [ ] `adb shell run-as app.tallylift ls -a <data folder>` shows `.coach.json` (dotfiles are in the fs scope)
 
 ## 5. Report
 

@@ -16,4 +16,37 @@ export const strings = {
   emptyText: 'Your finished workouts show up here, newest first.',
   emptyAction: 'Go to Train',
   pickDay: 'Pick a day to see its sets.',
+  reviewLoading: 'Loading the review',
+  reviewMissing: ({ id }: { id: string }) => `There is no review "${id}".`,
+  reviewFailed: ({ id, message }: { id: string; message: string }) => `Review "${id}" could not be opened: ${message}`,
+  dryRun: 'Dry run: nothing applied',
+  sessionsChip: ({ count }: { count: number }) => `${count} ${count === 1 ? 'session' : 'sessions'}`,
+  exercisesChip: ({ count }: { count: number }) => `${count} ${count === 1 ? 'exercise' : 'exercises'}`,
+  coachSaw: 'What the coach saw',
+  perWeek: 'Sessions per week',
+  weekSessions: ({ week, sessions }: { week: string; sessions: number }) => `${week}: ${sessions} sessions`,
+  lifts: 'Lifts',
+  liftsFootnote:
+    'Set 1, the first and the latest time in the period. The trend compares their estimated 1RM; under 2% either way is flat.',
+  liftSecondary: ({
+    tag,
+    times,
+    first,
+    latest,
+  }: {
+    tag: string;
+    times: number;
+    first: string | null;
+    latest: string;
+  }) =>
+    [tag, first === null ? `1 session · ${latest}` : `${times} sessions · First ${first} · Latest ${latest}`]
+      .filter(Boolean)
+      .join(' · '),
+  setOn: ({ set, date }: { set: string; date: string }) => `${set}, ${date}`,
+  trend: { up: 'Up', flat: 'Flat', down: 'Down' },
+  proposals: 'Proposed changes',
+  noProposals: 'No changes proposed: the programme stays as it is.',
+  point: 'Point',
+  structural: 'Structural',
+  report: 'Full stats report',
 };
