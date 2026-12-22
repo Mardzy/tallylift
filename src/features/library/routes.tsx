@@ -1,5 +1,6 @@
-import { ExerciseDetail, ExerciseFormPage } from '../../ExercisesScreen';
+import { ExerciseFormPage } from '../../ExercisesScreen';
 import type { Route } from '../../routes';
+import { ExerciseDetailContainer } from './ExerciseDetailContainer';
 import { LibraryContainer } from './LibraryContainer';
 
 const exercise = (params: Record<string, string>) => `#/exercises/${encodeURIComponent(params.id!)}`;
@@ -22,8 +23,9 @@ export const routes: Route[] = [
   {
     path: 'exercises/:id',
     tab: 'more',
+    titled: true,
     parent: () => '#/exercises',
-    render: c => <ExerciseDetail store={c.store} revision={c.revision} id={c.params.id!} onChanged={c.onChanged} />,
+    render: c => <ExerciseDetailContainer store={c.store} id={c.params.id!} back={c.back} />,
   },
   {
     path: 'exercises/:id/edit',

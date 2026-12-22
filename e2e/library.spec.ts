@@ -100,9 +100,11 @@ test.describe("Exercise library", { tag: "@library" }, () => {
       await expect(page).toHaveURL(/#\/exercises\/Cable%20Curl$/);
       await expect(page.locator("header")).toContainText("Cable Curl");
       await expect(page.getByRole("region", { name: "Details" })).toContainText("Also called");
-      await expect(page.getByRole("region", { name: "Instructions" })).toContainText("No instructions yet");
-      await expect(page.getByRole("region", { name: "References" })).toContainText("No links");
-      await expect(page.getByRole("region", { name: "Your history" })).toContainText("Best set: 20 × 9 on Dec. 8 '26");
+      await expect(page.getByRole("region", { name: "Instructions and form cues" })).toContainText("No instructions yet");
+      await expect(page.getByRole("region", { name: "References and form links" })).toContainText("No links");
+      await expect(page.getByRole("region", { name: "Your history" })).toContainText("Best set");
+      await expect(page.getByRole("region", { name: "Your history" })).toContainText("20 × 9");
+      await expect(page.getByRole("region", { name: "Your history" })).toContainText("Dec. 8 '26");
       await expect(page.getByRole("img", { name: /Top set weight over time/ })).toBeVisible();
       await expect(nav(page)).toBeVisible();
       await expect(nav(page).getByRole("link", { name: "More", exact: true })).toHaveAttribute("aria-current", "page");
@@ -116,6 +118,7 @@ test.describe("Exercise library", { tag: "@library" }, () => {
       await expect(page.getByText("Not enough history yet")).toBeVisible();
       await page.goto("/#/exercises/Nope");
       await expect(page.getByText("No such exercise")).toBeVisible();
+      await expect(page.getByRole("link", { name: "All exercises" })).toBeVisible();
       await page.goto("/#/today");
       await page.getByRole("link", { name: "Details for Underhand Lat Pulldown" }).click();
       await expect(page.locator("header")).toContainText("Underhand Lat Pulldown");
@@ -139,9 +142,9 @@ test.describe("Exercise library", { tag: "@library" }, () => {
       await add(page, "Face Pull", { Aliases: "rear delt pull", "Form cues": "Elbows high\nPull to forehead", "Form links": "Technique | https://example.com/face-pull" });
       await expect(page.locator("header")).toContainText("Face Pull");
       await expect(page.getByRole("status", { name: "Notification" })).toContainText("Added Face Pull");
-      await expect(page.getByRole("region", { name: "Instructions" })).toContainText("Pull to forehead");
+      await expect(page.getByRole("region", { name: "Instructions and form cues" })).toContainText("Pull to forehead");
       await expect(page.getByRole("link", { name: "Technique" })).toHaveAttribute("href", "https://example.com/face-pull");
-      await page.getByRole("link", { name: "All exercises" }).click();
+      await page.getByRole("link", { name: "Back" }).click();
       await expect(page.getByText("62 of 62 exercises")).toBeVisible();
       await page.getByLabel("Search exercises").fill("rear delt pull"); // alias
       await expect(page.getByRole("link", { name: "Face Pull" })).toBeVisible();
@@ -177,9 +180,12 @@ test.describe("Exercise library", { tag: "@library" }, () => {
     test("archive hides it from the list and pickers; restore and Undo bring it back", async ({ page }) => {
       await page.goto("/#/exercises/Leg%20Press");
       await page.getByRole("button", { name: "Archive" }).click();
+      const confirm = page.getByRole("dialog", { name: "Archive Leg Press?" });
+      await expect(confirm).toBeVisible(); // asks first
+      await confirm.getByRole("button", { name: "Archive" }).click();
       await expect(page.getByRole("status", { name: "Notification" })).toContainText("Archived Leg Press");
-      await expect(page.getByText("Archived", { exact: true }).first()).toBeVisible();
-      await page.getByRole("link", { name: "All exercises" }).click();
+      await expect(page.getByText(/Archived: hidden from pickers/)).toBeVisible();
+      await page.getByRole("link", { name: "Back" }).click();
       await expect(page.getByText("60 of 60 exercises")).toBeVisible();
       const filter = await openFilter(page);
       await filter.check(/Show archived \(1\)/);
@@ -187,8 +193,18 @@ test.describe("Exercise library", { tag: "@library" }, () => {
       await expect(page.getByRole("link", { name: /Leg Press/ })).toContainText("archived");
       await page.getByRole("link", { name: /Leg Press/ }).click();
       await page.getByRole("button", { name: "Restore" }).click();
-      await page.getByRole("link", { name: "All exercises" }).click();
+      await page.getByRole("link", { name: "Back" }).click();
       await expect(page.getByText("61 of 61 exercises")).toBeVisible();
+    });
+
+    test("detail: buttons are at least 48 px tall, with 12 px between them", async ({ page }) => {
+      await page.goto("/#/exercises/Leg%20Press");
+      const archive = page.getByRole("button", { name: "Archive" });
+      const del = page.getByRole("button", { name: "Delete" });
+      for (const b of [archive, del, page.getByRole("link", { name: "Edit exercise" }), page.getByRole("link", { name: "Back" })])
+        expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+      const [a, d] = [(await archive.boundingBox())!, (await del.boundingBox())!];
+      expect(Math.round(d.y - (a.y + a.height))).toBe(12); // stacked at 360 px: Archive above Delete
     });
 
     test("delete: only custom, unused exercises; confirmation first; Undo restores", async ({ page }) => {
@@ -196,11 +212,11 @@ test.describe("Exercise library", { tag: "@library" }, () => {
       await expect(page.getByRole("button", { name: "Delete" })).toBeDisabled(); // built in and used
       await add(page, "Temp Move");
       await page.getByRole("button", { name: "Delete" }).click();
-      await expect(page.getByRole("alertdialog", { name: "Delete Temp Move?" })).toBeVisible();
+      await expect(page.getByRole("dialog", { name: "Delete Temp Move?" })).toBeVisible();
       await page.getByRole("button", { name: "Cancel" }).click();
       await expect(page.locator("header")).toContainText("Temp Move");
       await page.getByRole("button", { name: "Delete" }).click();
-      await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
       await expect(page.getByRole("status", { name: "Notification" })).toContainText("Deleted Temp Move");
       await expect(page.getByText("61 of 61 exercises")).toBeVisible();
       await page.getByRole("button", { name: "Undo" }).click();
