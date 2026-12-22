@@ -9,7 +9,7 @@ export interface SkeletonRowsProps {
   className?: string;
 }
 
-/** Loading placeholders shaped like `ListRow`s, in the screen's own layout instead of a spinner. */
+/** Loading placeholders shaped like `ListRow`s, in the screen's own layout instead of a spinner. Used by every list while it loads. */
 export function SkeletonRows({ count, label, className }: SkeletonRowsProps) {
   const classes = useSkeletonRowsStyles({ className });
   return (

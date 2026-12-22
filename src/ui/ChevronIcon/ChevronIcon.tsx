@@ -6,7 +6,7 @@ export interface ChevronIconProps {
   className?: string;
 }
 
-/** A chevron that is part of its control, so it is hidden from assistive technology. */
+/** A chevron that is part of its control, so it is hidden from assistive technology. Used by linked `ListRow`s and `TitleBar`. */
 export function ChevronIcon({ direction, className }: ChevronIconProps) {
   const root = useChevronIconStyles({ direction, className });
   return (

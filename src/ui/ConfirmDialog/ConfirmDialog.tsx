@@ -6,20 +6,28 @@ import { DangerIcon } from './DangerIcon';
 import { useConfirmDialogStyles } from './useConfirmDialogStyles.styles';
 
 export interface ConfirmDialogProps {
+  /** Whether the dialog is showing. */
   open: boolean;
+  /** The question, as a short heading. */
   title: string;
+  /** What will happen if the user confirms. */
   text: string;
+  /** Text of the Cancel button. */
   cancelLabel: string;
+  /** Text of the confirm button: the verb, such as Delete. */
   confirmLabel: string;
+  /** The confirm button was pressed. */
   onConfirm: () => void;
+  /** Cancel, Escape or the backdrop. */
   onCancel: () => void;
   /** For something that can't be undone: a danger icon and outline on the confirm button, never the accent fill. */
   danger?: boolean;
+  /** Left-handed mode mirrors the buttons. */
   mirrored?: boolean;
   className?: string;
 }
 
-/** Asks before something is done: a title, what will happen, Cancel and the confirm button. */
+/** Asks before something is done: a title, what will happen, Cancel and the confirm button. Used before every destructive action. */
 export function ConfirmDialog({
   open,
   title,

@@ -5,14 +5,16 @@ import { useEmptyStateStyles } from './useEmptyStateStyles.styles';
 export interface EmptyStateProps {
   /** A decorative icon. */
   icon?: React.ReactNode;
+  /** What is empty, as a heading. */
   title: string;
+  /** What the list will hold or why it is empty. */
   text?: string;
   /** One button or link. */
   action?: React.ReactNode;
   className?: string;
 }
 
-/** What a list shows when there is nothing in it yet, with one thing to do next. */
+/** What a list shows when there is nothing in it yet, with one thing to do next. Used by Train, Results, Exercises and Splits. */
 export function EmptyState({ icon, title, text, action, className }: EmptyStateProps) {
   const classes = useEmptyStateStyles({ className });
   return (
