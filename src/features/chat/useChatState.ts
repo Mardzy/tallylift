@@ -45,6 +45,10 @@ export interface ChatState {
   /** The composer's text, so suggestion chips can fill it. */
   draft: string;
   setDraft: (text: string) => void;
+  /** The composer's text box: #171 puts this ref on it. */
+  composerRef: React.RefObject<HTMLElement | null>;
+  /** Move focus to the composer (does nothing until it is mounted). */
+  focusComposer: () => void;
   send: (text: string) => Promise<void>;
   /** Abort the turn: writes already applied keep their items. */
   stop: () => void;
@@ -53,11 +57,19 @@ export interface ChatState {
   undo: (action: string) => Promise<void>;
 }
 
+/** The composer's text, its text box (#171 puts `composerRef` on it) and a way to focus it. */
+function useComposer() {
+  const [draft, setDraft] = React.useState('');
+  const composerRef = React.useRef<HTMLElement | null>(null);
+  const focusComposer = useEventCallback(() => composerRef.current?.focus());
+  return { draft, setDraft, composerRef, focusComposer };
+}
+
 export function useChatState(options: ChatOptions): ChatState {
   const queryClient = useQueryClient();
   const [items, setItems] = React.useState<ChatItem[]>([]);
   const [status, setStatus] = React.useState<ChatStatus>('idle');
-  const [draft, setDraft] = React.useState('');
+  const { draft, setDraft, composerRef, focusComposer } = useComposer();
   const keys = React.useRef(0);
   const abort = React.useRef<AbortController | null>(null);
   /** The newest options, read when a call is made, so a parent re-render never rebuilds the conversation. */
@@ -147,5 +159,5 @@ export function useChatState(options: ChatOptions): ChatState {
   const writes = options.env.writes;
   React.useEffect(() => newConversation(), [writes, newConversation]);
 
-  return { items, status, draft, setDraft, send, stop, newConversation, resume, undo };
+  return { items, status, draft, setDraft, composerRef, focusComposer, send, stop, newConversation, resume, undo };
 }
