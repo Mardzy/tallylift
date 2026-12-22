@@ -104,7 +104,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       ['splits/~popular', 'Popular workout splits', 'More'],
       ['exercises', 'Exercises', 'More'],
       ['exercises/new', 'Add exercise', 'More'],
-      [`exercises/${enc('Underhand Lat Pulldown')}`, 'machine', 'More'],
+      [`exercises/${enc('Underhand Lat Pulldown')}`, 'Underhand Lat Pulldown', 'More'],
       [`exercises/${enc('Underhand Lat Pulldown')}/edit`, 'Edit exercise', 'More'],
       ['profile', 'Profile', 'More'],
       ['profile/edit', 'Edit profile', 'More'],
