@@ -77,6 +77,7 @@ export const actionStrings = {
   undone: 'Undone',
   alreadyUndone: 'Already undone',
   undoStale: 'Your log changed on another device, so nothing was undone.',
+  undoFailed: 'Something went wrong, so nothing was undone.',
   today: 'today',
   /** A set as "80 kg × 8". */
   set: ({ load, reps }: { load: string; reps: string }) => `${load} × ${reps}`,

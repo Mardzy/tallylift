@@ -25,7 +25,11 @@ export function ActionLine({ item, className }: { item: Extract<ChatItem, { kind
         ) : (
           <Body1>{text}</Body1>
         )}
-        {item.undoStale && <Caption1 className={classes.note}>{actionStrings.undoStale}</Caption1>}
+        {item.undoError && (
+          <Caption1 className={classes.note}>
+            {item.undoError === 'stale' ? actionStrings.undoStale : actionStrings.undoFailed}
+          </Caption1>
+        )}
       </div>
       {item.undone ? (
         <Caption1 className={classes.label}>

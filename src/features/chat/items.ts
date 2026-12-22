@@ -29,8 +29,8 @@ export type ChatItem =
       undone: boolean;
       /** Undo found it already undone: the Undone line says so. */
       already?: true;
-      /** Undo did not run because the file changed since: the line says so and Undo stays. */
-      undoStale?: true;
+      /** Undo did not run, and the line says why while Undo stays: the file changed since, or something went wrong. */
+      undoError?: 'stale' | 'failed';
     }
   /** A write waiting for Apply (`proposal` is the id `AgentWrites.proposal` reads). */
   | { key: string; kind: 'proposal'; proposal: string; reason: ProposalReason; state: ProposalState }
@@ -114,16 +114,17 @@ export function applyEvent(
 /** Mark the action with this Undo id as undone (`already`: it had been, so the line says so). */
 export function markUndone(items: ChatItem[], action: string, already = false): ChatItem[] {
   return items.map(item => {
-    if (item.kind !== 'action' || item.action !== action) return item;
-    const { undoStale: _stale, ...rest } = item;
+    // A second tap on Undo finds the action gone: the line stays "Undone", it doesn't turn into "Already undone".
+    if (item.kind !== 'action' || item.action !== action || item.undone) return item;
+    const { undoError: _error, ...rest } = item;
     return { ...rest, undone: true, ...(already && { already: true as const }) };
   });
 }
 
-/** Undo did not run (the file changed since): the action's line says so; Undo stays. */
-export function markUndoStale(items: ChatItem[], action: string): ChatItem[] {
+/** Undo did not run: the action's line says why; Undo stays. */
+export function markUndoError(items: ChatItem[], action: string, error: 'stale' | 'failed'): ChatItem[] {
   return items.map(item =>
-    item.kind === 'action' && item.action === action ? { ...item, undoStale: true as const } : item,
+    item.kind === 'action' && item.action === action && !item.undone ? { ...item, undoError: error } : item,
   );
 }
 

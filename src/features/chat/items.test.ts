@@ -3,7 +3,7 @@ import {
   applyEvent,
   appendText,
   markUndone,
-  markUndoStale,
+  markUndoError,
   setProposalState,
   withoutNotices,
   type ChatItem,
@@ -99,14 +99,20 @@ describe('undo outcomes on the line', () => {
   });
 
   it('flags a stale undo, and a later undo clears it', () => {
-    const stale = markUndoStale(line(), 'a1');
-    expect(stale[0]).toMatchObject({ undone: false, undoStale: true });
+    const stale = markUndoError(line(), 'a1', 'stale');
+    expect(stale[0]).toMatchObject({ undone: false, undoError: 'stale' });
     const done = markUndone(stale, 'a1');
     expect(done[0]).toMatchObject({ undone: true });
-    expect(done[0]).not.toHaveProperty('undoStale');
+    expect(done[0]).not.toHaveProperty('undoError');
   });
 
   it('flags already undone', () => {
     expect(markUndone(line(), 'a1', true)[0]).toMatchObject({ undone: true, already: true });
+  });
+
+  it('keeps Undone when a second Undo finds the action gone', () => {
+    const done = markUndone(line(), 'a1');
+    expect(markUndone(done, 'a1', true)[0]).not.toHaveProperty('already');
+    expect(markUndoError(done, 'a1', 'failed')[0]).not.toHaveProperty('undoError');
   });
 });

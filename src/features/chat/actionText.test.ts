@@ -95,6 +95,14 @@ describe('actionText', () => {
     expect(actionText(item({ tool: 'delete_entry', input })).text).toBe('Deleted measurements, 2026-12-20');
   });
 
+  it('falls back to the plain line when the result lacks what the line needs', () => {
+    expect(actionText(item({ tool: 'log_sets', value: undefined })).text).toBe('Changed your data');
+    expect(actionText(item({ tool: 'log_sets', value: { exercise: 'Bench Press', sets: [] } })).text).toBe(
+      'Changed your data',
+    );
+    expect(actionText(item({ tool: 'edit_set', value: {} })).text).toBe('Changed your data');
+  });
+
   it('falls back to a plain line for a tool it does not know', () => {
     expect(actionText(item({ tool: 'proposal', input: 'p1' }))).toEqual({
       text: 'Changed your data',

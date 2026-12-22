@@ -48,7 +48,7 @@ describe('ActionLine', () => {
     show({ ...set, undone: true });
     expect(screen.queryByRole('button')).toBeNull();
     expect(screen.getByText('Undone')).toBeTruthy();
-    expect(screen.getByText(/Logged Bench Press/).className).toMatch(/\S/);
+    expect(screen.getByText(/Logged Bench Press/).closest('del')).not.toBeNull();
   });
 
   it('says Already undone when it was', () => {
@@ -57,9 +57,16 @@ describe('ActionLine', () => {
   });
 
   it('shows the stale message in the row and keeps Undo', () => {
-    show({ ...set, undoStale: true });
+    show({ ...set, undoError: 'stale' });
     expect(screen.getByRole('status').textContent).toContain('nothing was undone');
     expect(screen.getByRole('button', { name: /Undo/ })).toBeTruthy();
+  });
+
+  it('says something went wrong, not "another device", when Undo crashed', () => {
+    show({ ...set, undoError: 'failed' });
+    const text = screen.getByRole('status').textContent;
+    expect(text).toContain('Something went wrong');
+    expect(text).not.toContain('another device');
   });
 
   it('has no Undo when the write changed nothing', () => {

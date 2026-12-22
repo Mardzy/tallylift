@@ -68,6 +68,13 @@ export function actionText(item: Action): ActionText {
   const input = obj(item.input);
   const value = obj(item.value);
   const { units } = item;
+  // A result without what the line needs (an older loop, a changed command): say it plainly, never "Logged  , set 1".
+  const given = Array.isArray(value.sets) ? value.sets : [];
+  const incomplete =
+    (item.tool === 'log_sets' && (!str(value.exercise) || given.length === 0)) ||
+    ((item.tool === 'edit_set' || item.tool === 'delete_set') && !str(value.exercise)) ||
+    (item.tool === 'start_session' && !str(value.session));
+  if (incomplete) return { text: t.fallback, undoName: t.undoFallback };
   switch (item.tool) {
     case 'log_sets': {
       const sets = (Array.isArray(value.sets) ? value.sets : []).map(s => setText(s, units));
