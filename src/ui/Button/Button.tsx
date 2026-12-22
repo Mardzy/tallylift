@@ -8,7 +8,10 @@ type IconOnly = Omit<FluentButtonProps, 'children'> & { 'aria-label': string; ch
 
 export type ButtonProps = WithLabel | IconOnly;
 
-/** Fluent's Button at one height, 48 px, whatever its size or appearance. Icon-only buttons are 48 x 48. */
+/**
+ * Fluent's Button at one height, 48 px, whatever its size or appearance. Icon-only buttons are 48 x 48.
+ * Used by every screen, and inside ActionRow, Segmented and Stepper.
+ */
 export function Button({ className, ...props }: ButtonProps) {
   const iconOnly = props.children === undefined || props.children === null;
   const classes = useButtonStyles({ iconOnly, className });

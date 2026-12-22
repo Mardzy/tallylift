@@ -24,7 +24,7 @@ export interface StepperProps {
 
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 
-/** A typed number with a 48 px minus and plus either side. Value in the display face. */
+/** A typed number with a 48 px minus and plus either side. Value in the display face. Used by Train entry and slot edit. */
 export function Stepper({
   label,
   value,

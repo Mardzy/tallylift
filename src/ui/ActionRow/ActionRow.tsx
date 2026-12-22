@@ -13,7 +13,10 @@ export interface ActionRowProps {
   className?: string;
 }
 
-/** Lays out buttons: 12 px between them, 20 px above the row, wrapping when labels are long. */
+/**
+ * Lays out buttons: 12 px between them, 20 px above the row, wrapping when labels are long.
+ * Used by every form, sheet and dialog.
+ */
 export function ActionRow({ primary, secondary, mirrored = false, sticky = false, className }: ActionRowProps) {
   const classes = useActionRowStyles({ mirrored, sticky, className });
   return (

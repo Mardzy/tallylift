@@ -20,7 +20,7 @@ export interface SegmentedProps<T extends string> {
 const arrowStep: Record<string, 1 | -1> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
 
 /**
- * A choice of one among a few, as a row of buttons that wraps. The chosen one is filled with the inverted colours.
+ * A choice of one among a few (theme, units, filters; used by Settings and the wizard), as a row of buttons that wraps. The chosen one is filled with the inverted colours.
  * It is a radiogroup: Tab reaches the chosen option only (the first when none is chosen), and the arrow keys move to the next or previous option,
  * wrapping, selecting it and focusing it together.
  */

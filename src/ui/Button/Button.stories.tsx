@@ -1,15 +1,34 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { StoryGlyph } from '../StoryGlyph';
 import { Button } from './Button';
 
-// Proof that Storybook builds; the real component stories come in the stories issues of epic #226.
 const meta = {
   title: 'ui/Button',
   component: Button,
-  args: { children: 'Save', appearance: 'primary' },
+  tags: ['autodocs'],
+  args: { children: 'Save' },
+  argTypes: {
+    appearance: { control: 'radio', options: ['secondary', 'primary', 'outline', 'subtle', 'transparent'] },
+    size: { control: 'radio', options: ['small', 'medium', 'large'] },
+  },
 } satisfies Meta<typeof Button>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Primary: Story = {};
-export const Secondary: Story = { args: { appearance: 'secondary' } };
+/** The one main action of a screen or form. It differs from the others by colour, never by size. */
+export const Primary: Story = { args: { appearance: 'primary', children: 'Primary' } };
+/** Fluent's default appearance. */
+export const Default: Story = { args: { children: 'Default' } };
+export const Outline: Story = { args: { appearance: 'outline', children: 'Outline' } };
+export const Subtle: Story = { args: { appearance: 'subtle', children: 'Subtle' } };
+export const Transparent: Story = { args: { appearance: 'transparent', children: 'Transparent' } };
+/** Fluent's small size, still 48 px tall: every button has one height. */
+export const Small: Story = { args: { size: 'small', children: 'Small, still 48 px' } };
+/** Fluent's large size, still 48 px tall. */
+export const Large: Story = { args: { size: 'large', children: 'Large, still 48 px' } };
+export const Disabled: Story = { args: { appearance: 'primary', disabled: true, children: 'Disabled' } };
+/** Icon-only buttons are 48 x 48 and must have an `aria-label`, because the type refuses them without one. */
+export const IconOnly: Story = {
+  args: { children: undefined, icon: <StoryGlyph />, 'aria-label': 'Add' },
+};
