@@ -70,24 +70,25 @@ const PAIR = new RegExp(
  * reps. A number with no such cue ("60 8") has no role. If a unit or "reps" says the first number of a pair is reps
  * or the second is the load ("8 x 60 kg"), the pair is read the other way round.
  */
-export function typedRoles(text: string): TypedRoles {
+export function typedRoles(raw: string): TypedRoles {
+  const text = raw.replace(THOUSANDS, ' ');
   const roles: TypedRoles = { loads: [], reps: [], ambiguous: [] };
   const marked = (re: RegExp) => new Set([...text.matchAll(re)].map(m => toNumber(m[1] ?? '')));
   const loadMarked = marked(LOAD_UNIT);
   const repsMarked = marked(REPS_WORD);
   for (const [, a = '', sep = '', b = '', tail = ''] of text.matchAll(PAIR)) {
     const [first, second] = [toNumber(a), toNumber(b)];
-    const cued = [first, second].some(n => loadMarked.has(n) || repsMarked.has(n)) || /kg|lbs?/i.test(a);
-    if (sep === '@' && !cued && !tail) {
-      roles.ambiguous.push(first, second);
-      continue;
-    }
-    const flipped = repsMarked.has(first) || (loadMarked.has(second) && !loadMarked.has(first));
     const list = tail
       .split(',')
       .map(t => t.trim())
       .filter(Boolean)
       .map(Number);
+    const cued = [first, second].some(n => loadMarked.has(n) || repsMarked.has(n));
+    if (sep === '@' && !cued) {
+      roles.ambiguous.push(first, second, ...list);
+      continue;
+    }
+    const flipped = repsMarked.has(first) || (loadMarked.has(second) && !loadMarked.has(first));
     if (flipped) {
       roles.reps.push(first);
       roles.loads.push(second);

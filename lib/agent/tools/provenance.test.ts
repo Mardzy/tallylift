@@ -99,7 +99,7 @@ describe('typedRoles', () => {
     ['20 for 10, 15 for 9', [20, 15], [10, 9]],
     ['80kg 8', [80], []],
     ['60 8', [], []],
-  ])('reads %s', (text, loads, reps) => expect(typedRoles(text)).toMatchObject({ loads, reps }));
+  ])('reads %s', (text, loads, reps) => expect(typedRoles(text)).toEqual({ loads, reps, ambiguous: [] }));
 });
 
 describe('an "@" with no unit', () => {
@@ -108,6 +108,24 @@ describe('an "@" with no unit', () => {
     [8, 60],
   ])('asks for either order: load %i reps %i', (load, reps) =>
     expect(swappedRoles({ load, reps }, 'bench 8 @ 60')).toBe(true),
+  );
+  it.each([
+    [60, 8],
+    [8, 60],
+    [8, 7],
+  ])('asks with a rep list after it: load %i reps %i', (load, reps) =>
+    expect(swappedRoles({ load, reps }, 'bench 8 @ 60, 8, 7')).toBe(true),
+  );
+  it('lists its numbers as ambiguous', () => {
+    expect(typedRoles('8 @ 60, 8, 7')).toEqual({ loads: [], reps: [], ambiguous: [8, 60, 7] });
+    expect(typedRoles('60 @ 8, 8, 7').ambiguous).toEqual([60, 8, 7]);
+  });
+  it('is settled by "reps" or a unit, with or without a list', () => {
+    expect(swappedRoles({ load: 60, reps: 8 }, 'bench 8 reps @ 60')).toBe(false);
+    expect(swappedRoles({ load: 60, reps: 8 }, 'bench 60 kg @ 8, 8, 7')).toBe(false);
+  });
+  it.each([['1.000 kg x 5'], ['12 000 x 5'], ['1 000 kg']])('reads no role from a thousands number: %s', text =>
+    expect(typedRoles(text)).toEqual({ loads: [], reps: [], ambiguous: [] }),
   );
   it('does not ask when a unit says which is which', () => {
     expect(swappedRoles({ load: 60, reps: 8 }, 'bench 60 kg @ 8')).toBe(false);
