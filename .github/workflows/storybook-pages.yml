@@ -1,0 +1,68 @@
+name: storybook-pages
+# Publishes Storybook (the component stories and the design docs) as the docs site on GitHub Pages:
+# https://mardzy.github.io/tallylift/. Once a day, and only when `main` moved since the last published build
+# (scripts/storybook-stale.ts compares against the site's version.json). Run it by hand for a one-off:
+# `gh workflow run storybook-pages.yml` (a manual run always builds). Details: docs/development.md#docs-site.
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+# One publish at a time; a newer one waits instead of cancelling a deploy half way.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  stale:
+    name: stale
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      build: ${{ steps.pick.outputs.build }}
+      sha: ${{ steps.sha.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      # The commit actually checked out (main), not github.sha, which is the branch a manual run was started from.
+      - id: sha
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - id: pick
+        env:
+          SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+          SHA: ${{ steps.sha.outputs.sha }}
+          EVENT: ${{ github.event_name }}
+        run: node scripts/storybook-stale.ts
+  deploy:
+    name: deploy
+    needs: stale
+    # A manual run started from another branch still builds main (the checkout), but never deploys from a branch ref.
+    if: needs.stale.outputs.build == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.stale.outputs.sha }}
+      - uses: ./.github/actions/setup
+      # Storybook writes relative asset paths, so the site works under the /tallylift/ subpath with no base setting.
+      - run: pnpm build-storybook
+      - env:
+          SHA: ${{ needs.stale.outputs.sha }}
+        run: echo "{\"sha\":\"$SHA\"}" > storybook-static/version.json
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: storybook-static
+      - id: deployment
+        uses: actions/deploy-pages@v5
