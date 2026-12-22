@@ -50,6 +50,30 @@ const go = (hash: string) => (page: Page) => goto(page, hash);
  */
 const parkPointer = (page: Page) => page.mouse.move(0, 0);
 
+/**
+ * Wait until the page behind has finished re-laying out, then put it back at its top. Undoing a logged set changes
+ * the Train screen under the chat while the shot is being taken, so its height shrank (and the browser clamped its
+ * scroll) a moment before or after the screenshot, shifting the whole screen by a row from run to run.
+ */
+const settleLayout = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<void>(resolve => {
+        const el = document.scrollingElement!;
+        let last = '';
+        let stable = 0;
+        const tick = () => {
+          const now = `${el.scrollHeight}/${el.scrollTop}`;
+          stable = now === last ? stable + 1 : 0;
+          last = now;
+          if (stable < 30) return requestAnimationFrame(tick);
+          el.scrollTo(0, 0);
+          requestAnimationFrame(() => resolve());
+        };
+        tick();
+      }),
+  );
+
 const openChat = (page: Page) =>
   page.evaluate(async () =>
     (await import(/* @vite-ignore */ '/src/features/chat/useChatStore' + '.ts')).chatStore.getState().open(),
@@ -279,6 +303,7 @@ const SHOTS: Shot[] = [
       await expect(page.getByText('on your first exercise.')).toBeVisible();
       await page.getByRole('button', { name: /^Undo/ }).click();
       await expect(page.getByText('Undone')).toBeVisible();
+      await settleLayout(page);
     },
   },
 ];
