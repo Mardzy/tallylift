@@ -6,10 +6,11 @@ import { strings } from './strings';
 import { useSetTableStyles } from './useSetTableStyles.styles';
 import { useTrainContext } from './TrainContext';
 
-/** One row per set: Set, Last (muted) and Today. A logged set replaces its target; tap it to edit. */
+/** One row per set: Set, Last (muted) and Today (Logged on a past day). A logged set replaces its target; tap it to edit. */
 export function SetTable({ row, className }: { row: SessionRow; className?: string }) {
   const c = useSetTableStyles({ className });
   const units = useTrainContext(s => s.units);
+  const past = useTrainContext(s => s.past ?? false);
   const done = useTrainContext(s => s.train.isRowDone(row));
   const editing = useTrainContext(s => s.train.editing);
   const startEdit = useTrainContext(s => s.train.startEdit);
@@ -29,7 +30,7 @@ export function SetTable({ row, className }: { row: SessionRow; className?: stri
             </th>
           )}
           <th scope="col" className={`${c.head} ${c.cell}`}>
-            {strings.tableToday}
+            {past ? strings.tableLogged : strings.tableToday}
           </th>
         </tr>
       </thead>

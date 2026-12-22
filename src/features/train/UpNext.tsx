@@ -3,7 +3,7 @@ import { parseLog } from '../../../lib/parse-log';
 import { Button } from '../../ui';
 import { DraftCard } from '../../shared/onboarding';
 import { strings } from './strings';
-import { useTrainContext } from './TrainContext';
+import { useTrainScreenContext } from './TrainContext';
 import { useTrainHomeStyles } from './useTrainHomeStyles.styles';
 
 /**
@@ -12,9 +12,9 @@ import { useTrainHomeStyles } from './useTrainHomeStyles.styles';
  */
 export function UpNext() {
   const c = useTrainHomeStyles();
-  const proposal = useTrainContext(s => s.proposal);
-  const { busy, start } = useTrainContext(s => s.actions);
-  const openSession = useTrainContext(s => s.openSession);
+  const proposal = useTrainScreenContext(s => s.proposal);
+  const { busy, start } = useTrainScreenContext(s => s.actions);
+  const openSession = useTrainScreenContext(s => s.openSession);
   if (!proposal) return null;
   const day = parseLog(proposal.text);
   return (
