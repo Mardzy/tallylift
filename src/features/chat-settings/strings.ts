@@ -1,9 +1,9 @@
-import type { ModelId } from '../../shared/coach';
+import { MODEL_NAMES, type ModelId } from '../../shared/coach';
 
-const MODEL_TEXT: Record<ModelId, { name: string; hint: string }> = {
-  'claude-opus-5-5': { name: 'Opus 5.5', hint: 'Default. Best for building and changing splits' },
-  'claude-sonnet-5-5': { name: 'Sonnet 5.5', hint: 'Faster, costs less' },
-  'claude-haiku-5-5': { name: 'Haiku 5.5', hint: 'Fastest and cheapest; fine for logging sets' },
+const MODEL_HINTS: Record<ModelId, string> = {
+  'claude-opus-5-5': 'Default. Best for building and changing splits',
+  'claude-sonnet-5-5': 'Faster, costs less',
+  'claude-haiku-5-5': 'Fastest and cheapest; fine for logging sets',
 };
 const KEY_STEPS = [
   { before: 'Make a ', link: 'Claude Console', after: ' account.' },
@@ -40,8 +40,8 @@ export const strings = {
   removeConfirm: 'Remove key',
   removedToast: 'Key removed from this device',
 
-  modelName: (model: ModelId) => MODEL_TEXT[model].name,
-  modelHint: (model: ModelId) => MODEL_TEXT[model].hint,
+  modelName: (model: ModelId) => MODEL_NAMES[model],
+  modelHint: (model: ModelId) => MODEL_HINTS[model],
 
   // The key form, #/more/coach/key
   addKeyTitle: 'Add your API key',
