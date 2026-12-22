@@ -58,7 +58,7 @@ describe('agent guard', () => {
       'src-tauri/src/lib.rs',
       'lib/store/index.ts',
       'test/session.test.ts',
-      '.github/README.md',
+      'docs/ci.md',
       '.github/pull_request_template.md',
       'docs/data-format.md',
       'src/features/train/README.md',

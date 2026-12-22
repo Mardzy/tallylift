@@ -18,7 +18,7 @@ This file is a map, not a manual: follow the links, read the code, and decide ho
 | How to write code: components, styles, text, state, tests | [docs/conventions.md](docs/conventions.md) |
 | End-to-end and visual tests | [e2e/README.md](e2e/README.md) |
 | Desktop and Android | [src-tauri/README.md](src-tauri/README.md) |
-| CI jobs and how to run each one locally | [.github/README.md](.github/README.md) |
+| CI jobs and how to run each one locally | [docs/ci.md](docs/ci.md) |
 | Commands | `package.json` scripts |
 
 ## Code rules
@@ -49,7 +49,7 @@ lints each file as you write it, and `pnpm lint` must pass before a PR.
 
 ## Checking your work
 
-CI is the bar. Every job has a local command in [.github/README.md](.github/README.md#checks); one silo's e2e is
+CI is the bar. Every job has a local command in [docs/ci.md](docs/ci.md#checks); one silo's e2e is
 `pnpm e2e --grep @<tag>` (tags in [e2e/README.md](e2e/README.md#specs-by-silo)).
 
 ## Boundaries
