@@ -40,8 +40,8 @@ describe('next up after a skipped day', () => {
     expect(session(planNext(logs, PPL, '2026-12-09')?.text)).toBe('Pull');
     expect(planNext(logs, PPL, '2026-12-09')?.date).toBe('2026-12-09');
   });
-  test('doing a different session from the rotation skips ahead to it', () => {
-    expect(next({ '2026-12-01': day('Push'), '2026-12-02': day('Legs') })).toBe('Push');
+  test('doing a different session from the rotation leaves the bumped one next (changed by #29: it used to skip ahead and wrap to Push)', () => {
+    expect(next({ '2026-12-01': day('Push'), '2026-12-02': day('Legs') })).toBe('Pull');
   });
   test('a day started but not finished still counts as done for the rotation', () => {
     const logs = { '2026-12-01': day('Push', 1, 3) };
@@ -120,5 +120,42 @@ describe('dates are arguments, never the clock', () => {
   test('ageOn needs the day to count to', () => {
     expect(ageOn('1990-06-15', '2026-06-14')).toBe(35);
     expect(ageOn('1990-06-15', '2026-06-15')).toBe(36);
+  });
+});
+
+describe("bump, don't skip (#29)", () => {
+  const FIVE = ['Push A', 'Pull A', 'Legs', 'Push B', 'Pull B'];
+  const nextAfter = (rotation: string[], done: string[], sessions?: string[]) => {
+    const md = program(rotation, sessions ?? [...new Set(rotation)]);
+    const logs: Logs = Object.fromEntries(done.map((s, i) => [`2026-01-${String(i + 1).padStart(2, '0')}`, day(s)]));
+    return nextUp(parseProgram(md), logs)?.name;
+  };
+  test('a swapped session leaves the bumped one next, then carries on', () => {
+    expect(nextAfter(FIVE, ['Push A', 'Legs'])).toBe('Pull A');
+    expect(nextAfter(FIVE, ['Push A', 'Legs', 'Pull A'])).toBe('Push B');
+  });
+  test('an activity or one-off on the day a session is due leaves it next up', () => {
+    expect(nextAfter(FIVE, ['Push A', 'Hockey'], [...FIVE, 'Hockey'])).toBe('Pull A');
+    expect(nextAfter(FIVE, ['Push A', 'Hockey', 'Pull A'], [...FIVE, 'Hockey'])).toBe('Legs');
+  });
+  test('two swaps in a row leave Pull A next, then Pull B', () => {
+    expect(nextAfter(FIVE, ['Push A', 'Legs', 'Push B'])).toBe('Pull A');
+    expect(nextAfter(FIVE, ['Push A', 'Legs', 'Push B', 'Pull A'])).toBe('Pull B');
+  });
+  test('the end of a cycle in order wraps to Push A', () => {
+    expect(nextAfter(FIVE, FIVE)).toBe('Push A');
+  });
+  test('a whole cycle out of turn gives the bumped session, never the one just done', () => {
+    const four = ['Push A', 'Pull A', 'Push B', 'Pull B'];
+    expect(nextAfter(four, ['Push A'])).toBe('Pull A');
+    expect(nextAfter(four, ['Pull A', 'Push B', 'Pull B', 'Push A'])).toBe('Pull A');
+  });
+  test('names compare case-insensitively', () => {
+    expect(nextAfter(FIVE, ['push a', 'LEGS'])).toBe('Pull A');
+  });
+  test('old repeats do not change today (made-up dates and sequence, no real data)', () => {
+    const rot = ['Push A', 'Pull A', 'Push B', 'Pull B'];
+    const seq = 'Legs, Push B, Push A, Pull A, Pull B, Legs, Push A, Pull A, Push B, Pull A, Pull A, Push B, Pull B, Pull B, Push B, Legs, Push A, Pull A, Push B, Pull B, Legs, Push B, Push A, Pull A, Push B, Pull B, Legs, Push A, Pull A'.split(', ');
+    expect(nextAfter(rot, seq, [...rot, 'Legs'])).toBe('Push B');
   });
 });

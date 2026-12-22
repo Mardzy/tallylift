@@ -30,26 +30,42 @@ export function startedHistory(logs: Logs): string[] {
 }
 
 /**
- * Where you are in the rotation. Each session done moves the pointer to that session's next place in the
- * rotation (looking forward and wrapping round), so doing a session out of order, repeating one or stepping
- * back simply puts the pointer at that session. A session that is not in the rotation (a one-off) is ignored.
+ * The rotation index of the session that is due ("bump, don't skip"). The first session is due at the start.
+ * Walking the counted sessions oldest first:
+ * - the due session done: due moves to the next session in the rotation that was not done out of turn since it
+ *   became due, then the out-of-turn set is emptied. If every other session was done out of turn (a whole cycle),
+ *   due moves to the session right after the one just done, so it is never the session just done;
+ * - another session in the rotation done: it joins the out-of-turn set, and the due session stays due;
+ * - a session outside the rotation (a one-off or an activity): nothing.
+ * Names compare case-insensitively.
  */
-export function pointer(list: ProgramSession[], history: string[]): number {
-  let p = -1;
-  for (const h of history) {
-    for (let k = 1; k <= list.length; k++) {
-      const i = (p + k + list.length) % list.length;
-      if (list[i]!.name.toLowerCase() === h.trim().toLowerCase()) { p = i; break; }
+export function dueIndex(list: ProgramSession[], history: string[]): number {
+  const n = list.length;
+  if (!n) return 0;
+  const name = (i: number) => list[i]!.name.toLowerCase();
+  const inRotation = new Set(list.map((s) => s.name.toLowerCase()));
+  let due = 0;
+  let outOfTurn = new Set<string>();
+  for (const raw of history) {
+    const done = raw.trim().toLowerCase();
+    if (!inRotation.has(done)) continue;
+    if (done !== name(due)) { outOfTurn.add(done); continue; }
+    let moved = (due + 1) % n;
+    for (let k = 1; k < n; k++) {
+      const i = (due + k) % n;
+      if (name(i) !== done && !outOfTurn.has(name(i))) { moved = i; break; }
     }
+    due = moved;
+    outOfTurn = new Set();
   }
-  return p;
+  return due;
 }
 
 /** The session that is up next, after the history and any sessions still to be counted (today's planned one). */
 export function nextUp(program: Program, logs: Logs, counting: string[] = []): ProgramSession | null {
   const list = rotationList(program);
   if (!list.length) return null;
-  return list[(pointer(list, [...startedHistory(logs), ...counting]) + 1) % list.length] ?? null;
+  return list[dueIndex(list, [...startedHistory(logs), ...counting])] ?? null;
 }
 
 const SETS = /(\d+)\s*[x×]\s*(\d+)(?:\s*[–-]\s*(\d+))?/i;
