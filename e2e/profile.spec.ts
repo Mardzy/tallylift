@@ -252,6 +252,14 @@ test.describe("Profile, settings and units", { tag: "@profile" }, () => {
       await expect(page.getByRole("region", { name: "Measurements" })).toContainText("Waist 80 cm");
       const box = (await page.getByRole("link", { name: "Add measurements" }).boundingBox())!;
       expect(box.x + box.width / 2).toBeLessThan(page.viewportSize()!.width / 2); // mirrored to the left half
+      const half = page.viewportSize()!.width / 2;
+      await page.goto("/#/profile/weight/new");
+      await page.getByLabel("Weight (kg)").fill("80");
+      await page.getByRole("button", { name: "Add entry" }).click();
+      const addWeight = (await page.getByRole("link", { name: "Add bodyweight" }).boundingBox())!;
+      expect(addWeight.x + addWeight.width / 2).toBeLessThan(half); // bodyweight's Add is mirrored too
+      const title = (await page.getByRole("region", { name: "About you" }).getByText("Date of birth").boundingBox())!;
+      expect(title.x + title.width / 2).toBeGreaterThan(half); // a row's title sits at the right edge, its value at the left
     });
   });
 
