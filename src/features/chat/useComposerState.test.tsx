@@ -38,14 +38,14 @@ const typed = (text: string) => ({ value: text });
 describe('useComposerState', () => {
   it('starts empty with Send disabled and the default model', () => {
     const { result } = setup();
-    expect(result.current).toMatchObject({ draft: '', rows: 1, sendDisabled: true, working: false });
+    expect(result.current).toMatchObject({ draft: '', sendDisabled: true, working: false });
     expect(result.current.model).toBe('claude-opus-5-5');
   });
 
-  it('enables Send once there is text and counts rows from the lines', () => {
+  it('enables Send once there is text ', () => {
     const { result } = setup();
     act(() => result.current.onChange(null, typed('a\nb')));
-    expect(result.current).toMatchObject({ draft: 'a\nb', rows: 2, sendDisabled: false });
+    expect(result.current).toMatchObject({ draft: 'a\nb', sendDisabled: false });
   });
 
   it('keeps Send disabled for spaces only', () => {

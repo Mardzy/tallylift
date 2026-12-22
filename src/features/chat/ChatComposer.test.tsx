@@ -1,7 +1,7 @@
 import { FluentProvider, webLightTheme } from '@fluentui/react-components';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ChatClient } from '../../../lib/agent/client';
 import { fakeClient, say } from '../../../lib/agent/fake-client';
 import { createToolRegistry } from '../../../lib/agent/tools/registry';
@@ -25,7 +25,10 @@ beforeEach(() => {
   setSettings({ leftHanded: false, theme: 'light' });
   useCoachStore.setState({ ...toCoachState(null), returnTo: null });
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 /** A client that streams a word, then waits until the turn is aborted. */
 const hanging: ChatClient = {
@@ -116,6 +119,48 @@ describe('ChatComposer', () => {
     expect(Number(field.getAttribute('rows'))).toBe(3);
     type('1\n2\n3\n4\n5\n6\n7\n8');
     expect(Number(field.getAttribute('rows'))).toBe(5);
+  });
+
+  it('grows for wrapped text, from the measured content height', () => {
+    // jsdom has no layout: say each row is 20 px tall and the content is as tall as the wrapped text needs.
+    const real = window.getComputedStyle.bind(window);
+    const fake: Record<string, string> = { paddingTop: '4px', paddingBottom: '4px', lineHeight: '20px' };
+    vi.spyOn(window, 'getComputedStyle').mockImplementation(el => {
+      const style = real(el);
+      if (!(el instanceof HTMLTextAreaElement)) return style;
+      return new Proxy(style, {
+        get(target, key) {
+          if (typeof key === 'string' && key in fake) return fake[key];
+          const value: unknown = Reflect.get(target, key);
+          return typeof value === 'function' ? (value as () => unknown).bind(target) : value;
+        },
+      });
+    });
+    let height = 28;
+    vi.spyOn(HTMLTextAreaElement.prototype, 'scrollHeight', 'get').mockImplementation(() => height);
+    const { field, type } = setup(fakeClient([]).client);
+    expect(Number(field.getAttribute('rows'))).toBe(1);
+    height = 88; // four wrapped lines, no typed newline
+    type('a long dictated message with no line break that wraps over four lines');
+    expect(Number(field.getAttribute('rows'))).toBe(4);
+    height = 308;
+    type('a much longer dictated message');
+    expect(Number(field.getAttribute('rows'))).toBe(5);
+    vi.restoreAllMocks();
+  });
+
+  it('puts focus back in the field after Stop', async () => {
+    const { field, type } = setup(hanging);
+    type('first');
+    await act(async () => {
+      fireEvent.keyDown(field, { key: 'Enter' });
+    });
+    const stop = screen.getByRole('button', { name: 'Stop' });
+    stop.focus();
+    await act(async () => {
+      fireEvent.click(stop);
+    });
+    expect(document.activeElement).toBe(field);
   });
 
   it('turns Send into Stop while working, keeps the draft editable, and Stop ends the turn', async () => {

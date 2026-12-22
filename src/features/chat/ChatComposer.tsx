@@ -21,7 +21,6 @@ export function ChatComposer({ className }: { className?: string }) {
           aria-label={strings.composerLabel}
           placeholder={strings.composerPlaceholder}
           resize="none"
-          rows={state.rows}
           value={state.draft}
           onChange={state.onChange}
           onCompositionStart={state.onCompositionStart}
