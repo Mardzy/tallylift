@@ -7,7 +7,7 @@ import { FULL_SIZE, SIZES } from '../e2e/visual/sizes.ts';
 describe('visual sizes', () => {
   it('check.yml compares every size in e2e/visual/sizes.ts', () => {
     const check = readFileSync('.github/workflows/check.yml', 'utf8');
-    const groups = [...check.matchAll(/^\s+- \{ name: \w+, sizes: '([^']*)' \}$/gm)].map(m => m[1]);
+    const groups = [...check.matchAll(/^\s+- \{ name: \w+, sizes: '([^']*)' \}$/gm)].map(m => m[1] ?? '');
     const matrix = groups.flatMap(g => g.split(' '));
     expect(matrix.sort()).toEqual(Object.keys(SIZES).sort());
   });
