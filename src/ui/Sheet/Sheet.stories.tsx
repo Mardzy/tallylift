@@ -41,5 +41,5 @@ export const Mirrored: Story = {
   globals: { viewport: { value: 'phone', isRotated: false } },
 };
 
-/** Closed, nothing is rendered. */
-export const Closed: Story = { args: { open: false } };
+/** Closed, nothing is rendered (so there is nothing to screenshot). */
+export const Closed: Story = { args: { open: false }, tags: ['!visual'] };

@@ -102,7 +102,7 @@ parked and fonts ready. Without a build, `pnpm visual` skips the stories locally
   `visual/sizes.ts`.
 - **Names.** The story id is the screenshot name, in `__screenshots__/<size>/stories/<id>-<mode>.png`: renaming a story
   renames its baseline. Baselines come from the `update screenshots` workflow, which builds Storybook first, in the same
-  run as the screens'. Add `screens` (`--grep`) `story ui-sheet` to remake only some.
+  run as the screens'. To remake only some, run the workflow with `screens` (a `--grep`) set to `story ui-sheet`.
 - **No test runner.** We don't use `@storybook/test-runner` or Vitest browser mode: Playwright already runs and
   baselines our screenshots.
 

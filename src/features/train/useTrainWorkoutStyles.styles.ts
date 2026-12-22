@@ -30,6 +30,7 @@ const useStyles = makeStyles({
     padding: tokens.spacingHorizontalNone,
     listStyleType: 'none',
   },
+  day: { display: 'flex', flexDirection: 'column', rowGap: tokens.spacingVerticalM },
   foot: { color: tokens.colorNeutralForeground3 },
 });
 
