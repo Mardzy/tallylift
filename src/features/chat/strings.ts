@@ -7,7 +7,8 @@ export const strings = {
 
   // Composer (#171)
   composerLabel: 'Message the AI coach',
-  composerPlaceholder: 'Log a set, ask about your training…',
+  composerPlaceholder: 'Ask the AI coach…',
+  addToMessage: 'Add to message',
   send: 'Send',
   stop: 'Stop',
   modelName: (model: ModelId) => MODEL_NAMES[model],
