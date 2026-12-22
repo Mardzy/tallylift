@@ -45,7 +45,7 @@ Gym profiles.
 ## Dependabot
 
 `.github/dependabot.yml` opens at most one grouped PR (minor and patch) per week for npm and one for GitHub Actions,
-and a separate PR for each major version. npm updates wait 7 days after release, matching `minimumReleaseAge` (the Actions cooldown is the same number but nothing else enforces it). Security updates skip the cooldown and the open-PR limit. The PRs are
+and a separate PR for each major version. The exception is the `storybook` group (`storybook` and `@storybook/*`, every update type, major too), which keeps the Storybook packages in one PR. npm updates wait 7 days after release, matching `minimumReleaseAge` (the Actions cooldown is the same number but nothing else enforces it). Security updates skip the cooldown and the open-PR limit. The PRs are
 labelled `dependencies`, never `agent`, and change `package.json` and the lockfile (`pnpm-lock.yaml` is not in `PROTECTED`; Paul may add it), so `agent-guard`
 lists the protected files it does catch and Paul merges them.
 
