@@ -21,7 +21,7 @@ import { chip, more, openEx, heading, setRow, sheet, appHooks } from "./helpers"
 //  T14 Sets, the open exercise and the tab survive closing and reopening the app
 //  T15 The "Saved" message goes away on its own
 //  T16 Controls are thumb-sized at 360 px; left-handed mirrors the actions
-//  T17 An earlier day opened from Results is clearly a past workout, with a way back
+//  T17 An earlier day opened from Results is a past workout, with a way back to Results; a day with no workout says so
 //  T18 The day after a finished session, Train offers the next one in the rotation (written only on a tap)
 //  T19 Once sets are logged today, the session can't be swapped or replaced by a one-off
 //  T20 Quick add logs a set on any day
@@ -383,13 +383,22 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
     expect(await order()).toBe("next first");
   });
 
-  test("T17 an earlier day opened from Results is a past workout, with a way back", async ({ page }) => {
+  test("T17 an earlier day opened from Results is a past workout whose sets can be logged, with a way back to Results", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
     await page.goto("/#/history/2026-12-08");
-    await expect(page.locator("header").last()).toContainText("Past workout");
-    await expect(page.getByRole("region", { name: "Past workout" })).toBeVisible();
-    await page.getByRole("region", { name: "Past workout" }).getByRole("link", { name: "Back to today's workout" }).click();
-    await expect(page.getByRole("region", { name: "Past workout" })).toHaveCount(0);
-    await expect(heading(page)).toContainText("Underhand Lat Pulldown");
+    const past = page.getByRole("region", { name: "Past workout" });
+    await expect(past).toContainText("Dec. 8 '26");
+    await expect(page.getByRole("link", { name: "Back to today's workout" })).toHaveCount(0);
+    await expect(past.getByRole("button", { name: /^Log set/ })).toBeVisible();
+    await page.getByRole("link", { name: "Back", exact: true }).click();
+    await expect(page).toHaveURL(/#\/history$/);
+  });
+
+  test("T17b a day with no workout says so and links back to Results", async ({ page }) => {
+    await page.goto("/#/history/2020-01-01");
+    await expect(page.getByRole("heading", { name: "No workout logged" })).toBeVisible();
+    await page.getByRole("link", { name: "Back to Results" }).click();
+    await expect(page).toHaveURL(/#\/history$/);
   });
 
   test("T23 the title bar names the session and has a calendar; the … menu holds Different session, Log a workout, Overview and AI coach", async ({ page }) => {

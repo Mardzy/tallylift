@@ -2,17 +2,17 @@ import { Body1 } from '@fluentui/react-components';
 import { Button, Sheet } from '../../ui';
 import { SessionOption } from './SessionOption';
 import { strings } from './strings';
-import { useTrainContext } from './TrainContext';
+import { useTrainScreenContext } from './TrainContext';
 import { useTrainHomeStyles } from './useTrainHomeStyles.styles';
 
 /** Do a different session: any session of the split becomes today's, until a set is logged. */
 export function SessionPickerSheet() {
   const c = useTrainHomeStyles();
-  const open = useTrainContext(s => s.sheet === 'session');
-  const closeSheet = useTrainContext(s => s.closeSheet);
-  const onOpenChange = useTrainContext(s => s.onSheetChange);
-  const { started, sessions } = useTrainContext(s => s.swap);
-  const mirrored = useTrainContext(s => s.mirrored);
+  const open = useTrainScreenContext(s => s.sheet === 'session');
+  const closeSheet = useTrainScreenContext(s => s.closeSheet);
+  const onOpenChange = useTrainScreenContext(s => s.onSheetChange);
+  const { started, sessions } = useTrainScreenContext(s => s.swap);
+  const mirrored = useTrainScreenContext(s => s.mirrored);
   return (
     <Sheet
       open={open}

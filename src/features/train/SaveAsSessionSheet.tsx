@@ -1,17 +1,17 @@
 import { Field, Input, Radio, RadioGroup } from '@fluentui/react-components';
 import { Button, Sheet } from '../../ui';
 import { strings } from './strings';
-import { useTrainContext } from './TrainContext';
+import { useTrainScreenContext } from './TrainContext';
 import { useSaveAsSessionState } from './useSaveAsSessionState';
 import { useTrainHomeStyles } from './useTrainHomeStyles.styles';
 
 /** Save as a session: name today's workout and keep it as a spare session or at the end of the rotation. */
 export function SaveAsSessionSheet() {
   const c = useTrainHomeStyles();
-  const open = useTrainContext(s => s.sheet === 'save');
-  const { store, split, closeSheet, onSheetChange, reset, mirrored } = useTrainContext(s => s);
-  const date = useTrainContext(s => s.train.date);
-  const title = useTrainContext(s => s.train.title);
+  const open = useTrainScreenContext(s => s.sheet === 'save');
+  const { store, split, closeSheet, onSheetChange, reset, mirrored } = useTrainScreenContext(s => s);
+  const date = useTrainScreenContext(s => s.train.date);
+  const title = useTrainScreenContext(s => s.train.title);
   const form = useSaveAsSessionState({
     store,
     info: split,

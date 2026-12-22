@@ -1,14 +1,14 @@
 import { Button, EmptyState } from '../../ui';
 import { DraftCard } from '../../shared/onboarding';
 import { strings } from './strings';
-import { useTrainContext } from './TrainContext';
+import { useTrainScreenContext } from './TrainContext';
 import { useTrainHomeStyles } from './useTrainHomeStyles.styles';
 
 /** Nothing to follow: no split yet, or the split is paused or ended. */
 export function NoSplit() {
   const c = useTrainHomeStyles();
-  const program = useTrainContext(s => s.split?.program ?? null);
-  const { busy, resume } = useTrainContext(s => s.actions);
+  const program = useTrainScreenContext(s => s.split?.program ?? null);
+  const { busy, resume } = useTrainScreenContext(s => s.actions);
   const paused = !!program && program.status !== 'active' && program.sessions.length > 0;
   const name = program?.title || strings.yourSplit;
   return (
