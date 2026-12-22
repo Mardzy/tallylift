@@ -56,6 +56,11 @@ function setup(client: ChatClient) {
 }
 
 describe('ChatComposer', () => {
+  it('shows a disabled plus button that has a name, until it does something', () => {
+    setup(fakeClient([]).client);
+    expect((screen.getByRole('button', { name: 'Add to message' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it('disables Send for an empty or whitespace draft', () => {
     const { type } = setup(fakeClient([]).client);
     const send = screen.getByRole('button', { name: 'Send' });

@@ -5,6 +5,8 @@ import { tokens } from '@fluentui/react-components';
 /** The smallest height and width of anything the thumb presses. */
 export const tapTarget = '48px';
 export const buttonHeight = '48px';
+/** The AI coach composer's corner: half a one-row pill (a 48 px button, 4 px padding and 1 px border each side). */
+export const composerRadius = '29px';
 export const bottomBarHeight = '56px';
 export const railWidth = '80px';
 export const sidebarWidth = '240px';
