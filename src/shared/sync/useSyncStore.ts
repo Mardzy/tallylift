@@ -10,3 +10,13 @@ export const useSyncStore = create<{ state: SyncState | null }>()(() => ({ state
 export function setSyncState(state: SyncState | null): void {
   useSyncStore.setState({ state });
 }
+
+/** How many files wait for the person to pick a copy; 0 when sync is off. */
+export function conflictCount(state: SyncState | null): number {
+  return state ? Object.keys(state.conflicts).length : 0;
+}
+
+/** The count that GitHub sync shows in More and the sidebar. */
+export function useConflictCount(): number {
+  return useSyncStore(s => conflictCount(s.state));
+}

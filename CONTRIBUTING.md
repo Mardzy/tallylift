@@ -83,15 +83,15 @@ the reason. The steps, labels and each agent's instructions are in [.claude/loop
   `src/app`, `src/ui`, `src/shared` or `src/features`, where lint enforces them; never copy patterns from legacy files.
 - **Touch only the files listed under Scope.** Anything another silo needs goes on that silo's issue.
 - CI (`check.yml`) must be green: lint and formatting, typecheck, unit tests, build, e2e per silo, visual and
-  `cargo check`. Each runs locally with the command in [.github/README.md](.github/README.md).
+  `cargo check`. Each runs locally with the command in [docs/ci.md](docs/ci.md).
 - A change to how a screen looks updates its screenshots: see
   [Visual regression](e2e/README.md#visual-regression). Baselines change only through the `update screenshots`
   workflow (a manual run or the `update-screenshots` label, then `scripts/adopt-baselines.sh <branch>`; see
-  [Updating screenshots](.github/README.md#updating-screenshots)), never by committing images made locally.
+  [Updating screenshots](docs/ci.md#updating-screenshots)), never by committing images made locally.
 - The PR for a UI change embeds before and after phone-size screenshots, plus a side-by-side, committed under
   `docs/screenshots/<change>/`.
 
-**Done means**: the acceptance criteria are ticked, the code follows the [Code rules](AGENTS.md#code-rules), the silo's
+**Done means**: the acceptance criteria are ticked, the code follows the [Code rules](AGENTS.md#code-rules) (a new or changed `src/ui` component has its story), the silo's
 own checks pass (CI is required to merge), and the adversarial review passed. Paul tries UI changes on his phone after
 they merge; if one is broken, revert first.
 
@@ -115,7 +115,7 @@ they merge; if one is broken, revert first.
   the PR that broke it straight away (**Revert** on the merged PR opens the revert PR), then fix it forward on a new
   branch. Don't stack fixes on a broken `main`.
 - **No direct pushes, no force-pushes,** for anyone, admins included. The rules and the break-glass procedure are in
-  [Branch protection for `main`](.github/README.md#branch-protection-for-main-paul).
+  [Branch protection for `main`](docs/ci.md#branch-protection-for-main-paul).
 
 ## Data
 

@@ -2,6 +2,8 @@ import type { MoreGroupId, MoreItemId } from './moreItems';
 
 export const strings = {
   title: 'More',
+  /** The GitHub sync row's second line while files wait for a choice: "1 file needs your choice". */
+  needsChoice: (count: number) => `${count} ${count === 1 ? 'file needs' : 'files need'} your choice`,
   groups: {
     you: 'You',
     training: 'Training',

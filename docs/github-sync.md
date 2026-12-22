@@ -14,7 +14,7 @@ TallyLift can keep its data in a GitHub repository, the same one the coach plugi
 - **Pull.** One request for the branch tree; only files whose blob sha changed are downloaded. Only coach data is
   synced: `.coach.json`, `exercises.md`, `exercises.app.json`, `gym.md` and `athletes/**`.
 - **When.** On start, when the app goes to the background, 10 minutes after the last change, when the device comes back
-  online, and on "Sync now" in Settings.
+  online, and on "Sync now" on the sync screen (More, GitHub sync).
 
 ## Conflicts
 
@@ -22,8 +22,9 @@ If GitHub's copy of a pending file changed since this device read it (a stale sh
 (`lib/store/merge3.ts`): a set logged on the phone and a plan line changed by a coach chat are both kept, and lines both
 sides only *added* at the same place are both kept, GitHub's first. If both sides changed the same existing lines, or the
 file was created on both sides, or deleted on one and changed on the other, the file is held back, not pushed and not
-overwritten, and Settings shows it with **Keep mine** and **Keep GitHub's**. "Keep GitHub's" sets this device's copy
-aside in `.tallylift/conflicts/` (local only, never synced) and Settings lists it with **Put back** and **Delete**.
+overwritten, and the sync screen (`#/more/sync`) shows it with **Keep mine** and **Keep GitHub's**, and More counts it.
+"Keep GitHub's" sets this device's copy aside in `.tallylift/conflicts/` (local only, never synced) and the sync screen
+lists it with **Put back** and **Delete**.
 "Keep mine" needs no copy: GitHub's version stays in the repo's history.
 
 If someone pushes between TallyLift's commit and its branch update, GitHub refuses the update (not a fast-forward) and
@@ -38,7 +39,7 @@ TallyLift retries from the new head, up to three times. Any other error from tha
   merge is not used and the file is held for the person.
 - **No damaged file is pushed.** A file that is empty, a day whose header isn't closed, a status the coach doesn't
   read, an `## Actual` line with a set that can't be read (the usual sign of a file cut short), or JSON that doesn't
-  parse is held. So is a change that removes logged sets from a `done` day. Holding shows the reason in Settings;
+  parse is held. So is a change that removes logged sets from a `done` day. Holding shows the reason on the sync screen;
   **Keep mine** pushes that exact text anyway, **Keep GitHub's** sets this device's copy aside.
 - **A day started on both sides is combined by structure**, not by asking. A day the app created with no sets gives
   way to GitHub's file (the app's copy is set aside). Sets logged here go into the `## Actual` of a plan written on
@@ -84,5 +85,5 @@ runs again on the next start. Checked by step 4 of the device test in #16.
 | `lib/store/merge3.ts` | Line-based three-way merge |
 | `lib/store/git-sha.ts` | Git blob sha and base64 helpers |
 | `src/data/github-sync.ts` | Config, local copy and sync schedule in the app |
-| `src/GitHubSetup.tsx`, `src/SyncCard.tsx` | Welcome screen form and Settings card |
+| `src/features/sync/` | The sync screen at `#/more/sync` and the welcome screen form; Settings has one row that opens the screen |
 | `test/github-sync.test.ts`, `test/merge3.test.ts`, `e2e/github-sync.spec.ts` | Tests against an in-memory GitHub |

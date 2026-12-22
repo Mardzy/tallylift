@@ -7,10 +7,10 @@ Eight workflows and one shared setup step.
 | `workflows/check.yml` | every PR, every push to `main`, manual | All checks below, each its own job, in parallel |
 | `workflows/tauri.yml` | PRs and pushes to `main` that touch `src-tauri/`, `package.json` or the lockfile | `cargo check` of the Rust shell for Android (aarch64); not required, since it doesn't run on every PR |
 | `workflows/auto-revert.yml` | when a `check` run on a push to `main` fails | Re-runs the failed jobs once; if they fail again, `scripts/auto-revert.ts` decides whether to revert and opens a PR that reverts that commit (see [When main goes red](#when-main-goes-red)) |
-| `workflows/agent-guard.yml` | every PR (runs main's copy of the script) | The `agent-guard` check: fails a PR labelled `agent` that changes a file only a human may change; for other PRs, passes and lists those files ([docs/factory.md](../docs/factory.md)) |
-| `workflows/scope.yml` | every PR (runs main's copy of the script) | The `scope` check: lists the files a PR changes outside the `## Scope` of the issue it closes; warns only, not required ([docs/conventions.md](../docs/conventions.md#guard-rails)) |
-| `workflows/storybook-pages.yml` | daily at 04:17 UTC, manual | Builds Storybook and publishes it to GitHub Pages when `main` moved since the last publish (`scripts/storybook-stale.ts`); a manual run always builds ([docs/development.md](../docs/development.md#docs-site)) |
-| `workflows/factory-metrics.yml` | Mondays, manual | Agent loop numbers for the last week on the summary page ([docs/factory.md](../docs/factory.md#metrics)) |
+| `workflows/agent-guard.yml` | every PR (runs main's copy of the script) | The `agent-guard` check: fails a PR labelled `agent` that changes a file only a human may change; for other PRs, passes and lists those files ([docs/factory.md](factory.md)) |
+| `workflows/scope.yml` | every PR (runs main's copy of the script) | The `scope` check: lists the files a PR changes outside the `## Scope` of the issue it closes; warns only, not required ([docs/conventions.md](conventions.md#guard-rails)) |
+| `workflows/storybook-pages.yml` | daily at 04:17 UTC, manual | Builds Storybook and publishes it to GitHub Pages when `main` moved since the last publish (`scripts/storybook-stale.ts`); a manual run always builds ([docs/development.md](development.md#docs-site)) |
+| `workflows/factory-metrics.yml` | Mondays, manual | Agent loop numbers for the last week on the summary page ([docs/factory.md](factory.md#metrics)) |
 | `workflows/screenshots.yml` | manual, or the `update-screenshots` PR label | Regenerates visual baselines and commits them to the scratch branch `screenshots/<branch>`; the PR's thread adopts them with `scripts/adopt-baselines.sh` ([Updating screenshots](#updating-screenshots)) |
 | `actions/setup/action.yml` | used by the jobs | Node from `.nvmrc`, pnpm from `package.json` via corepack, cached pnpm store, `pnpm install --frozen-lockfile` |
 
@@ -159,7 +159,7 @@ binds admins too. It:
 - has a code coverage rule (80% minimum). Nothing in CI uploads coverage to GitHub yet, so the rule has no report to
   check; confirm what it does on a PR before relying on it.
 
-`ci` is the only required build check (`agent-guard` is the other required check: [docs/factory.md](../docs/factory.md)). It waits for every job in `check.yml` and fails if one failed or was cancelled, so it
+`ci` is the only required build check (`agent-guard` is the other required check: [docs/factory.md](factory.md)). It waits for every job in `check.yml` and fails if one failed or was cancelled, so it
 stands in for all of them. Don't require a job such as `e2e (@train)` or `visual` directly: a PR that doesn't need one
 never reports it, so GitHub would wait for it forever.
 

@@ -1,5 +1,5 @@
 // ESLint flat config. It follows Fluent UI v9's own config (@fluentui/eslint-plugin's flat/react in
-// microsoft/fluentui) and adds the TallyLift rules from the cleanup plan. See .github/README.md#lint-and-formatting.
+// microsoft/fluentui) and adds the TallyLift rules from the cleanup plan. See docs/ci.md#lint-and-formatting.
 //
 // Two levels:
 // - New code: src/app, src/ui, src/shared and src/features pass every rule below from day one.
@@ -340,6 +340,17 @@ export default defineConfig(
     // Raw values in styles files of new code.
     files: NEW_CODE.map(dir => `${dir}/*.styles.ts`),
     rules: { 'no-restricted-syntax': ['error', ...newCodeSyntax, ...rawValueSyntax] },
+  },
+
+  {
+    // Stories show a component with sample text, so rule 3 (UI text) is off. Rules 1 (no style props), 2 (tokens
+    // only, which lives in `*.styles.ts`, not in stories) and 7 (imports point down) stay. `*.mdx` pages are not linted at all (no MDX parser is configured), so they
+    // need no entry; listing them here would make ESLint pick them up without the plugins.
+    files: ['**/*.stories.{ts,tsx}'],
+    rules: {
+      'react/jsx-no-literals': 'off',
+      'no-restricted-syntax': ['error', newCodeSyntax[0]],
+    },
   },
 
   // Legacy quarantine: rules today's code breaks, off everywhere except the new folders. Each cleanup slice moves

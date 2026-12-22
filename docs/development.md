@@ -43,6 +43,19 @@ The design docs live in Storybook: **Docs > Tokens** (every token value, compute
 `src/ui/tokens.ts`, light and dark) and **Docs > Foundations** (buttons rules, the component list, shared states).
 [`docs/design/flows/foundations.md`](design/flows/foundations.md) keeps the decisions and their reasons.
 
+## Storybook
+
+`pnpm storybook` serves the component stories at http://localhost:6006; `pnpm build-storybook` writes `storybook-static/`.
+Every `src/ui` component has a story with autodocs and TSDoc ([Code rule 10](../AGENTS.md#code-rules)); a unit test
+fails without one. Stories are exempt from rule 3 (UI text) only.
+
+Stories are documentation and the way agents see and run a component (`pnpm stories:run`, `pnpm stories:shots`, on
+demand). Visual regression covers the app's screens only: there are no story baselines.
+
+**Reproduce a bug from a flow story.** (Bugs outside the UI say "none (not a UI bug)".) A bug report's **Flow story** field names the story that shows it (for example
+`ui-button--disabled`). Open it in `pnpm storybook` at `?path=/story/<id>`, or run `pnpm stories:run <id>` to see it fail
+without a browser. With "none, add one", the fix adds a story that reproduces the bug first, then makes it pass.
+
 ## Not yet built
 
 Gym profiles.
@@ -87,5 +100,5 @@ into the branch. Don't push commits to a Dependabot branch (it stops rebasing it
 | [../test/README.md](../test/README.md) | Unit tests |
 | [../e2e/README.md](../e2e/README.md) | End-to-end and visual tests, updating screenshots |
 | [../src-tauri/README.md](../src-tauri/README.md) | Desktop and Android: run, troubleshoot, known risks |
-| [../.github/README.md](../.github/README.md) | CI checks, the command to run each locally, updating screenshots, branch protection |
+| [ci.md](ci.md) | CI checks, the command to run each locally, updating screenshots, branch protection |
 | [../CONTRIBUTING.md](../CONTRIBUTING.md) | Silos, issues, branches and what "done" means |

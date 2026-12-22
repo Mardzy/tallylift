@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Button } from "@fluentui/react-components";
 import Page from "./Page";
-import GitHubSetup from "./GitHubSetup";
+import { GitHubSetup } from "./features/sync";
 import type { GitHubConfig } from "./data/github-sync";
 import { DisclaimerNotice, recordDisclaimerAck } from "./shared/disclaimer";
 

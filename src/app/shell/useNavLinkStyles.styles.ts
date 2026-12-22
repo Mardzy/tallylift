@@ -48,6 +48,7 @@ const useStyles = makeStyles({
     borderRadius: tokens.borderRadiusMedium,
   },
   glyph: { display: 'inline-flex', fontSize: tokens.fontSizeBase500 },
+  badge: { marginInlineStart: 'auto', display: 'inline-flex' },
   current: { color: tokens.colorNeutralForeground1, backgroundColor: tokens.colorSubtleBackgroundSelected },
   barCurrent: { borderTopColor: tokens.colorBrandBackground },
   sideCurrent: { borderInlineStartColor: tokens.colorBrandBackground },
@@ -70,5 +71,6 @@ export function useNavLinkStyles(props: { layout: NavLayout; current: boolean; c
       props.className,
     ),
     glyph: mergeClasses(navLinkClassNames.glyph, classes.glyph),
+    badge: classes.badge,
   };
 }
