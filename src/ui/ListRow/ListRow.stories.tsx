@@ -6,7 +6,7 @@ import { ListRow } from '.';
 
 /**
  * One row of a `ListGroup`: optional tile, title (`Body1`), secondary text (`Caption1`) and trailing value, at
- * least 48 px tall. A chevron shows only when the row navigates. Dividers inset from the tile.
+ * least 48 px tall. A chevron shows only when the row navigates or acts (`href` or `onClick`). Dividers inset from the tile.
  * Used on More, Settings, Splits, Exercises, Results and Profile.
  */
 const meta = {
@@ -31,6 +31,14 @@ export const Plain: Story = { args: { trailing: '3' } };
 
 /** A link named by its title, with a chevron. */
 export const Linked: Story = { args: { secondary: 'Secondary text', href: '#' } };
+
+/** A button row: it does something instead of going somewhere, so it takes `onClick` rather than `href`. Same look as a link. */
+export const Action: Story = { args: { secondary: 'Secondary text', onClick: () => undefined } };
+
+/** An action that can't be used yet: dimmed, no chevron, its secondary text says why. */
+export const ActionDisabled: Story = {
+  args: { secondary: 'Coming soon.', onClick: () => undefined, disabled: true },
+};
 
 export const WithTile: Story = {
   args: {
