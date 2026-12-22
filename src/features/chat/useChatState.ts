@@ -20,6 +20,7 @@ import {
   type ChatItem,
   type ChatStatus,
   type NewItem,
+  withCalls,
   withoutNotices,
 } from './items';
 
@@ -102,6 +103,7 @@ export function useChatState(options: ChatOptions): ChatState {
     abort.current = null;
     const ending = endOf(result);
     if (ending) add(ending);
+    if (result.status === 'paused') setItems(list => withCalls(list, id => latest.current.env.writes.proposal(id)));
     setStatus(result.status === 'paused' ? 'paused' : 'idle');
   };
 

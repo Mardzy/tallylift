@@ -188,6 +188,16 @@ describe('a paused turn', () => {
     expect(fs.files['athletes/sam/profile.md']).toContain('knee');
   });
 
+  it('keeps what the card held after Cancel, so the Cancelled line can still say it', async () => {
+    const { result } = setup([...pause]);
+    await act(() => result.current.send('add a note'));
+    const item = result.current.items.find(i => i.kind === 'proposal');
+    expect(item?.kind === 'proposal' && item.calls).toEqual([{ tool: 'set_note', input: { text: 'knee' } }]);
+    await act(() => result.current.resume(item?.kind === 'proposal' ? item.proposal : '', 'cancel'));
+    const after = result.current.items.find(i => i.kind === 'proposal');
+    expect(after).toMatchObject({ state: 'cancelled', calls: [{ tool: 'set_note' }] });
+  });
+
   it('passes a cancel on and drops the proposal', async () => {
     const { result, writes } = setup([...pause]);
     await act(() => result.current.send('add a note'));

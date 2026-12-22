@@ -5,6 +5,7 @@ import {
   markUndone,
   markUndoError,
   setProposalState,
+  withCalls,
   withoutNotices,
   type ChatItem,
 } from './items';
@@ -30,6 +31,21 @@ describe('applyEvent', () => {
     expect(items.map(i => i.kind)).toEqual(['action', 'proposal', 'failed']);
     expect(items[0]).toMatchObject({ action: 'a1', undone: false, files: ['f'] });
     expect(items[1]).toMatchObject({ proposal: 'p1', state: 'waiting' });
+  });
+
+  it('turns an applied one-call card into that call’s own action line', () => {
+    const waiting = withCalls(applyEvent([], { type: 'proposal', id: 'p1', reason: 'untyped_numbers' }, 'k1'), () => ({
+      id: 'p1',
+      reason: 'untyped_numbers',
+      calls: [{ tool: 'log_sets', input: { sets: [] } }],
+    }));
+    const value = { exercise: 'Bench Press', first: 1, sets: [{ load: '77', reps: '7' }] };
+    const items = applyEvent(
+      waiting,
+      { type: 'action', tool: 'proposal', input: 'p1', action: 'a2', files: [], value: [value] },
+      'k2',
+    );
+    expect(items[1]).toMatchObject({ kind: 'action', tool: 'log_sets', input: { sets: [] }, value, action: 'a2' });
   });
 
   it('settles the proposal when its apply reports an action', () => {

@@ -108,3 +108,36 @@ export const actionStrings = {
   undoProfile: 'profile change',
   undoFallback: 'last change',
 };
+
+/** The confirm card and the Cancelled line (#176). Its variants (#177–#180) add to this block. */
+export const confirmStrings = {
+  pill: 'Needs your OK',
+  apply: 'Apply',
+  applyLog: 'Log it',
+  applyAdd: 'Add it',
+  applyAll: 'Apply all',
+  cancel: 'Cancel',
+  /** The Cancelled line: the card's title, then what happened. */
+  cancelled: ({ title }: { title: string }) => `${title} · Cancelled, nothing changed`,
+  /** After an Apply that didn't go through; the notice below says why. */
+  notApplied: ({ title }: { title: string }) => `${title} · Not applied, nothing changed`,
+  untypedNumbers: "You didn't type these numbers, so they wait for your OK.",
+  swappedNumbers: "These numbers don't match what you typed, so they wait for your OK.",
+  tooMany: 'That is a lot of changes at once, so they wait for your OK.',
+  // What a card asks, for each write it can hold.
+  logSets: ({ exercise, sets }: { exercise: string; sets: string }) =>
+    exercise ? `Log ${exercise} ${sets}?` : `Log ${sets}?`,
+  changeSet: ({ set, to }: { set: number; to: string }) => `Change set ${set} to ${to}?`,
+  addBodyweight: ({ weight }: { weight: string }) => `Add bodyweight ${weight}?`,
+  startSession: 'Start the due session?',
+  generic: 'Apply this change?',
+  many: ({ count }: { count: number }) => `Apply ${count} changes?`,
+  setLine: ({ set }: { set: string }) => `+ ${set}`,
+  callLine: ({ text }: { text: string }) => `+ ${text}`,
+  loadUnit: ({ load, unit }: { load: number; unit: string }) => `${load} ${unit}`,
+  bodyweightLoad: ({ load, unit }: { load: number; unit: string }) =>
+    `BW${load > 0 ? '+' : '-'}${Math.abs(load)} ${unit}`,
+  bodyweight: 'BW',
+  repsOnly: ({ reps }: { reps: number }) => `${reps} reps`,
+  times: ({ load, reps }: { load: string; reps: number }) => `${load} × ${reps}`,
+};
