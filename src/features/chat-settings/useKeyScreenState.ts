@@ -37,11 +37,17 @@ export function useKeyScreenState(): KeyScreenState {
     setStatus('idle');
   }, []);
   const key = value.trim();
+  const abortRef = React.useRef<AbortController | null>(null);
+  // Leaving the screen (Cancel, back) abandons a check still in flight: it must not save the key or navigate.
+  React.useEffect(() => () => abortRef.current?.abort(), []);
   const submit = React.useCallback(() => {
     if (!key || status === 'checking') return;
     setStatus('checking');
-    checkApiKey({ apiKey: key }).then(
+    const controller = new AbortController();
+    abortRef.current = controller;
+    checkApiKey({ apiKey: key }, controller.signal).then(
       () => {
+        if (controller.signal.aborted) return;
         saveKey(key);
         const { returnTo } = useCoachStore.getState();
         setReturnTo(null);
@@ -49,6 +55,7 @@ export function useKeyScreenState(): KeyScreenState {
         location.hash = returnTo ?? '#/more/coach';
       },
       (error: unknown) => {
+        if (controller.signal.aborted) return;
         const { code } = mapError(error);
         setStatus(code === 'bad_key' ? 'bad_key' : code === 'offline' ? 'offline' : 'other');
       },

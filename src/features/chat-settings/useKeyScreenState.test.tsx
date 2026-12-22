@@ -26,6 +26,24 @@ const typeAndSubmit = async (key: string) => {
 };
 
 describe('useKeyScreenState', () => {
+  it('saves nothing and stays put when the screen is left while checking', async () => {
+    let resolve!: () => void;
+    let signal: AbortSignal | undefined;
+    check.mockImplementation((_options, s) => {
+      signal = s;
+      return new Promise<void>(r => (resolve = r));
+    });
+    const hook = renderHook(() => useKeyScreenState());
+    act(() => hook.result.current.change('sk-ant-late'));
+    act(() => hook.result.current.submit());
+    expect(hook.result.current.status).toBe('checking');
+    hook.unmount();
+    expect(signal?.aborted).toBe(true);
+    await act(async () => resolve());
+    expect(getApiKey()).toBeNull();
+    expect(location.hash).toBe('#/more/coach/key');
+  });
+
   it('cannot submit a blank key', () => {
     const { result } = renderHook(() => useKeyScreenState());
     expect(result.current.canSubmit).toBe(false);
@@ -36,7 +54,7 @@ describe('useKeyScreenState', () => {
   it('checks the trimmed key, saves it once accepted and goes to AI coach settings', async () => {
     check.mockResolvedValue(undefined);
     await typeAndSubmit(' sk-ant-good ');
-    expect(check).toHaveBeenCalledWith({ apiKey: 'sk-ant-good' });
+    expect(check).toHaveBeenCalledWith({ apiKey: 'sk-ant-good' }, expect.any(AbortSignal));
     expect(getApiKey()).toBe('sk-ant-good');
     expect(location.hash).toBe('#/more/coach');
   });
