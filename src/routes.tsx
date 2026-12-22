@@ -16,10 +16,11 @@ import { routes as firstRun } from './features/first-run/routes';
 import { routes as library } from './features/library/routes';
 import { routes as more } from './features/more/routes';
 import { routes as profile } from './features/profile/routes';
-import { routes as results } from './features/results/routes';
+import { resultsRoutes, type RenderDay } from './features/results/routes';
 import { routes as splits } from './features/splits/routes';
 import { routes as sync } from './features/sync/routes';
 import { routes as train } from './features/train/routes';
+import Workout from './Workout';
 import { isFlagOn, type FlagName } from './shared/flags';
 
 /** The bottom-bar tab a screen belongs to: it stays highlighted while that screen is open. */
@@ -60,9 +61,14 @@ export type Route = {
   titled?: boolean;
 };
 
+/** Results' day slot, filled with the legacy day screen until Train exports its own (#201). */
+const renderDay: RenderDay = (day, c) => (
+  <Workout store={c.store} onSaved={c.onChanged} revision={c.revision} day={day} />
+);
+
 export const ROUTES: Route[] = [
   ...train,
-  ...results,
+  ...resultsRoutes(renderDay),
   ...splits,
   ...firstRun,
   ...library,
