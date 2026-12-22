@@ -1,16 +1,19 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import exercises from '../../../exercises.json';
 import { createFsStore, type WritableStore } from '../../../lib/store/fs-store';
 import { memoryFs } from '../../../lib/store/memory-fs';
 import type { ExerciseNames } from '../../../lib/types';
 import { sampleFiles } from '../../data/sample';
+import { trackHistory } from '../../shared/forms';
 import { setSettings } from '../../shared/settings';
 import { stubNoAnimation } from '../../ui/noAnimation';
 import { ExerciseFormScreen } from './ExerciseFormScreen';
 
 beforeAll(stubNoAnimation);
+
+const settle = () => new Promise(done => setTimeout(done, 80));
 
 let store: WritableStore;
 beforeEach(() => {
@@ -20,11 +23,11 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-function show(id: string | null) {
+function show(id: string | null, back: string | null = id ? `#/exercises/${encodeURIComponent(id)}` : '#/exercises') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <ExerciseFormScreen store={store} id={id} />
+      <ExerciseFormScreen store={store} id={id} back={back} />
     </QueryClientProvider>,
   );
 }
@@ -58,6 +61,39 @@ describe('ExerciseFormScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add exercise' }));
     expect(await screen.findByText(/is not a link/)).toBeTruthy();
     expect(location.hash).toBe('#/exercises/new');
+  });
+
+  it('has no Back when the shell shows none', async () => {
+    show('Cable Curl', null);
+    expect(await screen.findByRole('button', { name: 'Save changes' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Back' })).toBeNull();
+  });
+
+  it('asks before a changed form is left, and Keep editing stays', async () => {
+    trackHistory();
+    await act(async () => {
+      history.pushState(null, '', '#/exercises');
+      await settle();
+      history.pushState(null, '', '#/exercises/new');
+      await settle();
+    });
+    show(null);
+    fireEvent.change(await screen.findByLabelText(/^Name/), { target: { value: 'Face Pull' } });
+    await act(async () => {
+      history.back();
+      await settle();
+    });
+    expect(await screen.findByRole('dialog', { name: 'Discard your changes?' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }));
+    expect(location.hash).toBe('#/exercises/new');
+    expect((screen.getByLabelText(/^Name/) as HTMLInputElement).value).toBe('Face Pull');
+  });
+
+  it('shows an empty box for equipment outside the list, until one is chosen', async () => {
+    await store.saveExercise('Sled Push', { name: 'Sled Push', kit: '', side: '', equipment: 'sled', custom: true });
+    show('Sled Push');
+    await waitFor(() => expect((screen.getByLabelText(/^Name/) as HTMLInputElement).value).toBe('Sled Push'));
+    expect((screen.getByRole('combobox', { name: 'Equipment' }) as HTMLInputElement).value).toBe('');
   });
 
   it('says there is no such exercise for an unknown id', async () => {

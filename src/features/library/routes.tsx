@@ -19,7 +19,7 @@ export const routes: Route[] = [
     tab: 'more',
     titled: true,
     parent: () => '#/exercises',
-    render: c => <ExerciseFormScreen store={c.store} id={null} />,
+    render: c => <ExerciseFormScreen store={c.store} id={null} back={c.back} />,
   },
   {
     path: 'exercises/:id',
@@ -33,6 +33,6 @@ export const routes: Route[] = [
     tab: 'more',
     titled: true,
     parent: exercise,
-    render: c => <ExerciseFormScreen store={c.store} id={c.params.id!} />,
+    render: c => <ExerciseFormScreen store={c.store} id={c.params.id!} back={c.back} />,
   },
 ];

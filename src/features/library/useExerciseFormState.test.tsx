@@ -27,7 +27,7 @@ async function setup(id: string | null) {
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
-  const hook = renderHook(() => useExerciseFormState({ store, id }), { wrapper });
+  const hook = renderHook(() => useExerciseFormState({ store, id, back: '#/exercises' }), { wrapper });
   expect(hook.result.current.status).toBe('loading');
   await waitFor(() => expect(hook.result.current.status).not.toBe('loading'));
   if (hook.result.current.status === 'ready' && id) {
@@ -88,6 +88,15 @@ describe('useExerciseFormState', () => {
       aliases: expect.arrayContaining(['curl', 'Cable Curl']),
     });
     expect(toast).toHaveBeenCalledWith('Saved Cable Biceps Curl');
+  });
+
+  it('keeps equipment outside the option list when other fields are saved', async () => {
+    await store.saveExercise('Sled Push', { name: 'Sled Push', kit: '', side: '', equipment: 'sled', custom: true });
+    const r = await setup('Sled Push');
+    type(r, { kit: 'heavy' });
+    await submit(r);
+    await waitFor(() => expect(location.hash).toBe('#/exercises/Sled%20Push'));
+    expect((await store.readExerciseNames())['Sled Push']).toMatchObject({ equipment: 'sled', kit: 'heavy' });
   });
 
   it('says why a save failed and stays on the form', async () => {

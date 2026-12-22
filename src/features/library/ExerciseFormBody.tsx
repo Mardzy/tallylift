@@ -15,7 +15,7 @@ export function ExerciseFormBody() {
   const loadError = useExerciseFormContext(s => s.loadError);
   const guard = useExerciseFormContext(s => s.guard);
   const adding = useExerciseFormContext(s => s.adding);
-  const parent = useExerciseFormContext(s => s.parent);
+  const back = useExerciseFormContext(s => s.back);
   const mirrored = useExerciseFormContext(s => s.mirrored);
   const classes = useExerciseFormStyles({});
   const text = strings.form;
@@ -24,8 +24,7 @@ export function ExerciseFormBody() {
       <TitleBar
         title={adding ? text.addTitle : text.editTitle}
         mirrored={mirrored}
-        backHref={parent}
-        backLabel={strings.back}
+        {...(back === null ? {} : { backHref: back, backLabel: strings.back })}
       />
       {status === 'loading' && <SkeletonRows count={SKELETON_ROWS} label={text.loading} className={classes.root} />}
       {status === 'failed' && (

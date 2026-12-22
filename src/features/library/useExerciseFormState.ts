@@ -17,6 +17,8 @@ export interface ExerciseFormOptions {
   store: WritableStore;
   /** The exercise's id, or null for a new one. */
   id: string | null;
+  /** Where Back goes, or null when the shell shows none. */
+  back: string | null;
 }
 
 export interface ExerciseFormState {
@@ -29,7 +31,9 @@ export interface ExerciseFormState {
   /** The save that did not work, as a sentence. */
   failure: string | null;
   adding: boolean;
-  /** Where Back and Cancel go: the exercise, or the list for a new one. */
+  /** Where Back goes, from the route. */
+  back: string | null;
+  /** Where Cancel goes: the exercise, or the list for a new one. */
   parent: string;
   mirrored: boolean;
 }
@@ -42,7 +46,7 @@ export const typeOptions = MECHANICS.map(option);
 const detailHref = (id: string) => `#/exercises/${encodeURIComponent(id)}`;
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-export function useExerciseFormState({ store, id }: ExerciseFormOptions): ExerciseFormState {
+export function useExerciseFormState({ store, id, back }: ExerciseFormOptions): ExerciseFormState {
   const client = useQueryClient();
   const { leftHanded } = useSettings();
   // Starts with `data`, so a write to the exercises refetches it.
@@ -96,6 +100,7 @@ export function useExerciseFormState({ store, id }: ExerciseFormOptions): Exerci
     saving,
     failure,
     adding: id === null,
+    back,
     parent: id ? detailHref(id) : '#/exercises',
     mirrored: leftHanded,
   };
