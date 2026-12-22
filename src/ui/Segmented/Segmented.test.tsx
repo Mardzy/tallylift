@@ -52,6 +52,22 @@ describe('Segmented', () => {
     );
   });
 
+  it.each(['altKey', 'ctrlKey', 'metaKey'])('leaves arrow keys with %s held to the browser', modifier => {
+    const onChange = vi.fn();
+    wrap(<Segmented label="Theme" options={options} value="dark" onChange={onChange} />);
+    const notPrevented = fireEvent.keyDown(screen.getByRole('radio', { name: 'Dark' }), {
+      key: 'ArrowLeft',
+      [modifier]: true,
+    });
+    expect(notPrevented).toBe(true);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('keeps one tab stop on the first option when the value matches none', () => {
+    wrap(<Segmented label="Theme" options={options} value={'other' as never} onChange={vi.fn()} />);
+    expect(screen.getAllByRole('radio').map(radio => radio.tabIndex)).toEqual([0, -1, -1]);
+  });
+
   it('ignores other keys', () => {
     const onChange = vi.fn();
     wrap(<Segmented label="Theme" options={options} value="dark" onChange={onChange} />);
