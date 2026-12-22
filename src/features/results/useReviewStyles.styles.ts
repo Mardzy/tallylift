@@ -1,5 +1,5 @@
 import { makeResetStyles, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
-import { contentMaxWidth } from '../../ui/tokens';
+import { contentMaxWidth, tapTarget } from '../../ui/tokens';
 
 export const reviewClassNames = {
   root: 'tl-Review',
@@ -77,6 +77,7 @@ const useStyles = makeStyles({
     borderRadius: tokens.borderRadiusMedium,
     color: tokens.colorNeutralForeground1,
   },
+  reportButton: { minHeight: tapTarget },
   footnote: { color: tokens.colorNeutralForeground3 },
 });
 
@@ -99,6 +100,7 @@ export function useReviewStyles() {
     proposalTop: mergeClasses(reviewClassNames.proposalTop, row),
     why: classes.why,
     pre: mergeClasses(reviewClassNames.pre, classes.pre),
+    reportButton: classes.reportButton,
     footnote: mergeClasses(reviewClassNames.footnote, classes.footnote),
   };
 }

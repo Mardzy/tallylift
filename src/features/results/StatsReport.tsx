@@ -11,7 +11,7 @@ export function StatsReport() {
   return (
     <Accordion collapsible>
       <AccordionItem value="report">
-        <AccordionHeader>{strings.report}</AccordionHeader>
+        <AccordionHeader button={{ className: classes.reportButton }}>{strings.report}</AccordionHeader>
         <AccordionPanel>
           <pre className={classes.pre}>{report}</pre>
         </AccordionPanel>

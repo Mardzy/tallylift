@@ -8,8 +8,8 @@ export function AnalysisBlock({ block }: { block: Block }) {
   if (block.kind === 'text') return <Body1>{block.text}</Body1>;
   return (
     <ul className={classes.blocks}>
-      {block.items.map(item => (
-        <li key={item}>
+      {block.items.map((item, i) => (
+        <li key={i}>
           <Body1>{item}</Body1>
         </li>
       ))}

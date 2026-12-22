@@ -22,9 +22,9 @@ export function AnalysisCard() {
         <SectionHeader>{strings.perWeek}</SectionHeader>
         <ul className={classes.weeks}>
           {weeks.map(w => (
-            <li key={w.week} className={classes.week} aria-label={strings.weekSessions(w)}>
+            <li key={w.week} className={classes.week}>
               <Body1>{w.week}</Body1>
-              <ProgressBar value={w.sessions} max={most} thickness="large" aria-hidden="true" />
+              <ProgressBar value={w.sessions} max={most} thickness="large" aria-label={strings.weekSessions(w)} />
               <Body1>{w.sessions}</Body1>
             </li>
           ))}

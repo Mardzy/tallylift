@@ -147,7 +147,9 @@ test.describe("Results and past days", { tag: "@results" }, () => {
       await expect(lifts.getByText("Up")).toHaveCount(2);
       await expect(page.getByText("applied 2026-12-10")).toBeVisible();
       await expect(page.getByText("undecided")).toBeVisible();
-      await page.getByRole("button", { name: "Full stats report" }).click();
+      const report = page.getByRole("button", { name: "Full stats report" });
+      expect((await report.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+      await report.click();
       await expect(page.getByText("e1RM 80.0 kg")).toBeVisible();
       await page.getByRole("link", { name: "Back", exact: true }).click();
       await expect(page).toHaveURL(/#\/history$/);
