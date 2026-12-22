@@ -18,8 +18,9 @@ export function useTrainContext<T>(selector: (state: TrainCoreState) => T): T {
 /** One slice of Train's screen state: sheets, the split, the swap. Only for components that sit on Train's screen. */
 export function useTrainScreenContext<T>(selector: (state: TrainScreenState) => T): T {
   return useContextSelector(TrainContext, value => {
-    if (!value || !('mode' in value)) throw new Error('wrap the component in Train, not in a past day');
-    return selector(value);
+    if (!value) throw new Error('wrap Train in <TrainProvider>');
+    // A past day (`DayView`) provides only the core state, and nothing on it uses this hook.
+    return selector(value as TrainScreenState);
   });
 }
 
