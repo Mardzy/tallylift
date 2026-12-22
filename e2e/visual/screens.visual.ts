@@ -4,7 +4,7 @@
 // Baselines live in e2e/visual/__screenshots__/<size>/ and are made on Linux in the Playwright Docker image
 // (the "update screenshots" workflow), never on a Mac: font rendering differs between systems.
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { heading, startSample } from '../helpers';
+import { filterSheet, heading, startSample } from '../helpers';
 
 const MODES = {
   light: {},
@@ -110,11 +110,7 @@ const SHOTS: Shot[] = [
     open: async page => {
       await goto(page, 'exercises');
       await page.getByRole('button', { name: 'Filter' }).click();
-      await expect(
-        page.locator(
-          '[role="dialog"][aria-label="Filter exercises"], [role="dialog"]:has(h2:text("Filter exercises"))',
-        ),
-      ).toBeVisible();
+      await expect(filterSheet(page)).toBeVisible();
     },
   },
   {

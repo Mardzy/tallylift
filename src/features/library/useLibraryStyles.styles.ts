@@ -1,5 +1,5 @@
 import { makeResetStyles, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
-import { contentMaxWidth } from '../../ui/tokens';
+import { contentMaxWidth, tapTarget } from '../../ui/tokens';
 
 export const libraryClassNames = {
   root: 'tl-Library',
@@ -24,7 +24,7 @@ const useControlsBaseClassName = makeResetStyles({
 
 const useStyles = makeStyles({
   mirroredControls: { flexDirection: 'row-reverse' },
-  search: { flexGrow: '1' },
+  search: { flexGrow: '1', minHeight: tapTarget },
   group: { display: 'flex', flexDirection: 'column', rowGap: tokens.spacingVerticalXS },
 });
 

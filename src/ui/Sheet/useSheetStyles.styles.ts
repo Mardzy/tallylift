@@ -11,7 +11,16 @@ const useStyles = makeStyles({
     borderTopRightRadius: tokens.borderRadius3XLarge,
     boxShadow: tokens.shadow16,
   },
-  dialog: { borderRadius: tokens.borderRadius3XLarge, boxShadow: tokens.shadow16, maxHeight: sheetMaxHeight },
+  dialog: {
+    borderRadius: tokens.borderRadius3XLarge,
+    boxShadow: tokens.shadow16,
+    maxHeight: sheetMaxHeight,
+    // The sticky action row has a square background: clip it to the rounded corners.
+    overflow: 'hidden',
+    // The body owns the padding, so it can fill the dialog's height and scroll inside it.
+    padding: tokens.spacingVerticalNone,
+  },
+  dialogBody: { maxHeight: sheetMaxHeight },
   body: {
     display: 'flex',
     flexDirection: 'column',
@@ -20,6 +29,8 @@ const useStyles = makeStyles({
     paddingInline: tokens.spacingHorizontalL,
     paddingTop: tokens.spacingVerticalL,
   },
+  // In the drawer the body is a flex item that would shrink to its content: fill the drawer instead.
+  drawerBody: { alignSelf: 'stretch', boxSizing: 'border-box' },
   title: {
     margin: tokens.spacingVerticalNone,
     paddingBottom: tokens.spacingVerticalM,
@@ -37,6 +48,8 @@ export function useSheetStyles(props: { className?: string | undefined }) {
     drawer: mergeClasses(sheetClassNames.root, classes.drawer, props.className),
     dialog: mergeClasses(sheetClassNames.root, classes.dialog, props.className),
     body: classes.body,
+    dialogBody: mergeClasses(classes.body, classes.dialogBody),
+    drawerBody: mergeClasses(classes.body, classes.drawerBody),
     title: classes.title,
     dialogTitle: classes.dialogTitle,
     content: classes.content,

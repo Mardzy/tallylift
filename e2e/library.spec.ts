@@ -1,14 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
-import { more, heading, appHooks } from "./helpers";
+import { more, heading, appHooks, filterSheet } from "./helpers";
 
 // Silo: Exercise library. Run alone with `pnpm e2e --grep @library`.
 appHooks();
 
-// The sheet is found by its label and its parts by text, not by role: the bottom drawer is sometimes exposed with
-// aria-hidden (a bug in src/ui/Sheet, filed as its own issue), which hides everything inside it from role queries.
 const openFilter = async (page: Page) => {
   await page.getByRole("button", { name: /^Filter/ }).click();
-  const sheet = page.locator('[role="dialog"][aria-label="Filter exercises"], [role="dialog"]:has(h2:text("Filter exercises"))');
+  const sheet = filterSheet(page); // by label, not role: see #218
   await expect(sheet).toBeVisible();
   return {
     sheet,
@@ -44,6 +42,7 @@ test.describe("Exercise library", { tag: "@library" }, () => {
       const first = await openFilter(page);
       const box = (await first.box())!;
       expect(box.y + box.height).toBeGreaterThan(739); // stuck to the bottom of 740
+      expect((await first.button(/Show/).boundingBox())!.width).toBeGreaterThan(box.width - 2 * 20); // under 420 px the primary fills the sheet
       await first.check(/Machine/);
       await expect(first.button(/Show \d+ results/)).toBeVisible();
       await first.button(/Show/).click();
@@ -81,7 +80,7 @@ test.describe("Exercise library", { tag: "@library" }, () => {
     });
 
     test("rows and buttons are at least 48 px tall", async ({ page }) => {
-      for (const target of [page.getByRole("button", { name: "Filter" }), page.getByRole("link", { name: "Add exercise" }), page.getByRole("link", { name: "Cable Curl" }).first()])
+      for (const target of [page.getByLabel("Search exercises").locator(".."), page.getByRole("button", { name: "Filter" }), page.getByRole("link", { name: "Add exercise" }), page.getByRole("link", { name: "Cable Curl" }).first()])
         expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(48);
     });
 
