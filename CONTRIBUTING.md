@@ -10,7 +10,7 @@ corepack enable   # once: provides the pnpm version pinned in package.json
 fnm use           # reads .nvmrc (Node 24 LTS); `fnm env --use-on-cd` switches per folder
 ```
 
-Then follow the [Quick start](README.md#quick-start). `pnpm build` makes the production web build in `dist/`.
+Then follow the [Quick start](docs/development.md#quick-start). `pnpm build` makes the production web build in `dist/`.
 
 Lint and format: `pnpm lint`, `pnpm format`. Tests: [unit](test/README.md) and [end-to-end and visual](e2e/README.md). Desktop and Android:
 [src-tauri/README.md](src-tauri/README.md).
