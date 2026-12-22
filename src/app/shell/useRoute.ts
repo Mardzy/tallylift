@@ -8,7 +8,7 @@ export type ResolvedRoute = ReturnType<typeof resolve>;
 function read(): ResolvedRoute {
   const route = resolve(location.hash.replace(/^#\/?/, ''));
   if (route.redirected) {
-    history.replaceState(null, '', `#/${route.route}`);
+    history.replaceState(history.state, '', `#/${route.route}`);
   }
   return route;
 }
