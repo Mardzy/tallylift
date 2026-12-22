@@ -19,9 +19,10 @@ from `src/features/first-run/` once it exists.
 | `use<Name>Styles.styles.ts` | `<name>ClassNames = { root: 'tl-<Name>' }`, `makeResetStyles` for the base, `makeStyles` for variants, tokens only, `@media (forced-colors: active)` where colour carries meaning |
 | `use<Name>.ts` | Only if it has state |
 | `<Name>.test.tsx` | Renders it and checks behaviour and accessible names |
+| `<Name>.stories.tsx` | The story file (rule 10): `title: 'ui/<Name>'`, `tags: ['autodocs']`, TSDoc on the component and on each story, one story per appearance and state. Copy `src/ui/Button/Button.stories.tsx` |
 | `index.ts` | `export * from './<Name>'` and its types |
 
-Add it to the gallery page (`src/ui/gallery/`) so the visual test covers it.
+Run `pnpm storybook` and look at the story in light, dark and left-handed. `test/stories-coverage.test.ts` fails if the story or its `autodocs` tag is missing. Changing an existing `src/ui` component means updating its story too.
 
 ## A feature screen (`src/features/<feature>/<screen>/`)
 

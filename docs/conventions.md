@@ -144,6 +144,14 @@ export const strings = {
 ESLint reports text in JSX, text props and `showToast(…)` calls; `test/code-rules.test.ts` checks that every
 `strings.ts` holds only strings and functions.
 
+## Stories
+
+Every `src/ui` component has a `<Name>.stories.tsx` next to it (Code rule 10): `title: 'ui/<Name>'`,
+`tags: ['autodocs']`, a TSDoc comment on the component's props and on each story (autodocs prints them), and one story
+per appearance and state, so the stories are what a reviewer, the docs site and the visual tests all look at. Copy
+`src/ui/Button/Button.stories.tsx`. Stories show sample text, so they are exempt from rule 3 (UI text); rules 1, 2 and 7
+still apply. Run them with `pnpm storybook` ([docs/development.md](development.md#storybook)).
+
 ## State
 
 | State | Where |
@@ -216,6 +224,8 @@ feeds each lint rule below code that breaks it, so a rule that stops firing fail
 | React hooks, accessibility, async mistakes | ESLint `react-hooks/*`, `jsx-a11y/*`, `@typescript-eslint/no-floating-promises`, `no-misused-promises` |
 | Flags read with `useFlag` / `isFlagOn` only | ESLint `tallylift/flags-through-hooks` |
 | Every flag has an owner issue and a date; old flags listed | `src/shared/flags/flags.test.ts`; `scripts/flags.ts` (`pnpm flags`), on each CI run's summary page |
+| 10. Every `src/ui` component has a story with `autodocs` | `test/stories-coverage.test.ts` |
+| Stories exempt from rule 3 only | ESLint override for `*.stories.tsx` in `eslint.config.js` |
 | Formatting | Prettier (`pnpm format:check`) |
 | A PR changes only its issue's Scope | `scope` check (`scripts/scope-check.ts`, `.github/workflows/scope.yml`): warns today |
 | Size and style metrics | `scripts/code-metrics.ts`, on each CI run's summary page |

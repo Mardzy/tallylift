@@ -25,6 +25,24 @@ The design docs live in Storybook: **Docs > Tokens** (every token value, compute
 `src/ui/tokens.ts`, light and dark) and **Docs > Foundations** (buttons rules, the component list, shared states).
 [`docs/design/flows/foundations.md`](design/flows/foundations.md) keeps the decisions and their reasons.
 
+## Storybook
+
+`pnpm storybook` serves the component stories at http://localhost:6006; `pnpm build-storybook` writes `storybook-static/`.
+Every `src/ui` component has a story with autodocs and TSDoc ([Code rule 10](../AGENTS.md#code-rules)); a unit test
+fails without one. Stories are exempt from rule 3 (UI text) only, and a story id is its screenshot name.
+
+- `pnpm stories:run <story-id>` runs one story's `play` function and prints pass or fail, console errors and a
+  screenshot path.
+- `pnpm stories:shots <story-id|area>` exports renders of a story, or of every story under an area such as `ui/Button`,
+  to a folder.
+- `pnpm visual:stories` screenshots every story in light and dark-left at phone and laptop size.
+
+(`stories:run`, `stories:shots` and `visual:stories` arrive with [#233](https://github.com/Mardzy/tallylift/issues/233).)
+
+**Reproduce a bug from a flow story.** A bug report's **Flow story** field names the story that shows it (for example
+`ui-button--disabled`). Open it in `pnpm storybook` at `?path=/story/<id>`, or run `pnpm stories:run <id>` to see it fail
+without a browser. With "none, add one", the fix adds a story that reproduces the bug first, then makes it pass.
+
 ## Not yet built
 
 Gym profiles.
