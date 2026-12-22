@@ -6,7 +6,8 @@ export interface ParseNumberOptions {
   units?: Units;
 }
 
-const NUMBER = /^-?(?:\d+(?:[.,]\d*)?|[.,]\d+)$/;
+// Digits first: ".5" and ",5" give null, because the coach's reader takes them as 5, not 0.5.
+const NUMBER = /^-?\d+(?:[.,]\d*)?$/;
 // A separator followed by exactly three digits at the end ("1,000", "1.000", ",500", "12345,678") could be a thousands
 // mark or a decimal, so it is not guessed. The one exception is "0.500": a leading zero cannot be a thousands group, and
 // the coach's typed-number reader (lib/agent/tools/provenance.ts) reads a dot as a decimal too. "0,500" stays ambiguous there.

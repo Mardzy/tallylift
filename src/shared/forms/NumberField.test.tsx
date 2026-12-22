@@ -54,4 +54,17 @@ describe.each(themes)('NumberField (%s)', (_, theme) => {
     fireEvent.change(input, { target: { value: '500' } });
     await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Weight is too high. Enter 20 to 400 kg'));
   });
+
+  it('marks a required field for screen readers', () => {
+    renderField(
+      {
+        schema,
+        defaults: { weight: '' },
+        onValid: () => undefined,
+        children: control => <NumberField control={control} name="weight" label="Weight" required />,
+      },
+      theme,
+    );
+    expect((screen.getByRole('textbox', { name: /Weight/ }) as HTMLInputElement).required).toBe(true);
+  });
 });
