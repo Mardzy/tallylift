@@ -16,6 +16,14 @@ const useRootBaseClassName = makeResetStyles({
 });
 
 const useStyles = makeStyles({
+  heading: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    columnGap: tokens.spacingHorizontalM,
+    paddingInline: tokens.spacingHorizontalM,
+    paddingBottom: tokens.spacingVerticalM,
+  },
   section: { display: 'flex', flexDirection: 'column', rowGap: tokens.spacingVerticalS },
   note: { color: tokens.colorNeutralForeground2 },
   description: { whiteSpace: 'pre-wrap', paddingInline: tokens.spacingHorizontalM },
@@ -63,6 +71,7 @@ export function useExerciseDetailStyles(props: { className?: string | undefined 
   const classes = useStyles();
   return {
     root: mergeClasses(exerciseDetailClassNames.root, root, props.className),
+    heading: classes.heading,
     section: classes.section,
     note: classes.note,
     description: classes.description,

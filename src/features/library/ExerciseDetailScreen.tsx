@@ -1,4 +1,4 @@
-import { MessageBar, MessageBarBody } from '@fluentui/react-components';
+import { MessageBar, MessageBarBody, Title3 } from '@fluentui/react-components';
 import { Button, EmptyState, SkeletonRows, TitleBar } from '../../ui';
 import { EditGlyph } from './EditGlyph';
 import { ExerciseActions } from './ExerciseActions';
@@ -22,6 +22,7 @@ export function ExerciseDetailScreen({ className }: { className?: string }) {
   const exercise = useExerciseDetailContext(s => s.exercise);
   const id = useExerciseDetailContext(s => s.id);
   const back = useExerciseDetailContext(s => s.back);
+  const embedded = useExerciseDetailContext(s => s.embedded);
   const mirrored = useExerciseDetailContext(s => s.mirrored);
   const classes = useExerciseDetailStyles({ className });
   const text = strings.detail;
@@ -36,14 +37,22 @@ export function ExerciseDetailScreen({ className }: { className?: string }) {
       icon={<EditGlyph />}
     />
   );
+  const Page = embedded ? 'section' : 'main';
   return (
-    <main>
-      <TitleBar
-        title={exercise?.name ?? strings.title}
-        mirrored={mirrored}
-        {...(exercise && { actions: [edit] as [React.ReactNode] })}
-        {...backProps}
-      />
+    <Page aria-label={embedded ? (exercise?.name ?? strings.title) : undefined}>
+      {embedded ? (
+        <div className={classes.heading}>
+          <Title3 as="h2">{exercise?.name ?? strings.title}</Title3>
+          {exercise && edit}
+        </div>
+      ) : (
+        <TitleBar
+          title={exercise?.name ?? strings.title}
+          mirrored={mirrored}
+          {...(exercise && { actions: [edit] as [React.ReactNode] })}
+          {...backProps}
+        />
+      )}
       <div className={classes.root}>
         {status === 'loading' && <SkeletonRows count={SKELETON_ROWS} label={text.loading} />}
         {status === 'failed' && (
@@ -74,6 +83,6 @@ export function ExerciseDetailScreen({ className }: { className?: string }) {
         )}
       </div>
       <ExerciseConfirm />
-    </main>
+    </Page>
   );
 }

@@ -1,5 +1,4 @@
 import type { Route } from '../../routes';
-import { ExerciseDetailContainer } from './ExerciseDetailContainer';
 import { ExerciseFormScreen } from './ExerciseFormScreen';
 import { LibraryContainer } from './LibraryContainer';
 
@@ -26,7 +25,7 @@ export const routes: Route[] = [
     tab: 'more',
     titled: true,
     parent: () => '#/exercises',
-    render: c => <ExerciseDetailContainer store={c.store} id={c.params.id!} back={c.back} />,
+    render: c => <LibraryContainer store={c.store} back={c.back} id={c.params.id!} />,
   },
   {
     path: 'exercises/:id/edit',

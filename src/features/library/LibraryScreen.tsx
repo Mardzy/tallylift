@@ -1,70 +1,37 @@
-import { Caption1, Input, MessageBar, MessageBarBody } from '@fluentui/react-components';
-import { Button, EmptyState, SkeletonRows, TitleBar } from '../../ui';
+import { Body1 } from '@fluentui/react-components';
+import { Button, ListDetail, TitleBar } from '../../ui';
 import { AddGlyph } from './AddGlyph';
-import { ExerciseList } from './ExerciseList';
+import { ExerciseDetailContainer } from './ExerciseDetailContainer';
 import { FilterSheet } from './FilterSheet';
-import { FilterTags } from './FilterTags';
+import { LibraryPane } from './LibraryPane';
 import { useLibraryContext } from './libraryContext';
 import { strings } from './strings';
 import { useLibraryStyles } from './useLibraryStyles.styles';
 
-const SKELETON_ROWS = 6;
-
-/** The exercise library at #/exercises: search, Filter, the filters in use and the list. */
+/**
+ * The exercise library at #/exercises and #/exercises/:id. Under 1024 px the list and a picked exercise take the
+ * screen one at a time, with Back from the exercise; from 1024 px they sit side by side and there is no Back.
+ */
 export function LibraryScreen({ className }: { className?: string }) {
   const mirrored = useLibraryContext(s => s.mirrored);
-  const query = useLibraryContext(s => s.query);
-  const onQueryChange = useLibraryContext(s => s.onQueryChange);
-  const openSheet = useLibraryContext(s => s.openSheet);
+  const wide = useLibraryContext(s => s.wide);
+  const store = useLibraryContext(s => s.store);
+  const id = useLibraryContext(s => s.id);
   const back = useLibraryContext(s => s.back);
-  const filterCount = useLibraryContext(s => s.filterCount);
-  const loading = useLibraryContext(s => s.loading);
-  const error = useLibraryContext(s => s.error);
-  const shown = useLibraryContext(s => s.shown.length);
-  const total = useLibraryContext(s => s.total);
-  const clearAll = useLibraryContext(s => s.clearAll);
   const classes = useLibraryStyles({ mirrored, className });
-  const backProps = back === null ? {} : { backHref: back, backLabel: strings.back };
+  if (id !== null && !wide) return <ExerciseDetailContainer store={store} id={id} back={back} />;
+  const backProps = back === null || id !== null ? {} : { backHref: back, backLabel: strings.back };
   const add = <Button as="a" href="#/exercises/new" appearance="subtle" aria-label={strings.add} icon={<AddGlyph />} />;
+  const picked =
+    id === null ? (
+      <Body1 className={classes.hint}>{strings.pickExercise}</Body1>
+    ) : (
+      <ExerciseDetailContainer key={id} store={store} id={id} back={null} embedded />
+    );
   return (
     <main>
       <TitleBar title={strings.title} mirrored={mirrored} actions={[add]} {...backProps} />
-      <div className={classes.root}>
-        <div className={classes.controls}>
-          <Input
-            type="search"
-            aria-label={strings.searchLabel}
-            placeholder={strings.searchPlaceholder}
-            value={query}
-            onChange={onQueryChange}
-            className={classes.search}
-          />
-          <Button aria-haspopup="dialog" onClick={openSheet}>
-            {filterCount > 0 ? strings.filterCount(filterCount) : strings.filter}
-          </Button>
-        </div>
-        <FilterTags />
-        {error !== null && (
-          <MessageBar intent="error">
-            <MessageBarBody>{strings.error(error)}</MessageBarBody>
-          </MessageBar>
-        )}
-        {loading && <SkeletonRows count={SKELETON_ROWS} label={strings.loading} />}
-        {!loading && error === null && (
-          <>
-            <Caption1 role="status">{strings.count({ shown, all: total })}</Caption1>
-            {shown === 0 ? (
-              <EmptyState
-                title={strings.emptyTitle}
-                text={strings.emptyText}
-                action={<Button onClick={clearAll}>{strings.emptyAction}</Button>}
-              />
-            ) : (
-              <ExerciseList />
-            )}
-          </>
-        )}
-      </div>
+      <ListDetail list={<LibraryPane />} detail={picked} showDetail={id !== null} mirrored={mirrored} />
       <FilterSheet />
     </main>
   );

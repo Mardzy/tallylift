@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import * as React from 'react';
 import type { WritableStore } from '../../../lib/store/fs-store';
 import type { ExerciseNames } from '../../../lib/types';
+import { breakpointLarge, useMediaQuery } from '../../ui';
 import { useSettingsStore } from '../../shared/settings';
 import {
   FACETS,
@@ -29,9 +30,11 @@ export interface LibraryStateProps {
   store: WritableStore;
   /** Where Back goes, or null when the shell shows none. */
   back: string | null;
+  /** The picked exercise at #/exercises/:id, or null at #/exercises. */
+  id?: string | null;
 }
 
-export function useLibraryState({ store, back }: LibraryStateProps) {
+export function useLibraryState({ store, back, id = null }: LibraryStateProps) {
   // Starts with `data`, so a write to a log or the exercises refetches it.
   const data = useQuery({
     queryKey: ['data', 'library'],
@@ -42,12 +45,14 @@ export function useLibraryState({ store, back }: LibraryStateProps) {
       ]);
       const loggedDays: Record<string, number> = {};
       for (const log of Object.values(logs)) {
-        for (const id of new Set(log.actual.map(a => a.exercise))) loggedDays[id] = (loggedDays[id] ?? 0) + 1;
+        for (const exerciseId of new Set(log.actual.map(a => a.exercise)))
+          loggedDays[exerciseId] = (loggedDays[exerciseId] ?? 0) + 1;
       }
       return { names, loggedDays };
     },
   });
   const mirrored = useSettingsStore(s => s.leftHanded);
+  const wide = useMediaQuery(`(min-width: ${breakpointLarge})`);
   const [query, setQuery] = React.useState('');
   const [picked, setPicked] = React.useState<Picked>(emptyPicked);
   const [showArchived, setShowArchived] = React.useState(false);
@@ -86,6 +91,9 @@ export function useLibraryState({ store, back }: LibraryStateProps) {
     loading: data.isLoading,
     error: data.error ? data.error.message : null,
     mirrored,
+    wide,
+    store,
+    id,
     back,
     query,
     onQueryChange,
