@@ -311,11 +311,13 @@ test.describe("Profile, settings and units", { tag: "@profile" }, () => {
       await page.getByLabel("Waist (cm)").fill("80");
       await page.getByRole("button", { name: "Add entry" }).click();
       await expect(page.getByRole("region", { name: "Measurements" })).toContainText("Waist 80 cm");
-      const box = (await page.getByRole("link", { name: "Add measurements" }).boundingBox())!;
-      expect(box.x + box.width / 2).toBeLessThan(page.viewportSize()!.width / 2); // mirrored to the left half
+      const secondaryBox = (await page.getByRole("link", { name: "Add measurements" }).boundingBox())!;
+      expect(secondaryBox.x + secondaryBox.width / 2).toBeLessThan(page.viewportSize()!.width / 2); // mirrored to the left half
       const half = page.viewportSize()!.width / 2;
-      const secondary = (await page.getByRole("region", { name: "Measurements" }).getByText("Waist 80 cm").boundingBox())!;
-      expect(secondary.x + secondary.width).toBeGreaterThan(half * 1.6); // a mirrored row's second line is flush right too
+      const secondary = page.getByRole("region", { name: "Measurements" }).getByText("Waist 80 cm");
+      expect(await secondary.evaluate(el => getComputedStyle(el).textAlign)).toBe("right"); // Fluent's Text says start; a mirrored row overrides it
+      const box = (await secondary.boundingBox())!;
+      expect(box.x + box.width).toBeGreaterThan(half * 1.6); // and sits at the right edge
       await page.goto("/#/profile/weight/new");
       await page.getByLabel("Weight (kg)").fill("80");
       await page.getByRole("button", { name: "Add entry" }).click();

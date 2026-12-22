@@ -1,8 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import exercises from '../../../exercises.json';
-import { EMPTY_PROFILE, serializeProfile } from '../../../lib/profile';
+import { EMPTY_PROFILE, parseProfile, serializeProfile, setProfile } from '../../../lib/profile';
 import { createFsStore } from '../../../lib/store/fs-store';
 import { memoryFs } from '../../../lib/store/memory-fs';
 import type { ExerciseNames } from '../../../lib/types';
@@ -26,11 +26,15 @@ function show() {
     exercises as ExerciseNames,
   );
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
-    <QueryClientProvider client={client}>
-      <EditProfileScreen store={store} />
-    </QueryClientProvider>,
-  );
+  return {
+    store,
+    client,
+    ...render(
+      <QueryClientProvider client={client}>
+        <EditProfileScreen store={store} />
+      </QueryClientProvider>,
+    ),
+  };
 }
 
 describe('EditProfileScreen', () => {
@@ -63,5 +67,28 @@ describe('EditProfileScreen', () => {
     show();
     expect(await screen.findByRole('button', { name: 'Pick date of birth' })).toBeTruthy();
     expect((screen.getByRole('textbox', { name: 'Height (cm)' }) as HTMLInputElement).value).toBe('180');
+  });
+
+  const readAgain = async (r: ReturnType<typeof show>, heightCm: number) => {
+    await r.store.updateProfile('paul', md => setProfile(md, { ...parseProfile(md), heightCm }));
+    await act(async () => void (await r.client.invalidateQueries()));
+  };
+
+  it('fills the form again from a fresh read while nothing is typed', async () => {
+    const r = show();
+    const height = (await screen.findByRole('textbox', { name: 'Height (cm)' })) as HTMLInputElement;
+    await waitFor(() => expect(height.value).toBe('180'));
+    await readAgain(r, 170);
+    await waitFor(() => expect(height.value).toBe('170'));
+  });
+
+  it('never replaces what was typed when the profile is read again', async () => {
+    const r = show();
+    const height = (await screen.findByRole('textbox', { name: 'Height (cm)' })) as HTMLInputElement;
+    await waitFor(() => expect(height.value).toBe('180'));
+    fireEvent.change(height, { target: { value: '175' } });
+    await readAgain(r, 170);
+    await waitFor(() => expect(r.store).toBeTruthy());
+    expect(height.value).toBe('175');
   });
 });

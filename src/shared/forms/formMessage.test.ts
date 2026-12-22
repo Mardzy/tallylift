@@ -31,6 +31,9 @@ describe('formMessage', () => {
     expect(
       formMessage('form.height.tooHigh', { min: 35, max: 98, unit: 'in', minText: `2'11"`, maxText: `8'2"` }),
     ).toBe(`Height is too high. Enter 2'11" to 8'2"`);
+    expect(formMessage('form.height.tooLow', { min: 35, max: 98, unit: 'in', minText: `2'11"`, maxText: `8'2"` })).toBe(
+      `Height is too low. Enter 2'11" to 8'2"`,
+    );
     expect(formMessage('form.height.imperialFormat')).toBe(`Enter feet and inches, like 5'8"`);
   });
 });
