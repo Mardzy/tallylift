@@ -55,7 +55,7 @@ App id: `app.tallylift`. Release candidate version: ______
 - [ ] After a set is saved a **Rest m:ss** counter counts up under the set entry (for example "Rest 1:24"); after the
       next set it restarts at 0:00. It is not saved and has no alert
 - [ ] Tap **Mark exercise done**: it shows "✓ Done" and the count reads "n/m done"; **Reopen** undoes it
-- [ ] Mark every exercise done: the screen shows **Session complete**, and Results lists the day
+- [ ] Mark every exercise done: the last exercise's screen shows **Session complete**, and Results lists the day with its sets
 - [ ] To log an exercise that is not in today's session, use More, **Quick add** (section 4)
 - [ ] Swipe the app away from recent apps (a real close), reopen: it opens on Train and every set is still there
 - [ ] Android Back from a sub-screen goes back inside the app; Back on the main screen leaves the app
@@ -163,7 +163,7 @@ Do it once the way a user will (Obtainium or tapping the APK), and once with adb
 The sync steps need sync connected as in section 9; without it, skip them and write "sync not connected".
 
 - [ ] Turn on airplane mode. Open the app: it opens on Train as usual
-- [ ] Log a set, fix it, and mark the day done; nothing waits or errors about the network
+- [ ] Log a set, fix it, and mark an exercise done; nothing waits or errors about the network
 - [ ] The AI coach says it cannot reach the network and does not lose what you typed
 - [ ] With sync connected (section 9): More, GitHub sync shows the change waiting, not an error
 - [ ] Turn airplane mode off. Within a minute the app syncs on its own, or **Sync now** does; GitHub gets the commit
