@@ -1,6 +1,6 @@
 import { Body1, Subtitle2 } from '@fluentui/react-components';
 import * as React from 'react';
-import { clearDraft, useDraftStep } from '../../draft';
+import { clearDraft, useDraftStep } from './useOnboardingStore';
 import { Button, ConfirmDialog } from '../../ui';
 import { useSettingsStore } from '../settings';
 import { draftStrings as strings } from './strings';

@@ -1,8 +1,5 @@
-// The split builder autosaves here, so it can be left at any step and picked up again.
-import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
-import { legacyJsonStorage } from './shared/storage/legacyJsonStorage';
-import { STARTER, customPlan, exampleFor, examplePlan, type ExampleId, type Plan } from '../lib/templates';
+// What the split builder remembers between steps; the store that keeps it on the device is in useOnboardingStore.ts.
+import { STARTER, customPlan, exampleFor, examplePlan, type ExampleId, type Plan } from '../../../lib/templates';
 
 export type StepId = 'start' | 'sessions' | 'edit' | 'check';
 export interface Draft {
@@ -50,31 +47,4 @@ export const DRAFT_KEY = 'tallylift.draft';
 export function toDraft(saved: unknown): Draft | null {
   const d = saved as Draft | null;
   return d && typeof d === 'object' && stepsFor(d.from).includes(d.step) && Array.isArray(d.customNames) ? d : null;
-}
-
-export const useDraftStore = create<{ draft: Draft | null }>()(
-  persist(() => ({ draft: null as Draft | null }), {
-    name: DRAFT_KEY,
-    version: 1,
-    storage: legacyJsonStorage<{ draft: Draft | null }>(),
-    // Version 0 is the bare draft saved before zustand.
-    migrate: saved => ({ draft: toDraft(saved) }),
-    merge: (saved, current) => ({ ...current, draft: toDraft((saved as { draft?: unknown } | null)?.draft) }),
-  }),
-);
-
-export function loadDraft(): Draft | null {
-  return useDraftStore.getState().draft;
-}
-export function saveDraft(d: Draft): void {
-  useDraftStore.setState({ draft: d });
-}
-export function clearDraft(): void {
-  useDraftStore.setState({ draft: null });
-  void useDraftStore.persist.clearStorage();
-}
-/** Whether a draft is waiting, and which step it is on. */
-export function useDraftStep(): { n: number; of: number } | null {
-  const d = useDraftStore(s => s.draft);
-  return d && stepNumber(d);
 }

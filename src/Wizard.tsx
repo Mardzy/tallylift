@@ -10,7 +10,7 @@ import { STARTER, coverageNotes, exampleFor, formatReps, parseReps, planToLog, p
 import type { ExerciseNames } from "../lib/types";
 import { fromKg, weightUnit } from "../lib/units";
 import ConfirmDialog from "./ConfirmDialog";
-import { clearDraft, freshDraft, loadDraft, saveDraft, stepNumber, stepsFor, withPlan, type Draft, type StepId } from "./draft";
+import { clearDraft, freshDraft, loadDraft, saveDraft, stepNumber, stepsFor, withPlan, type Draft, type StepId } from "./shared/onboarding";
 import Page from "./Page";
 import { useSettings } from "./settings";
 import { showToast } from "./toast";
