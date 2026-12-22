@@ -8,12 +8,23 @@ const UI_DIR = 'src/ui';
 // Exports that draw nothing, so there is nothing to show in Storybook.
 const NON_VISUAL: Record<string, string> = {
   tokens: 'Design constants (sizes, breakpoints, colours), not a component.',
-  noAnimation: 'A test helper that stubs Element.animate, not a component.',
 };
 
-function exportedModules(): string[] {
-  const index = readFileSync(`${UI_DIR}/index.ts`, 'utf8');
-  return [...index.matchAll(/export \* from '\.\/([^']+)';/g)].map(m => m[1] ?? '');
+const EXPORT_ALL = /^export \* from '\.\/([^']+)';$/;
+
+function indexLines(): string[] {
+  return readFileSync(`${UI_DIR}/index.ts`, 'utf8')
+    .split('\n')
+    .filter(line => line.trim() !== '');
+}
+
+/** The modules the index re-exports. Any other line fails, so a new export style can't skip the check. */
+function exportedModules(lines: string[] = indexLines()): string[] {
+  return lines.map(line => {
+    const name = EXPORT_ALL.exec(line)?.[1];
+    if (!name) throw new Error(`src/ui/index.ts: unrecognised line "${line}"; use export * from './<Name>';`);
+    return name;
+  });
 }
 
 /** One message per module that lacks a story or its autodocs tag; empty when all is covered. */
@@ -24,7 +35,7 @@ function missingStories(modules: string[]): string[] {
     const path = `${UI_DIR}/${name}/${name}.stories.tsx`;
     if (!existsSync(path)) {
       problems.push(`${name}: no ${path}`);
-    } else if (!/tags:\s*\[[^\]]*['"]autodocs['"][^\]]*\]/.test(readFileSync(path, 'utf8'))) {
+    } else if (!/^\s*tags:\s*\[[^\]]*['"]autodocs['"][^\]]*\]/m.test(readFileSync(path, 'utf8'))) {
       problems.push(`${name}: ${path} lacks tags: ['autodocs']`);
     }
   }
@@ -46,8 +57,14 @@ describe('stories coverage', () => {
     ]);
   });
 
-  it('keeps the allow-list to names that are not components', () => {
+  it('rejects an export line it does not recognise', () => {
+    expect(() => exportedModules(["export { Foo } from './Foo';"])).toThrow('unrecognised line');
+  });
+
+  it('keeps the allow-list to real exports that are not components', () => {
+    const exported = exportedModules();
     for (const name of Object.keys(NON_VISUAL)) {
+      expect(exported, name).toContain(name);
       expect(existsSync(`${UI_DIR}/${name}/${name}.stories.tsx`), name).toBe(false);
     }
   });
