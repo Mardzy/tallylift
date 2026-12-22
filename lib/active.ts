@@ -53,7 +53,7 @@ export function dueIndex(list: ProgramSession[], history: string[]): number {
     let moved = (due + 1) % n;
     for (let k = 1; k < n; k++) {
       const i = (due + k) % n;
-      if (name(i) !== done && !outOfTurn.has(name(i))) { moved = i; break; }
+      if (!outOfTurn.has(name(i))) { moved = i; break; }
     }
     due = moved;
     outOfTurn = new Set();

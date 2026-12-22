@@ -150,6 +150,13 @@ describe("bump, don't skip (#29)", () => {
     expect(nextAfter(four, ['Push A'])).toBe('Pull A');
     expect(nextAfter(four, ['Pull A', 'Push B', 'Pull B', 'Push A'])).toBe('Pull A');
   });
+  test('a rotation that lists a session twice comes round in order', () => {
+    const rot = ['Push', 'Pull', 'Push', 'Legs'];
+    expect(nextAfter(rot, ['Push'])).toBe('Pull');
+    expect(nextAfter(rot, ['Push', 'Pull'])).toBe('Push');
+    expect(nextAfter(rot, ['Push', 'Pull', 'Push'])).toBe('Legs');
+    expect(nextAfter(rot, ['Push', 'Pull', 'Push', 'Legs'])).toBe('Push');
+  });
   test('names compare case-insensitively', () => {
     expect(nextAfter(FIVE, ['push a', 'LEGS'])).toBe('Pull A');
   });
