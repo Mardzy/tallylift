@@ -2,7 +2,7 @@ import { expect, test, type Page, type Route } from '@playwright/test';
 import { mockChat } from './chat-mock';
 import { appHooks, clearErrors, more } from './helpers';
 
-// Silo: the AI coach. This file holds its settings part (#127), its sheet and side panel (#168) and its conversation (#174).
+// Silo: the AI coach. This file holds its settings part (#127), its sheet and side panel (#168), its conversation (#174) and its button (#130).
 // Run alone with `pnpm e2e --grep @chat`. api.anthropic.com is always mocked: no real call, no real key.
 appHooks();
 
@@ -178,7 +178,7 @@ test.describe('AI coach settings', { tag: '@chat' }, () => {
   });
 });
 
-// The sheet and side panel (#168). There is no button yet (#130), so each test opens it through its store, as the button will.
+// The sheet and side panel (#168). These tests open it through its store; the button's own tests are below (#130).
 const surface = (page: Page) => page.locator('[data-surface]');
 const openChat = (page: Page) =>
   page.evaluate(async () =>
@@ -214,7 +214,7 @@ test.describe('AI coach sheet and side panel', { tag: '@chat' }, () => {
 
   test('the header has a title and a Close button of 48 px, and no New conversation yet', async ({ page }) => {
     await openChat(page);
-    await expect(page.getByRole('heading', { name: 'AI coach' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'AI coach', exact: true })).toBeVisible();
     // The conversation mounts once the athlete is known and the sheet may still be sliding in: poll for its final size.
     const size = async () => (await page.getByRole('button', { name: 'Close' }).boundingBox())!;
     await expect.poll(async () => Math.round((await size()).width)).toBeGreaterThanOrEqual(48);
@@ -285,7 +285,7 @@ test.describe('AI coach sheet and side panel', { tag: '@chat' }, () => {
     await page.setViewportSize({ width: 820, height: 900 });
     await openChat(page);
     await expect.poll(async () => Math.round((await surface(page).boundingBox())!.x)).toBe(0); // after the slide-in
-    const title = (await page.getByRole('heading', { name: 'AI coach' }).boundingBox())!;
+    const title = (await page.getByRole('heading', { name: 'AI coach', exact: true }).boundingBox())!;
     const close = (await page.getByRole('button', { name: 'Close' }).boundingBox())!;
     expect(close.x).toBeLessThan(title.x);
   });
@@ -399,5 +399,342 @@ test.describe('AI coach conversation', { tag: '@chat' }, () => {
     await page.getByRole('button', { name: 'New conversation' }).click();
     await expect(page.getByRole('log')).toHaveCount(0);
     await expect(page.getByRole('dialog', { name: 'AI coach' }).getByRole('heading', { level: 3 })).toBeVisible();
+  });
+});
+
+// The floating button (#130): the way in from every screen.
+const coachButton = (page: Page) => page.getByRole('button', { name: 'AI coach' });
+const tab = (page: Page, name: string) =>
+  page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name, exact: true });
+const leftHanded = async (page: Page) => {
+  await page.evaluate(() =>
+    localStorage.setItem('tallylift.settings', JSON.stringify({ theme: 'light', leftHanded: true })),
+  );
+  await page.reload();
+};
+
+test.describe('AI coach button', { tag: '@chat' }, () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.clock.setFixedTime(new Date(`${DAY}T18:00:00`));
+  });
+
+  test('reads "AI" with a chat icon and is announced as "AI coach"', async ({ page }) => {
+    await tab(page, 'Results').click(); // Train has its steppers under the button at first scroll, so it yields there
+    const button = coachButton(page);
+    await expect(button).toBeVisible();
+    await expect(button).toHaveText('AI');
+    await expect(button.locator('svg')).toBeVisible();
+    expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+  });
+
+  for (const screen of ['Train', 'Results', 'More']) {
+    test(`on ${screen} it opens the AI coach, and closing returns to the same scroll position`, async ({ page }) => {
+      await tab(page, screen).click();
+      await page.setViewportSize({ width: 360, height: 500 });
+      // The list fills in after the tab opens and the page grows: wait for its height to settle before scrolling.
+      let height = 0;
+      await expect
+        .poll(async () => {
+          const now = await page.evaluate(() => document.documentElement.scrollHeight);
+          const settled = now === height;
+          height = now;
+          return settled;
+        })
+        .toBe(true);
+      await page.evaluate(() => window.scrollTo(0, 80));
+      const before = await page.evaluate(() => scrollY);
+      await coachButton(page).click();
+      await expect(page.getByRole('dialog', { name: 'AI coach' })).toBeVisible();
+      await expect(page.locator('.tl-FloatingButton')).toHaveAttribute('aria-hidden', 'true'); // yields while the AI coach is open
+      await page.getByRole('button', { name: 'Close' }).click();
+      await expect(page.getByRole('dialog', { name: 'AI coach' })).toHaveCount(0);
+      // Focus goes back to the button, unless the screen has a primary action under it: then it has faded out and must
+      // not hold focus (an invisible stop that Enter still presses). Checked either way, once it has settled.
+      await expect
+        .poll(() =>
+          page.evaluate(() => {
+            const ai = document.querySelector('.tl-FloatingButton');
+            const faded = ai?.getAttribute('aria-hidden') === 'true';
+            return faded ? document.activeElement !== ai : document.activeElement === ai;
+          }),
+        )
+        .toBe(true);
+      expect(await page.evaluate(() => scrollY)).toBe(before);
+    });
+  }
+
+  test("Train's … menu has an AI coach row that opens it", async ({ page }) => {
+    // By keyboard: Fluent's menu throws on a mouseover that lands on its popover as it unmounts, which the e2e hooks fail on.
+    await page.getByRole('button', { name: 'More actions' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('menuitem', { name: 'AI coach' })).toBeVisible();
+    await page.getByRole('menuitem', { name: 'AI coach' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog', { name: 'AI coach' })).toBeVisible();
+    await page.getByRole('button', { name: 'Close' }).click();
+    await expect(page.getByRole('button', { name: 'More actions' })).toBeFocused();
+  });
+
+  test('it yields under a Sheet, whose scrim must take the taps', async ({ page }) => {
+    await page.getByRole('button', { name: 'More actions' }).focus();
+    await page.keyboard.press('Enter');
+    await page.getByRole('menuitem', { name: 'Do a different session' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog', { name: 'Do a different session' })).toBeVisible();
+    await expect(page.locator('.tl-FloatingButton')).toHaveAttribute('aria-hidden', 'true');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: 'Do a different session' })).toHaveCount(0);
+  });
+
+  test("on Train it never sits over the weight stepper's plus and minus", async ({ page }) => {
+    const button = page.locator('.tl-FloatingButton');
+    const covered = () =>
+      page.evaluate(() => {
+        const ai = document.querySelector('.tl-FloatingButton')!;
+        const box = ai.getBoundingClientRect();
+        const hidden = ai.getAttribute('aria-hidden') === 'true';
+        const steppers = [...document.querySelectorAll('button')].filter(b =>
+          /(plus|minus)$/.test(b.getAttribute('aria-label') ?? ''),
+        );
+        const over = steppers.some(b => {
+          const r = b.getBoundingClientRect();
+          return r.left < box.right && box.left < r.right && r.top < box.bottom && box.top < r.bottom;
+        });
+        return over && !hidden;
+      });
+    await expect(button).toBeAttached();
+    for (const y of [0, 150, 300, 450]) {
+      await page.evaluate(top => scrollTo(0, top), y);
+      await expect.poll(covered).toBe(false);
+    }
+  });
+
+  test('on Train it fades out while Log set is under it', async ({ page }) => {
+    const button = page.locator('.tl-FloatingButton');
+    // Scroll Log set to the height of the button.
+    await page.evaluate(() => {
+      const set = [...document.querySelectorAll('button')].find(b => /^Log set/.test(b.textContent ?? ''))!;
+      const ai = document.querySelector('.tl-FloatingButton')!;
+      scrollBy(0, set.getBoundingClientRect().top - ai.getBoundingClientRect().top);
+    });
+    await expect(button).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  test('it is not on the AI coach settings screens', async ({ page }) => {
+    await more(page, /AI coach/);
+    await expect(page.getByRole('heading', { name: 'AI coach', level: 1 })).toBeVisible();
+    await expect(coachButton(page)).toHaveCount(0);
+    await page.goto('/#/more/coach/about');
+    await expect(coachButton(page)).toHaveCount(0);
+  });
+
+  test('with no key it still shows and opens the AI coach', async ({ page }) => {
+    await tab(page, 'Results').click(); // Train has its steppers under the button at first scroll, so it yields there
+    await coachButton(page).click();
+    await expect(page.getByRole('dialog', { name: 'AI coach' })).toBeVisible();
+  });
+
+  for (const hand of ['right', 'left'] as const) {
+    test(`360 px, ${hand}-handed: it sits above the bar, on the ${hand}, clear of the bar`, async ({ page }) => {
+      await tab(page, 'Results').click(); // Train has its steppers under the button at first scroll, so it yields there
+      if (hand === 'left') await leftHanded(page);
+      const b = (await coachButton(page).boundingBox())!;
+      const bar = (await page.getByRole('navigation', { name: 'Main' }).boundingBox())!;
+      expect(b.y + b.height).toBeLessThanOrEqual(bar.y - 16 + 1);
+      if (hand === 'right') expect(360 - (b.x + b.width)).toBeCloseTo(16, 0);
+      else expect(b.x).toBeCloseTo(16, 0);
+    });
+  }
+
+  test('820 px: the content corner, 24 px in, clear of the rail', async ({ page }) => {
+    await tab(page, 'Results').click(); // Train has its steppers under the button at first scroll, so it yields there
+    await page.setViewportSize({ width: 820, height: 900 });
+    const b = (await coachButton(page).boundingBox())!;
+    const rail = (await page.getByRole('navigation', { name: 'Main' }).boundingBox())!;
+    expect(b.x).toBeGreaterThanOrEqual(rail.x + rail.width);
+    expect(820 - (b.x + b.width)).toBeCloseTo(24, 0);
+    expect(900 - (b.y + b.height)).toBeCloseTo(24, 0);
+  });
+
+  test('it fades out while a primary button is under it and comes back when that is gone', async ({ page }) => {
+    await tab(page, 'Results').click(); // Train has its steppers under the button at first scroll, so it yields there
+    await expect(coachButton(page)).toBeVisible();
+    const b = (await coachButton(page).boundingBox())!;
+    await page.evaluate(top => {
+      const row = document.createElement('div');
+      row.id = 'probe';
+      row.setAttribute('data-primary-action', '');
+      row.style.cssText = `position:fixed;left:0;width:100%;height:48px;top:${top}px;`;
+      document.body.appendChild(row);
+    }, b.y);
+    const button = page.locator('.tl-FloatingButton');
+    await expect(button).toHaveAttribute('aria-hidden', 'true');
+    await expect(button).toHaveCSS('opacity', '0');
+    await page.evaluate(() => document.getElementById('probe')!.remove());
+    await expect(button).not.toHaveAttribute('aria-hidden', 'true');
+    await expect(button).toHaveCSS('opacity', '1');
+  });
+
+  test('the same chat from Results: "80 for 8" logs to today\'s first exercise with sets left', async ({ page }) => {
+    const before = await actual(page);
+    await mockChat(page, [
+      { tools: [['log_sets', { sets: [{ load: 80, reps: 8 }] }]] },
+      { text: 'Logged 80 kg for 8.' },
+    ]);
+    await page.reload();
+    await tab(page, 'Results').click();
+    await coachButton(page).click();
+    await send(page, '80 for 8');
+    await expect(page.getByRole('log').getByText('Logged 80 kg for 8.')).toBeVisible();
+    const after = await actual(page);
+    expect(after).not.toBe(before);
+    expect(after).toContain('80');
+    await page.getByRole('button', { name: 'Close' }).click();
+    await tab(page, 'Train').click();
+    await expect(page.locator('h3')).toContainText('Underhand Lat Pulldown');
+    await expect(page.locator('table tbody tr').first()).toContainText('80');
+  });
+});
+
+// What the AI coach says when it can't answer (#131): every state is a canned API reply, never a real call.
+test.describe('AI coach states', { tag: '@chat' }, () => {
+  const log = (page: Page) => page.getByRole('log');
+  const ask = async (page: Page, replies: Parameters<typeof mockChat>[1]) => {
+    await mockChat(page, replies);
+    await openChat(page);
+    await send(page, 'Bench 80 for 8');
+  };
+
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.clock.setFixedTime(new Date(`${DAY}T18:00:00`));
+  });
+
+  test('with no key: the pitch, no composer, and Set up opens the AI coach screen; Not now closes', async ({
+    page,
+  }) => {
+    await mockChat(page, [], { key: false });
+    await openChat(page);
+    const sheet = page.getByRole('dialog', { name: 'AI coach' });
+    await expect(sheet.getByRole('heading', { name: 'Set up the AI coach' })).toBeVisible();
+    await expect(sheet.getByRole('textbox')).toHaveCount(0);
+    await sheet.getByRole('button', { name: 'Not now' }).click();
+    await expect(sheet).toBeHidden();
+    await openChat(page);
+    await page.getByRole('button', { name: 'Set up the AI coach' }).click();
+    await expect(page).toHaveURL(/#\/more\/coach\/(about|key)$/);
+    await expect(sheet).toBeHidden();
+  });
+
+  test('a bad key says so and Fix the key opens the key form', async ({ page }) => {
+    await ask(page, [{ status: 401 }]);
+    await expect(log(page).getByText("Anthropic didn't accept your API key.")).toBeVisible();
+    await page.getByRole('button', { name: 'Fix the key' }).click();
+    await expect(page).toHaveURL(/#\/more\/coach\/key$/);
+  });
+
+  test('out of credit says to top up, and Try again resends the same message', async ({ page }) => {
+    await mockChat(page, [{ status: 402 }, { text: 'Logged.' }]);
+    await openChat(page);
+    await send(page, 'Bench 80 for 8');
+    await expect(log(page).getByText(/out of credit/)).toBeVisible();
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(log(page).getByText('Logged.')).toBeVisible();
+    await expect(log(page).getByText(/out of credit/)).toHaveCount(0);
+    await expect(log(page).getByText('Bench 80 for 8')).toHaveCount(1);
+  });
+
+  test('offline says everything else still works, and the composer stays usable', async ({ page }) => {
+    await ask(page, [{ offline: true }]);
+    await expect(log(page).getByText(/You're offline/)).toBeVisible();
+    await expect(page.getByRole('textbox', { name: 'Message the AI coach' })).toBeEnabled();
+  });
+
+  test('a rate limit says how long to wait', async ({ page }) => {
+    // The SDK retries a 429 twice (waiting as the API says) before it gives up.
+    const limited = { status: 429, retryAfter: 1 };
+    await ask(page, [limited, limited, limited]);
+    await expect(log(page).getByText(/Try again in 1 second\./)).toBeVisible();
+  });
+
+  test('overloaded says Claude is busy', async ({ page }) => {
+    // The SDK retries a 529 twice before it gives up.
+    await ask(page, [{ status: 529 }, { status: 529 }, { status: 529 }]);
+    await expect(log(page).getByText('Claude is busy right now. Try again in a moment.')).toBeVisible();
+  });
+
+  test('a refusal says so, with no button to retry', async ({ page }) => {
+    await ask(page, [{ stopReason: 'refusal' }]);
+    await expect(log(page).getByText("The AI coach can't help with that.")).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
+  });
+
+  test('too long offers a new conversation, which brings the empty chat back', async ({ page }) => {
+    await ask(page, [{ stopReason: 'model_context_window_exceeded' }]);
+    await expect(log(page).getByText('This conversation is too long to continue.')).toBeVisible();
+    await page.getByRole('button', { name: 'New conversation' }).last().click();
+    await expect(page.getByRole('heading', { name: 'What did you do, or what do you need?' })).toBeVisible();
+  });
+
+  test('a bad key: Fix the key checks a new one and returns to the chat, which still has the conversation', async ({
+    page,
+  }) => {
+    await mockAnthropic(page, 200);
+    await ask(page, [{ status: 401 }]);
+    await expect(log(page).getByText("Anthropic didn't accept your API key.")).toBeVisible();
+    await page.getByRole('button', { name: 'Fix the key' }).click();
+    await expect(page).toHaveURL(/#\/more\/coach\/key$/);
+    await page.getByLabel('Anthropic API key').fill('sk-ant-e2e-new-key-4t3x');
+    await page.getByRole('button', { name: 'Check and save' }).click();
+    await expect(page.getByRole('dialog', { name: 'AI coach' })).toBeVisible();
+    await expect(log(page).getByText('Bench 80 for 8')).toBeVisible();
+  });
+
+  test('a change to a log that moved on says that change was not written, and Try again sends the message once more', async ({
+    page,
+  }) => {
+    const before = await actual(page);
+    await ask(page, [
+      // The set is 20 x 8 in the file; the model saw something else, so the guard refuses.
+      {
+        tools: [
+          [
+            'edit_set',
+            {
+              date: '2026-12-04',
+              exercise: 'Cable Curl',
+              set: 1,
+              expected: { load: 99, reps: 8 },
+              load: 80, // a number the person typed, so no confirm card
+            },
+          ],
+        ],
+      },
+      { text: 'It changed elsewhere.' },
+      { text: 'Fixed.' },
+    ]);
+    await expect(log(page).getByText(/Your log changed on another device/)).toBeVisible();
+    expect(await actual(page)).toBe(before);
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(log(page).getByText('Fixed.')).toBeVisible();
+    await expect(log(page).getByText(/Your log changed on another device/)).toHaveCount(0);
+  });
+
+  test('a command that finds nothing: the notice offers the names it found, and a button sends one', async ({
+    page,
+  }) => {
+    const before = await actual(page);
+    await ask(page, [
+      // 2026-12-04's workout is done, so a set with no exercise named has nowhere to go: its exercises are the candidates.
+      { tools: [['log_sets', { date: '2026-12-04', sets: [{ load: 80, reps: 8 }] }]] },
+      { text: 'Which one did you mean?' },
+      { text: 'Logged.' },
+    ]);
+    await expect(log(page).getByText(/that change was not written/)).toBeVisible();
+    expect(await actual(page)).toBe(before);
+    await log(page).getByRole('button', { name: 'Cable Curl' }).click();
+    await expect(log(page).getByText('Logged.')).toBeVisible();
+    await expect(log(page).getByText(/that change was not written/)).toHaveCount(0);
   });
 });

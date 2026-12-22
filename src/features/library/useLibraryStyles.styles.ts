@@ -5,6 +5,7 @@ export const libraryClassNames = {
   root: 'tl-Library',
   controls: 'tl-Library__controls',
   group: 'tl-Library__group',
+  hint: 'tl-Library__hint',
 };
 
 const useRootBaseClassName = makeResetStyles({
@@ -24,6 +25,7 @@ const useControlsBaseClassName = makeResetStyles({
 
 const useStyles = makeStyles({
   mirroredControls: { flexDirection: 'row-reverse' },
+  hint: { color: tokens.colorNeutralForeground2, paddingBlock: tokens.spacingVerticalL },
   search: { flexGrow: '1', minHeight: tapTarget },
   group: { display: 'flex', flexDirection: 'column', rowGap: tokens.spacingVerticalXS },
 });
@@ -36,6 +38,7 @@ export function useLibraryStyles(props: { mirrored: boolean; className?: string 
     root: mergeClasses(libraryClassNames.root, root, props.className),
     controls: mergeClasses(libraryClassNames.controls, controls, props.mirrored && classes.mirroredControls),
     search: classes.search,
+    hint: mergeClasses(libraryClassNames.hint, classes.hint),
     group: mergeClasses(libraryClassNames.group, classes.group),
   };
 }

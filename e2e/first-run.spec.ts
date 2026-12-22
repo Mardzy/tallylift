@@ -8,6 +8,17 @@ test.describe("First run and wizard", { tag: "@first-run" }, () => {
   test.describe("first run journey", () => {
     test.beforeEach(async ({ page }) => { await page.setViewportSize({ width: 360, height: 740 }); await page.evaluate(() => localStorage.clear()); await page.goto("/"); }); // start from a fresh install
 
+    test("welcome shows the health notice, and Get started remembers the agreement", async ({ page }) => {
+      const notice = page.getByRole("region", { name: "Before you start" });
+      await expect(notice).toContainText("not medical advice");
+      await expect(notice).toContainText("at your own risk");
+      expect(await page.evaluate(() => localStorage.getItem("tallylift.disclaimer"))).toBeNull();
+      await page.getByRole("button", { name: "Get started" }).click();
+      const ack = JSON.parse((await page.evaluate(() => localStorage.getItem("tallylift.disclaimer")))!) as { version: number; at: string };
+      expect(ack.version).toBe(1);
+      expect(Number.isNaN(Date.parse(ack.at))).toBe(false);
+    });
+
     test("welcome, then the wizard is the primary choice and the others are secondary", async ({ page }) => {
       await page.getByRole("button", { name: "Get started" }).click();
       const wizard = page.getByRole("button", { name: "Build my split" });
@@ -134,7 +145,7 @@ test.describe("First run and wizard", { tag: "@first-run" }, () => {
       await page.getByRole("link", { name: "Log a workout" }).click();
       await expect(page.locator("header")).toContainText("Log a workout");
       await page.goto("/#/history");
-      await expect(page.getByRole("link", { name: "Log your first set" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Go to Train" })).toBeVisible();
       await page.goto("/#/splits/new");
       await page.getByLabel("Name", { exact: true }).fill("Day one");
       await page.getByRole("button", { name: "Add session" }).click();

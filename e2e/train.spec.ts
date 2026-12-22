@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { chip, more, openEx, heading, setRow, appHooks } from "./helpers";
+import { chip, more, openEx, heading, setRow, sheet, appHooks } from "./helpers";
 
 // Silo: Train: log a workout. Run alone with `pnpm e2e --grep @train`.
 //
@@ -21,12 +21,15 @@ import { chip, more, openEx, heading, setRow, appHooks } from "./helpers";
 //  T14 Sets, the open exercise and the tab survive closing and reopening the app
 //  T15 The "Saved" message goes away on its own
 //  T16 Controls are thumb-sized at 360 px; left-handed mirrors the actions
-//  T17 An earlier day from the Day picker is clearly a past workout, with a way back
+//  T17 An earlier day opened from Results is clearly a past workout, with a way back
 //  T18 The day after a finished session, Train offers the next one in the rotation (written only on a tap)
 //  T19 Once sets are logged today, the session can't be swapped or replaced by a one-off
 //  T20 Quick add logs a set on any day
 //  T21 After Log set a rest timer counts up next to the next set; Undo takes the set back
 //  T22 Every button on Train is 48 px tall
+//  T23 The … menu holds Different session, Log a workout and Overview; the title bar has the session name and a calendar
+//  T24 The calendar shows the week; a logged past day opens in Results
+//  T25 Overview lists every exercise and the rules, with Back to Train
 appHooks();
 
 /** The `## Actual` section of the sample session's day (2026-12-11), as written to the browser demo's files. */
@@ -382,11 +385,45 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
 
   test("T17 an earlier day opened from Results is a past workout, with a way back", async ({ page }) => {
     await page.goto("/#/history/2026-12-08");
-    await expect(page.locator("header")).toContainText("Past workout");
+    await expect(page.locator("header").last()).toContainText("Past workout");
     await expect(page.getByRole("region", { name: "Past workout" })).toBeVisible();
     await page.getByRole("region", { name: "Past workout" }).getByRole("link", { name: "Back to today's workout" }).click();
     await expect(page.getByRole("region", { name: "Past workout" })).toHaveCount(0);
     await expect(heading(page)).toContainText("Underhand Lat Pulldown");
+  });
+
+  test("T23 the title bar names the session and has a calendar; the … menu holds Different session, Log a workout, Overview and AI coach", async ({ page }) => {
+    await expect(page.locator("header h1")).toHaveText("Pull A");
+    await expect(page.getByRole("button", { name: "Pick a day" })).toBeVisible();
+    await page.getByRole("button", { name: "More actions" }).click();
+    await expect(page.getByRole("menuitem")).toHaveText(["Do a different session", "Log a workout", "Overview", "AI coach"]);
+    await expect(page.getByRole("menuitem", { name: "Do a different session" })).not.toHaveAttribute("aria-disabled", "true");
+    await page.getByRole("menuitem", { name: "Do a different session" }).click();
+    await sheet(page, "Do a different session").getByRole("button", { name: /Push A/ }).click();
+    await expect(page.locator("header h1")).toHaveText("Push A");
+  });
+
+  test("T24 the calendar shows the week; a logged past day opens in Results, and there is no day picker in Train", async ({ page }) => {
+    await expect(page.getByLabel("Day", { exact: true })).toHaveCount(0);
+    await page.clock.setFixedTime(new Date("2026-12-11T10:00:00")); // the sample data's week
+    await page.reload();
+    await page.getByRole("button", { name: "Pick a day" }).click();
+    await expect(sheet(page, "Pick a day")).toBeVisible();
+    await sheet(page, "Pick a day").getByRole("link", { name: "Tue 8, logged" }).click();
+    await expect(page).toHaveURL(/#\/history\/2026-12-08$/);
+    await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Results" })).toHaveAttribute("aria-current", "page");
+  });
+
+  test("T25 Overview lists every exercise and the rules, and Back returns to Train", async ({ page }) => {
+    await page.getByRole("button", { name: "More actions" }).click();
+    await page.getByRole("menuitem", { name: "Overview" }).click();
+    await expect(page).toHaveURL(/#\/today\/overview$/);
+    await expect(page.locator("header h1")).toHaveText("Overview");
+    await expect(page.getByText("Underhand Lat Pulldown")).toBeVisible();
+    await expect(page.getByText("Cable Curl")).toBeVisible();
+    await expect(page.getByText("Top set, max effort")).toBeVisible();
+    await page.getByRole("link", { name: "Back to Train" }).click();
+    await expect(page).toHaveURL(/#\/today$/);
   });
 
   test.describe("Today is the one place for the active workout", () => {
@@ -448,12 +485,9 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
       await expect(page.locator("header")).toContainText("Upper A");
       await page.getByRole("button", { name: /^Log set 1/ }).click();
       await expect(page.getByRole("button", { name: "Edit set 1" })).toBeVisible();
-      await page.getByRole("region", { name: "Rotation" }).getByRole("button", { name: "Do a different session" }).click();
-      const dlg = page.getByRole("dialog", { name: "Do a different session" });
-      await expect(dlg).toContainText("can't be swapped");
-      await expect(dlg.getByRole("button", { name: /Lower A/ })).toHaveCount(0);
-      await dlg.getByRole("button", { name: "Close" }).click();
-      await page.getByRole("link", { name: "Log a workout" }).click();
+      await page.getByRole("button", { name: "More actions" }).click();
+      await expect(page.getByRole("menuitem", { name: "Do a different session" })).toHaveAttribute("aria-disabled", "true");
+      await page.getByRole("menuitem", { name: "Log a workout" }).click();
       await expect(page.getByRole("alert")).toContainText("Today already has logged sets");
       await expect(page.getByRole("button", { name: "Start logging" })).toBeDisabled();
       await page.goto("/#/today");

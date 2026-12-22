@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setSettings } from '../../shared/settings';
 import { stubMatchMedia } from '../../ui/ListDetail/stubMatchMedia';
@@ -19,6 +19,7 @@ const state = (items: ChatItem[], status: ChatStatus): ChatState => ({
   composerRef: { current: null },
   focusComposer: noop,
   send: async () => undefined,
+  retry: async () => undefined,
   stop: noop,
   newConversation: noop,
   resume: async () => undefined,
@@ -80,9 +81,33 @@ describe('Transcript', () => {
     expect(screen.queryByText('Working…')).toBeNull();
   });
 
-  it('renders nothing for kinds with no component yet', () => {
-    show(state([user, { key: 's', kind: 'stepLimit' }], 'idle'));
+  it('renders nothing for a tool failure its action line will show', () => {
+    show(state([user, { key: 's', kind: 'failed', tool: 'log_sets', code: 'invalid_input' }], 'idle'));
     expect(screen.getByRole('log').children).toHaveLength(1);
+  });
+
+  it('offers one button per candidate of a not-found refusal, and a button sends that name', () => {
+    const send = vi.fn(async () => undefined);
+    show({
+      ...state(
+        [
+          user,
+          {
+            key: 'f',
+            kind: 'failed',
+            tool: 'log_sets',
+            code: 'not_found',
+            candidates: ['Incline Press', 'Bench Press'],
+          },
+        ],
+        'idle',
+      ),
+      send,
+    });
+    expect(screen.getByText(/that change was not written/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Incline Press' }));
+    expect(send).toHaveBeenCalledWith('Incline Press');
+    expect(screen.getByRole('button', { name: 'Bench Press' })).toBeTruthy();
   });
 
   it('puts your bubble on the trailing side, and the leading side when left-handed', () => {

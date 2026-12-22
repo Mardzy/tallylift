@@ -38,10 +38,4 @@ describe('onboarding store', () => {
     act(() => markSetLogged());
     expect(useOnboardingStore.getState().firstSetDone).toBe(true);
   });
-
-  it('is the store the legacy path re-exports', async () => {
-    const shared = await import('./useOnboardingStore');
-    const legacy = await import('../../Onboarding');
-    expect(legacy.useOnboardingStore).toBe(shared.useOnboardingStore);
-  });
 });

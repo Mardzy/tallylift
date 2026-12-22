@@ -1,4 +1,5 @@
 export { ChatFrame } from './ChatFrame';
+export { FloatingButton } from './FloatingButton';
 export { ChatComposer } from './ChatComposer';
 export { ChatSurface } from './ChatSurface';
 export { ChatProvider, ChatStateProvider, useChatContext } from './ChatContext';

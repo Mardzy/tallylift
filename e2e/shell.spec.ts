@@ -49,9 +49,10 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       await more(page, /^Exercises/);
       await expect(page.getByText('Underhand Lat Pulldown').first()).toBeVisible();
       await nav.getByRole('link', { name: 'Results' }).click();
-      await expect(page.getByRole('button', { name: 'Open 2026-12-08' })).toBeVisible();
-      await page.getByRole('button', { name: 'Open 2026-12-08' }).click(); // opens that day as a past workout, under Results
-      await expect(page.locator('header')).toContainText('Tuesday 8 December');
+      const day = page.getByRole('main').locator('a[href="#/history/2026-12-08"]');
+      await expect(day).toBeVisible();
+      await day.click(); // opens that day as a past workout, under Results
+      await expect(page.locator('header').last()).toContainText('Tuesday 8 December');
       await expect(nav.getByRole('link', { name: 'Results' })).toHaveAttribute('aria-current', 'page');
       await more(page, /^Profile/);
       await expect(page.getByRole('region', { name: 'Measurements' })).toBeVisible();
@@ -69,7 +70,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       await page.goto('/#/profile/quick-add');
       await expect(page.getByRole('button', { name: 'Save set' })).toBeVisible();
       await page.goto('/#/exercises/new');
-      await page.getByLabel('Name', { exact: true }).fill('Toast Check');
+      await page.getByLabel(/^Name/).fill('Toast Check');
       await page.getByRole('button', { name: 'Add exercise' }).click();
       const toast = await box(page.getByRole('status', { name: 'Notification' }));
       expect(toast.y).toBeLessThan(page.viewportSize()!.height / 4);
@@ -92,7 +93,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       ['today', 'Pull A', 'Train'],
       ['oneoff', 'Log a workout', 'Train'],
       ['history', 'Results', 'Results'],
-      ['history/2026-12-08', 'Tuesday 8 December', 'Results'],
+      ['history/2026-12-08', "Dec. 8 '26", 'Results'],
       ['history/review/2026-W50', '1 Dec – 10 Dec 2026', 'Results'],
       ['splits', 'Splits', 'More'],
       ['splits/~edit', 'Edit split', 'More'],
@@ -104,7 +105,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       ['splits/~popular', 'Popular workout splits', 'More'],
       ['exercises', 'Exercises', 'More'],
       ['exercises/new', 'Add exercise', 'More'],
-      [`exercises/${enc('Underhand Lat Pulldown')}`, 'machine', 'More'],
+      [`exercises/${enc('Underhand Lat Pulldown')}`, 'Underhand Lat Pulldown', 'More'],
       [`exercises/${enc('Underhand Lat Pulldown')}/edit`, 'Edit exercise', 'More'],
       ['profile', 'Profile', 'More'],
       ['profile/edit', 'Edit profile', 'More'],
@@ -220,6 +221,15 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       await expect(nav(page).getByRole('link', { name: 'More', exact: true })).toHaveAttribute('aria-current', 'page');
       await page.getByRole('link', { name: 'Back', exact: true }).click();
       await expect(page).toHaveURL(/#\/more$/);
+    });
+
+    test('About shows the health and safety text', async ({ page }) => {
+      await more(page, /^About/);
+      const text = page.getByRole('region', { name: 'Health and safety' });
+      await expect(text).toBeVisible();
+      await expect(text).toContainText('Not medical or professional advice');
+      await expect(text).toContainText('Talk to a doctor first');
+      await expect(text).toContainText('at your own risk');
     });
 
     test("deep links to More's screens still work and keep More active", async ({ page }) => {

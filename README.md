@@ -27,6 +27,24 @@ no account.
 - **Your files, not ours.** Workouts are plain markdown in a folder you pick (desktop) or in app storage (Android). No
   account, no server, nothing to export. Open them in any text editor, or let your coach read them.
 
+## Disclaimer
+
+This text is also in the app, under More > About > Health and safety.
+
+**Not medical or professional advice.** TallyLift and everything it shows you, including suggested weights, reps, splits, plans and progress notes, are for general information and record keeping. They are not medical, health, nutrition or professional coaching advice, and they don't replace a qualified professional who knows you.
+
+**Talk to a doctor first.** Check with a doctor or other qualified health professional before you start a new exercise program or change your training, especially if you have a medical condition or injury, are pregnant, or take medication.
+
+**Listen to your body.** Stop right away and get medical help if you feel pain, chest pain or tightness, dizziness, faintness or shortness of breath. Warm up, use good technique, use a spotter or safety equipment for heavy lifts, and don't lift beyond your ability.
+
+**Your choices, your risk.** Exercise carries a risk of injury. You decide what you lift and how, and you use TallyLift and follow any suggestion in it at your own risk.
+
+**No guarantees.** TallyLift is provided "as is". We don't promise any result, or that its numbers (suggested loads, calculations, unit conversions) are correct or that it is free of errors. Check the numbers before you load the bar.
+
+**Limit of liability.** To the fullest extent the law allows, the makers of TallyLift are not liable for any injury, loss or damage that comes from using the app or acting on what it shows.
+
+**Your data.** Your training data stays in files you control (on your device or in your own GitHub repository). You're responsible for keeping a backup.
+
 ---
 
 Building or contributing? See [docs/development.md](docs/development.md). The [component and design docs](https://mardzy.github.io/tallylift/) are published daily.

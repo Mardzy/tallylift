@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { resolve } from '../../routes';
-import { backFor, DESTINATIONS, layoutFor, leavesMore, sidebarDestinations } from './navModel';
+import { backFor, DESTINATIONS, layoutFor, leavesMore, showsCoachButton, sidebarDestinations } from './navModel';
 
 const SIDEBAR = [
   '#/profile',
@@ -70,5 +70,16 @@ describe('backFor', () => {
   it('goes up from Settings to More, and from developer settings to Settings', () => {
     expect(backOf('more/settings', 'bar')).toBe('#/more');
     expect(backOf('more/settings/developer', 'sidebar')).toBe('#/more/settings');
+  });
+});
+
+describe('showsCoachButton', () => {
+  it('is on every screen but the AI coach settings screens', () => {
+    for (const route of ['today', 'history', 'more', 'splits', 'exercises', 'profile', 'more/settings']) {
+      expect(showsCoachButton(route)).toBe(true);
+    }
+    for (const route of ['more/coach', 'more/coach/about', 'more/coach/key']) {
+      expect(showsCoachButton(route)).toBe(false);
+    }
   });
 });

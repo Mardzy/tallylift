@@ -6,6 +6,7 @@ import { ChatSurface } from './ChatSurface';
 import { useChatFrameStyles } from './useChatFrameStyles.styles';
 import type { ChatEnv } from './useChatState';
 import { useChatInlineOpen } from './useChatSurfaceState';
+import { useOpenCoachEvent } from './useOpenCoachEvent';
 
 /**
  * The screens, with the AI coach's surface mounted once beside them, outside the router, with the conversation in it once the data folder is open. From 1440 px an open panel
@@ -13,6 +14,7 @@ import { useChatInlineOpen } from './useChatSurfaceState';
  */
 export function ChatFrame({ children, env }: { children: React.ReactNode; env?: ChatEnv | null }) {
   const beside = useChatInlineOpen();
+  useOpenCoachEvent();
   const { leftHanded } = useSettings();
   const classes = useChatFrameStyles({ beside, mirrored: leftHanded });
   return (

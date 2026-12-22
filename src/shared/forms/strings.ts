@@ -19,6 +19,7 @@ export const formMessages = {
   'form.required': 'Required',
   'form.number.invalid': 'Enter a number',
   'form.number.decimals': 'Use at most one decimal place',
+  'form.weight.decimals': 'Weight can have at most one decimal place',
   'form.weight.tooLow': p => `Weight is too low. Enter ${range(p)}`,
   'form.weight.tooHigh': p => `Weight is too high. Enter ${range(p)}`,
   'form.height.tooLow': p => `Height is too low. Enter ${range(p)}`,
@@ -26,11 +27,18 @@ export const formMessages = {
   'form.height.imperialFormat': `Enter feet and inches, like 5'8"`,
   'form.date.invalid': 'Enter a real date as dd/mm/yyyy',
   'form.date.future': "The date can't be in the future",
+  'form.date.duplicate': 'There is already an entry for that date. Edit it instead.',
   'form.birthDate.tooOld': 'Date of birth is too far back',
   'form.birthDate.tooYoung': 'You must be at least 10',
   'form.goals.tooLong': 'Each goal must be under 200 characters',
   'form.measurement.tooLow': p => `Measurement is too low. Enter ${range(p)}`,
   'form.measurement.tooHigh': p => `Measurement is too high. Enter ${range(p)}`,
+  'form.exercise.nameRequired': 'Name is required',
+  'form.exercise.nameTooLong': 'Name is too long (60 characters at most)',
+  'form.exercise.nameChars': "Name can't contain : or |",
+  'form.exercise.nameTaken': 'An exercise with this name already exists',
+  'form.exercise.kitTooLong': 'Equipment line is too long',
+  'form.exercise.aliasChars': "Aliases can't contain |",
 } as const satisfies Record<string, Message>;
 
 export type FormMessageKey = keyof typeof formMessages;
