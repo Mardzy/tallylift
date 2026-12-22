@@ -12,7 +12,7 @@ export function Chip({ text }: { text: string }) {
   }, [setDraft, focusComposer, text]);
   return (
     <li>
-      <Button shape="circular" size="small" onClick={fill}>
+      <Button shape="circular" onClick={fill}>
         {text}
       </Button>
     </li>

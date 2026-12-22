@@ -16,12 +16,13 @@ const useRootStyles = makeResetStyles({
 
 const useChipsStyles = makeResetStyles({
   display: 'flex',
-  flexWrap: 'wrap',
-  justifyContent: 'center',
-  gap: tokens.spacingHorizontalS,
+  flexDirection: 'column',
+  alignSelf: 'stretch',
+  gap: tokens.spacingVerticalS,
   margin: tokens.spacingVerticalNone,
   padding: tokens.spacingVerticalNone,
   listStyleType: 'none',
+  '& button': { width: '100%', justifyContent: 'flex-start', fontWeight: tokens.fontWeightRegular },
 });
 
 const useStyles = makeStyles({
