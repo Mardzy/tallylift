@@ -175,6 +175,19 @@ const SHOTS: Shot[] = [
   },
   { name: 'more', key: true, tag: '@shell', open: go('more'), skipFrom: 1024 },
   { name: 'about', key: true, tag: '@shell', open: go('more/about') },
+  // The AI coach (#168): the empty surface, opened through its store (the button comes with #130).
+  {
+    name: 'chat-surface',
+    key: true,
+    tag: '@chat',
+    open: async page => {
+      await goto(page, 'today');
+      await page.evaluate(async () =>
+        (await import(/* @vite-ignore */ '/src/features/chat/useChatStore' + '.ts')).chatStore.getState().open(),
+      );
+      await expect(page.locator('[data-surface]')).toBeVisible();
+    },
+  },
 ];
 
 for (const [mode, settings] of Object.entries(MODES)) {
