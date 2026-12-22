@@ -5,7 +5,7 @@
 // (the "update screenshots" workflow), never on a Mac: font rendering differs between systems.
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { mockChat } from '../chat-mock';
-import { heading, startSample } from '../helpers';
+import { filterSheet, heading, startSample } from '../helpers';
 
 const MODES = {
   light: {},
@@ -116,8 +116,8 @@ const SHOTS: Shot[] = [
     tag: '@library',
     open: async page => {
       await goto(page, 'exercises');
-      await page.getByRole('button', { name: 'Equipment' }).click();
-      await expect(page.getByRole('dialog', { name: 'Equipment filter' })).toBeVisible();
+      await page.getByRole('button', { name: 'Filter' }).click();
+      await expect(filterSheet(page)).toBeVisible();
     },
   },
   {

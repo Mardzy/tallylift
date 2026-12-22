@@ -41,7 +41,7 @@ export function Sheet({ open, onOpenChange, title, children, actions, mirrored =
       {wide ? (
         <Dialog open={open} onOpenChange={change}>
           <DialogSurface className={classes.dialog}>
-            <DialogBody className={classes.body}>
+            <DialogBody className={classes.dialogBody}>
               <DialogTitle className={classes.dialogTitle}>{title}</DialogTitle>
               <SheetContent host={host} className={classes.content} />
               <ActionRow {...actions} mirrored={mirrored} sticky />
@@ -56,7 +56,7 @@ export function Sheet({ open, onOpenChange, title, children, actions, mirrored =
           aria-label={title}
           className={classes.drawer}
         >
-          <div className={classes.body}>{body}</div>
+          <div className={classes.drawerBody}>{body}</div>
         </OverlayDrawer>
       )}
       {open ? createPortal(children, host) : null}

@@ -34,7 +34,6 @@ lib/store/memory-fs.ts
 lib/units.ts
 playwright.config.ts
 src/ConfirmDialog.tsx
-src/ExercisesScreen.tsx
 src/FirstRun.tsx
 src/HistoryScreen.tsx
 src/Loaded.tsx
