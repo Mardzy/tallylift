@@ -15,6 +15,9 @@ describe('weightForm', () => {
 
   it('writes the ISO date and kg, from a comma or a point and from lb', () => {
     expect(weightEntryFrom({ date: '01/12/2026', weight: '80,5' }, 'metric')).toEqual({ date: '2026-12-01', kg: 80.5 });
-    expect(weightEntryFrom({ date: '01/12/2026', weight: '175' }, 'imperial')).toEqual({ date: '2026-12-01', kg: 79.38 });
+    expect(weightEntryFrom({ date: '01/12/2026', weight: '175' }, 'imperial')).toEqual({
+      date: '2026-12-01',
+      kg: 79.38,
+    });
   });
 });
