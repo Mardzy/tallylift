@@ -32,7 +32,7 @@ export interface ChatEnv {
 }
 
 export interface ChatOptions {
-  /** The data folder side. Any new `env.writes` starts a new conversation; other changes are picked up at once. */
+  /** The data folder side. Any new `env.writes` starts a new conversation and with it a new `env.store`; `env.context`, `client` and `registry` are read at each call. */
   env: ChatEnv;
   /** Tests pass a fake; the default reads the saved key on every call, so a key added later works at once. */
   client?: ChatClient;
@@ -121,11 +121,12 @@ export function useChatState(options: ChatOptions): ChatState {
   });
 
   const undo = useEventCallback(async (action: string) => {
+    const mine = generation.current;
     const outcome = await latest.current.env.writes.undo(action).catch(() => ({ ok: false as const, code: CRASHED }));
     if (outcome.ok) {
-      setItems(list => markUndone(list, action));
       for (const file of outcome.files) void invalidateForPath(queryClient, file);
-    } else {
+      if (mine === generation.current) setItems(list => markUndone(list, action));
+    } else if (mine === generation.current) {
       add({ kind: 'failed', tool: 'undo', code: outcome.code });
     }
   });

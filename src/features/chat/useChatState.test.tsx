@@ -274,6 +274,18 @@ describe('undo', () => {
     expect(result.current.items.at(-1)).toMatchObject({ kind: 'failed', tool: 'undo', code: 'not_found' });
   });
 
+  it('shows nothing in a new conversation when an undo fails after it started', async () => {
+    const { result, fs, id } = await logged();
+    fs.files[LOG] = `${fs.files[LOG] ?? ''}\nchanged elsewhere\n`;
+    let undoing!: Promise<void>;
+    act(() => {
+      undoing = result.current.undo(id);
+      result.current.newConversation();
+    });
+    await act(() => undoing);
+    expect(result.current.items).toEqual([]);
+  });
+
   it('says stale when the file changed since, and stays undoable', async () => {
     const { result, fs, id } = await logged();
     fs.files[LOG] = `${fs.files[LOG] ?? ''}\nchanged elsewhere\n`;
