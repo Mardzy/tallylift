@@ -55,6 +55,8 @@ const openChat = (page: Page) =>
     (await import(/* @vite-ignore */ '/src/features/chat/useChatStore' + '.ts')).chatStore.getState().open(),
   );
 
+const HIDE_VIEWPORT_SCROLLBAR = 'html { scrollbar-width: none; } html::-webkit-scrollbar { display: none; }';
+
 const SHOTS: Shot[] = [
   // Silo 3: Train
   { name: 'train-planned', key: true, tag: '@train', open: go('today'), full: true },
@@ -291,6 +293,9 @@ for (const [mode, settings] of Object.entries(MODES)) {
         await expect(heading(page)).toContainText('Underhand Lat Pulldown');
         await s.open(page);
         await page.evaluate(() => document.fonts.ready);
+        // The chat sheet locks the page's scroll while it opens, so a classic scrollbar behind it came and went with
+        // timing. Hide the viewport's scrollbar for the chat shots; the app's behaviour is untouched.
+        if (s.tag === '@chat') await page.addStyleTag({ content: HIDE_VIEWPORT_SCROLLBAR });
         if (s.full) {
           await fitWindowToPage(page);
         }
