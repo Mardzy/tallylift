@@ -54,6 +54,10 @@ describe('tool calls', () => {
     expect(fs.files[LOG]).toContain('80');
     const action = events.find(e => e.type === 'action');
     expect(action).toMatchObject({ tool: 'log_set', action: expect.any(String), files: [LOG] });
+    // The transcript's line is built from the command's result: the event carries the same `value` Claude is sent.
+    expect(action).toHaveProperty('value');
+    const sent = resultsAfter(requests, 1)[0]?.content as { value: unknown };
+    expect((action as { value: unknown }).value).toEqual(sent.value);
     expect(resultsAfter(requests, 1)[0]?.content).toMatchObject({ status: 'applied', files: [LOG] });
   });
 

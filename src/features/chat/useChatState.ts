@@ -7,16 +7,15 @@ import * as React from 'react';
 import type { ToolRegistry } from '../../../lib/agent/tools/registry';
 import type { ChatClient } from '../../../lib/agent/client';
 import type { AgentLoop, Decision, LoopResult } from '../../../lib/agent/loop';
-import { CRASHED, type AgentWrites } from '../../../lib/agent/tools/write';
+import type { AgentWrites } from '../../../lib/agent/tools/write';
 import type { CommandContext, ReadStore } from '../../../lib/commands';
-import { invalidateForPath } from '../../data/hooks';
 import { useChatLoop } from './useChatLoop';
+import { useUndoState } from './useUndoState';
 import {
   cancelWaiting,
   endOf,
   failUnsettled,
   lastUserText,
-  markUndone,
   setProposalState,
   type ChatItem,
   type ChatStatus,
@@ -134,16 +133,7 @@ export function useChatState(options: ChatOptions): ChatState {
     setItems(list => failUnsettled(list, proposal));
   });
 
-  const undo = useEventCallback(async (action: string) => {
-    const mine = generation.current;
-    const outcome = await latest.current.env.writes.undo(action).catch(() => ({ ok: false as const, code: CRASHED }));
-    if (outcome.ok) {
-      for (const file of outcome.files) void invalidateForPath(queryClient, file);
-      if (mine === generation.current) setItems(list => markUndone(list, action));
-    } else if (mine === generation.current) {
-      add({ kind: 'failed', tool: 'undo', code: outcome.code });
-    }
-  });
+  const undo = useUndoState({ latest, generation, queryClient, setItems });
 
   const stop = useEventCallback(() => abort.current?.abort());
   const newConversation = useEventCallback(() => {

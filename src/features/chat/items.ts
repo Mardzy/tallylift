@@ -4,6 +4,7 @@ import { noticeFor } from './notices';
 import type { ErrorCode } from '../../../lib/agent/client';
 import type { LoopEvent, LoopResult } from '../../../lib/agent/loop';
 import type { ProposalReason } from '../../../lib/agent/tools/write';
+import type { Units } from '../../../lib/units';
 
 export type ProposalState = 'waiting' | 'applied' | 'cancelled' | 'failed';
 
@@ -11,15 +12,25 @@ export type ChatItem =
   | { key: string; kind: 'user'; text: string }
   /** The AI coach's words; grows as they stream in. */
   | { key: string; kind: 'answer'; text: string }
-  /** A write that ran. `action` is its Undo id (null when nothing changed). */
+  /**
+   * A write that ran. `action` is its Undo id (null when nothing changed); `value` is the command's result. `units`
+   * and `today` are the person's when it ran, so the line keeps reading right if they change later (#175).
+   */
   | {
       key: string;
       kind: 'action';
       tool: string;
       input: unknown;
+      value?: unknown;
       action: string | null;
       files: string[];
+      units: Units;
+      today: string;
       undone: boolean;
+      /** Undo found it already undone: the Undone line says so. */
+      already?: true;
+      /** Undo did not run, and the line says why while Undo stays: the file changed since, or something went wrong. */
+      undoError?: 'stale' | 'failed';
     }
   /** A write waiting for Apply (`proposal` is the id `AgentWrites.proposal` reads). */
   | { key: string; kind: 'proposal'; proposal: string; reason: ProposalReason; state: ProposalState }
@@ -52,7 +63,12 @@ export function setProposalState(items: ChatItem[], proposal: string, state: Pro
 }
 
 /** One loop event into the transcript. `key` is for the item it may add. */
-export function applyEvent(items: ChatItem[], event: LoopEvent, key: string): ChatItem[] {
+export function applyEvent(
+  items: ChatItem[],
+  event: LoopEvent,
+  key: string,
+  seen: { units: Units; today: string } = { units: 'metric', today: '' },
+): ChatItem[] {
   switch (event.type) {
     case 'text':
       return appendText(items, event.delta, key);
@@ -62,8 +78,11 @@ export function applyEvent(items: ChatItem[], event: LoopEvent, key: string): Ch
         kind: 'action',
         tool: event.tool,
         input: event.input,
+        ...(event.value !== undefined && { value: event.value }),
         action: event.action,
         files: event.files,
+        units: seen.units,
+        today: seen.today,
         undone: false,
       };
       // An applied proposal reports its id as the input: its card is done.
@@ -92,9 +111,21 @@ export function applyEvent(items: ChatItem[], event: LoopEvent, key: string): Ch
   }
 }
 
-/** Mark the action with this Undo id as undone. */
-export function markUndone(items: ChatItem[], action: string): ChatItem[] {
-  return items.map(item => (item.kind === 'action' && item.action === action ? { ...item, undone: true } : item));
+/** Mark the action with this Undo id as undone (`already`: it had been, so the line says so). */
+export function markUndone(items: ChatItem[], action: string, already = false): ChatItem[] {
+  return items.map(item => {
+    // A second tap on Undo finds the action gone: the line stays "Undone", it doesn't turn into "Already undone".
+    if (item.kind !== 'action' || item.action !== action || item.undone) return item;
+    const { undoError: _error, ...rest } = item;
+    return { ...rest, undone: true, ...(already && { already: true as const }) };
+  });
+}
+
+/** Undo did not run: the action's line says why; Undo stays. */
+export function markUndoError(items: ChatItem[], action: string, error: 'stale' | 'failed'): ChatItem[] {
+  return items.map(item =>
+    item.kind === 'action' && item.action === action && !item.undone ? { ...item, undoError: error } : item,
+  );
 }
 
 /** An item as `add` takes it: everything but its key. */
