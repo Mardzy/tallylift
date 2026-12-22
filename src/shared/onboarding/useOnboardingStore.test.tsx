@@ -1,5 +1,5 @@
-// The onboarding store keeps its key, and still takes in the three keys saved before zustand.
-import { act } from '@testing-library/react';
+// The onboarding store keeps its key, and still takes in the three keys saved before zustand; the draft store likewise.
+import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 beforeEach(() => {
@@ -37,5 +37,36 @@ describe('onboarding store', () => {
     act(() => setFirstRun('wizard'));
     act(() => markSetLogged());
     expect(useOnboardingStore.getState().firstSetDone).toBe(true);
+  });
+});
+
+const saved = (key: string): unknown => JSON.parse(localStorage.getItem(key) ?? 'null');
+
+describe('draft store', () => {
+  it('loads a draft saved before zustand', async () => {
+    const { freshDraft } = await import('./draft');
+    localStorage.setItem('tallylift.draft', JSON.stringify({ ...freshDraft(), step: 'sessions', from: 'own' }));
+    vi.resetModules();
+    const { loadDraft } = await import('./useOnboardingStore');
+    expect(loadDraft()).toMatchObject({ step: 'sessions', from: 'own' });
+  });
+
+  it('drops a draft from the old numbered wizard', async () => {
+    localStorage.setItem('tallylift.draft', JSON.stringify({ step: 3, from: 'own', customNames: [] }));
+    const { loadDraft } = await import('./useOnboardingStore');
+    expect(loadDraft()).toBeNull();
+  });
+
+  it('tells the draft step hook when a draft is saved and cleared', async () => {
+    const { freshDraft } = await import('./draft');
+    const { clearDraft, saveDraft, useDraftStep } = await import('./useOnboardingStore');
+    const { result } = renderHook(() => useDraftStep());
+    expect(result.current).toBeNull();
+    act(() => saveDraft(freshDraft()));
+    expect(result.current).toEqual({ n: 1, of: 4 });
+    expect(saved('tallylift.draft')).toMatchObject({ state: { draft: { step: 'start' } }, version: 1 });
+    act(() => clearDraft());
+    expect(result.current).toBeNull();
+    expect(localStorage.getItem('tallylift.draft')).toBeNull();
   });
 });

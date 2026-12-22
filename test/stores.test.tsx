@@ -40,34 +40,6 @@ describe('settings store', () => {
   });
 });
 
-describe('draft store', () => {
-  it('loads a draft saved before zustand', async () => {
-    const { freshDraft } = await import('../src/draft');
-    localStorage.setItem('tallylift.draft', JSON.stringify({ ...freshDraft(), step: 'sessions', from: 'own' }));
-    vi.resetModules();
-    const { loadDraft } = await import('../src/draft');
-    expect(loadDraft()).toMatchObject({ step: 'sessions', from: 'own' });
-  });
-
-  it('drops a draft from the old numbered wizard', async () => {
-    localStorage.setItem('tallylift.draft', JSON.stringify({ step: 3, from: 'own', customNames: [] }));
-    const { loadDraft } = await import('../src/draft');
-    expect(loadDraft()).toBeNull();
-  });
-
-  it('tells the draft step hook when a draft is saved and cleared', async () => {
-    const { clearDraft, freshDraft, saveDraft, useDraftStep } = await import('../src/draft');
-    const { result } = renderHook(() => useDraftStep());
-    expect(result.current).toBeNull();
-    act(() => saveDraft(freshDraft()));
-    expect(result.current).toEqual({ n: 1, of: 4 });
-    expect(saved('tallylift.draft')).toMatchObject({ state: { draft: { step: 'start' } }, version: 1 });
-    act(() => clearDraft());
-    expect(result.current).toBeNull();
-    expect(localStorage.getItem('tallylift.draft')).toBeNull();
-  });
-});
-
 describe('onboarding store', () => {
   it('loads the three keys saved before zustand, then removes them', async () => {
     localStorage.setItem('tallylift.firstRun', 'wizard');

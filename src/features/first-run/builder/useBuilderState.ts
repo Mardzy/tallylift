@@ -1,0 +1,52 @@
+import * as React from 'react';
+import { clearDraft, freshDraft, loadDraft, saveDraft, stepNumber, type Draft } from '../../../shared/onboarding';
+import { useSettingsStore } from '../../../shared/settings';
+import { canGoNext, choose, move, renameAt, resizeNames } from './builderSteps';
+
+/** Where Save and exit and a discarded draft go. */
+const HOME = '#/today';
+
+/** What the split builder remembers: the draft (saved on every change) and whether Discard is asking. */
+export function useBuilderState() {
+  const [draft, setDraft] = React.useState<Draft>(() => loadDraft() ?? freshDraft());
+  const [discarding, setDiscarding] = React.useState(false);
+  const mirrored = useSettingsStore(s => s.leftHanded);
+  React.useEffect(() => saveDraft(draft), [draft]);
+  // Each step starts at its top, not where Next was tapped.
+  React.useEffect(() => window.scrollTo(0, 0), [draft.step]);
+  const pick = React.useCallback((value: string) => setDraft(d => choose(d, value as NonNullable<Draft['from']>)), []);
+  const next = React.useCallback(() => setDraft(d => move(d, 1)), []);
+  const back = React.useCallback(() => setDraft(d => move(d, -1)), []);
+  const setSessionCount = React.useCallback(
+    (count: number) => setDraft(d => ({ ...d, customNames: resizeNames(d.customNames, count) })),
+    [],
+  );
+  const renameSession = React.useCallback(
+    (index: number, name: string) => setDraft(d => ({ ...d, customNames: renameAt(d.customNames, index, name) })),
+    [],
+  );
+  const askDiscard = React.useCallback(() => setDiscarding(true), []);
+  const cancelDiscard = React.useCallback(() => setDiscarding(false), []);
+  const discard = React.useCallback(() => {
+    clearDraft();
+    location.hash = HOME;
+  }, []);
+  return {
+    draft,
+    progress: stepNumber(draft),
+    canNext: canGoNext(draft),
+    mirrored,
+    discarding,
+    home: HOME,
+    pick,
+    next,
+    back,
+    setSessionCount,
+    renameSession,
+    askDiscard,
+    cancelDiscard,
+    discard,
+  };
+}
+
+export type BuilderState = ReturnType<typeof useBuilderState>;
