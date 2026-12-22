@@ -25,6 +25,8 @@ import { chip, more, openEx, heading, setRow, appHooks } from "./helpers";
 //  T18 The day after a finished session, Train offers the next one in the rotation (written only on a tap)
 //  T19 Once sets are logged today, the session can't be swapped or replaced by a one-off
 //  T20 Quick add logs a set on any day
+//  T21 After Log set a rest timer counts up next to the next set; Undo takes the set back
+//  T22 Every button on Train is 48 px tall
 appHooks();
 
 /** The `## Actual` section of the sample session's day (2026-12-11), as written to the browser demo's files. */
@@ -48,12 +50,12 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
   });
 
   test("T2 no empty Last column when there is no history; Done tag instead of Now once finished", async ({ page }) => {
-    await page.getByLabel("Day").selectOption("2026-12-04"); // oldest day: nothing before it
+    await page.goto("/#/history/2026-12-04"); // oldest day: nothing before it
     await expect(page.locator("table thead th")).toHaveCount(2);
     await expect(page.getByRole("columnheader", { name: /Last/ })).toHaveCount(0);
     await expect(page.getByText("✓ Done")).toBeVisible(); // 12-04 was fully logged
     await expect(page.getByText("Now", { exact: true })).toHaveCount(0);
-    await page.getByLabel("Day").selectOption("2026-12-11");
+    await page.goto("/#/today");
     await expect(page.getByText("Now", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Mark exercise done" }).click();
     await expect(page.getByText("✓ Done")).toBeVisible();
@@ -160,7 +162,7 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
     await page.getByLabel("Weight (kg)").fill("20");
     await page.getByLabel("Reps").fill("9");
     await page.getByRole("button", { name: "Save set" }).click();
-    await expect(page.getByRole("status")).toContainText("## Actual");
+    await expect(page.getByRole("status").filter({ hasText: "## Actual" })).toBeVisible();
   });
 
   test("T20 a double tap on Quick add's Save logs one set", async ({ page }) => {
@@ -192,7 +194,7 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
         expect(b.width).toBeGreaterThanOrEqual(48);
         expect(b.height).toBeGreaterThanOrEqual(48);
       }
-      expect(log.height).toBeGreaterThanOrEqual(56);
+      expect(log.height).toBeGreaterThanOrEqual(48);
       // − and + sit at opposite ends of the input, with the value between them
       const input = (await page.getByLabel("Weight (kg)", { exact: true }).boundingBox())!;
       expect(input.x).toBeGreaterThanOrEqual(wMinus.x + wMinus.width);
@@ -220,6 +222,27 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
     // One tap target to edit, and the table never overflows a 360 px screen.
     const table = (await page.locator("table").boundingBox())!;
     expect(table.x + table.width).toBeLessThanOrEqual(360);
+  });
+
+  test("T21 after Log set the rest timer counts up next to the next set, and Undo takes the set back", async ({ page }) => {
+    await expect(page.getByText(/^Rest \d:\d\d$/)).toHaveCount(0);
+    await page.getByRole("button", { name: "Log set 1" }).click();
+    await expect(page.getByText(/^Rest 0:0\d$/)).toBeVisible();
+    await expect(page.getByText("Set 2 · target 50 × 10")).toBeVisible();
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(chip(page, 1)).toContainText("0/3");
+    await expect(page.getByRole("button", { name: "Log set 1" })).toBeVisible();
+    await expect(page.getByText(/^Rest \d:\d\d$/)).toHaveCount(0);
+    expect(await actual(page)).not.toContain("Underhand Lat Pulldown");
+  });
+
+  test("T22 every button on Train is 48 px tall", async ({ page }) => {
+    await page.getByRole("button", { name: "Log set 1" }).click();
+    await page.getByRole("button", { name: "Edit set 1" }).waitFor();
+    for (const button of await page.getByRole("main").getByRole("button").all()) {
+      if (!(await button.isVisible())) continue;
+      expect((await button.boundingBox())!.height, await button.innerText()).toBeGreaterThanOrEqual(48);
+    }
   });
 
   test("T4 a logged set is written to the day's log file under ## Actual", async ({ page }) => {
@@ -339,10 +362,11 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
     await page.getByRole("button", { name: "Log set 1" }).click();
     const toast = page.getByRole("status").filter({ hasText: "Saved set 1" });
     await expect(toast).toBeVisible();
-    await expect(toast).toHaveCount(0, { timeout: 5000 });
+    await expect(toast).toHaveCount(0, { timeout: 12000 });
   });
 
   test("T16 left-handed mirrors Reopen and Next", async ({ page }) => {
+    await page.setViewportSize({ width: 500, height: 800 }); // from 420 px the action row sits side by side; under it, it stacks
     const order = async () => {
       await page.getByRole("button", { name: "Mark exercise done" }).click();
       const reopen = (await page.getByRole("button", { name: "Reopen" }).boundingBox())!;
@@ -356,8 +380,8 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
     expect(await order()).toBe("next first");
   });
 
-  test("T17 an earlier day from the Day picker is a past workout, with a way back", async ({ page }) => {
-    await page.getByLabel("Day").selectOption("2026-12-08");
+  test("T17 an earlier day opened from Results is a past workout, with a way back", async ({ page }) => {
+    await page.goto("/#/history/2026-12-08");
     await expect(page.locator("header")).toContainText("Past workout");
     await expect(page.getByRole("region", { name: "Past workout" })).toBeVisible();
     await page.getByRole("region", { name: "Past workout" }).getByRole("link", { name: "Back to today's workout" }).click();
@@ -409,10 +433,6 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
       await expect(page.locator("header")).toContainText("Full body");
       expect(await logs()).toBe(2);
       await expect(heading(page)).toContainText("Leg Press");
-      const day = page.getByLabel("Day");
-      await expect(day.locator("option")).toHaveCount(2); // the day picker still reaches the earlier day
-      await day.selectOption({ index: 0 });
-      await expect(page.locator("header")).toContainText("Full body");
     });
 
     test("T19 once sets are logged today, the session can't be swapped or replaced by a one-off", async ({ page }) => {

@@ -6,6 +6,7 @@ import { more, appHooks } from './helpers';
 /** A visible element's box. `boundingBox()` alone is null while the layout is still settling after a resize or reload. */
 async function box(locator: Locator) {
   await expect(locator).toBeVisible();
+  await expect.poll(() => locator.boundingBox()).not.toBeNull(); // the bar swaps for the rail a moment after a resize
   return (await locator.boundingBox())!;
 }
 
@@ -86,7 +87,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
     const enc = encodeURIComponent;
     // Every row of the route table: the hash, text its header shows, and the tab that stays highlighted.
     const ROUTES: [hash: string, header: string | RegExp, tab: 'Train' | 'Results' | 'More'][] = [
-      ['today', 'Friday 11 December', 'Train'],
+      ['today', 'Pull A', 'Train'],
       ['oneoff', 'Log a workout', 'Train'],
       ['history', 'Results', 'Results'],
       ['history/2026-12-08', 'Tuesday 8 December', 'Results'],
@@ -129,7 +130,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       for (const old of ['sessions', 'sessions/Pull%20A', 'nope', 'today/extra', 'history/2026-12-08/extra', '']) {
         await page.goto(`/#/${old}`);
         await expect(page, old).toHaveURL(/#\/today$/);
-        await expect(page.locator('header').first()).toContainText('Friday 11 December');
+        await expect(page.getByText('Friday 11 December')).toBeVisible(); // Train shows the day under its title
         await expect(current(page)).toHaveAccessibleName('Train');
       }
       await page.evaluate(() => {

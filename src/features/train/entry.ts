@@ -53,3 +53,7 @@ export const isValidEntry = (load: string, reps: string): boolean =>
 export function toStoredLoad(typed: string, shown: string, original: string, units: Units): string {
   return typed === shown && original ? original : storeLoad(normLoad(typed), units);
 }
+
+/** The typed value plus `delta`, never below 0, to two decimals: "62.5" + 2.5 -> "65". A bodyweight text counts as 0. */
+export const bumpValue = (value: string, delta: number): string =>
+  String(Math.max(0, Math.round(((parseFloat(value) || 0) + delta) * 100) / 100));
