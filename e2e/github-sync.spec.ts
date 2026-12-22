@@ -127,10 +127,10 @@ const DAY = () => `athletes/me/log/${today()}.md`;
 /** Log one set of Bench Press, 80 x 5, on today. */
 async function logSet(page: Page) {
   await page.goto('/#/profile/quick-add');
-  await page.getByLabel(/Weight/).fill('80');
-  await page.getByLabel('Reps').fill('5');
+  await page.getByLabel('Weight (kg)', { exact: true }).fill('80');
+  await page.getByLabel('Reps', { exact: true }).fill('5');
   await page.getByRole('button', { name: 'Save set' }).click();
-  await expect(page.getByRole('status')).toContainText('80x5');
+  await expect(page.getByRole('status')).toContainText('80 × 5');
 }
 
 const status = (page: Page) => page.getByRole('status', { name: 'Sync status' });
@@ -168,10 +168,10 @@ test(
     await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
 
     await page.goto('/#/profile/quick-add');
-    await page.getByLabel(/Weight/).fill('80');
-    await page.getByLabel('Reps').fill('5');
+    await page.getByLabel('Weight (kg)', { exact: true }).fill('80');
+    await page.getByLabel('Reps', { exact: true }).fill('5');
     await page.getByRole('button', { name: 'Save set' }).click();
-    await expect(page.getByRole('status')).toContainText('80x5');
+    await expect(page.getByRole('status')).toContainText('80 × 5');
     await page.getByRole('button', { name: 'Save set' }).click();
     expect(gh.commits.size).toBe(1); // nothing pushed per set
 
@@ -217,10 +217,10 @@ test(
     await page.route('https://api.github.com/**', r => gh.handle(r));
     await connect(page);
     await page.goto('/#/profile/quick-add');
-    await page.getByLabel(/Weight/).fill('80');
-    await page.getByLabel('Reps').fill('5');
+    await page.getByLabel('Weight (kg)', { exact: true }).fill('80');
+    await page.getByLabel('Reps', { exact: true }).fill('5');
     await page.getByRole('button', { name: 'Save set' }).click();
-    await expect(page.getByRole('status')).toContainText('80x5');
+    await expect(page.getByRole('status')).toContainText('80 × 5');
     await page.goto('/#/more/sync');
     await page.getByRole('button', { name: 'Disconnect' }).click();
     await expect(page.getByText(/stay on this device and sync when you connect this repository again/)).toBeVisible();
