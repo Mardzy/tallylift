@@ -208,7 +208,7 @@ test.describe("Splits and rotation", { tag: "@splits" }, () => {
       await expect(page).toHaveURL(/#\/oneoff$/);
       await page.getByLabel("Workout name").fill("Legs with a friend");
       await page.getByLabel("Add an exercise").selectOption({ index: 1 });
-      await page.getByLabel("Exercise 1 sets").fill("2");
+      await page.getByRole("button", { name: "Exercise 1: fewer sets" }).click();
       await page.getByRole("button", { name: "Start logging" }).click();
       await expect(page.locator("header")).toContainText("Legs with a friend");
       await page.getByRole("button", { name: /^Log set 1/ }).click();
