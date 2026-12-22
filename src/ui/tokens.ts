@@ -30,6 +30,9 @@ export const sheetMaxHeight = '95dvh';
 export const iconTileSize = '32px';
 export const listPaneWidth = '360px';
 export const detailMaxWidth = '960px';
+/** Stories only: a short scroll box and the tall filler inside it, to show a sticky child sticking. */
+export const storyScrollHeight = '240px';
+export const storyFillerHeight = '480px';
 
 /** The nine icon-tile backgrounds. Fluent lightens each in dark mode. */
 export const iconTileColours = {

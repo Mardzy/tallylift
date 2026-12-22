@@ -15,6 +15,12 @@ export const more = async (page: Page, link: string | RegExp) => {
     await nav.getByRole('link', { name: link }).click();
   }
 };
+/**
+ * The exercise Filter sheet, found by its label or title instead of its role: the bottom drawer is sometimes exposed with
+ * aria-hidden (#218), which hides it and everything in it from role queries. Use getByRole again once #218 is fixed.
+ */
+export const filterSheet = (page: Page) =>
+  page.locator('[role="dialog"][aria-label="Filter exercises"], [role="dialog"]:has(h2:text("Filter exercises"))');
 export const openEx = (page: Page, n: number) => chip(page, n).getByRole('button').first().click();
 export const heading = (page: Page) => page.locator('h3');
 export const setRow = (page: Page, n: number) => page.locator('table tbody tr').nth(n - 1);
@@ -43,3 +49,41 @@ export function appHooks() {
   });
   test.afterEach(() => expect(errors).toEqual([]));
 }
+
+/**
+ * The page's full height in whole pixels, once it has stopped changing. The layout height is fractional (1498.94 px) and
+ * can still be settling (fonts, charts) when it is first read, so two captures in one job could disagree by a few pixels.
+ * Reads scrollHeight (already rounded, so existing baselines keep their size) after two frames, until two reads in a row match.
+ */
+export const settledPageHeight = async (page: Page) => {
+  const read = () =>
+    page.evaluate(
+      () =>
+        new Promise<number>(resolve =>
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => {
+              resolve(document.documentElement.scrollHeight);
+            }),
+          ),
+        ),
+    );
+  await page.evaluate(() => document.fonts.ready);
+  let previous = await read();
+  for (let i = 0; i < 20; i++) {
+    const next = await read();
+    if (next === previous) return next;
+    previous = next;
+  }
+  return previous;
+};
+
+/**
+ * Grow the window to the page's height instead of using fullPage, which would paint a fixed bottom bar in the middle of a
+ * long page. The height is measured once, settled, before the resize: a layout sized to 100vh would keep growing with the
+ * window, so never loop around the resize.
+ */
+export const fitWindowToPage = async (page: Page) => {
+  const viewport = page.viewportSize()!;
+  const height = await settledPageHeight(page);
+  await page.setViewportSize({ width: viewport.width, height: Math.max(viewport.height, height) });
+};

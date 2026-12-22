@@ -12,7 +12,14 @@ export const PRIMARY_ACTION_ATTRIBUTE = 'data-primary-action';
 /** React 19: `ref` is a prop. */
 export type ButtonProps = (WithLabel | IconOnly) & { ref?: React.Ref<HTMLButtonElement> };
 
-/** Fluent's Button at one height, 48 px, whatever its size or appearance. Icon-only buttons are 48 x 48. */
+/**
+ * Fluent's Button at one height, 48 px, whatever its size or appearance. Icon-only buttons are 48 x 48.
+ * Used by every screen, and inside ActionRow, Segmented and Stepper.
+ *
+ * Pass `appearance="primary"` for the one main action of a screen or form: it differs by colour, never by size.
+ * The other appearances are secondary (the default), outline, subtle and transparent. `size` changes the text and
+ * padding but never the 48 px height. An icon-only button needs an `aria-label` (the type requires it).
+ */
 export function Button({ className, ...props }: ButtonProps) {
   const iconOnly = props.children === undefined || props.children === null;
   const classes = useButtonStyles({ iconOnly, className });
