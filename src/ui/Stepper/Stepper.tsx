@@ -32,7 +32,7 @@ const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(mi
 
 /**
  * A typed number with a 48 px minus and plus either side. Value in the display face.
- * Planned for the Train entry and slot edit (see the components table in `docs/design/flows/foundations.md`).
+ * Planned for the Train entry and slot edit (see Docs > Foundations in Storybook).
  */
 export function Stepper({
   label,

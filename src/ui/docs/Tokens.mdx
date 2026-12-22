@@ -1,0 +1,39 @@
+import { Meta, Story } from '@storybook/addon-docs/blocks';
+import * as TokensTables from './Tokens.stories';
+
+<Meta title="Docs/Tokens" />
+
+# Tokens
+
+Every colour, size, space, radius, shadow and duration in the app is a Fluent token, or a named constant in `src/ui/tokens.ts`
+when Fluent has none. `src/theme.ts` sets the colours once, as values of Fluent tokens. The tables on this page read
+their values from the theme they are drawn in, so nothing here is copied by hand: use the **Theme** toolbar to see light
+and dark. The roles, the decisions and their reasons are in
+[`docs/design/flows/foundations.md`](https://github.com/Mardzy/tallylift/blob/main/docs/design/flows/foundations.md).
+
+## Colour
+
+<Story of={TokensTables.Colour} />
+
+## Type
+
+Barlow for text, Barlow Condensed for numbers. A size comes from a Fluent typography component, never a `fontSize`.
+
+<Story of={TokensTables.Type} />
+
+## Size and space
+
+<Story of={TokensTables.SizeAndSpace} />
+
+### Values with no Fluent token
+
+<Story of={TokensTables.Constants} />
+
+## Icon tiles
+
+The tile is a Fluent palette colour, which Fluent lightens in dark mode. The glyph flips with the theme, except on
+yellow, which is light in both.
+
+<Story of={TokensTables.TileColours} />
+
+<Story of={TokensTables.GlyphColours} />

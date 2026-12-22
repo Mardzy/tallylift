@@ -42,7 +42,7 @@ Every feature follows these; they live in their own files to keep this index sho
 | File | Holds |
 |---|---|
 | [navigation.md](navigation.md) | [Information architecture](navigation.md#information-architecture) (Train, Results, More; [Routes](navigation.md#routes)), [Navigation by size](navigation.md#navigation-by-size) (breakpoints 600 and 1024 px), [Back navigation](navigation.md#back-navigation), [Dead ends and duplicate paths](navigation.md#dead-ends-and-duplicate-paths) |
-| [foundations.md](foundations.md) | [Token plan](foundations.md#token-plan) ([Colour](foundations.md#colour), [Icon tiles](foundations.md#icon-tiles), [Type](foundations.md#type), [Size and space](foundations.md#size-and-space), [Buttons](foundations.md#buttons)), [Components](foundations.md#components), [Shared states](foundations.md#shared-states) |
+| [foundations.md](foundations.md) | [Token plan](foundations.md#token-plan) ([Colour](foundations.md#colour), [Icon tiles](foundations.md#icon-tiles), [Type](foundations.md#type), [Size and space](foundations.md#size-and-space), [Buttons](foundations.md#buttons)), [Components](foundations.md#components), [Shared states](foundations.md#shared-states); values and component tables are in Storybook (Docs > Tokens, Docs > Foundations) |
 
 ## Feature specs
 
