@@ -62,7 +62,7 @@ Each silo owns its files; see [CONTRIBUTING.md](../CONTRIBUTING.md) for how silo
 | 0 Test harness | `main.tsx` (bundled fonts) |
 | 1 Data and storage | `data/hooks.tsx`, `data/source.ts`, `data/sample.ts` |
 | 3 Train | `Workout.tsx`, `TodayPlan.tsx`, `OneOff.tsx`, `LogSet.tsx` (Quick add), `components/PhoneSession.tsx`, `components/SessionSheet.tsx`, `components/ExerciseRow.tsx`, `components/SetCell.tsx` |
-| 4 Results and review | `features/results/`, `HistoryScreen.tsx` (only `ReviewScreen` now), `pages/ReviewPage.tsx`, `components/Analysis.tsx`, `components/ReviewLifts.tsx`, `components/Proposals.tsx`, `components/Rules.tsx` |
+| 4 Results and review | `features/results/` (the list, the days and the review), `components/Rules.tsx` (Train's rule cards, until Train replaces them) |
 | 5 Library, splits, first run | `SessionsScreen.tsx` (Splits), `Wizard.tsx`, `PopularSplits.tsx`, `draft.ts`, `FirstRun.tsx`, `Onboarding.tsx` |
 | 6 Profile, settings, units | `features/profile/`, `SettingsScreen.tsx`, `settings.ts`, `useDarkMode.ts`, `theme.ts` |
 | 7 App shell | `app/shell/` (bar, rail, sidebar, Back), `features/more/`, `features/about/`, `routes.tsx`, `Page.tsx`, `toast.tsx`, `ConfirmDialog.tsx`, `components/Header.tsx`, `components/IconButton.tsx` |
@@ -70,7 +70,7 @@ Each silo owns its files; see [CONTRIBUTING.md](../CONTRIBUTING.md) for how silo
 | GitHub sync (#16) | `data/github-sync.ts`, `GitHubSetup.tsx` (welcome screen step), `SyncCard.tsx` (Settings card); see [docs/github-sync.md](../docs/github-sync.md) |
 | Shared | `Loaded.tsx`, `components/Credit.tsx`, `components/sheetStyles.ts`, `pages/pageStyles.ts` |
 
-The review page (`pages/ReviewPage.tsx`) opens from Results at `#/history/review/<id>` (`ReviewScreen` in `HistoryScreen.tsx`, until the review slice moves it).
+The review page (`features/results/ReviewScreen.tsx`) opens from Results at `#/history/review/<id>`: under 1024 px it takes the screen, from 1024 px it sits in the detail pane.
 
 ## Data
 

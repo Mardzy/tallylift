@@ -75,6 +75,16 @@ test.describe("Results and past days", { tag: "@results" }, () => {
       await expect(page.getByRole("region", { name: "Past workout" })).toContainText("Dec. 4 '26");
       await expect(page.getByRole("link", { name: "Back", exact: true })).toHaveCount(0);
     });
+
+    test("a review opens beside the list without Back", async ({ page }) => {
+      await page.getByRole("link", { name: "Week 50, 2026" }).click();
+      await expect(page).toHaveURL(/#\/history\/review\/2026-W50$/);
+      await expect(page.getByRole("region", { name: "Lifts" })).toBeVisible();
+      const list = await page.getByRole("heading", { name: "Dec. 2026" }).boundingBox();
+      const detail = await page.getByRole("article").boundingBox();
+      expect(list!.x + list!.width).toBeLessThanOrEqual(detail!.x);
+      await expect(page.getByRole("link", { name: "Back", exact: true })).toHaveCount(0);
+    });
   });
 
   test.describe("the list and the review", () => {
@@ -125,21 +135,22 @@ test.describe("Results and past days", { tag: "@results" }, () => {
       await page.getByRole("link", { name: "Week 50, 2026" }).click();
       await expect(page).toHaveURL(/#\/history\/review\/2026-W50$/);
       await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Results" })).toHaveAttribute("aria-current", "page");
-      const header = page.locator("header");
-      await expect(header).toContainText("Review");
-      await expect(header).toContainText("2 sessions");
-      await expect(header).toContainText("2 exercises");
+      await expect(page.getByRole("heading", { level: 1, name: "Week 50, 2026" })).toBeVisible();
+      const review = page.getByRole("article");
+      await expect(review).toContainText("1 Dec – 10 Dec 2026");
+      await expect(review).toContainText("2 sessions");
+      await expect(review).toContainText("2 exercises");
       await expect(page.getByText(/^Grew:/)).toBeVisible();
       const lifts = page.getByRole("region", { name: "Lifts" });
-      await expect(lifts).toBeVisible(); // on a phone too: the session page swaps its sheet for cards, the review keeps it
+      await expect(lifts).toBeVisible(); // on a phone too
       await expect(lifts).toContainText("Underhand Lat Pulldown");
       await expect(lifts).toContainText("60 × 10");
       await expect(lifts.getByText("Up")).toHaveCount(2);
       await expect(page.getByText("applied 2026-12-10")).toBeVisible();
       await expect(page.getByText("undecided")).toBeVisible();
-      await page.getByText("Full stats report").click();
+      await page.getByRole("button", { name: "Full stats report" }).click();
       await expect(page.getByText("e1RM 80.0 kg")).toBeVisible();
-      await page.getByRole("link", { name: "Back to Results" }).click();
+      await page.getByRole("link", { name: "Back", exact: true }).click();
       await expect(page).toHaveURL(/#\/history$/);
       await expect(page.getByRole("heading", { name: "Dec. 2026" })).toBeVisible();
     });
@@ -153,8 +164,8 @@ test.describe("Results and past days", { tag: "@results" }, () => {
 
     test("a review that does not exist says so and offers the way back", async ({ page }) => {
       await page.goto("/#/history/review/1999-W01");
-      await expect(page.getByRole("alert")).toContainText('no review "1999-W01"');
-      await page.getByRole("link", { name: "Back to Results" }).click();
+      await expect(page.getByText('There is no review "1999-W01".')).toBeVisible();
+      await page.getByRole("link", { name: "Back", exact: true }).click();
       await expect(page).toHaveURL(/#\/history$/);
     });
   });

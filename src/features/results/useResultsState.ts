@@ -12,11 +12,15 @@ export interface ResultsStateProps {
   day: string | null;
   /** Where Back goes from a picked day, or null. */
   back: string | null;
+  /** The picked review's id, or null. A day and a review are never picked together. */
+  review?: string | null;
   /** The day screen, passed in by the app: Results can't import Train. */
   renderDay: (day: string) => React.ReactNode;
+  /** The review page of an id. */
+  renderReview?: (id: string) => React.ReactNode;
 }
 
-export function useResultsState({ store, day, back, renderDay }: ResultsStateProps) {
+export function useResultsState({ store, day, back, renderDay, review = null, renderReview }: ResultsStateProps) {
   // Starts with `data`, so a write to a log refetches it.
   const logs = useQuery({
     queryKey: ['data', 'results'],
@@ -39,7 +43,9 @@ export function useResultsState({ store, day, back, renderDay }: ResultsStatePro
     wide,
     day,
     back,
+    review,
     renderDay,
+    renderReview,
     months,
     reviewIds,
     empty: months.length === 0 && reviewIds.length === 0,
