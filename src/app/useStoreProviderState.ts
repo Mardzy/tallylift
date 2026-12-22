@@ -53,7 +53,7 @@ export function useStoreProviderState() {
 
   /** Put the sample files back as they were: overwrite each, and remove the log and program files added since. */
   const resetSampleData = useEventCallback(async () => {
-    if (!fs) return;
+    if (!fs) throw new Error('no data folder is open');
     const folders = new Set<string>();
     for (const [path, text] of Object.entries(sampleFiles)) {
       const folder = path.split('/').slice(0, -1).join('/');

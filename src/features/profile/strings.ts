@@ -112,8 +112,7 @@ export const strings = {
     resetSampleDone: 'Sample data reset',
     stopSample: 'Stop using sample data',
     stopSampleTitle: 'Stop using sample data?',
-    stopSampleText:
-      'Opens the welcome screen, where you can build your own split or start empty. The sample data goes away.',
+    stopSampleText: 'Opens the welcome screen, where you can build your own split or start empty.',
     resetFailed: ({ message }: { message: string }) => `Not reset: ${message}`,
     cancel: 'Cancel',
   },

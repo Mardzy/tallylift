@@ -122,6 +122,12 @@ describe('useStoreProviderState', () => {
     expect(result.current.revision).toBe(1);
   });
 
+  it('resetSampleData says so when no folder is open', async () => {
+    localStorage.clear();
+    const { result } = renderHook(() => useStoreProviderState(), { wrapper });
+    await expect(result.current.resetSampleData()).rejects.toThrow('no data folder is open');
+  });
+
   it('stops listening for focus when it unmounts', () => {
     const { unmount } = renderHook(() => useStoreProviderState(), { wrapper });
     unmount();
