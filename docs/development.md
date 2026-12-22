@@ -87,6 +87,6 @@ into the branch. Don't push commits to a Dependabot branch (it stops rebasing it
 | [../test/README.md](../test/README.md) | Unit tests |
 | [../e2e/README.md](../e2e/README.md) | End-to-end and visual tests, updating screenshots |
 | [../src-tauri/README.md](../src-tauri/README.md) | Desktop and Android: run, troubleshoot, known risks |
-| [../.github/README.md](../.github/README.md) | CI checks, the command to run each locally, updating screenshots, branch protection |
+| [ci.md](ci.md) | CI checks, the command to run each locally, updating screenshots, branch protection |
 | [../CONTRIBUTING.md](../CONTRIBUTING.md) | Silos, issues, branches and what "done" means |
 | [releasing.md](releasing.md) | The one app version, `pnpm version:set`, the alpha version rule and Android `versionCode` |
