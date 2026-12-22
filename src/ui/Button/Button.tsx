@@ -6,7 +6,7 @@ type WithLabel = FluentButtonProps & { children: React.ReactNode };
 /** An icon-only button has no text, so it must say what it does. */
 type IconOnly = Omit<FluentButtonProps, 'children'> & { 'aria-label': string; children?: never };
 
-/** Set on a primary button, so the AI coach's floating button can tell when one is under it. */
+/** Set on a primary button, or on a row of controls such as a stepper: the AI coach's floating button yields while one is under it. */
 export const PRIMARY_ACTION_ATTRIBUTE = 'data-primary-action';
 
 /** React 19: `ref` is a prop. */

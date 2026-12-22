@@ -29,10 +29,10 @@ wide panel sizes are in the project files, `tallylift/chat/`.
 - **The floating button**: the text **AI** followed by a chat icon, 48 px tall, `aria-label` "AI coach" (Paul,
   2026-12-20: short enough not to crowd the screen; screen readers still hear the full name), on every screen inside
   the shell; not in first run and not on the AI coach's own settings screens.
-- **Train's `…` menu** also has an **AI coach** row, because the button yields to Log set on Train (below).
+- **Train's `…` menu** (button "More actions" in the title bar) also has an **AI coach** row, because the button yields to Log set and the weight and reps steppers on Train (below).
 - **More → AI coach** (`#/more/coach`), in the *App* group after GitHub sync, before About; from 1024 px it is a
   sidebar item in the same place. Its secondary text is the status: **Not set up**, or **Ready · <model>**.
-- Not in first run (it stays short) and not in Settings.
+- Not in first run (it stays short). Settings is not the AI coach's own screens, so the floating button shows there too.
 
 ## The floating button
 
@@ -44,7 +44,7 @@ wide panel sizes are in the project files, `tallylift/chat/`.
 
 - **Surface, not accent**: `colorNeutralBackground1` with a `colorNeutralStroke2` border and `shadow8`, the glyph in the
   AI coach's tile colour (lavender). Reason: the accent is kept for each screen's one primary action.
-- **It never covers a primary action.** While a primary button (Train's Log set or Next, a form's Save) is under it,
+- **It never covers a primary action.** While a primary button (Train's Log set or Next, a form's Save) or Train's weight and reps steppers are under it,
   it fades out (`durationFast`; instant under `prefers-reduced-motion`) and leaves the tab order; it comes back when
   that row scrolls clear. Reason: under 420 px Log set is full width, so a fixed button would sit on it; a stray tap
   mid-set costs more than a short scroll, and Train's `…` menu is always there.

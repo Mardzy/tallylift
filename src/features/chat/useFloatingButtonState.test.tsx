@@ -63,15 +63,37 @@ describe('FloatingButton', () => {
     await waitFor(() => expect(aiCoach().tabIndex).toBe(-1));
   });
 
-  it('yields while the keyboard is up', async () => {
+  it('yields while the keyboard is up, also when the layout viewport shrinks with it (Android adjustResize)', async () => {
     const viewport = new EventTarget() as EventTarget & { height: number };
     viewport.height = 740;
     vi.stubGlobal('innerHeight', 740);
     vi.stubGlobal('visualViewport', viewport);
-    wrap();
+    wrap(<input aria-label="Weight" />);
+    screen.getByLabelText('Weight').focus();
     expect(aiCoach().tabIndex).not.toBe(-1);
+    // Both shrink together: only the height it used to have shows the keyboard.
     viewport.height = 380;
+    vi.stubGlobal('innerHeight', 380);
     act(() => void viewport.dispatchEvent(new Event('resize')));
     await waitFor(() => expect(aiCoach().tabIndex).toBe(-1));
+    screen.getByLabelText('Weight').blur();
+    await waitFor(() => expect(aiCoach().tabIndex).not.toBe(-1));
+  });
+
+  it('does not keep focus when a primary button fades it out', async () => {
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      if (this.classList.contains('tl-FloatingButton')) return box(280, 600, 344, 648);
+      if (this.hasAttribute('data-primary-action')) return box(16, 620, 344, 668);
+      return box(0, 0, 0, 0);
+    });
+    wrap();
+    aiCoach().focus();
+    expect(document.activeElement).toBe(aiCoach());
+    const row = document.createElement('div');
+    row.setAttribute('data-primary-action', '');
+    document.body.appendChild(row);
+    await waitFor(() => expect(aiCoach().tabIndex).toBe(-1));
+    expect(document.activeElement).not.toBe(aiCoach());
+    row.remove();
   });
 });

@@ -438,7 +438,9 @@ test.describe('AI coach button', { tag: '@chat' }, () => {
       await expect(page.locator('.tl-FloatingButton')).toHaveAttribute('aria-hidden', 'true'); // yields while the AI coach is open
       await page.getByRole('button', { name: 'Close' }).click();
       await expect(page.getByRole('dialog', { name: 'AI coach' })).toHaveCount(0);
-      await expect(coachButton(page)).toBeFocused();
+      // Focus goes back to the button, unless the screen has a primary action under it, where it has faded out.
+      const faded = (await page.locator('.tl-FloatingButton').getAttribute('aria-hidden')) === 'true';
+      if (!faded) await expect(coachButton(page)).toBeFocused();
       expect(await page.evaluate(() => scrollY)).toBe(before);
     });
   }
@@ -453,6 +455,29 @@ test.describe('AI coach button', { tag: '@chat' }, () => {
     await expect(page.getByRole('dialog', { name: 'AI coach' })).toBeVisible();
     await page.getByRole('button', { name: 'Close' }).click();
     await expect(page.getByRole('button', { name: 'More actions' })).toBeFocused();
+  });
+
+  test("on Train it never sits over the weight stepper's plus and minus", async ({ page }) => {
+    const button = page.locator('.tl-FloatingButton');
+    const covered = () =>
+      page.evaluate(() => {
+        const ai = document.querySelector('.tl-FloatingButton')!;
+        const box = ai.getBoundingClientRect();
+        const hidden = ai.getAttribute('aria-hidden') === 'true';
+        const steppers = [...document.querySelectorAll('button')].filter(b =>
+          /(plus|minus)$/.test(b.getAttribute('aria-label') ?? ''),
+        );
+        const over = steppers.some(b => {
+          const r = b.getBoundingClientRect();
+          return r.left < box.right && box.left < r.right && r.top < box.bottom && box.top < r.bottom;
+        });
+        return over && !hidden;
+      });
+    await expect(button).toBeAttached();
+    for (const y of [0, 150, 300, 450]) {
+      await page.evaluate(top => scrollTo(0, top), y);
+      await expect.poll(covered).toBe(false);
+    }
   });
 
   test('on Train it fades out while Log set is under it', async ({ page }) => {

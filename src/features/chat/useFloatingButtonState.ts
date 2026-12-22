@@ -1,7 +1,7 @@
 import { tokens } from '@fluentui/react-components';
 import * as React from 'react';
 import { PRIMARY_ACTION_ATTRIBUTE } from '../../ui';
-import { anyUnder, keyboardUp, overlaps } from './primaryUnder';
+import { anyUnder, isTypingTarget, keyboardUp, trackTallest, type Box, type Viewport } from './primaryUnder';
 import { chatStore, useChatStore } from './useChatStore';
 
 export interface FloatingButtonState {
@@ -11,16 +11,28 @@ export interface FloatingButtonState {
   ref: React.RefObject<HTMLButtonElement | null>;
 }
 
-/** Whether the on-screen keyboard is up, from the visual viewport. */
+/** Whether the on-screen keyboard is up: the window got shorter than it was and something takes typing. */
 function useKeyboardUp(): boolean {
   const [up, setUp] = React.useState(false);
   React.useEffect(() => {
     const viewport = window.visualViewport;
-    if (!viewport) return;
-    const update = () => setUp(keyboardUp(window.innerHeight, viewport.height));
+    const tracked: { current: Viewport | null } = { current: null };
+    const update = () => {
+      const height = Math.min(window.innerHeight, viewport?.height ?? window.innerHeight);
+      tracked.current = trackTallest(tracked.current, window.innerWidth, height);
+      setUp(keyboardUp(tracked.current.tallest, height, isTypingTarget(document.activeElement)));
+    };
     update();
-    viewport.addEventListener('resize', update);
-    return () => viewport.removeEventListener('resize', update);
+    viewport?.addEventListener('resize', update);
+    window.addEventListener('resize', update);
+    document.addEventListener('focusin', update);
+    document.addEventListener('focusout', update);
+    return () => {
+      viewport?.removeEventListener('resize', update);
+      window.removeEventListener('resize', update);
+      document.removeEventListener('focusin', update);
+      document.removeEventListener('focusout', update);
+    };
   }, []);
   return up;
 }
@@ -36,8 +48,7 @@ const BRAND_FILLS = [
  * The brand fills (resting, hover, pressed) as the browser computes them, read by borrowing the floating button's own
  * background for a moment (a style change, which the observer below doesn't watch, so it asks for no further check).
  */
-function brandFills(from: HTMLElement | null): string[] {
-  if (!from) return [];
+function brandFills(from: HTMLElement): string[] {
   const before = from.style.backgroundColor;
   const fills = BRAND_FILLS.map(fill => {
     from.style.backgroundColor = fill;
@@ -45,6 +56,34 @@ function brandFills(from: HTMLElement | null): string[] {
   });
   from.style.backgroundColor = before;
   return fills;
+}
+
+/** Nine points across a box: its corners, edges and centre. */
+function samplePoints(box: Box): [number, number][] {
+  const xs = [box.left + 1, (box.left + box.right) / 2, box.right - 1];
+  const ys = [box.top + 1, (box.top + box.bottom) / 2, box.bottom - 1];
+  return xs.flatMap(x => ys.map((y): [number, number] => [x, y]));
+}
+
+/**
+ * TEMPORARY, until the last screen drawing Fluent's own primary button (no marker) is rebuilt on `ui/Button`: any
+ * button filled with the brand colour under the button counts as a primary one. Reads nine points, not every button
+ * on the page, so a busy page costs the same as an empty one. Remove with the last legacy primary button.
+ */
+function brandFilledUnder(self: HTMLElement, button: Box): boolean {
+  if (!document.elementsFromPoint) return false;
+  const brand = brandFills(self);
+  return samplePoints(button).some(([x, y]) =>
+    document
+      .elementsFromPoint(x, y)
+      .some(
+        el =>
+          el !== self &&
+          el.matches('.fui-Button') &&
+          !el.closest('[data-surface]') &&
+          brand.includes(getComputedStyle(el).backgroundColor),
+      ),
+  );
 }
 
 /** Whether a primary button is under the button now, checked as the page scrolls, resizes or changes. */
@@ -56,19 +95,11 @@ function usePrimaryUnder(ref: React.RefObject<HTMLElement | null>): boolean {
       frame = 0;
       const button = ref.current?.getBoundingClientRect();
       if (!button) return;
-      const boxes = Array.from(document.querySelectorAll(`[${PRIMARY_ACTION_ATTRIBUTE}]`), el =>
-        el.getBoundingClientRect(),
-      );
-      // Screens not yet rebuilt draw Fluent's own primary button, which has no marker: it is the one filled with the brand colour.
-      if (!anyUnder(button, boxes)) {
-        const brand = brandFills(ref.current);
-        const buttons = document.querySelectorAll<HTMLElement>('button.fui-Button, a.fui-Button');
-        for (const el of buttons) {
-          if (el === ref.current || !overlaps(button, el.getBoundingClientRect())) continue;
-          if (brand.includes(getComputedStyle(el).backgroundColor)) boxes.push(el.getBoundingClientRect());
-        }
-      }
-      setUnder(anyUnder(button, boxes));
+      // Not the AI coach's own buttons (Send, while its drawer slides away): the button is hidden while it is open.
+      const boxes = Array.from(document.querySelectorAll(`[${PRIMARY_ACTION_ATTRIBUTE}]`))
+        .filter(el => !el.closest('[data-surface]'))
+        .map(el => el.getBoundingClientRect());
+      setUnder(anyUnder(button, boxes) || (ref.current !== null && brandFilledUnder(ref.current, button)));
     };
     // One check a frame, however many scrolls and changes ask for one.
     const schedule = () => {
@@ -105,5 +136,13 @@ export function useFloatingButtonState(): FloatingButtonState {
     chatStore.getState().open();
     chatStore.setState({ opener: event.currentTarget });
   }, []);
-  return { yielded: isOpen || keyboard || under, onOpen, ref };
+  const yielded = isOpen || keyboard || under;
+  // A button that fades out for a primary button must not keep focus: it would be an invisible stop that Enter still
+  // presses. Not for the AI coach opening (the drawer gives focus back to the button on Close), and not for the
+  // keyboard (focus is in the field that brought it up).
+  const fadedAway = under;
+  React.useEffect(() => {
+    if (fadedAway && ref.current && document.activeElement === ref.current) ref.current.blur();
+  }, [fadedAway]);
+  return { yielded, onOpen, ref };
 }

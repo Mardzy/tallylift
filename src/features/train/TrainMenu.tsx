@@ -7,14 +7,12 @@ import { strings } from './strings';
 
 /** Train's `…` menu. Today it holds the AI coach, because the floating button fades out while Log set is under it. */
 export function TrainMenu() {
-  const openCoach = React.useCallback(
-    () => requestOpenCoach(document.querySelector<HTMLElement>(`[aria-label="${strings.menu}"]`)),
-    [],
-  );
+  const trigger = React.useRef<HTMLButtonElement>(null);
+  const openCoach = React.useCallback(() => requestOpenCoach(trigger.current), []);
   return (
     <Menu>
       <MenuTrigger disableButtonEnhancement>
-        <Button appearance="subtle" icon={<MoreIcon />} aria-label={strings.menu} />
+        <Button ref={trigger} appearance="subtle" icon={<MoreIcon />} aria-label={strings.menu} />
       </MenuTrigger>
       <MenuPopover>
         <MenuList>
