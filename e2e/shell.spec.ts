@@ -3,12 +3,13 @@ import { stripTypeScriptTypes } from 'node:module';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { more, appHooks } from './helpers';
 
+type BoundingBox = NonNullable<Awaited<ReturnType<Locator['boundingBox']>>>;
 /** A visible element's box. `boundingBox()` alone is null while the layout is still settling after a resize or reload. */
-async function box(locator: Locator) {
+async function box(locator: Locator): Promise<BoundingBox> {
   await expect(locator).toBeVisible();
-  let found = null;
-  await expect.poll(async () => (found = await locator.boundingBox())).not.toBeNull();
-  return found!;
+  const found: { current: BoundingBox | null } = { current: null };
+  await expect.poll(async () => (found.current = await locator.boundingBox())).not.toBeNull();
+  return found.current!;
 }
 
 // Silo: App shell and navigation. Run alone with `pnpm e2e --grep @shell`.
@@ -245,7 +246,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       );
       await page.reload();
       const moreTab = nav(page).getByRole('link', { name: 'More', exact: true });
-      await expect.poll(async () => (await box(moreTab)).x).toBeLessThan(130);
+      await expect.poll(async () => (await moreTab.boundingBox())?.x ?? Infinity).toBeLessThan(130);
       await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
       await more(page, /^Settings/);
       await expect(page.getByRole('region', { name: 'Data folder' })).toBeVisible();
