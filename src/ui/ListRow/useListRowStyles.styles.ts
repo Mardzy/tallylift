@@ -45,6 +45,7 @@ const useStyles = makeStyles({
     ':visited': { color: tokens.colorNeutralForeground1 },
     ':hover': { textDecorationLine: 'none', backgroundColor: tokens.colorNeutralBackground1Hover },
     ':active': { backgroundColor: tokens.colorNeutralBackground1Pressed },
+    ':disabled': { backgroundColor: tokens.colorTransparentBackground, color: tokens.colorNeutralForegroundDisabled },
   },
   current: {
     backgroundColor: tokens.colorNeutralBackground1Selected,

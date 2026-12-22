@@ -14,6 +14,10 @@ export interface ListRowProps {
   tile?: React.ReactNode;
   /** Makes the row a link and shows a chevron. Without it the row is plain content. */
   href?: string;
+  /** Makes the row a button that does something instead of going somewhere, with a chevron. Use `href` or `onClick`, not both. */
+  onClick?: () => void;
+  /** An `onClick` row that can't be used yet: dimmed, no chevron, still read out with its secondary text. */
+  disabled?: boolean;
   /** The row is the open one of a list beside its detail: `aria-current` and a selected background. Linked rows only. */
   current?: boolean;
   /** Left-handed mode: the row reads from the right. */
@@ -28,6 +32,8 @@ export function ListRow({
   trailing,
   tile,
   href,
+  onClick,
+  disabled = false,
   current = false,
   mirrored = false,
   className,
@@ -41,7 +47,7 @@ export function ListRow({
       secondary={secondary}
       trailing={trailing}
       tile={tile}
-      linked={href !== undefined}
+      linked={href !== undefined || (onClick !== undefined && !disabled)}
       mirrored={mirrored}
       titleId={titleId}
       secondaryId={secondaryId}
@@ -49,7 +55,19 @@ export function ListRow({
   );
   return (
     <li className={classes.root}>
-      {href === undefined ? (
+      {href === undefined && onClick !== undefined ? (
+        <Link
+          as="button"
+          type="button"
+          className={classes.link}
+          disabled={disabled}
+          onClick={onClick}
+          aria-labelledby={titleId}
+          aria-describedby={secondary ? secondaryId : undefined}
+        >
+          {content}
+        </Link>
+      ) : href === undefined ? (
         <div className={classes.body}>{content}</div>
       ) : (
         <Link

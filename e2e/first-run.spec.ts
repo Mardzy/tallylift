@@ -28,6 +28,7 @@ test.describe("First run and wizard", { tag: "@first-run" }, () => {
       await expect(page.getByRole("button", { name: "Import a shared split" })).toBeDisabled();
       await expect(page.getByText("Coming soon.")).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+      for (const b of await page.getByRole("button").all()) expect((await b.boundingBox())!.height, await b.innerText()).toBeGreaterThanOrEqual(48);
       await page.getByRole("button", { name: "Back" }).click();
       await expect(page.getByRole("button", { name: "Get started" })).toBeVisible();
     });
