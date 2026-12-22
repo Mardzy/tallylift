@@ -56,17 +56,17 @@ component that only one silo uses, add it to `SILO_FILES` to get the faster run.
 | `typecheck` | Type errors | `pnpm typecheck` |
 | `unit` | Vitest tests in `test/` and next to the code in `src/` and `lib/` | `pnpm test` |
 | `build` | Vite production build | `pnpm build` |
-| `e2e (@train)` … `e2e (@results)` | One silo's end-to-end tests: `@train`, `@shell`, `@profile`, `@library`, `@splits`, `@first-run`, `@results` | `pnpm e2e --grep @train` (any tag) |
+| `e2e (group-1)` … `e2e (group-3)` | The silos' end-to-end tests in three jobs (`@train` `@results`; `@shell` `@profile` `@chat`; `@library` `@splits` `@first-run` `@github-sync` and untagged), each silo a separate step in its job, so the log names the silo that failed | `pnpm e2e --grep @train` (any tag) |
 | `smoke` | The core journey on every PR, even a docs-only one: open the demo, log a set, it shows as logged and survives a reload (`e2e/smoke.spec.ts`, `@smoke`) | `pnpm e2e --grep @smoke` |
-| `e2e (untagged)` | Any e2e test without one of those tags or `@smoke`, so a new spec is never skipped | `pnpm e2e --grep-invert "@train\|@shell\|@profile\|@library\|@splits\|@first-run\|@results"` |
-| `visual (phone)` … `visual (wide)` | One form factor's screenshots against its baselines, in `mcr.microsoft.com/playwright:v1.66.0-noble` | `pnpm exec playwright test --project=visual-phone` (any size), or `pnpm visual` for all; matches CI only inside that image (see below) |
+| untagged (in `e2e (group-3)`) | Any e2e test without one of those tags or `@smoke`, so a new spec is never skipped | `pnpm e2e --grep-invert "@train\|@shell\|@profile\|@library\|@splits\|@first-run\|@results"` |
+| `visual (phones)`, `(tablets)`, `(desktops)` | Two or three form factors' screenshots against its baselines, in `mcr.microsoft.com/playwright:v1.66.0-noble` | `pnpm exec playwright test --project=visual-phone` (any size), or `pnpm visual` for all; matches CI only inside that image (see below) |
 | `cargo check` | The Rust shell in `src-tauri` compiles for desktop Linux | `pnpm build && cd src-tauri && cargo check` |
 | `ci` | Waits for every job above and fails if one failed or was cancelled (a skipped job is fine). The one check to require | runs on GitHub only |
 
 Before pushing: `pnpm lint && pnpm format:check && pnpm check && pnpm build && pnpm e2e`.
 
 When a job fails, the PR shows the failing line as an annotation (lint, e2e, visual), and failed e2e and visual jobs
-upload their Playwright report as an artifact (`e2e-results-<silo>`, `visual-report-<size>`) on the run's summary page. The
+upload their Playwright report as an artifact (`e2e-results-<group>`, `visual-report-<group>`) on the run's summary page. The
 visual report has the expected, actual and diff image for each screen.
 
 ### Lint and formatting
@@ -100,9 +100,10 @@ as a peer yet, so they load through `@eslint/compat`'s `fixupPluginRules`.
 
 ## e2e tests and silo tags
 
-Each silo's spec tags its `describe` with its silo (`{ tag: "@train" }`), and the `e2e` job runs one matrix entry
-per tag, so a red job names the silo. A spec with none of the tags runs in `e2e (untagged)`. To give a new silo its
-own job, add its tag to `matrix.silo` and to `SILOS` in `check.yml`. `@smoke` is in `SILOS` but not in the matrix: the
+Each silo's spec tags its `describe` with its silo (`{ tag: "@train" }`). The `changes` job puts the tags in three
+buckets (the `buckets` list in its script step in `check.yml`) and the `e2e` job runs one bucket per matrix entry, one step
+per silo, so the log names the silo that failed. A spec with none of the tags runs as `untagged` in the third bucket. To
+give a new silo a tag, add it to a bucket and to `SILOS` in `check.yml`. `@smoke` is in `SILOS` but not in a bucket: the
 `smoke` step of the `checks` job runs it on every PR. Keep it to one fast test; behaviour detail belongs in the silo specs.
 
 The e2e and visual jobs run in `mcr.microsoft.com/playwright:v1.66.0-noble`, which ships Chromium and its system

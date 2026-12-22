@@ -51,7 +51,17 @@ jobs:
           node -e '
             const a = require("./affected.json");
             const out = ["app", "visual", "cargo"].map((k) => `${k}=${a[k]}`);
-            out.push(`e2e=${JSON.stringify(a.e2e)}`);
+            // Few jobs, not one per silo: each job costs about 40 s of container start and install, and the repo has
+            // 20 runner slots shared by every PR. Each bucket runs its silos one after another (docs/ci.md).
+            const buckets = [["@train", "@results"], ["@shell", "@profile", "@chat"],
+              ["@library", "@splits", "@first-run", "@github-sync", "untagged"]];
+            const groups = buckets.map((b, i) => ({ name: `group-${i + 1}`, tags: b.filter((t) => a.e2e.includes(t)) }))
+              .filter((g) => g.tags.length > 0)
+              .map((g) => ({ name: g.name, silos: g.tags.join(" "), label: g.tags.join(" ") }));
+            const known = buckets.flat();
+            const extra = a.e2e.filter((t) => !known.includes(t));
+            if (extra.length) groups.push({ name: "group-extra", silos: extra.join(" "), label: extra.join(" ") });
+            out.push(`e2e=${JSON.stringify(groups)}`);
             require("fs").appendFileSync(process.env.GITHUB_OUTPUT, out.join("\n") + "\n");
             const summary = ["### Jobs this PR runs", "", `- typecheck, unit, build: ${a.app}`, `- e2e: ${a.e2e.join(", ") || "none"}`,
               `- visual: ${a.visual}`, `- cargo check: ${a.cargo}`, "", "<details><summary>Why</summary>", "", ...a.reasons.map((r) => `- ${r}`), "", "</details>"];
@@ -119,39 +129,43 @@ jobs:
   # Runs in the Playwright image, which ships Chromium and its system libraries: no browser download and no apt,
   # which on the hosted runners sometimes stalls for many minutes.
   e2e:
-    name: e2e (${{ matrix.silo }})
+    name: e2e (${{ matrix.group.name }})
     needs: changes
     if: needs.changes.outputs.e2e != '[]'
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     container:
       image: mcr.microsoft.com/playwright:v1.66.0-noble
       options: --init
     strategy:
       fail-fast: false
       matrix:
-        silo: ${{ fromJSON(needs.changes.outputs.e2e) }}
+        group: ${{ fromJSON(needs.changes.outputs.e2e) }}
     env:
       SILOS: '@train|@shell|@profile|@library|@splits|@first-run|@results|@github-sync|@chat|@smoke'
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
-      - name: e2e ${{ matrix.silo }}
-        if: matrix.silo != 'untagged'
-        run: pnpm e2e --grep "${{ matrix.silo }}"
-      - name: e2e without a silo tag
-        if: matrix.silo == 'untagged'
-        run: pnpm e2e --grep-invert "$SILOS" --pass-with-no-tests
-      - name: Artifact name
-        if: failure()
-        id: name
-        run: echo "value=e2e-results-${MATRIX_SILO#@}" >> "$GITHUB_OUTPUT"
+      # Every silo of the group runs even after one failed, and the step names the silo that did.
+      - name: e2e ${{ matrix.group.silos }}
         env:
-          MATRIX_SILO: ${{ matrix.silo }}
+          GROUP_SILOS: ${{ matrix.group.silos }}
+        run: |
+          status=0
+          for silo in $GROUP_SILOS; do
+            echo "::group::e2e $silo"
+            if [ "$silo" = untagged ]; then
+              pnpm e2e --grep-invert "$SILOS" --pass-with-no-tests || { echo "::error::e2e $silo failed"; status=1; }
+            else
+              pnpm e2e --grep "$silo" || { echo "::error::e2e $silo failed"; status=1; }
+            fi
+            echo "::endgroup::"
+          done
+          exit $status
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: ${{ steps.name.outputs.value }}
+          name: e2e-results-${{ matrix.group.name }}
           path: |
             playwright-report/
             test-results/
@@ -160,7 +174,7 @@ jobs:
   # (see screenshots.yml), so fonts and rendering match exactly. One job per form factor, in parallel, so a red job
   # names the size and the whole check takes about as long as one size. The sizes must match e2e/visual/sizes.ts.
   visual:
-    name: visual (${{ matrix.size }})
+    name: visual (${{ matrix.group.name }})
     needs: changes
     if: needs.changes.outputs.visual == 'true'
     runs-on: ubuntu-latest
@@ -171,26 +185,35 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        size: [phone, phone-landscape, tablet, tablet-landscape, laptop, desktop, wide]
+        group:
+          - { name: phones, sizes: 'phone phone-landscape' }
+          - { name: tablets, sizes: 'tablet tablet-landscape' }
+          - { name: desktops, sizes: 'laptop desktop wide' }
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
-      - run: pnpm exec playwright test --project=visual-${{ matrix.size }}
+      - name: visual ${{ matrix.group.sizes }}
+        env:
+          SIZES: ${{ matrix.group.sizes }}
+        run: |
+          args=""
+          for size in $SIZES; do args="$args --project=visual-$size"; done
+          pnpm exec playwright test $args
       - name: How to accept the change
         if: failure()
         run: |
           {
-            echo "### visual (${{ matrix.size }}) differs from its baselines"
+            echo "### visual (${{ matrix.group.sizes }}) differs from its baselines"
             echo
-            echo "The \`visual-report-${{ matrix.size }}\` artifact has the expected, actual and diff image of each screen."
+            echo "The \`visual-report-${{ matrix.group.name }}\` artifact has the expected, actual and diff image of each screen."
             echo "If the change is intended, add the \`update-screenshots\` label to the PR, or run **Actions > update screenshots**"
-            echo "on the branch with sizes \`${{ matrix.size }}\` (or \`all\`), then run \`scripts/adopt-baselines.sh <branch>\`."
+            echo "on the branch with the sizes above (or \`all\`), then run \`scripts/adopt-baselines.sh <branch>\`."
           } >> "$GITHUB_STEP_SUMMARY"
       # The HTML report shows expected, actual and diff for each failed screenshot.
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: visual-report-${{ matrix.size }}
+          name: visual-report-${{ matrix.group.name }}
           path: |
             playwright-report/
             test-results/
