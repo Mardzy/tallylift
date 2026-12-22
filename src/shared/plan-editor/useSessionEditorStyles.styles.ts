@@ -37,6 +37,7 @@ const useStyles = makeStyles({
     columnGap: tokens.spacingHorizontalL,
     rowGap: tokens.spacingVerticalM,
   },
+  slotFieldsMirrored: { flexDirection: 'row-reverse' },
   slotItem: { listStyleType: 'none', paddingInline: tokens.spacingHorizontalM },
 });
 
@@ -53,7 +54,7 @@ export function useSessionEditorStyles({
     slotHead: mergeClasses(s.slotHead, mirrored && s.slotHeadMirrored),
     slotTitle: s.slotTitle,
     slotButtons: s.slotButtons,
-    slotFields: s.slotFields,
+    slotFields: mergeClasses(s.slotFields, mirrored && s.slotFieldsMirrored),
     slotItem: s.slotItem,
   };
 }

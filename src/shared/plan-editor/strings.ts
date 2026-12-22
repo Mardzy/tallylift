@@ -4,7 +4,6 @@ import type { PlanIssue } from '../../../lib/templates';
 export const strings = {
   nameLabel: 'Session name',
   slotsHeading: 'Exercises',
-  slotTitle: ({ exercise }: { exercise: string }) => exercise,
   setsLabel: 'Sets',
   setsLess: ({ exercise }: { exercise: string }) => `Fewer sets of ${exercise}`,
   setsMore: ({ exercise }: { exercise: string }) => `More sets of ${exercise}`,

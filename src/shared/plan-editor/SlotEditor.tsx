@@ -21,9 +21,9 @@ export function SlotEditor({ index }: { index: number }) {
   const { exercise } = slot;
   return (
     <li className={classes.slotItem}>
-      <div className={classes.slotBody}>
+      <div role="group" aria-label={exercise} className={classes.slotBody}>
         <div className={classes.slotHead}>
-          <Body1 className={classes.slotTitle}>{strings.slotTitle({ exercise })}</Body1>
+          <Body1 className={classes.slotTitle}>{exercise}</Body1>
           <SlotButtons index={index} />
         </div>
         <div className={classes.slotFields}>

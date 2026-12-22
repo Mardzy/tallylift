@@ -24,6 +24,7 @@ export const strings = {
     sheets: 'Sheets and dialogs',
     listDetail: 'List and detail',
     planEditor: 'Plan editor',
+    planEditorMirrored: 'Plan editor, left-handed',
   },
   tileName: ({ colour }: { colour: string }) => colour,
   rowPlain: 'Plain row',

@@ -1,16 +1,7 @@
 import * as React from 'react';
+import { useSlotIdentity } from './useSlotIdentity';
 import { parseReps, formatReps, type PlanIssue, type PlanSession } from '../../../lib/templates';
-import {
-  editSlot,
-  MAX_SETS,
-  MIN_SETS,
-  move,
-  newSlot,
-  removeAt,
-  sessionIssues,
-  splitIssues,
-  withSlots,
-} from './planEdit';
+import { editSlot, MAX_SETS, MIN_SETS, move, newSlot, removeAt, shownIssues, withSlots } from './planEdit';
 
 export interface SessionEditorProps {
   /** The session being edited. The editor holds no copy: every change goes out through `onChange`. */
@@ -34,22 +25,25 @@ export function useSessionEditorState({
   mirrored = false,
 }: SessionEditorProps) {
   const [removing, setRemoving] = React.useState<number | null>(null);
-  const [repsText, setRepsText] = React.useState<Record<number, string>>({});
+  const { ids, addId, moveId, removeId, setDraft, draft, focus, clearFocus } = useSlotIdentity(session.slots.length);
   const apply = React.useCallback(
-    (slots: PlanSession['slots']) => {
-      setRepsText({});
-      onChange(withSlots(session, slots));
-    },
+    (slots: PlanSession['slots']) => onChange(withSlots(session, slots)),
     [session, onChange],
   );
   const setName = React.useCallback((name: string) => onChange({ ...session, name }), [session, onChange]);
   const addSlot = React.useCallback(
-    (exercise: string) => apply([...session.slots, newSlot(session, exercise)]),
-    [session, apply],
+    (exercise: string) => {
+      addId();
+      apply([...session.slots, newSlot(session, exercise)]);
+    },
+    [session, apply, addId],
   );
   const moveSlot = React.useCallback(
-    (index: number, by: -1 | 1) => apply(move(session.slots, index, by)),
-    [session, apply],
+    (index: number, by: -1 | 1) => {
+      moveId(index, by);
+      apply(move(session.slots, index, by));
+    },
+    [session, apply, moveId],
   );
   const setSets = React.useCallback(
     (index: number, sets: number) => onChange(editSlot(session, index, { sets })),
@@ -57,26 +51,22 @@ export function useSessionEditorState({
   );
   const setReps = React.useCallback(
     (index: number, text: string) => {
-      setRepsText(t => ({ ...t, [index]: text }));
+      setDraft(index, text);
       const reps = parseReps(text);
       if (reps) onChange(editSlot(session, index, { reps }));
     },
-    [session, onChange],
+    [session, onChange, setDraft],
   );
   const askRemove = React.useCallback((index: number) => setRemoving(index), []);
   const cancelRemove = React.useCallback(() => setRemoving(null), []);
   const confirmRemove = React.useCallback(() => {
-    if (removing !== null) apply(removeAt(session.slots, removing));
+    if (removing !== null) {
+      removeId(removing);
+      apply(removeAt(session.slots, removing));
+    }
     setRemoving(null);
-  }, [removing, session, apply]);
-  const shown = React.useMemo(() => {
-    const seen = new Set<string>();
-    const all = [...sessionIssues(session), ...issues].filter(i => {
-      const key = JSON.stringify(i);
-      return seen.has(key) ? false : (seen.add(key), true);
-    });
-    return splitIssues(all);
-  }, [session, issues]);
+  }, [removing, session, apply, removeId]);
+  const shown = React.useMemo(() => shownIssues(session, issues), [session, issues]);
   return {
     session,
     mirrored,
@@ -85,9 +75,14 @@ export function useSessionEditorState({
     otherIssues: shown.other,
     removing,
     removingExercise: removing === null ? '' : (session.slots[removing]?.exercise ?? ''),
-    repsText,
-    repsFor: (index: number) => repsText[index] ?? formatReps(session.slots[index]?.reps ?? [8, 12]),
-    repsInvalid: (index: number) => repsText[index] !== undefined && !parseReps(repsText[index]),
+    ids,
+    focus,
+    clearFocus,
+    repsFor: (index: number) => draft(index) ?? formatReps(session.slots[index]?.reps ?? [8, 12]),
+    repsInvalid: (index: number) => {
+      const text = draft(index);
+      return text !== undefined && !parseReps(text);
+    },
     minSets: MIN_SETS,
     maxSets: MAX_SETS,
     setName,

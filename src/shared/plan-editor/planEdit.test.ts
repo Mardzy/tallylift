@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PlanSession } from '../../../lib/templates';
-import { editSlot, move, newSlot, removeAt, sessionIssues, splitIssues } from './planEdit';
+import { editSlot, move, newSlot, removeAt, sessionIssues, shownIssues, splitIssues } from './planEdit';
 
 const session: PlanSession = {
   name: 'Push',
@@ -54,5 +54,12 @@ describe('splitIssues', () => {
     ]);
     expect(out.name.map(i => i.code)).toEqual(['session-name-duplicate']);
     expect(out.other.map(i => i.code)).toEqual(['session-empty']);
+  });
+});
+
+describe('shownIssues', () => {
+  it('shows an issue found twice once', () => {
+    const dup = { code: 'session-name-duplicate', params: { name: 'Push' } } as const;
+    expect(shownIssues(session, [dup, dup]).name).toEqual([dup]);
   });
 });

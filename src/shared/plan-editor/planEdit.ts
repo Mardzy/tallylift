@@ -40,3 +40,17 @@ export function splitIssues(issues: readonly PlanIssue[]): { name: PlanIssue[]; 
   const name = issues.filter(i => i.code.startsWith('session-name-'));
   return { name, other: issues.filter(i => !name.includes(i)) };
 }
+
+/** The session's own issues and the ones the caller found, each once, name issues apart from the rest. */
+export function shownIssues(
+  session: PlanSession,
+  extra: readonly PlanIssue[],
+): { name: PlanIssue[]; other: PlanIssue[] } {
+  const seen = new Set<string>();
+  return splitIssues(
+    [...sessionIssues(session), ...extra].filter(i => {
+      const key = JSON.stringify(i);
+      return seen.has(key) ? false : (seen.add(key), true);
+    }),
+  );
+}

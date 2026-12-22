@@ -19,11 +19,11 @@ const start: PlanSession = {
 };
 
 /** The caller's side: it holds the session and saves each change. */
-function Host({ initial = start }: { initial?: PlanSession }) {
+function Host({ initial = start, mirrored = false }: { initial?: PlanSession; mirrored?: boolean }) {
   const [session, setSession] = React.useState(initial);
   return (
     <FluentProvider theme={webLightTheme}>
-      <SessionEditor session={session} onChange={setSession} exerciseOptions={['Fly', 'Squat']} />
+      <SessionEditor session={session} onChange={setSession} exerciseOptions={['Fly', 'Squat']} mirrored={mirrored} />
     </FluentProvider>
   );
 }
@@ -73,14 +73,54 @@ describe('SessionEditor', () => {
 
   it('raises sets with the stepper', () => {
     render(<Host />);
-    fireEvent.click(screen.getAllByRole('button', { name: 'More sets of Dips' })[0]!);
-    expect(screen.getAllByRole('spinbutton', { name: 'Sets' })[1]).toHaveProperty('value', '4');
+    const dips = screen.getByRole('group', { name: 'Dips' });
+    fireEvent.click(within(dips).getByRole('button', { name: 'More sets of Dips' }));
+    expect(within(dips).getByRole('spinbutton', { name: 'Sets' })).toHaveProperty('value', '4');
   });
 
   it('tells off reps that are not 8 or 8-12', () => {
     render(<Host />);
-    fireEvent.change(screen.getAllByRole('textbox', { name: 'Reps' })[0]!, { target: { value: 'lots' } });
-    expect(screen.getByText('Reps like 8 or 8-12')).toBeTruthy();
+    const bench = screen.getByRole('group', { name: 'Bench Press' });
+    fireEvent.change(within(bench).getByRole('textbox', { name: 'Reps' }), { target: { value: 'lots' } });
+    expect(within(bench).getByText('Reps like 8 or 8-12')).toBeTruthy();
+  });
+
+  it('keeps a bad reps entry with its own row when the row moves', () => {
+    render(<Host />);
+    const bench = screen.getByRole('group', { name: 'Bench Press' });
+    fireEvent.change(within(bench).getByRole('textbox', { name: 'Reps' }), { target: { value: 'lots' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Move Bench Press down' }));
+    const moved = screen.getByRole('group', { name: 'Bench Press' });
+    expect(within(moved).getByRole('textbox', { name: 'Reps' })).toHaveProperty('value', 'lots');
+    expect(within(moved).getByText('Reps like 8 or 8-12')).toBeTruthy();
+    expect(within(screen.getByRole('group', { name: 'Dips' })).queryByText('Reps like 8 or 8-12')).toBeNull();
+  });
+
+  it('keeps focus on the moved row, so repeated moves work', () => {
+    render(<Host />);
+    const down = screen.getByRole('button', { name: 'Move Bench Press down' });
+    down.focus();
+    fireEvent.click(down);
+    // The same button is still there, on its new row, and still holds focus: the last row has no Down.
+    expect(order()).toEqual(['Move Dips up', 'Move Bench Press up']);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Move Bench Press up' }));
+  });
+
+  it('keeps the pressed button focused when it stays enabled', () => {
+    render(
+      <Host initial={{ ...start, slots: [...start.slots, { exercise: 'Fly', sets: 3, reps: [8, 12], kg: 5 }] }} />,
+    );
+    const down = screen.getByRole('button', { name: 'Move Bench Press down' });
+    down.focus();
+    fireEvent.click(down);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Move Bench Press down' }));
+  });
+
+  it('mirrors the row when left-handed', () => {
+    render(<Host mirrored />);
+    const group = screen.getByRole('group', { name: 'Dips' });
+    expect(getComputedStyle(group.firstElementChild!).flexDirection).toBe('row-reverse');
+    expect(getComputedStyle(group.children[1]!).flexDirection).toBe('row-reverse');
   });
 
   it('shows the plan problems as text', () => {

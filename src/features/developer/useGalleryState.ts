@@ -23,6 +23,7 @@ export function useGalleryState() {
   const [theme, setTheme] = React.useState<GalleryTheme>('light');
   const [weight, setWeight] = React.useState(60);
   const [session, setSession] = React.useState(SAMPLE_SESSION);
+  const [mirroredSession, setMirroredSession] = React.useState(SAMPLE_SESSION);
   const openSheet = React.useCallback(() => setSheetOpen(true), []);
   const closeSheet = React.useCallback(() => setSheetOpen(false), []);
   const openPlain = React.useCallback(() => setConfirm('plain'), []);
@@ -45,6 +46,8 @@ export function useGalleryState() {
     setWeight,
     session,
     setSession,
+    mirroredSession,
+    setMirroredSession,
   };
 }
 
