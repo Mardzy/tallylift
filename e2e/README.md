@@ -59,7 +59,7 @@ factor in `visual/sizes.ts`. Each size is its own Playwright project (`visual-<s
 The **key screens** are tagged `@key` (`key: true` in the spec): one of each layout and sheet style, so a restyle
 can't break a wide layout unseen. States that only differ inside one card (a logged set, a wizard step) stay at
 phone size. To cover a screen at every size, mark it `key: true`; to add a size, add it to `visual/sizes.ts` and to
-the `visual` job's matrix in `check.yml` (`test/visual-sizes.test.ts` checks the two match).
+the `visual` job's `group` matrix in `check.yml` (`test/visual-sizes.test.ts` checks the two match).
 
 The clock is frozen at 2026-12-11 09:00, fonts are bundled, animations and the caret are off, and each screen opens
 scrolled to its top. Long pages grow the window to their full height, so the bottom bar stays at the bottom. A pixel

@@ -28,7 +28,7 @@ queued jobs); a step the PR doesn't need is skipped, and a failed step doesn't s
 | The PR changes | Jobs that run |
 |---|---|
 | Only docs or editor config (`README.md` files outside `sample-data/`, `CONTRIBUTING.md`, `AGENTS.md`, `CLAUDE.md`, `docs/`, `.claude/`, `eslint.config.js`, `eslint-rules/`, `prettier.config.js`, `.prettierignore`) | `lint` |
-| A screen or component only its own silo uses (`SILO_FILES` in the script), or that silo's spec | `lint`, `typecheck`, `unit`, `build`, that silo's e2e job plus `e2e (@shell)`, `visual` |
+| A screen or component only its own silo uses (`SILO_FILES` in the script), or that silo's spec | `lint`, `typecheck`, `unit`, `build`, that silo's e2e group plus the `@shell` group, `visual` |
 | Anything else: `lib/`, `sample-data/`, shared pieces such as `Page.tsx`, `settings.ts`, `Shell.tsx`, `routes.tsx`, `e2e/helpers.ts`, a new file | every job except `cargo check` |
 | `src-tauri/` or `scripts/with-cargo.sh` | `lint`, `cargo check` |
 | `test/` | `lint`, `typecheck`, `unit`, `build` |
@@ -163,7 +163,7 @@ binds admins too. It:
   check; confirm what it does on a PR before relying on it.
 
 `ci` is the only required build check (`agent-guard` is the other required check: [docs/factory.md](factory.md)). It waits for every job in `check.yml` and fails if one failed or was cancelled, so it
-stands in for all of them. Don't require a job such as `e2e (@train)` or `visual` directly: a PR that doesn't need one
+stands in for all of them. Don't require a job such as `e2e (group-1)` or `visual (phones)` directly: a PR that doesn't need one
 never reports it, so GitHub would wait for it forever.
 
 **Not gated:** the Android `cargo-check` in `tauri.yml` is a separate workflow, so `ci` doesn't wait for it, and a PR can

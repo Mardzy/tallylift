@@ -57,10 +57,10 @@ jobs:
               ["@library", "@splits", "@first-run", "@github-sync", "untagged"]];
             const groups = buckets.map((b, i) => ({ name: `group-${i + 1}`, tags: b.filter((t) => a.e2e.includes(t)) }))
               .filter((g) => g.tags.length > 0)
-              .map((g) => ({ name: g.name, silos: g.tags.join(" "), label: g.tags.join(" ") }));
+              .map((g) => ({ name: g.name, silos: g.tags.join(" ") }));
             const known = buckets.flat();
             const extra = a.e2e.filter((t) => !known.includes(t));
-            if (extra.length) groups.push({ name: "group-extra", silos: extra.join(" "), label: extra.join(" ") });
+            if (extra.length) groups.push({ name: "group-extra", silos: extra.join(" ") });
             out.push(`e2e=${JSON.stringify(groups)}`);
             require("fs").appendFileSync(process.env.GITHUB_OUTPUT, out.join("\n") + "\n");
             const summary = ["### Jobs this PR runs", "", `- typecheck, unit, build: ${a.app}`, `- e2e: ${a.e2e.join(", ") || "none"}`,
@@ -154,10 +154,13 @@ jobs:
           status=0
           for silo in $GROUP_SILOS; do
             echo "::group::e2e $silo"
+            # Own report and output folder per silo, so the artifact keeps every silo's failures.
+            export PLAYWRIGHT_HTML_REPORT="playwright-report/${silo#@}"
+            out="test-results/${silo#@}"
             if [ "$silo" = untagged ]; then
-              pnpm e2e --grep-invert "$SILOS" --pass-with-no-tests || { echo "::error::e2e $silo failed"; status=1; }
+              pnpm e2e --output "$out" --grep-invert "$SILOS" --pass-with-no-tests || { echo "::error::e2e $silo failed"; status=1; }
             else
-              pnpm e2e --grep "$silo" || { echo "::error::e2e $silo failed"; status=1; }
+              pnpm e2e --output "$out" --grep "$silo" || { echo "::error::e2e $silo failed"; status=1; }
             fi
             echo "::endgroup::"
           done
