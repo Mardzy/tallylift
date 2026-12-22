@@ -89,7 +89,7 @@ jobs:
     # --init: the first run's Vite dev server is left as a zombie when it exits, and without an init to reap it
     # Vite's lock still sees that PID, so the second run refuses to start ("Found another Vite dev process").
     container:
-      image: mcr.microsoft.com/playwright:v1.63.0-noble
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
       options: --init
     env:
       SIZE: ${{ matrix.size }}
