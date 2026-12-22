@@ -27,7 +27,7 @@ jobs:
       cargo: ${{ steps.pick.outputs.cargo }}
     steps:
       # The PR's merge commit: its first parent is the base, so the diff is exactly what the PR changes.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 2
       - uses: actions/setup-node@v7
@@ -63,7 +63,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       # ESLint findings show as annotations on the PR diff (setup-node registers its problem matcher for stylish output).
       - run: pnpm lint
@@ -83,7 +83,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - run: pnpm typecheck
 
@@ -94,7 +94,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - run: pnpm test
 
@@ -105,7 +105,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - run: pnpm build
 
@@ -130,7 +130,7 @@ jobs:
     env:
       SILOS: '@train|@shell|@profile|@library|@splits|@first-run|@results|@github-sync|@chat|@smoke'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - name: e2e ${{ matrix.silo }}
         if: matrix.silo != 'untagged'
@@ -163,7 +163,7 @@ jobs:
       image: mcr.microsoft.com/playwright:v1.66.0-noble
       options: --init
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - run: pnpm e2e --grep @smoke
       - uses: actions/upload-artifact@v7
@@ -191,7 +191,7 @@ jobs:
       matrix:
         size: [phone, phone-landscape, tablet, tablet-landscape, laptop, desktop, wide]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - run: pnpm exec playwright test --project=visual-${{ matrix.size }}
       - name: How to accept the change
@@ -222,7 +222,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # The runner's apt mirror sometimes stalls: give up on a slow connection after 30 s and retry, and stop the step
       # after 5 minutes instead of using up the job's time.
       - name: System libraries for Tauri on Linux
