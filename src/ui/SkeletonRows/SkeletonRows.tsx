@@ -6,6 +6,7 @@ export interface SkeletonRowsProps {
   count: number;
   /** Announced while the list loads. */
   label: string;
+  /** Extra classes, merged last so the caller wins. */
   className?: string;
 }
 

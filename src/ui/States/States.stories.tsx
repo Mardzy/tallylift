@@ -67,6 +67,7 @@ export const Offline: Story = {
   ),
 };
 
+/** The screen itself, here a `ListGroup` of `ListRow`s. */
 export const Normal: Story = {
   render: () => (
     <ListGroup>

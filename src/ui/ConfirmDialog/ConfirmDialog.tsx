@@ -24,6 +24,7 @@ export interface ConfirmDialogProps {
   danger?: boolean;
   /** Left-handed mode mirrors the buttons. */
   mirrored?: boolean;
+  /** Extra classes, merged last so the caller wins. */
   className?: string;
 }
 

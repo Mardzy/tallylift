@@ -11,6 +11,7 @@ export interface EmptyStateProps {
   text?: string;
   /** One button or link. */
   action?: React.ReactNode;
+  /** Extra classes, merged last so the caller wins. */
   className?: string;
 }
 

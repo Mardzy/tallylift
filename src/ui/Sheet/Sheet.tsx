@@ -20,6 +20,7 @@ export interface SheetProps {
   actions: Pick<ActionRowProps, 'primary' | 'secondary'>;
   /** Left-handed mode mirrors the buttons. */
   mirrored?: boolean;
+  /** Extra classes, merged last so the caller wins. */
   className?: string;
 }
 
