@@ -37,9 +37,9 @@ fails without one. Stories are exempt from rule 3 (UI text) only, and a story id
   to a folder.
 - `pnpm visual:stories` screenshots every story in light and dark-left at phone and laptop size.
 
-(`stories:run`, `stories:shots` and `visual:stories` arrive with [#233](https://github.com/Mardzy/tallylift/issues/233).)
+(`stories:run` and `stories:shots` arrive with [#278](https://github.com/Mardzy/tallylift/issues/278) (PR 283), and `visual:stories` with [#276](https://github.com/Mardzy/tallylift/issues/276) (PR 285).)
 
-**Reproduce a bug from a flow story.** A bug report's **Flow story** field names the story that shows it (for example
+**Reproduce a bug from a flow story.** (Bugs outside the UI say "none (not a UI bug)".) A bug report's **Flow story** field names the story that shows it (for example
 `ui-button--disabled`). Open it in `pnpm storybook` at `?path=/story/<id>`, or run `pnpm stories:run <id>` to see it fail
 without a browser. With "none, add one", the fix adds a story that reproduces the bug first, then makes it pass.
 
