@@ -11,11 +11,15 @@ app is a line the coach can read, and the coach's next plan shows up in the app.
 
 ```sh
 pnpm install
-pnpm web     # http://localhost:5173
+pnpm web         # http://localhost:5173
+pnpm storybook   # http://localhost:6006, the component stories (theme and left-handed in the toolbar)
 ```
 
 The browser demo runs on fake sample data (athlete "Sam"), kept in your browser's localStorage. Nothing is written to
 disk; clear the site's data to reset it. First time with pnpm or Node? See [CONTRIBUTING.md](../CONTRIBUTING.md#setup).
+
+`pnpm build-storybook` writes `storybook-static/` (with `index.json`, the list of stories). Viewports are the visual
+tests' sizes (`e2e/visual/sizes.ts`).
 
 ## Not yet built
 

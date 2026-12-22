@@ -259,6 +259,7 @@ const noStrings = {
 export default defineConfig(
   globalIgnores([
     'dist/**',
+    'storybook-static/**',
     'coverage/**',
     'playwright-report/**',
     'test-results/**',
