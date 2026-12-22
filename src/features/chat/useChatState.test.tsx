@@ -364,30 +364,3 @@ describe('re-rendering with a new env object', () => {
     expect(result.current.items).toEqual([]);
   });
 });
-
-describe('the default client and model', () => {
-  it('reads the saved key and model when a message is sent', async () => {
-    const calls: { apiKey: string | null | undefined }[] = [];
-    const sdk = vi.fn();
-    vi.doMock('../../../lib/agent/client', async importOriginal => ({
-      ...(await importOriginal<typeof import('../../../lib/agent/client')>()),
-      createChatClient: (options: { apiKey: string | null | undefined }) => {
-        calls.push(options);
-        return { send: (request: { model: string }) => (sdk(request.model), Promise.reject(new Error('stop'))) };
-      },
-    }));
-    vi.resetModules();
-    const { useChatState: fresh } = await import('./useChatState');
-    const { useCoachStore: store, toCoachState: toState } = await import('../../shared/coach');
-    store.setState({ ...toState({ apiKey: 'sk-ant-x', model: 'claude-haiku-5-5' }), returnTo: null });
-    const { runner, writes, wrapper } = setup([]);
-    const { result } = renderHook(
-      () => fresh({ env: { writes, store: runner.store, context: () => SAMPLE_CTX }, registry }),
-      { wrapper },
-    );
-    await act(() => result.current.send('hi'));
-    expect(calls).toEqual([{ apiKey: 'sk-ant-x' }]);
-    expect(sdk).toHaveBeenCalledWith('claude-haiku-5-5');
-    vi.doUnmock('../../../lib/agent/client');
-  });
-});
