@@ -13,6 +13,7 @@ export function ExerciseList() {
   const shown = useLibraryContext(s => s.shown);
   const loggedDays = useLibraryContext(s => s.loggedDays);
   const mirrored = useLibraryContext(s => s.mirrored);
+  const openId = useLibraryContext(s => s.id);
   return (
     <ListGroup>
       {shown.map(entry => (
@@ -21,6 +22,7 @@ export function ExerciseList() {
           href={`#/exercises/${encodeURIComponent(entry.id)}`}
           title={entry.e.name + (entry.e.archived ? strings.archivedSuffix : '')}
           secondary={secondaryOf(entry, loggedDays[entry.id] ?? 0)}
+          current={entry.id === openId}
           mirrored={mirrored}
         />
       ))}

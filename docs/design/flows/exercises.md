@@ -21,6 +21,6 @@ days) and Top set over time, then Archive or Restore and Delete.
   hide those. Deleting returns to the list.
 - **The chart needs two logged days**; with fewer it says how to get a trend instead of drawing a single dot.
 - An unknown id shows "No such exercise" with a link to the list. The title bar's Back is absent when the shell shows
-  none (from 1024 px the list is beside the detail, #213).
+  none (from 1024 px the list is beside the detail, which has its own h2 and Edit).
 - The best set is the heaviest top set, then the most reps; bodyweight loads count their extra weight (`BW+10` is 10).
 

@@ -127,6 +127,44 @@ test.describe("Exercise library", { tag: "@library" }, () => {
     });
   });
 
+  test.describe("list and detail side by side", () => {
+    test.beforeEach(async ({ page }) => { await page.setViewportSize({ width: 1280, height: 800 }); await page.goto("/#/exercises"); });
+
+    test("from 1024 px the list and the picked exercise show side by side, with no Back", async ({ page }) => {
+      await expect(page.getByText("Pick an exercise to see it here.")).toBeVisible();
+      await page.getByLabel("Search exercises").fill("cable curl");
+      await page.getByRole("link", { name: "Cable Curl", exact: true }).first().click();
+      await expect(page).toHaveURL(/#\/exercises\/Cable%20Curl$/);
+      const list = await page.getByLabel("Search exercises").boundingBox();
+      const detail = page.getByRole("region", { name: "Your history" });
+      await expect(detail).toContainText("Best set");
+      expect((await detail.boundingBox())!.x).toBeGreaterThan(list!.x + list!.width); // the detail is right of the list
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Exercises");
+      await expect(page.getByRole("heading", { level: 2, name: "Cable Curl" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Back", exact: true })).toHaveCount(0);
+      await expect(page.getByLabel("Search exercises")).toHaveValue("cable curl"); // picking keeps the search
+      await expect(page.getByRole("link", { name: "Cable Curl", exact: true }).first()).toHaveAttribute("aria-current", "page"); // the open row
+      await expect(page.getByRole("region", { name: "Cable Curl" })).toBeVisible(); // the pane is named by its heading
+    });
+
+    test("left-handed: the list is on the right and the exercise heading row is mirrored", async ({ page }) => {
+      await page.evaluate(() => localStorage.setItem("tallylift.settings", JSON.stringify({ leftHanded: true })));
+      await page.goto("/#/exercises/Cable%20Curl");
+      await page.reload();
+      const pane = page.getByRole("region", { name: "Cable Curl" });
+      const edit = (await pane.getByRole("link", { name: "Edit exercise" }).boundingBox())!;
+      const name = (await pane.getByRole("heading", { level: 2, name: "Cable Curl" }).boundingBox())!;
+      expect(edit.x).toBeLessThan(name.x); // Edit moves to the start in left-handed mode
+    });
+
+    test("an unknown id shows No such exercise beside the list", async ({ page }) => {
+      await page.goto("/#/exercises/Nope");
+      await expect(page.getByText("No such exercise")).toBeVisible();
+      await expect(page.getByLabel("Search exercises")).toBeVisible();
+      await expect(page.getByRole("link", { name: "All exercises" })).toHaveCount(0); // the list is already beside it
+    });
+  });
+
   test.describe("CRUD: exercises", () => {
     const nav = (page: Page) => page.getByRole("navigation", { name: "Main" });
     const add = async (page: Page, name: string, extra: Record<string, string> = {}) => {

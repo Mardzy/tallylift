@@ -14,16 +14,27 @@ export interface ListRowProps {
   tile?: React.ReactNode;
   /** Makes the row a link and shows a chevron. Without it the row is plain content. */
   href?: string;
+  /** The row is the open one of a list beside its detail: `aria-current` and a selected background. Linked rows only. */
+  current?: boolean;
   /** Left-handed mode: the row reads from the right. */
   mirrored?: boolean;
   className?: string;
 }
 
 /** One row of a `ListGroup`: optional tile, title, secondary text and trailing value. At least 48 px tall. */
-export function ListRow({ title, secondary, trailing, tile, href, mirrored = false, className }: ListRowProps) {
+export function ListRow({
+  title,
+  secondary,
+  trailing,
+  tile,
+  href,
+  current = false,
+  mirrored = false,
+  className,
+}: ListRowProps) {
   const titleId = React.useId();
   const secondaryId = React.useId();
-  const classes = useListRowStyles({ hasTile: Boolean(tile), mirrored, className });
+  const classes = useListRowStyles({ hasTile: Boolean(tile), mirrored, current, className });
   const content = (
     <ListRowContent
       title={title}
@@ -45,6 +56,7 @@ export function ListRow({ title, secondary, trailing, tile, href, mirrored = fal
           href={href}
           className={classes.link}
           aria-labelledby={titleId}
+          aria-current={current ? 'page' : undefined}
           aria-describedby={secondary ? secondaryId : undefined}
         >
           {content}
