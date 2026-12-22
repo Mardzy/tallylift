@@ -1,3 +1,4 @@
+import { disclaimerSections, disclaimerStrings } from '../../shared/disclaimer';
 import { ListGroup, ListRow, SectionHeader, TitleBar } from '../../ui';
 import { strings } from './strings';
 import { useAboutState } from './useAboutState';
@@ -23,6 +24,13 @@ export function AboutScreen({ back, className }: AboutScreenProps) {
         <ListGroup header={<SectionHeader>{strings.credits}</SectionHeader>}>
           <ListRow title={strings.appName} secondary={strings.appText} mirrored={mirrored} />
           <ListRow title={strings.inspired} secondary={strings.inspiredText} href={INSPIRED_BY} mirrored={mirrored} />
+        </ListGroup>
+      </section>
+      <section className={classes.root} aria-label={disclaimerStrings.title}>
+        <ListGroup header={<SectionHeader>{disclaimerStrings.title}</SectionHeader>}>
+          {disclaimerSections.map(({ heading, text }) => (
+            <ListRow key={heading} title={heading} secondary={text} mirrored={mirrored} />
+          ))}
         </ListGroup>
       </section>
     </main>

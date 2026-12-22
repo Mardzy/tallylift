@@ -2,8 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Button, Input } from "@fluentui/react-components";
 import { dmyToIso, isoToDmy, todayIso } from "../lib/dates";
-import { MEASURES, parseProfile, setProfile, validateMeasurement, type MeasureKey, type Measurement, validateWeight, type Profile as ProfileData } from "../lib/profile";
-import { fromCm, fromKg, heightUnit, precisionError, toKg, weightUnit } from "../lib/units";
+import { MEASURES, parseProfile, setProfile, validateMeasurement, type MeasureKey, type Measurement, type Profile as ProfileData } from "../lib/profile";
+import { fromCm, heightUnit, precisionError } from "../lib/units";
 import type { WritableStore } from "../lib/store/fs-store";
 import Page from "./Page";
 import { useSettings } from "./settings";
@@ -40,53 +40,6 @@ function useProfile(store: WritableStore, revision: number): Loaded | { error: s
     return () => { on = false; };
   }, [store, revision]);
   return s;
-}
-
-function WeightForm({ d, store, date: editing, onChanged }: { d: Loaded; store: WritableStore; date: string | null; onChanged: () => void }) {
-  const p = d.profile;
-  const { units } = useSettings();
-  const old = editing ? p.weights.find((w) => w.date === editing) : undefined;
-  const [date, setDate] = useState(isoToDmy(old?.date ?? todayIso()));
-  const [value, setValue] = useState(old ? String(fromKg(old.kg, units)) : "");
-  const [error, setError] = useState<string | null>(null);
-  const save = async () => {
-    const v = validateWeight(date, value, units, p.weights.map((w) => w.date).filter((x) => x !== old?.date));
-    const r = v.error ? v : { ...v, error: precisionError(value, "Weight") };
-    setError(r.error);
-    if (r.error || r.kg === undefined || !r.iso) return;
-    const iso = r.iso;
-    try {
-      await store.updateProfile(d.athlete, (md) => { const cur = parseProfile(md); return setProfile(md, { ...cur, weights: [...cur.weights.filter((w) => w.date !== old?.date), { date: iso, kg: toKg(Number(value), units) }] }); });
-      onChanged();
-      location.hash = "#/profile";
-      showToast(old ? "Entry saved" : "Entry added");
-    } catch (x) { setError(x instanceof Error ? x.message : String(x)); }
-  };
-  return (
-    <form onSubmit={(e) => (e.preventDefault(), void save())} noValidate>
-      <DateField label="Date" value={date} onChange={setDate} />
-      <label style={field}>Weight ({weightUnit(units)})
-        <Input aria-label={`Weight (${weightUnit(units)})`} inputMode="decimal" value={value} onChange={(_, v) => setValue(v.value)} size="large" style={{ width: "100%", minHeight: 48, marginTop: 4 }} />
-      </label>
-      {error && <p role="alert" style={err}>{error}</p>}
-      <div style={{ display: "flex", gap: 14 }}>
-        <Button as="a" href="#/profile" size="large" style={{ flex: 1, minHeight: 52 }}>Cancel</Button>
-        <Button type="submit" appearance="primary" size="large" style={{ flex: 2, minHeight: 52 }}>{old ? "Save changes" : "Add entry"}</Button>
-      </div>
-    </form>
-  );
-}
-
-export function ProfileEditPage({ store, revision, weight, onChanged }: { store: WritableStore; revision: number; weight: string | null | undefined; onChanged: () => void }) {
-  const d = useProfile(store, revision);
-  const title = weight === null ? "Add bodyweight" : "Edit bodyweight";
-  return (
-    <Page title={title}>
-      {!d ? <p>Loading…</p> : "error" in d ? <p role="alert">Couldn't read your data: {d.error}</p>
-        : weight && !d.profile.weights.some((w) => w.date === weight) ? <p role="alert">No such entry.</p>
-        : <WeightForm key={weight ?? "new"} d={d} store={store} date={weight ?? null} onChanged={onChanged} />}
-    </Page>
-  );
 }
 
 function MeasurementForm({ d, store, date: editing, onChanged }: { d: Loaded; store: WritableStore; date: string | null; onChanged: () => void }) {

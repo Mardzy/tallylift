@@ -222,6 +222,15 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       await expect(page).toHaveURL(/#\/more$/);
     });
 
+    test('About shows the health and safety text', async ({ page }) => {
+      await more(page, /^About/);
+      const text = page.getByRole('region', { name: 'Health and safety' });
+      await expect(text).toBeVisible();
+      await expect(text).toContainText('Not medical or professional advice');
+      await expect(text).toContainText('Talk to a doctor first');
+      await expect(text).toContainText('at your own risk');
+    });
+
     test("deep links to More's screens still work and keep More active", async ({ page }) => {
       for (const [hash, text] of [
         ['splits', 'Splits'],
