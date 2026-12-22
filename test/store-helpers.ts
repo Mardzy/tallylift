@@ -40,6 +40,7 @@ export function slowFs(fs: DataFs): DataFs {
     readText: p => tick(fs.readText(p)),
     writeText: (p, t) => tick(fs.writeText(p, t)),
     list: d => tick(fs.list(d)),
+    listDirs: d => tick(fs.listDirs(d)),
     exists: p => tick(fs.exists(p)),
     mkdirp: d => tick(fs.mkdirp(d)),
     remove: p => tick(fs.remove(p)),

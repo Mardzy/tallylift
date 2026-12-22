@@ -35,6 +35,7 @@ export function recordingFs(fs: DataFs): RecordingFs {
   return {
     readText: path => fs.readText(path),
     list: dir => fs.list(dir),
+    listDirs: dir => fs.listDirs(dir),
     exists: path => fs.exists(path),
     mkdirp: dir => fs.mkdirp(dir),
     writeText: (path, text) => note(path, () => fs.writeText(path, text), text),

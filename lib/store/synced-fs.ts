@@ -366,6 +366,7 @@ export function syncedFs(local: DataFs, api: RepoApi, store: StateStore, options
   const fs: DataFs & Sync = {
     readText: p => local.readText(p),
     list: d => local.list(d),
+    listDirs: d => local.listDirs(d),
     exists: p => local.exists(p),
     mkdirp: d => local.mkdirp(d),
     writeText: (path, text) =>

@@ -22,6 +22,8 @@ export interface DataFs {
   /** File names in a folder; [] when the folder does not exist. */
   list(dir: string): Promise<string[]>;
   exists(path: string): Promise<boolean>;
+  /** Names of the sub-folders in a folder; [] when it does not exist. (`list` is files only on a real disk.) */
+  listDirs(dir: string): Promise<string[]>;
   /** Create a folder and its parents. */
   mkdirp(dir: string): Promise<void>;
   /** Delete a file (no error when it is already gone). */

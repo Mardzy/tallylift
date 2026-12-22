@@ -10,6 +10,8 @@ export function tauriFs(root: string): DataFs {
     writeText: async (p, text) => writeTextFile(await abs(p), text),
     list: async dir =>
       (await exists(await abs(dir))) ? (await readDir(await abs(dir))).filter(e => e.isFile).map(e => e.name) : [],
+    listDirs: async dir =>
+      (await exists(await abs(dir))) ? (await readDir(await abs(dir))).filter(e => e.isDirectory).map(e => e.name) : [],
     exists: async p => exists(await abs(p)),
     remove: async p => ((await exists(await abs(p))) ? remove(await abs(p)) : undefined),
     mkdirp: async dir => mkdir(await abs(dir), { recursive: true }),
