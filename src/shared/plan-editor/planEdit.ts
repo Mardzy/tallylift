@@ -54,3 +54,13 @@ export function shownIssues(
     }),
   );
 }
+
+/** What is wrong with a rotation: it is empty, or names a session the plan doesn't have. */
+export function rotationIssues(rotation: readonly string[], sessionNames: readonly string[]): PlanIssue[] {
+  const names = new Set(sessionNames.map(n => n.trim().toLowerCase()));
+  const out: PlanIssue[] = [];
+  if (!rotation.length) out.push({ code: 'rotation-empty', params: {} });
+  if (rotation.some(r => !names.has(r.trim().toLowerCase())))
+    out.push({ code: 'rotation-unknown-session', params: {} });
+  return out;
+}
