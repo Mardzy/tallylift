@@ -56,7 +56,7 @@ const useStyles = makeStyles({
   // plus equal padding above and below fills tapTarget.
   text: {
     display: 'block',
-    minHeight: '0',
+    minHeight: tokens.spacingVerticalNone,
     paddingBlock: `calc((${tapTarget} - ${tokens.lineHeightBase300}) / 2)`,
     paddingInline: tokens.spacingHorizontalXS,
   },
