@@ -130,12 +130,12 @@ It does **not** push to the PR's branch: a `github-actions[bot]` commit there le
 Paul can click Approve and run. Instead the thread that owns the PR adopts the images, as itself:
 
 ```
-scripts/adopt-baselines.sh <branch>   # copies the scratch commit's images into a normal commit of yours
-git push && git push origin --delete screenshots/<branch>
+scripts/adopt-baselines.sh <branch>   # on that branch: commits the scratch commit's PNGs as you, pushes, deletes the scratch
 ```
 
 That push starts the normal `check`, `scope`, `agent-guard` and `tauri` runs. The script refuses if the branch changed
-since the baselines were made (run the workflow again). Review the new images in the PR diff.
+since the baselines were made, even by a merge of `main` (run the workflow again), and adopts PNG files only. A run that
+finds nothing changed deletes the scratch branch, and closing a PR deletes it too. Review the new images in the PR diff.
 
 ## Branch protection for `main` (Paul)
 
