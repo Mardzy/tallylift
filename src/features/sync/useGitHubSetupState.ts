@@ -3,6 +3,7 @@ import * as React from 'react';
 import { parseRepo } from '../../../lib/store/github-api';
 import { connect, type GitHubConfig } from '../../data/github-sync';
 import { useSettingsStore } from '../../shared/settings';
+import useDarkMode from '../../useDarkMode';
 import { strings } from './strings';
 
 type InputChange = (event: React.ChangeEvent<HTMLInputElement>, data: InputOnChangeData) => void;
@@ -28,6 +29,8 @@ export interface GitHubSetupState {
   submit: (event: React.SyntheticEvent) => void;
   back: () => void;
   mirrored: boolean;
+  /** The dark theme is on. */
+  dark: boolean;
 }
 
 /** The connect form on the welcome screen: repository, branch and token, checked before anything is saved. */
@@ -38,6 +41,7 @@ export function useGitHubSetupState({ onConnected, onBack }: GitHubSetupOptions)
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const mirrored = useSettingsStore(s => s.leftHanded);
+  const dark = useDarkMode();
   const connectNow = React.useCallback(async () => {
     const parsed = parseRepo(repo);
     if (!parsed) return setError(strings.setup.repoInvalid);
@@ -64,5 +68,18 @@ export function useGitHubSetupState({ onConnected, onBack }: GitHubSetupOptions)
     },
     [connectNow],
   );
-  return { repo, branch, token, changeRepo, changeBranch, changeToken, busy, error, submit, back: onBack, mirrored };
+  return {
+    repo,
+    branch,
+    token,
+    changeRepo,
+    changeBranch,
+    changeToken,
+    busy,
+    error,
+    submit,
+    back: onBack,
+    mirrored,
+    dark,
+  };
 }

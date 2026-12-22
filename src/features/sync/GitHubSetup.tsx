@@ -1,6 +1,7 @@
 import type { GitHubConfig } from '../../data/github-sync';
 import { TitleBar } from '../../ui';
 import { SetupForm } from './SetupForm';
+import { SetupFrame } from './SetupFrame';
 import { strings } from './strings';
 import { useGitHubSetupState } from './useGitHubSetupState';
 
@@ -15,9 +16,11 @@ export interface GitHubSetupProps {
 export function GitHubSetup({ onConnected, onBack }: GitHubSetupProps) {
   const state = useGitHubSetupState({ onConnected, onBack });
   return (
-    <main>
-      <TitleBar title={strings.setup.title} mirrored={state.mirrored} />
-      <SetupForm state={state} />
-    </main>
+    <SetupFrame dark={state.dark}>
+      <main>
+        <TitleBar title={strings.setup.title} mirrored={state.mirrored} />
+        <SetupForm state={state} />
+      </main>
+    </SetupFrame>
   );
 }
