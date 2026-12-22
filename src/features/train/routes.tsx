@@ -4,6 +4,7 @@ import LogSet from '../../LogSet';
 import OneOff from '../../OneOff';
 import Page from '../../Page';
 import type { Route } from '../../routes';
+import { OverviewScreen } from './OverviewScreen';
 import { strings } from './strings';
 import { TrainScreen } from './TrainScreen';
 
@@ -16,6 +17,13 @@ export const routes: Route[] = [
     tab: 'today',
     titled: true,
     render: c => <TrainScreen store={c.store} revision={c.revision} onChanged={c.onChanged} />,
+  },
+  {
+    path: 'today/overview',
+    tab: 'today',
+    titled: true,
+    parent: () => '#/today',
+    render: c => <OverviewScreen back={c.back ?? '#/today'} />,
   },
   {
     path: 'oneoff',

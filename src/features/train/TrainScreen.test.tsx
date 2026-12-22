@@ -1,5 +1,6 @@
 import { FluentProvider, webLightTheme } from '@fluentui/react-components';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import * as React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import exercises from '../../../exercises.json';
@@ -10,9 +11,11 @@ import { DataProvider } from '../../data/hooks';
 import { sampleFiles } from '../../data/sample';
 import { storeSource } from '../../data/source';
 import { useSettingsStore } from '../../shared/settings';
+import { stubNoAnimation } from '../../ui/noAnimation';
 import { TrainScreen } from './TrainScreen';
 
 vi.mock('../../toast', () => ({ showToast: vi.fn() }));
+stubNoAnimation();
 
 let store: WritableStore;
 beforeEach(() => {
@@ -26,13 +29,23 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+/** Like the shell: every write bumps the revision, so the split is read again. */
+function Harness({ client }: { client: QueryClient }) {
+  const [revision, setRevision] = React.useState(0);
+  const onChanged = () => {
+    setRevision(r => r + 1);
+    void client.invalidateQueries();
+  };
+  return <TrainScreen store={store} revision={revision} onChanged={onChanged} />;
+}
+
 function show() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <FluentProvider theme={webLightTheme}>
       <QueryClientProvider client={client}>
         <DataProvider source={storeSource(store)} revision={0}>
-          <TrainScreen store={store} revision={0} onChanged={() => client.invalidateQueries()} />
+          <Harness client={client} />
         </DataProvider>
       </QueryClientProvider>
     </FluentProvider>,
@@ -63,5 +76,43 @@ describe('TrainScreen', () => {
     show();
     fireEvent.click(await screen.findByRole('button', { name: 'Weight (kg) plus' }));
     expect((screen.getByRole('textbox', { name: 'Weight (kg)' }) as HTMLInputElement).value).toBe('65');
+  });
+
+  it('has the session name in the title bar with a calendar and a … menu', async () => {
+    show();
+    expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('Pull A');
+    expect(screen.getByRole('button', { name: 'Pick a day' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'More actions' })).toBeTruthy();
+    expect(screen.getByText('Friday 11 December')).toBeTruthy();
+  });
+
+  it('the menu holds Different session, Log a workout and Overview', async () => {
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'More actions' }));
+    expect(await screen.findByRole('menuitem', { name: 'Do a different session' })).toBeTruthy();
+    expect(screen.getByRole('menuitem', { name: 'Log a workout' }).getAttribute('href')).toBe('#/oneoff');
+    expect(screen.getByRole('menuitem', { name: 'Overview' }).getAttribute('href')).toBe('#/today/overview');
+    expect(screen.getByRole('menuitem', { name: 'Do a different session' }).getAttribute('aria-disabled')).toBeNull();
+  });
+
+  it('Different session is disabled once a set is logged', async () => {
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Log set 1' }));
+    await screen.findByRole('button', { name: 'Edit set 1' });
+    await waitFor(async () => expect((await store.readLogs('sam'))['2026-12-11']?.actual.length).toBeGreaterThan(0));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Log set 2' })).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    const item = await screen.findByRole('menuitem', { name: 'Do a different session' });
+    await waitFor(() => expect(item.getAttribute('aria-disabled')).toBe('true'));
+  });
+
+  it('the calendar shows this week: today and logged days open, other days do not', async () => {
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Pick a day' }));
+    const logged = await screen.findByRole('link', { name: 'Tue 8, logged' });
+    expect(logged.getAttribute('href')).toBe('#/history/2026-12-08');
+    expect(screen.getByRole('button', { name: 'Fri 11, logged' }).getAttribute('aria-current')).toBe('date');
+    expect((screen.getByRole('button', { name: 'Mon 7' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole('link', { name: 'Older days: open Results' }).getAttribute('href')).toBe('#/history');
   });
 });
