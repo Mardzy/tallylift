@@ -5,6 +5,7 @@ import { readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import { nextUp } from '../lib/active.ts';
+import { parseAliases } from '../lib/parse-log.ts';
 import { parseProgram, setMetaLine } from '../lib/program.ts';
 import { parseProfile, setProfile } from '../lib/profile.ts';
 import { readTree, storeOver } from './store-helpers.ts';
@@ -19,19 +20,37 @@ test('there is a fixture folder for every released format', () => {
 describe.each(formats)('format %s opens in this version', format => {
   const files = () => readTree(`${ROOT}/${format}`);
 
-  test('reads the plan, next up, a log day and the exercise list', async () => {
+  test('reads the plan, next up, a log day, the exercise list and the profile', async () => {
     const { store } = storeOver(files());
     const athlete = await store.defaultAthlete();
+    expect(athlete).toBe('casey');
     const logs = await store.readLogs(athlete);
-    expect(Object.keys(logs).length).toBeGreaterThan(0);
-    const done = Object.values(logs).find(l => l.status === 'done');
-    expect(done?.actual.some(a => a.sets.length > 0)).toBe(true);
-    const md = files()[`athletes/${athlete}/program.md`]!;
-    const program = parseProgram(md);
-    expect(program.sessions.length).toBeGreaterThan(0);
-    expect(nextUp(program, logs)).not.toBeNull();
-    await expect(store.readExerciseNames()).resolves.toBeTypeOf('object');
-    expect(files()['exercises.md']).toContain('| Exercise |');
+    expect(Object.keys(logs).sort()).toEqual(['2026-12-01', '2026-12-03', '2026-12-05']);
+    expect(logs['2026-12-03']?.status).toBe('done');
+    expect(
+      logs['2026-12-03']?.actual.find(a => a.exercise === 'Chest Press')?.sets.map(s => `${s.load}x${s.reps}`),
+    ).toEqual(['40x10', '40x9', '40x8']);
+    const program = parseProgram(files()[`athletes/${athlete}/program.md`]!);
+    expect(program.sessions.map(s => s.name)).toEqual(['Pull A', 'Push A']);
+    // Pull A and Push A are done, the planned day does not count: Pull A is next.
+    expect(nextUp(program, logs)?.name).toBe('Pull A');
+    const names = await store.readExerciseNames();
+    expect(names['Chest Press']).toMatchObject({ kit: 'Plate loaded', equipment: 'machine' });
+    expect(parseAliases(files()['exercises.md']!).get('lat pulldown')).toBe('Underhand Lat Pulldown');
+    const profile = parseProfile((await store.readProfileMd(athlete))!);
+    expect(profile).toMatchObject({ birthDate: '1990-05-01', heightCm: 175, goals: ['Get stronger'] });
+    expect(profile.weights).toEqual([
+      { date: '2026-12-04', kg: 70.5 },
+      { date: '2026-12-01', kg: 71 },
+    ]);
+    expect(profile.measurements[0]).toMatchObject({ date: '2026-12-01', waist: 80 });
+  });
+
+  test('saving the profile unchanged rewrites nothing', async () => {
+    const { store, fs } = storeOver(files());
+    const before = await fs.readText('athletes/casey/profile.md');
+    await store.updateProfile('casey', md => setProfile(md, parseProfile(md)));
+    expect(await fs.readText('athletes/casey/profile.md')).toBe(before);
   });
 });
 
@@ -86,7 +105,7 @@ describe('unknown content is read and written back, never dropped', () => {
     expect(after['Chest Press']?.kit).toBe('Plate loaded');
   });
 
-  test('.coach.json with unknown keys is read', async () => {
+  test('.coach.json with unknown keys is read (the app never writes it)', async () => {
     const config = '{ "schema": 1, "default_athlete": "casey", "future": { "a": 1 } }';
     const { store } = storeOver({ ...base, '.coach.json': config });
     expect(await store.defaultAthlete()).toBe('casey');
