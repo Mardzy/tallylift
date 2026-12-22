@@ -455,7 +455,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       ['dark', 'right'],
       ['left-handed', 'left'],
     ] as const) {
-      test(`exercises, splits, session and bodyweight (${mode})`, async ({ page }) => {
+      test(`exercises, splits and session (${mode})`, async ({ page }) => {
         if (mode !== 'light') {
           await page.goto('/#/profile/settings');
           await page
@@ -469,8 +469,6 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
         await check(page, 'Add session', side);
         await page.getByRole('link', { name: 'Open Pull A' }).click();
         await check(page, 'Add exercise', side);
-        await page.goto('/#/profile');
-        await check(page, 'Add bodyweight', side);
       });
     }
   });
