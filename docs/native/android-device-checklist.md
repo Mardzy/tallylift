@@ -3,6 +3,8 @@
 Run this on your phone after any change to `src-tauri/`, the fs plugin or its scope. Tick each box (copy this list into
 the PR or issue and tick it there). Anything that fails: note the step and what you saw, plus `adb logcat` output if it crashed.
 
+For a release candidate, run the full [MVP smoke checklist](mvp-smoke.md) instead.
+
 App id: `app.tallylift`. Commands run from the repo root on your Mac with the phone plugged in (`adb devices` lists it).
 
 Upgrading from an older debug build? Its id ended in `.spike`, which Android treats as a different app. Sync your data first, then uninstall that app (`adb shell pm list packages | grep tallylift` shows the old id, `adb uninstall <that id>` removes it).
@@ -44,12 +46,13 @@ adb shell run-as app.tallylift cat <path printed above>
 
 Needs the release keystore (#300) in the four `ANDROID_KEY*` variables, see [Release APK](../../src-tauri/README.md#release-apk-signed).
 
-- [ ] With no keystore variables set, `pnpm android:build` fails with "Release signing is not configured" and leaves no APK
+- [ ] With no keystore variables set, `pnpm android:build` fails within seconds (before any Rust build) with "Release signing is not configured", not a configuration-cache error, and leaves no APK
 - [ ] With them set, `pnpm android:build` makes `app-universal-release.apk`
 - [ ] `apksigner verify --print-certs` on it shows your release certificate, not "Android Debug"
-- [ ] `adb install -r` it, log a set, then build again with a higher `version` in `tauri.conf.json` and `adb install -r` that over it: `Success`, and the set is still there
+- [ ] `adb install -r` it, log a set, then raise the version with `pnpm version:set <higher x.y.z>` (all version files), build again and `adb install -r` that over it: `Success`, and the set is still there
 - [ ] `aapt dump badging` shows `package: name='app.tallylift'` and a larger `versionCode` for the newer build
 - [ ] `aapt dump permissions` lists only `android.permission.INTERNET`
+- [ ] Also run the build with `ANDROID_KEYSTORE_PATH` relative: it fails naming the absolute-path rule
 
 ## 6. Report
 

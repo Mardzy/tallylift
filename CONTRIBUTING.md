@@ -87,7 +87,8 @@ the reason. The steps, labels and each agent's instructions are in [.claude/loop
 - A change to how a screen looks updates its screenshots: see
   [Visual regression](e2e/README.md#visual-regression). Baselines change only through the `update screenshots`
   workflow (a manual run or the `update-screenshots` label, then `scripts/adopt-baselines.sh <branch>`; see
-  [Updating screenshots](docs/ci.md#updating-screenshots)), never by committing images made locally.
+  [Updating screenshots](docs/ci.md#updating-screenshots)), never by committing images made locally. A PR updates the phone baselines only; the other sizes are refreshed
+  together after merges (see [Updating screenshots](docs/ci.md#updating-screenshots)).
 - The PR for a UI change embeds before and after phone-size screenshots, plus a side-by-side, committed under
   `docs/screenshots/<change>/`.
 
