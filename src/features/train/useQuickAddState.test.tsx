@@ -1,0 +1,105 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
+import type * as React from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createFsStore, type WritableStore } from '../../../lib/store/fs-store';
+import { memoryFs } from '../../../lib/store/memory-fs';
+import type { ExerciseNames } from '../../../lib/types';
+import { setSettings } from '../../shared/settings';
+import { useQuickAddState } from './useQuickAddState';
+
+const toast = vi.hoisted(() => ({ showToast: vi.fn() }));
+vi.mock('../../toast', () => toast);
+
+const names: ExerciseNames = {
+  Squat: { name: 'Squat', kit: '', side: '' },
+  Bench: { name: 'Bench', kit: '', side: '' },
+  Old: { name: 'Old', kit: '', side: '', archived: true },
+};
+
+let store: WritableStore;
+const onChanged = vi.fn();
+beforeEach(() => {
+  store = createFsStore(memoryFs({ '.coach.json': JSON.stringify({ default_athlete: 'paul' }) }), names);
+  setSettings({ units: 'metric', leftHanded: false });
+  toast.showToast.mockClear();
+  onChanged.mockClear();
+});
+afterEach(cleanup);
+
+function setup(back: string | null = null) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const wrapper = ({ children }: { children: React.ReactNode }) => (
+    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  );
+  return renderHook(() => useQuickAddState({ store, onChanged, back }), { wrapper });
+}
+
+const ready = (r: ReturnType<typeof setup>) => waitFor(() => expect(r.result.current.status).toBe('ready'));
+const fill = (r: ReturnType<typeof setup>, load: string, reps: string) =>
+  act(() => {
+    r.result.current.setLoad(load);
+    r.result.current.setReps(reps);
+  });
+
+describe('useQuickAddState', () => {
+  it('offers the exercises that are not archived and starts on the first', async () => {
+    const r = setup();
+    expect(r.result.current.status).toBe('loading');
+    await ready(r);
+    expect(r.result.current.options.map(o => o.id)).toEqual(['Bench', 'Squat']);
+    expect(r.result.current.exercise).toBe('Bench');
+    expect(r.result.current.back).toBe('#/more');
+  });
+
+  it('cannot save until the weight and reps are valid', async () => {
+    const r = setup();
+    await ready(r);
+    expect(r.result.current.valid).toBe(false);
+    fill(r, '62.5', '');
+    expect(r.result.current.valid).toBe(false);
+    fill(r, '62,5', '8');
+    expect(r.result.current.valid).toBe(true);
+    fill(r, 'BW+10', '8');
+    expect(r.result.current.valid).toBe(true);
+  });
+
+  it('logs a set on a past day, tells the screen and says so', async () => {
+    const r = setup('#/profile');
+    await ready(r);
+    act(() => {
+      r.result.current.onDay(null, { value: '2026-12-01' });
+      r.result.current.onExercise(null, { value: 'Squat' });
+    });
+    fill(r, '62,5', '8');
+    await act(async () => r.result.current.onSave());
+    const logs = await store.readLogs('paul');
+    expect(logs['2026-12-01']?.actual).toEqual([{ exercise: 'Squat', sets: [{ load: '62.5', reps: '8' }] }]);
+    expect(onChanged).toHaveBeenCalledTimes(1);
+    expect(toast.showToast).toHaveBeenCalledWith('Saved Squat: 62.5 × 8 on 2026-12-01');
+    expect(r.result.current.back).toBe('#/profile');
+  });
+
+  it('logs one set for a double tap', async () => {
+    const r = setup();
+    await ready(r);
+    fill(r, '20', '9');
+    await act(async () => {
+      r.result.current.onSave();
+      r.result.current.onSave();
+    });
+    const sets = (await store.readLogs('paul'))[r.result.current.day]?.actual[0]?.sets;
+    expect(sets).toHaveLength(1);
+  });
+
+  it('shows why a set was not saved', async () => {
+    const r = setup();
+    await ready(r);
+    fill(r, '20', '9');
+    vi.spyOn(store, 'appendSet').mockRejectedValueOnce(new Error('disk full'));
+    act(() => r.result.current.onDay(null, { value: '2026-12-01' }));
+    await act(async () => r.result.current.onSave());
+    expect(r.result.current.error).toBe('Not saved: disk full');
+    expect(onChanged).not.toHaveBeenCalled();
+  });
+});

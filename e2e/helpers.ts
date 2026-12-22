@@ -15,15 +15,10 @@ export const more = async (page: Page, link: string | RegExp) => {
     await nav.getByRole('link', { name: link }).click();
   }
 };
-/**
- * The exercise Filter sheet, found by its label or title instead of its role: the bottom drawer is sometimes exposed with
- * aria-hidden (#218), which hides it and everything in it from role queries. Use getByRole again once #218 is fixed.
- */
-export const filterSheet = (page: Page) =>
-  page.locator('[role="dialog"][aria-label="Filter exercises"], [role="dialog"]:has(h2:text("Filter exercises"))');
-/** Any sheet or dialog by its title, for the same reason as filterSheet (#218): role queries can miss the bottom drawer. */
-export const sheet = (page: Page, title: string) =>
-  page.locator(`[role="dialog"][aria-label="${title}"], [role="dialog"]:has(h2:text("${title}"))`);
+/** The exercise Filter sheet, found by its role like any dialog. */
+export const filterSheet = (page: Page) => page.getByRole('dialog', { name: 'Filter exercises' });
+/** Any sheet or dialog by its title. */
+export const sheet = (page: Page, title: string) => page.getByRole('dialog', { name: title });
 export const openEx = (page: Page, n: number) => chip(page, n).getByRole('button').first().click();
 export const heading = (page: Page) => page.locator('h3');
 export const setRow = (page: Page, n: number) => page.locator('table tbody tr').nth(n - 1);

@@ -2,7 +2,8 @@
 # - Manual: Actions > "update screenshots" > Run workflow, pick the PR's branch under "Use workflow from", and
 #   optionally narrow it with "sizes" and "screens" (or `gh workflow run "update screenshots" --ref <branch>
 #   -f sizes="tablet laptop" -f screens=@train`). "fresh" also drops baselines of screens that no longer exist.
-# - Label: add the label "update-screenshots" to the PR: every screen at every size, rewriting only the images that
+# - Label: add the label "update-screenshots" to the PR: every screen at the phone size (the only size a PR is gated
+#   on; the other sizes are refreshed together with sizes "rest", see docs/ci.md), rewriting only the images that
 #   differ (the label is removed again when the run ends).
 # Each size is made in its own job in the Playwright image (the same one the visual check uses) and checked once
 # more there; one last job commits them all in a single commit that names the sizes and pushes it to the scratch
@@ -15,8 +16,8 @@ on:
   workflow_dispatch:
     inputs:
       sizes:
-        description: 'Sizes, space-separated (phone phone-landscape tablet tablet-landscape laptop desktop wide), or "all"'
-        default: all
+        description: 'Sizes, space-separated (phone phone-landscape tablet tablet-landscape laptop desktop wide), "rest" (all but phone) or "all"'
+        default: phone
       screens:
         description: 'Only screens matching this Playwright --grep (a silo tag such as @train, or a screen name). Empty: every screen'
         default: ''
@@ -60,7 +61,7 @@ jobs:
       - name: Pick the sizes
         id: pick
         env:
-          WANTED: ${{ inputs.sizes || 'all' }}
+          WANTED: ${{ inputs.sizes || 'phone' }}
           SCREENS: ${{ inputs.screens }}
           FRESH: ${{ inputs.fresh || false }}
         run: |
@@ -70,7 +71,11 @@ jobs:
             exit 1
           fi
           all=$(node -e 'import("./e2e/visual/sizes.ts").then((m) => console.log(Object.keys(m.SIZES).join("\n")))')
-          if [ "$WANTED" = all ]; then picked="$all"; else picked="$WANTED"; fi
+          case "$WANTED" in
+            all) picked="$all" ;;
+            rest) picked=$(echo "$all" | grep -vx phone) ;;
+            *) picked="$WANTED" ;;
+          esac
           for s in $picked; do
             echo "$all" | grep -qx "$s" || { echo "::error::Unknown size \"$s\". Sizes: $(echo $all)"; exit 1; }
           done

@@ -29,7 +29,7 @@ queued jobs); a step the PR doesn't need is skipped, and a failed step doesn't s
 | The PR changes | Jobs that run |
 |---|---|
 | Only docs or editor config (`README.md` files outside `sample-data/`, `CONTRIBUTING.md`, `AGENTS.md`, `CLAUDE.md`, `docs/`, `.claude/`, `eslint.config.js`, `eslint-rules/`, `prettier.config.js`, `.prettierignore`) | `lint` |
-| A screen or component only its own silo uses (`SILO_FILES` in the script), or that silo's spec | `lint`, `typecheck`, `unit`, `build`, that silo's e2e job plus `e2e (@shell)`, `visual` |
+| A screen or component only its own silo uses (`SILO_FILES` in the script), or that silo's spec | `lint`, `typecheck`, `unit`, `build`, that silo's e2e group plus the `@shell` group, `visual` |
 | Anything else: `lib/`, `sample-data/`, shared pieces such as `Page.tsx`, `settings.ts`, `Shell.tsx`, `routes.tsx`, `e2e/helpers.ts`, a new file | every job except `cargo check` |
 | `src-tauri/` or `scripts/with-cargo.sh` | `lint`, `cargo check` |
 | `test/` | `lint`, `typecheck`, `unit`, `build` |
@@ -57,17 +57,18 @@ component that only one silo uses, add it to `SILO_FILES` to get the faster run.
 | `typecheck` | Type errors | `pnpm typecheck` |
 | `unit` | Vitest tests in `test/` and next to the code in `src/` and `lib/` | `pnpm test` |
 | `build` | Vite production build | `pnpm build` |
-| `e2e (@train)` … `e2e (@results)` | One silo's end-to-end tests: `@train`, `@shell`, `@profile`, `@library`, `@splits`, `@first-run`, `@results` | `pnpm e2e --grep @train` (any tag) |
+| `e2e (group-1)` … `e2e (group-3)` | The silos' end-to-end tests in three jobs (`@train` `@results`; `@shell` `@profile` `@chat`; `@library` `@splits` `@first-run` `@github-sync` and untagged), each silo a separate step in its job, so the log names the silo that failed | `pnpm e2e --grep @train` (any tag) |
 | `smoke` | The core journey on every PR, even a docs-only one: open the demo, log a set, it shows as logged and survives a reload (`e2e/smoke.spec.ts`, `@smoke`) | `pnpm e2e --grep @smoke` |
-| `e2e (untagged)` | Any e2e test without one of those tags or `@smoke`, so a new spec is never skipped | `pnpm e2e --grep-invert "@train\|@shell\|@profile\|@library\|@splits\|@first-run\|@results"` |
-| `visual (phone)` … `visual (wide)` | One form factor's screenshots against its baselines, in `mcr.microsoft.com/playwright:v1.66.0-noble` | `pnpm exec playwright test --project=visual-phone` (any size), or `pnpm visual` for all; matches CI only inside that image (see below) |
+| untagged (in `e2e (group-3)`) | Any e2e test without one of those tags or `@smoke`, so a new spec is never skipped | `pnpm e2e --grep-invert "@train\|@shell\|@profile\|@library\|@splits\|@first-run\|@results"` |
+| `visual (phone)` | The phone size's screenshots (every screen) against its baselines, in `mcr.microsoft.com/playwright:v1.66.0-noble`. The only visual job a PR runs | `pnpm exec playwright test --project=visual-phone` (any size), or `pnpm visual` for all; matches CI only inside that image (see below) |
+| `visual more (more-1)`, `(more-2)` | The other six sizes against their baselines. Only on pushes to main and manual runs, **advisory** (`continue-on-error`, not part of `ci`): a red one means those baselines drifted, refresh them as described under Updating screenshots | `pnpm exec playwright test --project=visual-tablet` (any size) |
 | `cargo check` | The Rust shell in `src-tauri` compiles for desktop Linux | `pnpm build && cd src-tauri && cargo check` |
 | `ci` | Waits for every job above and fails if one failed or was cancelled (a skipped job is fine). The one check to require | runs on GitHub only |
 
 Before pushing: `pnpm lint && pnpm format:check && pnpm check && pnpm build && pnpm e2e`.
 
 When a job fails, the PR shows the failing line as an annotation (lint, e2e, visual), and failed e2e and visual jobs
-upload their Playwright report as an artifact (`e2e-results-<silo>`, `visual-report-<size>`) on the run's summary page. The
+upload their Playwright report as an artifact (`e2e-results-<group>`, `visual-report-<group>`) on the run's summary page. The
 visual report has the expected, actual and diff image for each screen.
 
 ### Lint and formatting
@@ -101,9 +102,10 @@ as a peer yet, so they load through `@eslint/compat`'s `fixupPluginRules`.
 
 ## e2e tests and silo tags
 
-Each silo's spec tags its `describe` with its silo (`{ tag: "@train" }`), and the `e2e` job runs one matrix entry
-per tag, so a red job names the silo. A spec with none of the tags runs in `e2e (untagged)`. To give a new silo its
-own job, add its tag to `matrix.silo` and to `SILOS` in `check.yml`. `@smoke` is in `SILOS` but not in the matrix: the
+Each silo's spec tags its `describe` with its silo (`{ tag: "@train" }`). The `changes` job puts the tags in three
+buckets (the `buckets` list in its script step in `check.yml`) and the `e2e` job runs one bucket per matrix entry, one step
+per silo, so the log names the silo that failed. A spec with none of the tags runs as `untagged` in the third bucket. To
+give a new silo a tag, add it to a bucket and to `SILOS` in `check.yml`. `@smoke` is in `SILOS` but not in a bucket: the
 `smoke` step of the `checks` job runs it on every PR. Keep it to one fast test; behaviour detail belongs in the silo specs.
 
 The e2e and visual jobs run in `mcr.microsoft.com/playwright:v1.66.0-noble`, which ships Chromium and its system
@@ -117,10 +119,17 @@ finds the old server's PID in Vite's lock and refuses to start.
 Baselines must be made in the Playwright image the `visual` job uses; fonts render differently on a Mac. To accept
 an intended visual change on a PR:
 
-- add the label **update-screenshots** to the PR (every screen at every size); or
+- add the label **update-screenshots** to the PR (every screen at the phone size, the only size a PR is gated on); or
 - **Actions > update screenshots > Run workflow**, choose the PR's branch under "Use workflow from", and optionally
   narrow it to some `sizes` and `screens`, or `gh workflow run "update screenshots" --ref <branch> -f sizes="tablet
   laptop" -f screens=@train`. `fresh` remakes a size from scratch, dropping baselines of removed screens.
+
+A PR updates the **phone** baselines only. The other sizes are compared after a merge by the advisory `visual more`
+jobs, which find a merged UI change has moved their screens. Those jobs show green in the checks list (they are
+advisory), so after a main run look at the run page: a failed `visual more` leaves a warning annotation, a summary that says
+what to do, and a `visual-report-more-N` artifact. Refresh them in one PR when that happens, not
+in every UI PR: run **update screenshots** on a branch with `sizes` = `rest` (all sizes but phone), adopt the scratch
+commit, and open the PR. `sizes` = `all` does phone and the rest at once.
 
 The manual run uses the branch's own copy of `screenshots.yml`, so a branch made before the manual trigger
 reached `main` fails with "does not have a workflow_dispatch trigger": merge `main` into it first, or use the label.
@@ -163,7 +172,7 @@ binds admins too. It:
   check; confirm what it does on a PR before relying on it.
 
 `ci` is the only required build check (`agent-guard` is the other required check: [docs/factory.md](factory.md)). It waits for every job in `check.yml` and fails if one failed or was cancelled, so it
-stands in for all of them. Don't require a job such as `e2e (@train)` or `visual` directly: a PR that doesn't need one
+stands in for all of them. Don't require a job such as `e2e (group-1)` or `visual (phone)` directly: a PR that doesn't need one
 never reports it, so GitHub would wait for it forever.
 
 **Not gated:** the Android `cargo-check` in `tauri.yml` is a separate workflow, so `ci` doesn't wait for it, and a PR can

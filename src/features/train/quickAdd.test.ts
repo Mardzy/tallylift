@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest';
+import type { ExerciseNames } from '../../../lib/types';
+import { exerciseOptions, isDay, startExercise } from './quickAdd';
+
+const names = {
+  squat: { name: 'Squat' },
+  bench: { name: 'Bench Press' },
+  old: { name: 'Old Lift', archived: true },
+  plain: {},
+} as unknown as ExerciseNames;
+
+describe('exerciseOptions', () => {
+  it('drops archived exercises and sorts by name', () => {
+    expect(exerciseOptions(names).map(o => o.id)).toEqual(['bench', 'plain', 'squat']);
+  });
+  it('falls back to the id when there is no name', () => {
+    expect(exerciseOptions(names).find(o => o.id === 'plain')?.name).toBe('plain');
+  });
+});
+
+describe('startExercise', () => {
+  const options = exerciseOptions(names);
+  it('starts on the planned exercise when it is offered', () => expect(startExercise(options, 'squat')).toBe('squat'));
+  it('starts on the first one otherwise', () => {
+    expect(startExercise(options, 'old')).toBe('bench');
+    expect(startExercise(options, undefined)).toBe('bench');
+  });
+  it('is empty when nothing is offered', () => expect(startExercise([], 'squat')).toBe(''));
+});
+
+describe('isDay', () => {
+  it('accepts only yyyy-mm-dd', () => {
+    expect(isDay('2026-12-22')).toBe(true);
+    expect(isDay('')).toBe(false);
+    expect(isDay('22/12/2026')).toBe(false);
+  });
+});

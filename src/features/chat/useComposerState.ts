@@ -28,8 +28,17 @@ export function useComposerState(): ComposerState {
   const setDraft = useChatContext(c => c.setDraft);
   const send = useChatContext(c => c.send);
   const stop = useChatContext(c => c.stop);
+  const composerRef = useChatContext(c => c.composerRef);
   const model = useCoachStore(s => s.model);
-  const [field, setField] = React.useState<HTMLTextAreaElement | null>(null);
+  const [field, setFieldState] = React.useState<HTMLTextAreaElement | null>(null);
+  // The text box is also where the chips, Try again and the confirm card send focus (`focusComposer`).
+  const setField = React.useCallback(
+    (element: HTMLTextAreaElement | null) => {
+      composerRef.current = element;
+      setFieldState(element);
+    },
+    [composerRef],
+  );
   /** An IME is composing. Safari reports the Enter that ends a composition after `isComposing` is already false, so
    * the flag is cleared a tick after compositionend. */
   const [composing, setComposing] = React.useState(false);
