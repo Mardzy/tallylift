@@ -1,5 +1,6 @@
 import type * as React from 'react';
 import { Answer } from './Answer';
+import { ChatNotice } from './ChatNotice';
 import type { ChatItem } from './items';
 import { UserMessage } from './UserMessage';
 
@@ -13,6 +14,10 @@ export function renderItem(item: ChatItem): React.ReactNode {
       return <UserMessage key={item.key} text={item.text} />;
     case 'answer':
       return <Answer key={item.key} text={item.text} />;
+    case 'error':
+    case 'stepLimit':
+    case 'failed':
+      return <ChatNotice key={item.key} item={item} />;
     default:
       return null;
   }

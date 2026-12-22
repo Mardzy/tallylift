@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChatClientError, checkApiKey } from '../../../lib/agent/client';
-import { getApiKey, saveKey, setReturnTo, toCoachState, useCoachStore } from '../../shared/coach';
+import { getApiKey, OPEN_COACH_EVENT, saveKey, setReturnTo, toCoachState, useCoachStore } from '../../shared/coach';
 import { useKeyScreenState } from './useKeyScreenState';
 
 vi.mock('../../../lib/agent/client', async importOriginal => ({
@@ -99,6 +99,20 @@ describe('useKeyScreenState', () => {
     await typeAndSubmit('sk-ant-good');
     expect(location.hash).toBe('#/today');
     expect(useCoachStore.getState().returnTo).toBeNull();
+  });
+
+  it('opens the AI coach again on return when the key setup started in the chat, and not otherwise', async () => {
+    check.mockResolvedValue(undefined);
+    const opened = vi.fn();
+    window.addEventListener(OPEN_COACH_EVENT, opened);
+    setReturnTo('#/today');
+    await typeAndSubmit('sk-ant-good');
+    expect(opened).not.toHaveBeenCalled();
+    setReturnTo('#/today', { reopenChat: true });
+    await typeAndSubmit('sk-ant-good');
+    expect(opened).toHaveBeenCalledTimes(1);
+    expect(useCoachStore.getState().reopenChat).toBe(false);
+    window.removeEventListener(OPEN_COACH_EVENT, opened);
   });
 
   it('says Replace when a key is already saved', async () => {

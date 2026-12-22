@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { checkApiKey, mapError } from '../../../lib/agent/client';
-import { saveKey, setReturnTo, useCoachStore } from '../../shared/coach';
+import { requestOpenCoach, saveKey, setReturnTo, useCoachStore } from '../../shared/coach';
 import { useSettings } from '../../shared/settings';
 import { showToast } from '../../toast';
 import { strings } from './strings';
@@ -52,10 +52,11 @@ export function useKeyScreenState(): KeyScreenState {
         if (controller.signal.aborted) return;
         abortRef.current = null;
         saveKey(key);
-        const { returnTo } = useCoachStore.getState();
+        const { returnTo, reopenChat } = useCoachStore.getState();
         setReturnTo(null);
         showToast(replacing ? strings.replacedToast : strings.savedToast);
         location.hash = returnTo ?? '#/more/coach';
+        if (reopenChat) requestOpenCoach(null);
       },
       (error: unknown) => {
         if (controller.signal.aborted) return;
