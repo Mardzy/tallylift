@@ -4,6 +4,7 @@ import { Button } from "@fluentui/react-components";
 import Page from "./Page";
 import GitHubSetup from "./GitHubSetup";
 import type { GitHubConfig } from "./data/github-sync";
+import { DisclaimerNotice, recordDisclaimerAck } from "./shared/disclaimer";
 
 const isAndroid = /android/i.test(navigator.userAgent);
 const btn = { width: "100%", minHeight: 56 } as const;
@@ -30,7 +31,8 @@ export default function FirstRun({ canPickFolder, onSample, onFolder, onStart, o
       <Page title="TallyLift" subtitle="Welcome">
         <div style={{ display: "flex", flexDirection: "column", gap: 18, paddingTop: 24 }}>
           <p style={{ margin: 0, fontSize: 28, lineHeight: 1.2, fontWeight: 700 }}>Log sets fast. Your data stays yours.</p>
-          <Button appearance="primary" size="large" style={btn} onClick={() => setScreen("start")}>Get started</Button>
+          <DisclaimerNotice />
+          <Button appearance="primary" size="large" style={btn} onClick={() => { recordDisclaimerAck(); setScreen("start"); }}>Get started</Button>
         </div>
       </Page>
     );

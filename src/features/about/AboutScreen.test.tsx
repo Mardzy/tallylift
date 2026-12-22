@@ -22,4 +22,13 @@ describe('AboutScreen', () => {
     expect(screen.getByRole('link', { name: /Inspired by/ })).toBeTruthy();
     expect(screen.getByText(/A training log that keeps your data in plain files/)).toBeTruthy();
   });
+
+  it('shows the health and safety text, with the doctor and own-risk lines', () => {
+    render(<AboutScreen back={null} />);
+    const region = screen.getByRole('region', { name: 'Health and safety' });
+    expect(region.textContent).toMatch(/Not medical or professional advice/);
+    expect(region.textContent).toMatch(/Talk to a doctor first/);
+    expect(region.textContent).toMatch(/at your own risk/);
+    expect(region.textContent).toMatch(/Limit of liability/);
+  });
 });
