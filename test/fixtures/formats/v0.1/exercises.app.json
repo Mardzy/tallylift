@@ -1,0 +1,3 @@
+{
+  "Chest Press": { "name": "Chest Press", "kit": "Plate loaded", "side": "", "aliases": ["press"], "equipment": "machine", "primaryMuscles": ["chest"] }
+}

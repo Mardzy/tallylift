@@ -7,6 +7,7 @@ these rules are tested (`pnpm test test/store`) and any change to them goes thro
 |---|---|
 | `test/store-roundtrip.test.ts` | With nothing changed, every file in `sample-data/` and in the coach fixtures comes back byte for byte: logs, `program.md`, `profile.md`, `exercises.md`, directly and through the store. |
 | `test/store-contract.test.ts` | Reading what the coach writes, and writing what the coach would write for the same set, checked against a copy of the coach's own log grammar. Fixtures in `test/fixtures/coach/` are anonymised copies of the shapes in the `training` repo (athlete "alex", made-up numbers). |
+| `test/format-compat.test.ts` | Every folder under `test/fixtures/formats/` (one per released format, made-up data) opens in this version, and unknown fields and sections survive a write. |
 | `test/store-concurrency.test.ts` | A day's file that changed since the app read it never loses that change. |
 | `test/store-logset.test.ts` | Status changes, RPE spellings, CRLF files, comma decimals, miss markers (with a dash inside too), sets under an alias. |
 
@@ -47,6 +48,15 @@ These differences are deliberate: the app reads hand-edited files without failin
 "Next up" counts the days the coach counts as sessions (its `isLifting`): `status: done` with at least one set in
 `## Actual`. Sets on a `planned` or `skipped` day, and cardio-only days, don't move it (`lib/active.ts`
 `startedHistory`, tested in `test/plan-next-up.test.ts`).
+
+## Forward compatibility
+
+Updates keep the user's data folder, so a new version must open what every older version wrote.
+
+- **New versions read all older formats.** `test/fixtures/formats/v<x.y>/` is a made-up data folder written by release `x.y`; `test/format-compat.test.ts` opens each one.
+- **Unknown content is kept, never dropped.** A field, a front matter key, a `## Meta` line, a section or a sidecar entry this version does not understand is read without failing and written back as it was.
+- **Downgrades are not supported.** An older app may not understand files a newer one wrote; uninstalling and reinstalling the older version is the way back.
+- **A release that changes the format adds a new fixture folder in the same PR**, and never edits an old one. The fixtures hold no real training data.
 
 ## Known gaps
 
