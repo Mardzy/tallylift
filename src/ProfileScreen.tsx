@@ -1,9 +1,9 @@
 // Profile: date of birth, height, goals and dated bodyweight entries, written to profile.md (app block only).
 import { useEffect, useRef, useState } from "react";
-import { Button, Input, Textarea } from "@fluentui/react-components";
+import { Button, Input } from "@fluentui/react-components";
 import { dmyToIso, isoToDmy, todayIso } from "../lib/dates";
-import { MEASURES, ageOf, parseProfile, setProfile, validateDate, validateMeasurement, type MeasureKey, type Measurement, validateProfileFields, validateWeight, type Profile as ProfileData } from "../lib/profile";
-import { formatHeight, fromCm, fromKg, heightUnit, parseImperialHeight, precisionError, toKg, weightUnit } from "../lib/units";
+import { MEASURES, parseProfile, setProfile, validateMeasurement, type MeasureKey, type Measurement, validateWeight, type Profile as ProfileData } from "../lib/profile";
+import { fromCm, fromKg, heightUnit, precisionError, toKg, weightUnit } from "../lib/units";
 import type { WritableStore } from "../lib/store/fs-store";
 import Page from "./Page";
 import { useSettings } from "./settings";
@@ -40,56 +40,6 @@ function useProfile(store: WritableStore, revision: number): Loaded | { error: s
     return () => { on = false; };
   }, [store, revision]);
   return s;
-}
-
-function EditForm({ d, store, onChanged }: { d: Loaded; store: WritableStore; onChanged: () => void }) {
-  const p = d.profile;
-  const { units } = useSettings();
-  const [birth, setBirth] = useState(p.birthDate ? isoToDmy(p.birthDate) : "");
-  const [height, setHeight] = useState(p.heightCm ? (units === "metric" ? String(fromCm(p.heightCm, units)) : formatHeight(p.heightCm, units)) : "");
-  const [goals, setGoals] = useState(p.goals.join("\n"));
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [failure, setFailure] = useState<string | null>(null);
-  const save = async () => {
-    const typed = units === "metric" ? height : parseImperialHeight(height);
-    const r = validateProfileFields({ birthDate: birth, height: typed, goals }, units);
-    const precise = r.errors.height ? null : precisionError(typed, units === "metric" ? "Height" : "Height in inches");
-    setErrors(precise ? { ...r.errors, height: precise } : r.errors);
-    if (!r.value || precise) return;
-    try {
-      await store.updateProfile(d.athlete, (md) => setProfile(md, { ...parseProfile(md), ...r.value! }));
-      onChanged();
-      location.hash = "#/profile";
-      showToast("Profile saved");
-    } catch (x) { setFailure(x instanceof Error ? x.message : String(x)); }
-  };
-  return (
-    <form onSubmit={(e) => (e.preventDefault(), void save())} noValidate>
-      <DateField label="Date of birth" value={birth} onChange={setBirth} error={errors.birthDate} />
-      {!birth && p.age !== null && <p style={{ margin: "-6px 0 14px" }}>Age on file: {p.age}. Enter a date of birth to replace it.</p>}
-      {validateDate(birth, "x").iso && <p style={{ margin: "-6px 0 14px" }}>Age: {ageOf({ age: null, birthDate: validateDate(birth, "x").iso ?? null })}</p>}
-      {units === "metric" ? (
-        <label style={field}>Height (cm)
-          <Input aria-label="Height (cm)" inputMode="decimal" aria-invalid={!!errors.height} value={height} onChange={(_, v) => setHeight(v.value)} size="large" style={{ width: "100%", minHeight: 48, marginTop: 4 }} />
-          {errors.height && <p role="alert" style={err}>{errors.height}</p>}
-        </label>
-      ) : (
-        <label style={field}>Height (ft and in)
-          <Input aria-label="Height (ft and in)" inputMode="text" placeholder={`5'8"`} aria-invalid={!!errors.height} value={height} onChange={(_, v) => setHeight(v.value)} size="large" style={{ width: "100%", minHeight: 48, marginTop: 4 }} />
-          {errors.height && <p role="alert" style={err}>{errors.height}</p>}
-        </label>
-      )}
-      <label style={field}>Goals (one per line)
-        <Textarea aria-label="Goals" value={goals} onChange={(_, v) => setGoals(v.value)} resize="vertical" rows={4} style={{ width: "100%", marginTop: 4 }} />
-        {errors.goals && <p role="alert" style={err}>{errors.goals}</p>}
-      </label>
-      {failure && <p role="alert" style={{ color: "crimson" }}>Not saved: {failure}</p>}
-      <div style={{ display: "flex", gap: 14 }}>
-        <Button as="a" href="#/profile" size="large" style={{ flex: 1, minHeight: 52 }}>Cancel</Button>
-        <Button type="submit" appearance="primary" size="large" style={{ flex: 2, minHeight: 52 }}>Save changes</Button>
-      </div>
-    </form>
-  );
 }
 
 function WeightForm({ d, store, date: editing, onChanged }: { d: Loaded; store: WritableStore; date: string | null; onChanged: () => void }) {
@@ -129,13 +79,12 @@ function WeightForm({ d, store, date: editing, onChanged }: { d: Loaded; store: 
 
 export function ProfileEditPage({ store, revision, weight, onChanged }: { store: WritableStore; revision: number; weight: string | null | undefined; onChanged: () => void }) {
   const d = useProfile(store, revision);
-  const title = weight === undefined ? "Edit profile" : weight === null ? "Add bodyweight" : "Edit bodyweight";
+  const title = weight === null ? "Add bodyweight" : "Edit bodyweight";
   return (
     <Page title={title}>
       {!d ? <p>Loading…</p> : "error" in d ? <p role="alert">Couldn't read your data: {d.error}</p>
-        : weight === undefined ? <EditForm d={d} store={store} onChanged={onChanged} />
         : weight && !d.profile.weights.some((w) => w.date === weight) ? <p role="alert">No such entry.</p>
-        : <WeightForm key={weight ?? "new"} d={d} store={store} date={weight} onChanged={onChanged} />}
+        : <WeightForm key={weight ?? "new"} d={d} store={store} date={weight ?? null} onChanged={onChanged} />}
     </Page>
   );
 }
