@@ -382,7 +382,7 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
 
   test("T17 an earlier day opened from Results is a past workout, with a way back", async ({ page }) => {
     await page.goto("/#/history/2026-12-08");
-    await expect(page.locator("header")).toContainText("Past workout");
+    await expect(page.locator("header").last()).toContainText("Past workout");
     await expect(page.getByRole("region", { name: "Past workout" })).toBeVisible();
     await page.getByRole("region", { name: "Past workout" }).getByRole("link", { name: "Back to today's workout" }).click();
     await expect(page.getByRole("region", { name: "Past workout" })).toHaveCount(0);
