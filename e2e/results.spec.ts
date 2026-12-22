@@ -31,7 +31,7 @@ test.describe("Results and past days", { tag: "@results" }, () => {
       await nav(page).getByRole("link", { name: "Train" }).click();
       await expect(page.getByText("Friday 11 December")).toBeVisible(); // Train shows the day under its title
       await page.reload();
-      await expect(page.getByText("Friday 11 December")).toBeVisible(); // Train shows the day under its title // a picked day is not remembered
+      await expect(page.getByText("Friday 11 December")).toBeVisible(); // Train shows the day under its title; a picked day is not remembered
     });
 
     test("the highlighted tab matches where you are", async ({ page }) => {

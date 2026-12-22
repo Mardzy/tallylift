@@ -14,6 +14,8 @@ const useRootBaseClassName = makeResetStyles({
 });
 
 const useStyles = makeStyles({
+  /** An action row that continues the group above it: 12 px from it, not the 20 px that opens a new group. */
+  tight: { paddingTop: tokens.spacingVerticalNone },
   collapsed: { padding: tokens.spacingHorizontalNone },
   current: {
     borderTopColor: tokens.colorBrandStroke1,

@@ -66,7 +66,18 @@ describe('bumpValue', () => {
   });
   it('never goes below 0 and reads text as 0', () => {
     expect(bumpValue('1', -2.5)).toBe('0');
-    expect(bumpValue('BW', 2.5)).toBe('2.5');
+  });
+  it('reads a decimal comma', () => {
+    expect(bumpValue('62,5', 2.5)).toBe('65');
+    expect(bumpValue('62,5', -2.5)).toBe('60');
+  });
+  it('steps a bodyweight offset', () => {
+    expect(bumpValue('BW', 2.5)).toBe('BW+2.5');
+    expect(bumpValue('BW+10', 2.5)).toBe('BW+12.5');
+    expect(bumpValue('BW+10', -2.5)).toBe('BW+7.5');
+    expect(bumpValue('bw - 5', 2.5)).toBe('BW-2.5');
+    expect(bumpValue('bw - 5', -2.5)).toBe('BW-7.5');
+    expect(bumpValue('BW+2.5', -2.5)).toBe('BW');
   });
   it('keeps two decimals', () => expect(bumpValue('0.1', 0.2)).toBe('0.3'));
 });
