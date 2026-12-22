@@ -54,11 +54,14 @@ place and break the order), and no part may have a leading zero. `pnpm version:s
    git tag v0.1.1 && git push origin v0.1.1
    ```
 
-3. `.github/workflows/release.yml` runs. It checks the tag equals `version` in `tauri.conf.json` (it fails with the
+3. `.github/workflows/release.yml` runs. It checks the tagged commit is on `main` and the tag equals `version` in `tauri.conf.json` (it fails with the
    two values if not), runs lint, typecheck and unit tests, builds a release-signed universal APK, and creates the
    GitHub Release with generated notes. Below `1.0.0` the release is marked **pre-release**.
 4. The release carries `TallyLift-<version>.apk` and `TallyLift-<version>.apk.sha256`. Obtainium and the in-app update
    row read that release. Check the download with `sha256sum -c TallyLift-<version>.apk.sha256`.
+
+If the `release` environment has a required reviewer, the build job waits for their approval in the Actions run
+(a dry run waits too). Approve it there.
 
 A wrong tag is fixed by deleting the release and the tag (`gh release delete v0.1.1 --cleanup-tag`), fixing, and
 tagging again. Never reuse a version number that someone may have installed: `versionCode` has to rise.
@@ -66,7 +69,8 @@ tagging again. Never reuse a version number that someone may have installed: `ve
 ### Dry run
 
 Actions > release > Run workflow builds and signs the same APK and uploads it as a workflow artifact
-(`TallyLift-<version>-dry-run`, kept 7 days). It publishes nothing and needs no tag. Do this before the first tag, and
+(`TallyLift-<version>-dry-run`, kept 1 day). It is a real signed APK, so anyone who can read the repository can
+download it during that day; delete the artifact from the run page when you have installed it. It publishes nothing and needs no tag. Do this before the first tag, and
 install the artifact on a phone.
 
 ### Secrets and the `release` environment

@@ -21,7 +21,17 @@ jobs:
       prerelease: ${{ steps.version.outputs.prerelease }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: ./.github/actions/setup
+      - name: Tagged commit is on main
+        if: github.ref_type == 'tag'
+        run: |
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error title=Tag is not on main::$GITHUB_SHA is not on main. Release only commits that were merged (docs/releasing.md)."
+            exit 1
+          fi
       - name: Version matches the tag
         id: version
         env:
@@ -102,7 +112,7 @@ jobs:
         with:
           name: TallyLift-${{ needs.verify.outputs.version }}-dry-run
           path: release/*
-          retention-days: 7
+          retention-days: 1
       - name: Publish the GitHub Release
         if: github.event_name == 'push'
         env:
