@@ -19,7 +19,7 @@ disk; clear the site's data to reset it. First time with pnpm or Node? See [CONT
 
 ## Not yet built
 
-Rest timer, gym profiles, sync.
+Gym profiles.
 
 ## Learn more
 
