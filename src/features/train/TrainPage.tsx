@@ -1,12 +1,14 @@
 import type * as React from 'react';
 import { SessionPickerSheet } from './SessionPickerSheet';
+import { useTrainScreenContext } from './TrainContext';
 import { TrainTitleBar } from './TrainTitleBar';
 import { useTrainWorkoutStyles } from './useTrainWorkoutStyles.styles';
 import { WeekSheet } from './WeekSheet';
 
 /** The frame every state of Train shares: the title bar, the content column and the sheets the bar opens. */
 export function TrainPage({ children }: { children: React.ReactNode }) {
-  const c = useTrainWorkoutStyles({});
+  const wide = useTrainScreenContext(s => s.wide && s.mode === 'workout');
+  const c = useTrainWorkoutStyles({ wide });
   return (
     <main>
       <TrainTitleBar />

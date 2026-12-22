@@ -77,6 +77,7 @@ export const strings = {
   warmup: '5 easy warm-up reps · every set to failure',
   doneCount: ({ done, total }: { done: number; total: number }) => `${done}/${total} done`,
   exercises: 'Exercises',
+  openExercise: 'Open exercise',
   done: 'Done',
   tick: '✓',
   lastDate: (date: string) => `· ${date}`,
