@@ -91,7 +91,7 @@ the reason. The steps, labels and each agent's instructions are in [.claude/loop
 - The PR for a UI change embeds before and after phone-size screenshots, plus a side-by-side, committed under
   `docs/screenshots/<change>/`.
 
-**Done means**: the acceptance criteria are ticked, the code follows the [Code rules](AGENTS.md#code-rules), the silo's
+**Done means**: the acceptance criteria are ticked, the code follows the [Code rules](AGENTS.md#code-rules) (a new or changed `src/ui` component has its story), the silo's
 own checks pass (CI is required to merge), and the adversarial review passed. Paul tries UI changes on his phone after
 they merge; if one is broken, revert first.
 

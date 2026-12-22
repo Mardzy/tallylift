@@ -342,6 +342,17 @@ export default defineConfig(
     rules: { 'no-restricted-syntax': ['error', ...newCodeSyntax, ...rawValueSyntax] },
   },
 
+  {
+    // Stories show a component with sample text, so rule 3 (UI text) is off. Rules 1 (no style props), 2 (tokens
+    // only, which lives in `*.styles.ts`, not in stories) and 7 (imports point down) stay. `*.mdx` pages are not linted at all (no MDX parser is configured), so they
+    // need no entry; listing them here would make ESLint pick them up without the plugins.
+    files: ['**/*.stories.{ts,tsx}'],
+    rules: {
+      'react/jsx-no-literals': 'off',
+      'no-restricted-syntax': ['error', newCodeSyntax[0]],
+    },
+  },
+
   // Legacy quarantine: rules today's code breaks, off everywhere except the new folders. Each cleanup slice moves
   // files into the new folders; once nothing legacy breaks a rule, delete its line here.
   {

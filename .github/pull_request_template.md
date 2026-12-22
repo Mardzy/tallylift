@@ -10,6 +10,7 @@ Closes #
 - [ ] New code is in `src/app`, `src/ui`, `src/shared` or `src/features` and follows the [Code rules](../blob/main/AGENTS.md#code-rules): no inline styles, tokens only, text from `strings.ts`, state hook / context / presentational, small files
 - [ ] No `eslint-disable` without a reason in the same comment
 - [ ] Logic has tests next to it (pure functions and hooks)
+- [ ] Story added or updated for every new or changed `src/ui` component (with `autodocs` and TSDoc), or no `src/ui` change
 - [ ] Legacy files this replaces are deleted
 - [ ] Checks pass locally: `pnpm lint && pnpm format:check && pnpm check && pnpm build`, plus `pnpm e2e --grep @<tag>`
 

@@ -58,7 +58,6 @@ export const errorStrings = {
   stepLimit: "The AI coach stopped after too many steps. Say what's still to do and it will carry on.",
   notFound: "The AI coach couldn't find that, so that change was not written.",
   notFoundPick: 'Did you mean one of these?',
-  undoStale: 'Your log changed on another device, so nothing was undone.',
   stale: 'Your log changed on another device while the AI coach was working, so that change was not written.',
 };
 
@@ -69,4 +68,43 @@ export const noKeyStrings = {
     'Log and change things by typing. It uses your own Anthropic API key, billed to you, and your key never leaves this device.',
   setUp: 'Set up the AI coach',
   notNow: 'Not now',
+};
+
+/** The action line and the Undone line (#175). Parts of a line come from `actionText.ts`. */
+export const actionStrings = {
+  undo: 'Undo',
+  undoNamed: ({ what }: { what: string }) => `Undo ${what}`,
+  undone: 'Undone',
+  alreadyUndone: 'Already undone',
+  undoStale: 'Your log changed on another device, so nothing was undone.',
+  undoFailed: 'Something went wrong, so nothing was undone.',
+  today: 'today',
+  /** A set as "80 kg × 8". */
+  set: ({ load, reps }: { load: string; reps: string }) => `${load} × ${reps}`,
+  loadWithUnit: ({ load, unit }: { load: string; unit: string }) => `${load} ${unit}`,
+  logged: ({ exercise, sets, first }: { exercise: string; sets: string; first: number }) =>
+    `Logged ${exercise} ${sets}, set ${first}`,
+  loggedMany: ({ exercise, sets, first, last }: { exercise: string; sets: string; first: number; last: number }) =>
+    `Logged ${exercise} ${sets}, sets ${first}–${last}`,
+  changedSet: ({ exercise, set, before, after }: { exercise: string; set: number; before: string; after: string }) =>
+    `Changed ${exercise} set ${set}: ${before} → ${after}`,
+  deletedSet: ({ exercise, set, was }: { exercise: string; set: number; was: string }) =>
+    `Deleted ${exercise} set ${set}: ${was}`,
+  startedSession: ({ session }: { session: string }) => `Started ${session}`,
+  addedBodyweight: ({ weight, date }: { weight: string; date: string }) => `Added bodyweight ${weight}, ${date}`,
+  changedBodyweight: ({ weight, date }: { weight: string; date: string }) => `Changed bodyweight to ${weight}, ${date}`,
+  addedMeasurements: ({ list, date }: { list: string; date: string }) => `Added ${list}, ${date}`,
+  changedMeasurements: ({ list, date }: { list: string; date: string }) => `Changed ${list}, ${date}`,
+  deletedEntry: ({ what, date }: { what: string; date: string }) => `Deleted ${what}, ${date}`,
+  bodyweightEntry: 'bodyweight',
+  measurementEntry: 'measurements',
+  changedProfile: 'Changed your profile',
+  fallback: 'Changed your data',
+  /** What an Undo button names for each change. */
+  undoSet: ({ exercise, set }: { exercise: string; set: string }) => `${exercise} ${set}`,
+  undoSession: ({ session }: { session: string }) => session,
+  undoBodyweight: ({ weight }: { weight: string }) => `bodyweight ${weight}`,
+  undoMeasurements: ({ list }: { list: string }) => list,
+  undoProfile: 'profile change',
+  undoFallback: 'last change',
 };

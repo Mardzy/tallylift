@@ -2,7 +2,7 @@ import { expect, test, type Page, type Route } from '@playwright/test';
 import { mockChat } from './chat-mock';
 import { appHooks, clearErrors, more } from './helpers';
 
-// Silo: the AI coach. This file holds its settings part (#127), its sheet and side panel (#168), its conversation (#174) and its button (#130).
+// Silo: the AI coach. This file holds its settings part (#127), its sheet and side panel (#168), its conversation (#174), its action line and Undo (#175) and its button (#130).
 // Run alone with `pnpm e2e --grep @chat`. api.anthropic.com is always mocked: no real call, no real key.
 appHooks();
 
@@ -412,6 +412,62 @@ const leftHanded = async (page: Page) => {
   );
   await page.reload();
 };
+
+// The action line and Undo (#175).
+/** The sample session's day file, as written to the browser demo's files. */
+const dayFile = (page: Page) =>
+  page.evaluate(() => {
+    const files = JSON.parse(localStorage.getItem('tallylift.demoFiles') ?? '{}') as Record<string, string>;
+    return Object.entries(files).find(([k]) => k.endsWith('/log/2026-12-11.md'))?.[1] ?? '';
+  });
+
+const logged = async (page: Page) => {
+  await mockChat(page, [{ tools: [['log_sets', { sets: [{ load: 80, reps: 8 }] }]] }, { text: 'Done.' }]);
+  await openChat(page);
+  await send(page, '80 for 8');
+  await expect(page.getByRole('log').getByText('Done.')).toBeVisible();
+};
+
+test.describe('AI coach action line and Undo', { tag: '@chat' }, () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.clock.setFixedTime(new Date(`${DAY}T18:00:00`));
+  });
+
+  test('a write shows as one line with Undo named for it; Undo removes the set from the file and from Train', async ({
+    page,
+  }) => {
+    await logged(page);
+    const line = page.getByRole('log').getByRole('status');
+    await expect(line).toContainText(/Logged .* 80 kg × 8, set \d/);
+    expect(await dayFile(page)).toContain('80');
+
+    await page.getByRole('button', { name: /^Undo .*80 kg × 8$/ }).click();
+    await expect(line).toContainText('Undone');
+    await expect(page.getByRole('button', { name: /^Undo/ })).toHaveCount(0);
+    expect(await dayFile(page)).not.toContain('80');
+
+    await page.getByRole('button', { name: 'Close' }).click();
+    await expect(page.locator('table tbody tr').first()).not.toContainText('80');
+  });
+
+  test('Undo after the file changed elsewhere says so, changes nothing and stays available', async ({ page }) => {
+    await logged(page);
+    // Train edits the same set: the file is no longer what the AI coach wrote.
+    await page.getByRole('button', { name: 'Close' }).click();
+    await page.getByRole('button', { name: 'Edit set 1' }).click();
+    await page.getByLabel('Reps', { exact: true }).fill('12');
+    await page.getByRole('button', { name: 'Update set 1' }).click();
+    const changed = await dayFile(page);
+    expect(changed).toContain('80');
+    await openChat(page);
+
+    await page.getByRole('button', { name: /^Undo/ }).click();
+    await expect(page.getByRole('log').getByRole('status')).toContainText('nothing was undone');
+    expect(await dayFile(page)).toBe(changed);
+    await expect(page.getByRole('button', { name: /^Undo/ })).toBeVisible();
+  });
+});
 
 test.describe('AI coach button', { tag: '@chat' }, () => {
   test.beforeEach(async ({ page }) => {
