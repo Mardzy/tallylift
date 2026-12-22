@@ -60,5 +60,6 @@ CI is the bar. Every job has a local command in [docs/ci.md](docs/ci.md#checks);
 - No real training data in this repo: [Sample data](docs/data-format.md#sample-data).
 - Stay inside your issue's Scope. Anything another silo needs goes on that silo's issue.
 - A UI change's PR embeds before and after screenshots, and visual baselines change only through the
-  `update screenshots` workflow: [CONTRIBUTING.md](CONTRIBUTING.md#how-to-work-an-issue).
+  `update screenshots` workflow: [CONTRIBUTING.md](CONTRIBUTING.md#how-to-work-an-issue). A PR is gated on the phone
+  size only and updates only phone baselines; never refresh the other sizes inside a feature PR.
 - The data format is shared with the coach plugin: changes follow [lib/store/CONTRACT.md](lib/store/CONTRACT.md).

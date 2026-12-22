@@ -173,13 +173,49 @@ jobs:
             playwright-report/
             test-results/
 
-  # Screenshots are compared inside the same Playwright image that makes the baselines
-  # (see screenshots.yml), so fonts and rendering match exactly. One job per form factor, in parallel, so a red job
-  # names the size and the whole check takes about as long as one size. The sizes must match e2e/visual/sizes.ts.
+  # Screenshots are compared inside the same Playwright image that makes the baselines (see screenshots.yml), so
+  # fonts and rendering match exactly. A PR is gated on the phone size only: it takes every screen, and it is the only
+  # size whose baselines a PR updates. The other sizes run in `visual-more` after a merge (see below).
   visual:
-    name: visual (${{ matrix.group.name }})
+    name: visual (phone)
     needs: changes
     if: needs.changes.outputs.visual == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
+      options: --init
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: pnpm exec playwright test --project=visual-phone
+      - name: How to accept the change
+        if: failure()
+        run: |
+          {
+            echo "### visual (phone) differs from its baselines"
+            echo
+            echo "The \`visual-report-phone\` artifact has the expected, actual and diff image of each screen."
+            echo "If the change is intended, add the \`update-screenshots\` label to the PR, or run **Actions > update screenshots**"
+            echo "on the branch (the default size is phone), then run \`scripts/adopt-baselines.sh <branch>\`."
+          } >> "$GITHUB_STEP_SUMMARY"
+      # The HTML report shows expected, actual and diff for each failed screenshot.
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: visual-report-phone
+          path: |
+            playwright-report/
+            test-results/
+
+  # The other six sizes, on pushes to main and manual runs only, never on a PR. Advisory: a red job is not part of
+  # `ci` and blocks nothing. It means those baselines have drifted from main; refresh them with `update screenshots`
+  # (sizes `rest`) in one PR (docs/ci.md). The sizes here and the phone job must cover e2e/visual/sizes.ts.
+  visual-more:
+    name: visual more (${{ matrix.group.name }})
+    needs: changes
+    if: needs.changes.outputs.visual == 'true' && github.event_name != 'pull_request'
+    continue-on-error: true
     runs-on: ubuntu-latest
     timeout-minutes: 8
     container:
@@ -189,9 +225,8 @@ jobs:
       fail-fast: false
       matrix:
         group:
-          - { name: phones, sizes: 'phone phone-landscape' }
-          - { name: tablets, sizes: 'tablet tablet-landscape' }
-          - { name: desktops, sizes: 'laptop desktop wide' }
+          - { name: more-1, sizes: 'phone-landscape tablet tablet-landscape' }
+          - { name: more-2, sizes: 'laptop desktop wide' }
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
@@ -202,17 +237,15 @@ jobs:
           args=""
           for size in $SIZES; do args="$args --project=visual-$size"; done
           pnpm exec playwright test $args
-      - name: How to accept the change
+      - name: How to refresh the baselines
         if: failure()
         run: |
           {
-            echo "### visual (${{ matrix.group.sizes }}) differs from its baselines"
+            echo "### visual (${{ matrix.group.sizes }}) differs from its baselines on main"
             echo
-            echo "The \`visual-report-${{ matrix.group.name }}\` artifact has the expected, actual and diff image of each screen."
-            echo "If the change is intended, add the \`update-screenshots\` label to the PR, or run **Actions > update screenshots**"
-            echo "on the branch with the sizes above (or \`all\`), then run \`scripts/adopt-baselines.sh <branch>\`."
+            echo "Advisory: this blocks nothing. Run **Actions > update screenshots** on a branch with sizes \`rest\`,"
+            echo "then \`scripts/adopt-baselines.sh <branch>\`, and open one PR with the new images."
           } >> "$GITHUB_STEP_SUMMARY"
-      # The HTML report shows expected, actual and diff for each failed screenshot.
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
