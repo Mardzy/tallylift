@@ -21,7 +21,7 @@ Until the two are shared as a package, **a parser fix in one must be mirrored in
 | File | What | Silo |
 |---|---|---|
 | `store/types.ts` | `TrainingStore`: the one interface everything reads data through | 1 |
-| `store/fs-store.ts` | `TrainingStore` over a small `DataFs` interface (read, write, list, exists, mkdirp, remove) | 1 |
+| `store/fs-store.ts` | `TrainingStore` over a small `DataFs` interface (read, write, list files, list folders, exists, mkdirp, remove) | 1 |
 | `store/memory-fs.ts` | `DataFs` in memory: the browser demo and tests | 1 |
 | `store/node-fs.ts` | `DataFs` over a folder with `node:fs`: tests and scripts | 1 |
 | `store/synced-fs.ts` | `DataFs` over a local copy, synced with a GitHub repo: queue, one-commit pushes, merges and conflicts | sync (#16) |
