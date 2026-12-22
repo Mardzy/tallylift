@@ -52,7 +52,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       const day = page.getByRole('main').locator('a[href="#/history/2026-12-08"]');
       await expect(day).toBeVisible();
       await day.click(); // opens that day as a past workout, under Results
-      await expect(page.locator('header').last()).toContainText('Tuesday 8 December');
+      await expect(page.getByRole('region', { name: 'Past workout' })).toContainText("Dec. 8 '26");
       await expect(nav.getByRole('link', { name: 'Results' })).toHaveAttribute('aria-current', 'page');
       await more(page, /^Profile/);
       await expect(page.getByRole('region', { name: 'Measurements' })).toBeVisible();
