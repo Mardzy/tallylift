@@ -148,7 +148,7 @@ ESLint reports text in JSX, text props and `showToast(…)` calls; `test/code-ru
 
 Every `src/ui` component has a `<Name>.stories.tsx` next to it (Code rule 10): `title: 'ui/<Name>'`,
 `tags: ['autodocs']`, a TSDoc comment on the component's props and on each story (autodocs prints them), and one story
-per appearance and state, so the stories are what a reviewer, the docs site and the visual tests all look at. Use
+per appearance and state, so the stories are what a reviewer, the docs site and an agent (`pnpm stories:run`, `pnpm stories:shots`) look at. Stories have no screenshot baselines: visual regression covers the app's screens only. Use
 `src/ui/Button/Button.stories.tsx` as the shape, with a TSDoc comment on every story. Stories show sample text, so they are exempt from rule 3 (UI text); rules 1, 2 and 7
 still apply. Run them with `pnpm storybook` ([docs/development.md](development.md#storybook)).
 

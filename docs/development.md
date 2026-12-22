@@ -49,6 +49,9 @@ The design docs live in Storybook: **Docs > Tokens** (every token value, compute
 Every `src/ui` component has a story with autodocs and TSDoc ([Code rule 10](../AGENTS.md#code-rules)); a unit test
 fails without one. Stories are exempt from rule 3 (UI text) only.
 
+Stories are documentation and the way agents see and run a component (`pnpm stories:run`, `pnpm stories:shots`, on
+demand). Visual regression covers the app's screens only: there are no story baselines.
+
 **Reproduce a bug from a flow story.** (Bugs outside the UI say "none (not a UI bug)".) A bug report's **Flow story** field names the story that shows it (for example
 `ui-button--disabled`). Open it in `pnpm storybook` at `?path=/story/<id>`, or run `pnpm stories:run <id>` to see it fail
 without a browser. With "none, add one", the fix adds a story that reproduces the bug first, then makes it pass.
