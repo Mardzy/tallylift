@@ -29,4 +29,4 @@ no account.
 
 ---
 
-Building or contributing? See [docs/development.md](docs/development.md).
+Building or contributing? See [docs/development.md](docs/development.md). The [component and design docs](https://mardzy.github.io/tallylift/) are published daily.
