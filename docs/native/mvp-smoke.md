@@ -15,7 +15,8 @@ the run. Keep this file in step with the app: a PR that changes a journey update
 - [ ] You have the **release APK** of the candidate (signed, from the GitHub Release or `pnpm android:build`), not a debug build
 - [ ] You have the **previous release APK** (N) as well, for section 12
 - [ ] The phone has a normal network connection, and a GitHub fine-grained token with Contents read and write on a
-      scratch copy of the training repo (not the real one) for section 9
+      scratch copy of the training repo (not the real one) for section 9. Sync can only be connected on a fresh install
+      (or after Settings, **Change data folder**), so do section 9 on its own fresh install after section 8
 - [ ] An Anthropic API key you can spend a little on, for section 10
 - [ ] No older TallyLift is installed, unless you are doing section 12 on purpose
 
@@ -23,16 +24,18 @@ App id: `app.tallylift`. Release candidate version: ______
 
 ## 1. First run
 
-- [ ] Open the app. It shows the welcome screen with **Get started**; the screen says tapping it means you agree to the
-      Health and safety text
+- [ ] Open the app on a fresh install. It shows the welcome screen with **Get started** and the Health and safety notice;
+      the screen says tapping it means you agree to that text
+- [ ] Tap **Get started**. "How do you want to start?" offers **Build my split**, **Start empty**, **Import a shared split**
+      (disabled, "Coming soon"), **Sync with GitHub** and **Try with sample data**
 - [ ] "Use an existing data folder" is **not** offered (hidden on Android on purpose)
+- [ ] **Back** returns to the welcome screen
 - [ ] **Try with sample data** opens Train with a sample workout and prefilled targets
 - [ ] More, About, **Health and safety** shows the notice (not medical advice, talk to a doctor first)
-- [ ] Start again (clear the app's storage in Android settings), tap **Get started** with no sample data: Train shows
-      "No active split" and **Build my split**
-- [ ] **Build my split** walks you through naming a split, adding sessions and exercises, and saving. Train then shows
-      the first session as "Up next"
-- [ ] Leave the builder half-way (press Back out of it): More or Train offers "Unfinished split" with **Continue**
+- [ ] Clear the app's storage in Android settings, **Get started**, **Start empty**: Train shows "No active split" and **Build my split**
+- [ ] Clear storage again, **Get started**, **Build my split** walks you through naming a split, adding sessions and
+      exercises, and saving. Train then shows the first session as "Up next"
+- [ ] Leave the builder half-way (press Back out of it): Train (or Splits) offers "Unfinished split" with **Continue**
       and **Discard draft**. **Continue** returns to where you stopped
 
 ## 2. Plan and rotation
@@ -49,9 +52,11 @@ App id: `app.tallylift`. Release candidate version: ______
 - [ ] Tap Save. The set shows in the exercise straight away, and a second set can follow
 - [ ] Tap a logged set, change the weight, save: the set shows the new value
 - [ ] Delete a logged set: it goes, with an **Undo** that brings it back
-- [ ] The rest timer starts after a set and counts down; it can be dismissed *(when it ships)*
-- [ ] Log an exercise from a session you did not plan (add an exercise to today): it appears under today
-- [ ] Mark the workout **done**. The Train screen shows it as logged, and Results lists it
+- [ ] After a set is saved a **Rest m:ss** counter counts up under the set entry (for example "Rest 1:24"); after the
+      next set it restarts at 0:00. It is not saved and has no alert
+- [ ] Tap **Mark exercise done**: it shows "✓ Done" and the count reads "n/m done"; **Reopen** undoes it
+- [ ] Mark every exercise done: the screen shows **Session complete**, and Results lists the day
+- [ ] To log an exercise that is not in today's session, use More, **Quick add** (section 4)
 - [ ] Swipe the app away from recent apps (a real close), reopen: it opens on Train and every set is still there
 - [ ] Android Back from a sub-screen goes back inside the app; Back on the main screen leaves the app
 
@@ -59,7 +64,7 @@ App id: `app.tallylift`. Release candidate version: ______
 
 - [ ] On Train, **Pick a day** and choose a day you logged. Its sets show
 - [ ] "Older days: open Results" leads to Results for days outside the strip
-- [ ] Log a set on a past day (More, **Quick add**); it shows on that day and in Results
+- [ ] Log a set on a past day (More, **Quick add**, which logs a set on any day for any exercise); it shows on that day and in Results
 
 ## 5. Results and review
 
@@ -86,16 +91,20 @@ App id: `app.tallylift`. Release candidate version: ______
 
 ## 8. Settings
 
-- [ ] More, **Settings**: switch the theme between light and dark; the whole app follows, and it stays after a restart
-- [ ] Switch units between kg and lb; Train, Profile and Results show the new unit
-- [ ] Turn on **Left-handed**: the primary controls and the bottom bar move to the left; turn it off and they return
-- [ ] Leave the sample data (when you started with it): your own data starts empty and the sample sets are gone *(when it ships)*
+- [ ] More, **Settings**: switch the theme between **Light**, **Dark** and **System**; the whole app follows, and it stays after a restart
+- [ ] Switch units between **Metric (kg, cm)** and **Imperial (lb, in)**; Train, Profile and Results show the new unit
+- [ ] Turn on **Left-handed mode**: the primary controls and the bottom bar move to the left; turn it off and they return
+- [ ] **Change data folder** returns to the first-run screens without deleting the data on the phone *(starting over from sample data to your own data is not built yet)*
 
 ## 9. GitHub sync
 
-- [ ] More, **GitHub sync**, enter `owner/repo`, the branch and the token, **Connect**. It reports connected, and a wrong
-      token shows an error and does not connect
-- [ ] Log a set, then **Sync now**. In GitHub, the repo has one new commit like `Log 2026-12-22 (TallyLift, Android)`
+Sync is connected at first run, so use a fresh install (clear storage) or, in Settings, **Change data folder**. More,
+**GitHub sync** only appears once sync is connected.
+
+- [ ] Welcome, **Get started**, **Sync with GitHub**. Enter `owner/repo`, the branch and the token, **Connect**. A wrong
+      token shows an error and does not connect; **Back** returns to "How do you want to start?"
+- [ ] With a good token it connects and opens Train with the repo's data. More now shows **GitHub sync**
+- [ ] Log a set, then More, GitHub sync, **Sync now**. In GitHub, the repo has one new commit like `Log 2026-12-22 (TallyLift, Android)`
 - [ ] Change a log file on GitHub (a different line), then **Sync now**: the change arrives on the phone, your set stays
 - [ ] Make both sides change the same set line, then **Sync now**: the file shows under "Files that need a choice";
       **Keep mine** pushes yours, **Keep GitHub's** sets your copy aside and it shows under "Set-aside copies" with
@@ -123,11 +132,16 @@ App id: `app.tallylift`. Release candidate version: ______
 
 Needs the previous release APK (N) and the candidate (N+1), signed with the same release key.
 
-- [ ] Install N: `adb install -r <N>.apk` prints `Success`. Open it and start with sample data or your own
-- [ ] Log a set. If you use sync, leave one change **unsynced** (airplane mode, section 14, then log a set)
-- [ ] Install N+1 over it: `adb install -r <N+1>.apk` prints `Success`; do not uninstall first
+Do it once the way a user will (Obtainium or tapping the APK), and once with adb if you want the exact output.
+
+- [ ] Install N: through Obtainium (add `Mardzy/tallylift` as a GitHub source) or by opening the downloaded APK on the
+      phone, or `adb install -r <N>.apk` (prints `Success`). Open it and start with sample data or your own
+- [ ] Log a set. If sync is connected (section 9), leave one change **unsynced** (airplane mode, section 14, then log a set)
+- [ ] Install N+1 over it without uninstalling: Obtainium offers the update and installs it, or tap the new APK and
+      choose Update, or `adb install -r <N+1>.apk` (`Success`). Android does not ask you to uninstall, and does not say
+      the app is from a different signer
 - [ ] Open it. It opens on Train, not the welcome screen, and the set you logged is still there
-- [ ] More, About shows the N+1 version; `aapt dump badging` shows `package: name='app.tallylift'` and a larger `versionCode`
+- [ ] More, About shows the N+1 version ("Version x.y.z"); `aapt dump badging` shows `package: name='app.tallylift'` and a larger `versionCode`
 - [ ] Settings, theme, units and the GitHub connection are as you left them
 - [ ] The unsynced change from before the update still pushes on **Sync now**
 - [ ] The AI coach key is still set (no need to enter it again)
@@ -146,10 +160,12 @@ Needs the previous release APK (N) and the candidate (N+1), signed with the same
 
 ## 14. Offline
 
+The sync steps need sync connected as in section 9; without it, skip them and write "sync not connected".
+
 - [ ] Turn on airplane mode. Open the app: it opens on Train as usual
 - [ ] Log a set, fix it, and mark the day done; nothing waits or errors about the network
 - [ ] The AI coach says it cannot reach the network and does not lose what you typed
-- [ ] GitHub sync shows the change waiting, not an error
+- [ ] With sync connected (section 9): More, GitHub sync shows the change waiting, not an error
 - [ ] Turn airplane mode off. Within a minute the app syncs on its own, or **Sync now** does; GitHub gets the commit
 
 ## 15. Report
