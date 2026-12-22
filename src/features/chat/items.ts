@@ -99,3 +99,10 @@ export function failUnsettled(items: ChatItem[], proposal: string): ChatItem[] {
       : item,
   );
 }
+
+/** Proposals still waiting become cancelled (the loop drops them when a new message is sent). */
+export function cancelWaiting(items: ChatItem[]): ChatItem[] {
+  return items.map(item =>
+    item.kind === 'proposal' && item.state === 'waiting' ? { ...item, state: 'cancelled' } : item,
+  );
+}
