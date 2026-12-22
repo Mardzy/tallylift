@@ -21,6 +21,11 @@ disk; clear the site's data to reset it. First time with pnpm or Node? See [CONT
 `pnpm build-storybook` writes `storybook-static/` (with `index.json`, the list of stories). Viewports are the visual
 tests' sizes (`e2e/visual/sizes.ts`).
 
+Without a dev server, an agent can run one story or look at renders: `pnpm stories:run <story-id>` runs the story's
+`play` function and prints PASS or FAIL (a story with no `play` passes once it renders), the console errors and a screenshot path (exit 1 on FAIL), and
+`pnpm stories:shots <story-id | area>` writes a PNG per story (an area is an id prefix such as `ui-button`). Both serve
+`storybook-static/` (building it first if missing) with Playwright and write to `test-results/stories/`, or `--out <folder>`.
+
 ### Docs site
 
 Storybook is published as the docs site: <https://mardzy.github.io/tallylift/> (stories, **Docs > Tokens**,
