@@ -20,6 +20,7 @@ import {
   type ChatItem,
   type ChatStatus,
   type NewItem,
+  withCalls,
   withoutNotices,
 } from './items';
 
@@ -102,6 +103,7 @@ export function useChatState(options: ChatOptions): ChatState {
     abort.current = null;
     const ending = endOf(result);
     if (ending) add(ending);
+    if (result.status === 'paused') setItems(list => withCalls(list, id => latest.current.env.writes.proposal(id)));
     setStatus(result.status === 'paused' ? 'paused' : 'idle');
   };
 
@@ -131,6 +133,8 @@ export function useChatState(options: ChatOptions): ChatState {
     await run(signal => loop.resume(proposal, decision, signal));
     // An apply that reported no action did not go through: its failure is already in the transcript.
     setItems(list => failUnsettled(list, proposal));
+    // The pressed button left the page with its card: keep the person's place by going back to the composer.
+    composer.focusComposer();
   });
 
   const undo = useUndoState({ latest, generation, queryClient, setItems });

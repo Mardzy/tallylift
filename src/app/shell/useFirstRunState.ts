@@ -5,13 +5,19 @@ import { useEventCallback } from '@fluentui/react-components';
 import { dirFor, disconnect, githubFs } from '../../data/github-sync';
 import { seed } from '../../data/sample';
 import { tauriFs } from '../../data/tauri-fs';
-import { COACH, type FirstRunProps, type StartKind } from '../../FirstRun';
+import type { GitHubConfig } from '../../data/github-sync';
+import { COACH, type FirstRunProps, type StartKind } from '../../features/first-run';
 import { setFirstRun } from '../../shared/onboarding';
 import { BROWSER_DIR, clearDemoFiles, saveDemoFiles } from '../dataFolder';
 import { useStoreContext } from '../storeContext';
 
 /** What the welcome screen needs to open a data folder: the browser demo, the app's own folder, GitHub or a picked folder. */
-export function useFirstRunState(): FirstRunProps {
+export interface FirstRunState extends Omit<FirstRunProps, 'renderGitHub'> {
+  /** After a GitHub repo was connected (token checked and saved). */
+  onGitHub: (config: GitHubConfig) => Promise<void>;
+}
+
+export function useFirstRunState(): FirstRunState {
   const { onPulled, setDir } = useStoreContext(s => s);
 
   const onStart = useEventCallback(async (files: Record<string, string>, kind: StartKind) => {
@@ -51,7 +57,7 @@ export function useFirstRunState(): FirstRunProps {
     setDir(target);
   });
 
-  const onGitHub = useEventCallback(async (config: Parameters<FirstRunProps['onGitHub']>[0]) => {
+  const onGitHub = useEventCallback(async (config: GitHubConfig) => {
     // First pull before showing anything, so the screens open on the repo's data.
     const synced = githubFs(onPulled);
     const result = synced ? await synced.sync() : { ok: false as const, error: 'Not connected.' };

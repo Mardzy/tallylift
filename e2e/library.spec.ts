@@ -6,7 +6,7 @@ appHooks();
 
 const openFilter = async (page: Page) => {
   await page.getByRole("button", { name: /^Filter/ }).click();
-  const sheet = filterSheet(page); // by label, not role: see #218
+  const sheet = filterSheet(page);
   await expect(sheet).toBeVisible();
   return {
     sheet,
@@ -61,6 +61,13 @@ test.describe("Exercise library", { tag: "@library" }, () => {
       await last.button("Clear").click();
       await last.button(/Show/).click();
       await count(page, "61 of 61 exercises");
+    });
+
+    test("the Filter bottom sheet takes focus and is not hidden from assistive technology (#218)", async ({ page }) => {
+      const { sheet } = await openFilter(page);
+      await expect(sheet).toBeFocused();
+      await expect(sheet).not.toHaveAttribute("aria-hidden", "true");
+      await expect(sheet.getByRole("button", { name: /^Show/ })).toBeVisible();
     });
 
     test("Filter opens a dialog from 600 px", async ({ page }) => {

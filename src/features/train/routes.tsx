@@ -1,16 +1,14 @@
 import exercises from '../../../exercises.json';
 import type { ExerciseNames } from '../../../lib/types';
-import LogSet from '../../LogSet';
 import OneOff from '../../OneOff';
-import Page from '../../Page';
 import type { Route } from '../../routes';
 import { OverviewScreen } from './OverviewScreen';
-import { strings } from './strings';
+import { QuickAddScreen } from './QuickAddScreen';
 import { TrainScreen } from './TrainScreen';
 
 const library = exercises as ExerciseNames;
 
-/** Train today, logging a workout on the spot, and Quick add. Still the screens as they are. */
+/** Train today, logging a workout on the spot (still as it was), and Quick add. */
 export const routes: Route[] = [
   {
     path: 'today',
@@ -34,11 +32,8 @@ export const routes: Route[] = [
   {
     path: 'profile/quick-add',
     tab: 'more',
+    titled: true,
     parent: () => '#/more',
-    render: c => (
-      <Page title={strings.quickAddTitle}>
-        <LogSet store={c.store} dir={c.dir} onSaved={c.onChanged} />
-      </Page>
-    ),
+    render: c => <QuickAddScreen store={c.store} back={c.back} onChanged={c.onChanged} />,
   },
 ];

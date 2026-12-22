@@ -2,7 +2,7 @@ import { expect, test, type Page, type Route } from '@playwright/test';
 import { mockChat } from './chat-mock';
 import { appHooks, clearErrors, more } from './helpers';
 
-// Silo: the AI coach. This file holds its settings part (#127), its sheet and side panel (#168), its conversation (#174), its action line and Undo (#175) and its button (#130).
+// Silo: the AI coach. This file holds its settings part (#127), its sheet and side panel (#168), its conversation (#174), its action line and Undo (#175), its confirm card (#176) and its button (#130).
 // Run alone with `pnpm e2e --grep @chat`. api.anthropic.com is always mocked: no real call, no real key.
 appHooks();
 
@@ -334,6 +334,40 @@ test.describe('AI coach conversation', { tag: '@chat' }, () => {
     await expect(sheet.getByRole('heading', { level: 3 })).toBeVisible();
     await expect(sheet.getByRole('textbox', { name: 'Message the AI coach' })).toBeVisible();
     await expect(sheet.getByRole('button', { name: 'New conversation' })).toHaveCount(0);
+  });
+
+  test('the composer field is one button tall and centred with the buttons, and grows a line at a time', async ({
+    page,
+  }) => {
+    await mockChat(page, []);
+    await openChat(page);
+    const sheet = page.getByRole('dialog', { name: 'AI coach' });
+    const field = sheet.getByRole('textbox', { name: 'Message the AI coach' });
+    const plus = sheet.getByRole('button', { name: 'Add to message' });
+    // Both boxes are read in one page call, so nothing moves between them.
+    const boxes = () =>
+      field.evaluate(el => {
+        const pill = el.closest('div') as HTMLElement;
+        const mid = (r: DOMRect) => r.top + r.height / 2;
+        const button = pill.querySelector('button') as HTMLElement;
+        return {
+          field: el.getBoundingClientRect().height,
+          pill: pill.getBoundingClientRect().height,
+          offset: Math.abs(mid(el.getBoundingClientRect()) - mid(button.getBoundingClientRect())),
+        };
+      });
+    await expect(plus).toBeVisible();
+    for (const draft of ['', 'hi']) {
+      await field.fill(draft);
+      // A pill is 48 px field + 4 px padding and 1 px border each side, with the field centred on the buttons.
+      expect(await boxes()).toEqual({ field: 48, pill: 58, offset: 0 });
+    }
+    await field.fill('a long message that wraps onto a second line because the field is narrow here');
+    const wrapped = (await boxes()).field;
+    expect(wrapped).toBeGreaterThan(48);
+    expect((wrapped - 48) % 20).toBe(0);
+    await field.fill('1\n2\n3');
+    expect((await boxes()).field).toBe(48 + 2 * 20);
   });
 
   test('a read-only question shows the streamed reply and writes nothing', async ({ page }) => {
@@ -792,5 +826,57 @@ test.describe('AI coach states', { tag: '@chat' }, () => {
     await log(page).getByRole('button', { name: 'Cable Curl' }).click();
     await expect(log(page).getByText('Logged.')).toBeVisible();
     await expect(log(page).getByText(/that change was not written/)).toHaveCount(0);
+  });
+});
+
+// The confirm card (#176).
+/** "same as last time" typed no numbers, so a set of 77 kg × 7 waits for Apply. */
+const ask = async (page: Page, after: string) => {
+  const mock = await mockChat(page, [{ tools: [['log_sets', { sets: [{ load: 77, reps: 7 }] }]] }, { text: after }]);
+  await openChat(page);
+  await send(page, 'same as last time');
+  await expect(page.getByRole('group', { name: /77 kg × 7/ })).toBeVisible();
+  return mock;
+};
+
+test.describe('AI coach confirm card', { tag: '@chat' }, () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.clock.setFixedTime(new Date(`${DAY}T18:00:00`));
+  });
+
+  test('numbers you did not type show on a card, and nothing is written until Apply', async ({ page }) => {
+    await ask(page, 'Logged.');
+    const card = page.getByRole('group', { name: /77 kg × 7/ });
+    await expect(card).toContainText('Needs your OK');
+    await expect(card).toContainText("You didn't type these numbers");
+    expect(await dayFile(page)).not.toContain('77');
+
+    await card.getByRole('button', { name: 'Log it' }).click();
+    await expect(page.getByRole('log').getByText('Logged.')).toBeVisible();
+    await expect(page.getByRole('group')).toHaveCount(0);
+    await expect(page.getByRole('log').getByRole('status')).toContainText('77 kg × 7');
+    expect(await dayFile(page)).toContain('77');
+  });
+
+  test('Cancel tells the AI coach, leaves the Cancelled line and writes nothing', async ({ page }) => {
+    const mock = await ask(page, 'Okay, left it.');
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByRole('log').getByText('Okay, left it.')).toBeVisible();
+    await expect(page.getByRole('log').getByRole('status')).toContainText('Cancelled, nothing changed');
+    await expect(page.getByRole('textbox', { name: 'Message the AI coach' })).toBeFocused();
+    await expect(page.getByRole('group')).toHaveCount(0);
+    expect(await dayFile(page)).not.toContain('77');
+    const requests = await mock.requests();
+    const last = requests.at(-1)!.messages.at(-1)!;
+    expect(JSON.stringify(last.content)).toContain('cancelled');
+  });
+
+  test('Apply and Cancel are 48 px high', async ({ page }) => {
+    await ask(page, 'Logged.');
+    for (const name of ['Log it', 'Cancel']) {
+      const box = await page.getByRole('button', { name }).boundingBox();
+      expect(box!.height).toBeGreaterThanOrEqual(48);
+    }
   });
 });

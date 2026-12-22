@@ -154,6 +154,14 @@ describe('confirm pause', () => {
     expect(await loop.send('80 for 8')).toEqual({ status: 'paused', proposals: ['p1'] });
     expect(events).toContainEqual({ type: 'proposal', id: 'p1', reason: 'untyped_numbers' });
   });
+
+  it('reports each call’s result as the value of the applied proposal’s action', async () => {
+    const { loop, events } = setup([call([['log_set', { ...SET, load: 82.5 }]]), say('Ok.')]);
+    await loop.send('80 for 8');
+    await loop.resume('p1', 'apply');
+    const action = events.find(e => e.type === 'action' && e.tool === 'proposal');
+    expect(action).toMatchObject({ input: 'p1', value: [expect.anything()] });
+  });
 });
 
 describe('a failed Apply', () => {
