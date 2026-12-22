@@ -7,6 +7,5 @@ export const strings = {
 // Transcript (#170)
 export const transcriptStrings = {
   transcript: 'Conversation',
-  you: 'You',
   working: 'Working…',
 };
