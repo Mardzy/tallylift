@@ -68,10 +68,9 @@ function setup(script: Scripted[] | ChatClient) {
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   );
   const env = { writes, store: runner.store, context: () => SAMPLE_CTX };
-  const hook = renderHook(() => useChatState({ env, client: fake?.client ?? (script as ChatClient), registry }), {
-    wrapper,
-  });
-  return { ...hook, fs, writes, invalidate, requests: fake?.requests ?? [] };
+  const client = fake?.client ?? (script as ChatClient);
+  const hook = renderHook(() => useChatState({ env, client, registry }), { wrapper });
+  return { ...hook, fs, writes, invalidate, requests: fake?.requests ?? [], runner, wrapper, client };
 }
 
 /** A client that streams `text`, then waits until the turn is aborted. */
@@ -176,7 +175,7 @@ describe('a paused turn', () => {
   const pause = [call([['set_note', { text: 'knee' }]]), say('Done.')];
 
   it('waits with its proposal, and Apply continues', async () => {
-    const { result, writes } = setup([...pause]);
+    const { result, writes, fs } = setup([...pause]);
     await act(() => result.current.send('add a note'));
     expect(result.current.status).toBe('paused');
     const item = result.current.items.find(i => i.kind === 'proposal');
@@ -185,9 +184,8 @@ describe('a paused turn', () => {
     expect(writes.proposal(id)).toBeDefined();
     await act(() => result.current.resume(id, 'apply'));
     expect(result.current.status).toBe('idle');
-    expect(result.current.items.find(i => i.kind === 'proposal')).toMatchObject({
-      state: expect.stringMatching(/applied|failed/),
-    });
+    expect(result.current.items.find(i => i.kind === 'proposal')).toMatchObject({ state: 'applied' });
+    expect(fs.files['athletes/sam/profile.md']).toContain('knee');
   });
 
   it('passes a cancel on and drops the proposal', async () => {
@@ -282,5 +280,114 @@ describe('undo', () => {
     await act(() => result.current.undo(id));
     expect(result.current.items.at(-1)).toMatchObject({ kind: 'failed', tool: 'undo', code: 'stale' });
     expect(result.current.items.find(i => i.kind === 'action')).toMatchObject({ undone: false });
+  });
+});
+
+describe('sending while paused', () => {
+  it('cancels the proposals still waiting', async () => {
+    const { result, writes } = setup([call([['set_note', { text: 'knee' }]]), say('Fine.')]);
+    await act(() => result.current.send('add a note'));
+    const item = result.current.items.find(i => i.kind === 'proposal');
+    const id = item?.kind === 'proposal' ? item.proposal : '';
+    await act(() => result.current.send('never mind'));
+    expect(result.current.items.map(i => i.kind === 'proposal' && i.state)).toContain('cancelled');
+    expect(result.current.items.some(i => i.kind === 'proposal' && i.state === 'waiting')).toBe(false);
+    expect(writes.proposal(id)).toBeUndefined();
+  });
+});
+
+describe('a new conversation while a turn is running', () => {
+  it('ignores what the old turn reports afterwards', async () => {
+    let release!: () => void;
+    const slow: ChatClient = {
+      send: (_r, onText) =>
+        new Promise(resolve => {
+          release = () => {
+            onText('late text');
+            resolve({ content: [{ type: 'text', text: 'late text' }], stopReason: 'end_turn' });
+          };
+        }),
+    };
+    const { result } = setup(slow);
+    let sending!: Promise<void>;
+    act(() => {
+      sending = result.current.send('hi');
+    });
+    await vi.waitFor(() => expect(release).toBeTypeOf('function'));
+    act(() => result.current.newConversation());
+    await act(async () => {
+      release();
+      await sending;
+    });
+    expect(result.current.items).toEqual([]);
+    expect(result.current.status).toBe('idle');
+  });
+});
+
+describe('re-rendering with a new env object', () => {
+  it('keeps the conversation, so the model still has its history', async () => {
+    const { writes, runner, wrapper } = setup([]);
+    const fake = fakeClient([say('One.'), say('Two.')]);
+    const { result, rerender } = renderHook(
+      () =>
+        useChatState({
+          env: { writes, store: runner.store, context: () => SAMPLE_CTX },
+          client: fake.client,
+          registry,
+        }),
+      { wrapper },
+    );
+    await act(() => result.current.send('first'));
+    rerender();
+    await act(() => result.current.send('second'));
+    expect(fake.requests[1]?.messages).toHaveLength(3);
+    expect(result.current.items.map(i => i.kind)).toEqual(['user', 'answer', 'user', 'answer']);
+  });
+
+  it('starts a new conversation when the data folder changes', async () => {
+    const first = sampleWrites();
+    const second = sampleWrites();
+    const fake = fakeClient([say('One.')]);
+    const { wrapper } = setup([]);
+    const { result, rerender } = renderHook(
+      ({ w }) =>
+        useChatState({
+          env: { writes: w.writes, store: w.runner.store, context: () => SAMPLE_CTX },
+          client: fake.client,
+          registry,
+        }),
+      { wrapper, initialProps: { w: first } },
+    );
+    await act(() => result.current.send('first'));
+    expect(result.current.items).toHaveLength(2);
+    rerender({ w: second });
+    expect(result.current.items).toEqual([]);
+  });
+});
+
+describe('the default client and model', () => {
+  it('reads the saved key and model when a message is sent', async () => {
+    const calls: { apiKey: string | null | undefined }[] = [];
+    const sdk = vi.fn();
+    vi.doMock('../../../lib/agent/client', async importOriginal => ({
+      ...(await importOriginal<typeof import('../../../lib/agent/client')>()),
+      createChatClient: (options: { apiKey: string | null | undefined }) => {
+        calls.push(options);
+        return { send: (request: { model: string }) => (sdk(request.model), Promise.reject(new Error('stop'))) };
+      },
+    }));
+    vi.resetModules();
+    const { useChatState: fresh } = await import('./useChatState');
+    const { useCoachStore: store, toCoachState: toState } = await import('../../shared/coach');
+    store.setState({ ...toState({ apiKey: 'sk-ant-x', model: 'claude-haiku-5-5' }), returnTo: null });
+    const { runner, writes, wrapper } = setup([]);
+    const { result } = renderHook(
+      () => fresh({ env: { writes, store: runner.store, context: () => SAMPLE_CTX }, registry }),
+      { wrapper },
+    );
+    await act(() => result.current.send('hi'));
+    expect(calls).toEqual([{ apiKey: 'sk-ant-x' }]);
+    expect(sdk).toHaveBeenCalledWith('claude-haiku-5-5');
+    vi.doUnmock('../../../lib/agent/client');
   });
 });
