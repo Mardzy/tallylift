@@ -1,17 +1,17 @@
 import { Body1 } from '@fluentui/react-components';
 import { Button, Sheet } from '../../ui';
 import { strings } from './strings';
-import { useTrainContext } from './TrainContext';
+import { useTrainScreenContext } from './TrainContext';
 import { useTrainHomeStyles } from './useTrainHomeStyles.styles';
 import { WeekDayButton } from './WeekDayButton';
 
 /** Pick a day: this week with a dot on each logged day. A past day opens in Results. */
 export function WeekSheet() {
   const c = useTrainHomeStyles();
-  const open = useTrainContext(s => s.sheet === 'week');
-  const onOpenChange = useTrainContext(s => s.onSheetChange);
-  const week = useTrainContext(s => s.week);
-  const mirrored = useTrainContext(s => s.mirrored);
+  const open = useTrainScreenContext(s => s.sheet === 'week');
+  const onOpenChange = useTrainScreenContext(s => s.onSheetChange);
+  const week = useTrainScreenContext(s => s.week);
+  const mirrored = useTrainScreenContext(s => s.mirrored);
   return (
     <Sheet
       open={open}

@@ -20,7 +20,7 @@ import { resultsRoutes, type RenderDay } from './features/results/routes';
 import { routes as splits } from './features/splits/routes';
 import { routes as sync } from './features/sync/routes';
 import { routes as train } from './features/train/routes';
-import Workout from './Workout';
+import { DayView } from './features/train';
 import { isFlagOn, type FlagName } from './shared/flags';
 
 /** The bottom-bar tab a screen belongs to: it stays highlighted while that screen is open. */
@@ -61,9 +61,9 @@ export type Route = {
   titled?: boolean;
 };
 
-/** Results' day slot, filled with the legacy day screen until Train exports its own (#201). */
+/** Results' day slot, filled with Train's past-day view. */
 const renderDay: RenderDay = (day, c) => (
-  <Workout store={c.store} onSaved={c.onChanged} revision={c.revision} day={day} />
+  <DayView key={day} store={c.store} revision={c.revision} day={day} onChanged={c.onChanged} />
 );
 
 export const ROUTES: Route[] = [

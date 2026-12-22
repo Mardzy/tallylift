@@ -4,7 +4,7 @@ import { useSettings } from "./settings";
 import { useEffect, useRef, useState } from "react";
 import type { WritableStore } from "../lib/store/fs-store";
 import { section } from "../lib/parse-log";
-import { normLoad } from "./Workout";
+import { normLoad } from "./features/train/entry";
 
 const today = () => {
   const d = new Date();

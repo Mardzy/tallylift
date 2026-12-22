@@ -12,7 +12,7 @@ test.describe("Results and past days", { tag: "@results" }, () => {
     test.beforeEach(async ({ page }) => { await page.setViewportSize({ width: 360, height: 740 }); });
     const nav = (page: Page) => page.getByRole("navigation", { name: "Main" });
 
-    test("a day opened from Results is a past workout under Results, with a way back to the active workout", async ({ page }) => {
+    test("a day opened from Results is a past workout under Results, with a way back to Results", async ({ page }) => {
       await nav(page).getByRole("link", { name: "Results" }).click();
       await dayLink(page, "2026-12-08").click();
       await expect(page).toHaveURL(/#\/history\/2026-12-08$/);
@@ -20,14 +20,11 @@ test.describe("Results and past days", { tag: "@results" }, () => {
       await expect(nav(page).getByRole("link", { name: "Train" })).not.toHaveAttribute("aria-current", "page");
       await expect(page.locator("header").first()).toContainText("Dec. 8 '26"); // the title bar, with Back to Results
       await expect(page.getByRole("link", { name: "Back", exact: true })).toHaveAttribute("href", "#/history");
-      await expect(page.locator("header").last()).toContainText("Past workout");
       await expect(page.getByRole("region", { name: "Past workout" })).toContainText("Dec. 8 '26");
       await expect(page.getByLabel("Day")).toHaveCount(0);
-      await page.getByRole("link", { name: "Back to today's workout" }).click();
-      await expect(page).toHaveURL(/#\/today$/);
-      await expect(nav(page).getByRole("link", { name: "Train" })).toHaveAttribute("aria-current", "page");
-      await expect(page.getByText("Friday 11 December")).toBeVisible(); // Train shows the day under its title
-      await expect(page.getByRole("region", { name: "Past workout" })).toHaveCount(0);
+      await expect(page.getByRole("link", { name: "Back to today's workout" })).toHaveCount(0);
+      await page.getByRole("link", { name: "Back", exact: true }).click();
+      await expect(page).toHaveURL(/#\/history$/);
     });
 
     test("the Today tab always returns to the active workout, even from a past day", async ({ page }) => {
@@ -53,9 +50,9 @@ test.describe("Results and past days", { tag: "@results" }, () => {
 
     test("a day that does not exist offers the way back", async ({ page }) => {
       await page.goto("/#/history/2020-01-01");
-      await expect(page.getByRole("alert")).toContainText("no workout logged");
-      await page.getByRole("link", { name: "Back to today's workout" }).click();
-      await expect(page.getByText("Friday 11 December")).toBeVisible(); // Train shows the day under its title
+      await expect(page.getByRole("main")).toContainText("There is no workout logged on");
+      await page.getByRole("link", { name: "Back to Results" }).click();
+      await expect(page).toHaveURL(/#\/history$/);
     });
   });
 
@@ -74,6 +71,8 @@ test.describe("Results and past days", { tag: "@results" }, () => {
       await dayLink(page, "2026-12-04").click();
       await expect(page.getByRole("region", { name: "Past workout" })).toContainText("Dec. 4 '26");
       await expect(page.getByRole("link", { name: "Back", exact: true })).toHaveCount(0);
+      await expect(dayLink(page, "2026-12-04")).toHaveAttribute("aria-current", "page");
+      await expect(dayLink(page, "2026-12-08")).not.toHaveAttribute("aria-current", "page");
     });
 
     test("a review opens beside the list without Back", async ({ page }) => {
