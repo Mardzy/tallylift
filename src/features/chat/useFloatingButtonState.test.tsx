@@ -96,4 +96,27 @@ describe('FloatingButton', () => {
     expect(document.activeElement).not.toBe(aiCoach());
     row.remove();
   });
+
+  it('yields under a modal, whose scrim covers the page', async () => {
+    wrap();
+    expect(aiCoach().tabIndex).not.toBe(-1);
+    const modal = document.createElement('div');
+    modal.setAttribute('aria-modal', 'true');
+    document.body.appendChild(modal);
+    await waitFor(() => expect(aiCoach().tabIndex).toBe(-1));
+    modal.remove();
+    await waitFor(() => expect(aiCoach().tabIndex).not.toBe(-1));
+  });
+
+  it('yields when the page loads with the keyboard already up', async () => {
+    vi.stubGlobal('screen', { height: 800 });
+    vi.stubGlobal('innerHeight', 380);
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+    const field = document.createElement('input');
+    document.body.appendChild(field);
+    field.focus();
+    wrap();
+    await waitFor(() => expect(aiCoach().tabIndex).toBe(-1));
+    field.remove();
+  });
 });

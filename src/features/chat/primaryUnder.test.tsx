@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { anyUnder, isTypingTarget, keyboardUp, overlaps, trackTallest } from './primaryUnder';
+import { anyUnder, isTypingTarget, keyboardUp, keyboardUpAtMount, overlaps, trackTallest } from './primaryUnder';
 
 const box = (left: number, top: number, right: number, bottom: number) => ({ left, top, right, bottom });
 
@@ -54,5 +54,17 @@ describe('isTypingTarget', () => {
     expect(isTypingTarget(input('checkbox'))).toBe(false);
     expect(isTypingTarget(document.createElement('button'))).toBe(false);
     expect(isTypingTarget(null)).toBe(false);
+  });
+});
+
+describe('keyboardUpAtMount', () => {
+  it('is up when a touch screen shows under 60% of its height with a field focused', () => {
+    expect(keyboardUpAtMount(800, 380, true, true)).toBe(true);
+  });
+
+  it('is not up for the browser bars, with nothing to type in, or with a mouse', () => {
+    expect(keyboardUpAtMount(800, 680, true, true)).toBe(false);
+    expect(keyboardUpAtMount(800, 380, false, true)).toBe(false);
+    expect(keyboardUpAtMount(800, 380, true, false)).toBe(false);
   });
 });

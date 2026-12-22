@@ -47,3 +47,15 @@ export function isTypingTarget(el: Element | null): boolean {
   if (!(el instanceof HTMLInputElement)) return false;
   return !['button', 'checkbox', 'radio', 'range', 'file', 'submit', 'reset', 'image', 'color'].includes(el.type);
 }
+
+/**
+ * Whether a keyboard was already up when the page loaded (a restored tab with a field focused), when there is no
+ * earlier, taller height to compare with: on a touch screen, the window is under 60% of the screen and something takes
+ * typing. The browser's own bars never take that much.
+ */
+export function keyboardUpAtMount(screenHeight: number, height: number, typing: boolean, touch: boolean): boolean {
+  return touch && typing && screenHeight > 0 && height < screenHeight * 0.6;
+}
+
+/** The selector for a modal on the page: a native dialog that is open, or anything marked modal. */
+export const MODAL_SELECTOR = 'dialog[open], [aria-modal="true"]';

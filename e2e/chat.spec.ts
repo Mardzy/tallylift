@@ -432,6 +432,16 @@ test.describe('AI coach button', { tag: '@chat' }, () => {
     test(`on ${screen} it opens the AI coach, and closing returns to the same scroll position`, async ({ page }) => {
       await tab(page, screen).click();
       await page.setViewportSize({ width: 360, height: 500 });
+      // The list fills in after the tab opens and the page grows: wait for its height to settle before scrolling.
+      let height = 0;
+      await expect
+        .poll(async () => {
+          const now = await page.evaluate(() => document.documentElement.scrollHeight);
+          const settled = now === height;
+          height = now;
+          return settled;
+        })
+        .toBe(true);
       await page.evaluate(() => window.scrollTo(0, 80));
       const before = await page.evaluate(() => scrollY);
       await coachButton(page).click();
@@ -439,9 +449,17 @@ test.describe('AI coach button', { tag: '@chat' }, () => {
       await expect(page.locator('.tl-FloatingButton')).toHaveAttribute('aria-hidden', 'true'); // yields while the AI coach is open
       await page.getByRole('button', { name: 'Close' }).click();
       await expect(page.getByRole('dialog', { name: 'AI coach' })).toHaveCount(0);
-      // Focus goes back to the button, unless the screen has a primary action under it, where it has faded out.
-      const faded = (await page.locator('.tl-FloatingButton').getAttribute('aria-hidden')) === 'true';
-      if (!faded) await expect(coachButton(page)).toBeFocused();
+      // Focus goes back to the button, unless the screen has a primary action under it: then it has faded out and must
+      // not hold focus (an invisible stop that Enter still presses). Checked either way, once it has settled.
+      await expect
+        .poll(() =>
+          page.evaluate(() => {
+            const ai = document.querySelector('.tl-FloatingButton');
+            const faded = ai?.getAttribute('aria-hidden') === 'true';
+            return faded ? document.activeElement !== ai : document.activeElement === ai;
+          }),
+        )
+        .toBe(true);
       expect(await page.evaluate(() => scrollY)).toBe(before);
     });
   }
@@ -456,6 +474,17 @@ test.describe('AI coach button', { tag: '@chat' }, () => {
     await expect(page.getByRole('dialog', { name: 'AI coach' })).toBeVisible();
     await page.getByRole('button', { name: 'Close' }).click();
     await expect(page.getByRole('button', { name: 'More actions' })).toBeFocused();
+  });
+
+  test('it yields under a Sheet, whose scrim must take the taps', async ({ page }) => {
+    await page.getByRole('button', { name: 'More actions' }).focus();
+    await page.keyboard.press('Enter');
+    await page.getByRole('menuitem', { name: 'Do a different session' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog', { name: 'Do a different session' })).toBeVisible();
+    await expect(page.locator('.tl-FloatingButton')).toHaveAttribute('aria-hidden', 'true');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: 'Do a different session' })).toHaveCount(0);
   });
 
   test("on Train it never sits over the weight stepper's plus and minus", async ({ page }) => {

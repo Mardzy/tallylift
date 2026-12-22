@@ -1,7 +1,15 @@
 import { tokens } from '@fluentui/react-components';
 import * as React from 'react';
 import { PRIMARY_ACTION_ATTRIBUTE } from '../../ui';
-import { anyUnder, isTypingTarget, keyboardUp, trackTallest, type Box, type Viewport } from './primaryUnder';
+import {
+  anyUnder,
+  isTypingTarget,
+  keyboardUp,
+  keyboardUpAtMount,
+  MODAL_SELECTOR,
+  trackTallest, type Box,
+  type Viewport,
+} from './primaryUnder';
 import { chatStore, useChatStore } from './useChatStore';
 
 export interface FloatingButtonState {
@@ -19,8 +27,14 @@ function useKeyboardUp(): boolean {
     const tracked: { current: Viewport | null } = { current: null };
     const update = () => {
       const height = Math.min(window.innerHeight, viewport?.height ?? window.innerHeight);
+      const first = tracked.current === null;
       tracked.current = trackTallest(tracked.current, window.innerWidth, height);
-      setUp(keyboardUp(tracked.current.tallest, height, isTypingTarget(document.activeElement)));
+      const typing = isTypingTarget(document.activeElement);
+      const touch = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+      setUp(
+        keyboardUp(tracked.current.tallest, height, typing) ||
+          (first && keyboardUpAtMount(window.screen?.height ?? 0, height, typing, touch)),
+      );
     };
     update();
     viewport?.addEventListener('resize', update);
@@ -99,7 +113,9 @@ function usePrimaryUnder(ref: React.RefObject<HTMLElement | null>): boolean {
       const boxes = Array.from(document.querySelectorAll(`[${PRIMARY_ACTION_ATTRIBUTE}]`))
         .filter(el => !el.closest('[data-surface]'))
         .map(el => el.getBoundingClientRect());
-      setUnder(anyUnder(button, boxes) || (ref.current !== null && brandFilledUnder(ref.current, button)));
+      // A modal (a Sheet, a dialog) has a scrim over the page: the button must not sit above it and take taps.
+      const modal = document.querySelector(MODAL_SELECTOR) !== null;
+      setUnder(modal || anyUnder(button, boxes) || (ref.current !== null && brandFilledUnder(ref.current, button)));
     };
     // One check a frame, however many scrolls and changes ask for one.
     const schedule = () => {
@@ -112,7 +128,7 @@ function usePrimaryUnder(ref: React.RefObject<HTMLElement | null>): boolean {
     window.addEventListener('transitionend', schedule, true);
     window.addEventListener('change', schedule, true);
     const changes = new MutationObserver(schedule);
-    changes.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    changes.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'open', 'aria-modal'] });
     return () => {
       if (frame) cancelAnimationFrame(frame);
       window.removeEventListener('scroll', schedule, { capture: true });
