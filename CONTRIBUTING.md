@@ -86,7 +86,7 @@ the reason. The steps, labels and each agent's instructions are in [.claude/loop
   `cargo check`. Each runs locally with the command in [.github/README.md](.github/README.md).
 - A change to how a screen looks updates its screenshots: see
   [Visual regression](e2e/README.md#visual-regression). Baselines change only through the `update screenshots`
-  workflow (a manual run or the `update-screenshots` label, see
+  workflow (a manual run or the `update-screenshots` label, then `scripts/adopt-baselines.sh <branch>`; see
   [Updating screenshots](.github/README.md#updating-screenshots)), never by committing images made locally.
 - The PR for a UI change embeds before and after phone-size screenshots, plus a side-by-side, committed under
   `docs/screenshots/<change>/`.
