@@ -8,9 +8,9 @@ import { strings } from './strings';
 /** Feature flags, and the example screen that stays hidden until its flag is on. */
 export const routes: Route[] = [
   {
-    path: 'profile/settings/developer',
+    path: 'more/settings/developer',
     tab: 'more',
-    parent: () => '#/profile/settings',
+    parent: () => '#/more/settings',
     render: () => (
       <Page title={strings.flagsTitle}>
         <FlagsScreen />
@@ -18,9 +18,9 @@ export const routes: Route[] = [
     ),
   },
   {
-    path: 'profile/settings/developer/gallery',
+    path: 'more/settings/developer/gallery',
     tab: 'more',
-    parent: () => '#/profile/settings/developer',
+    parent: () => '#/more/settings/developer',
     render: () => (
       <Page title={strings.galleryTitle}>
         <GalleryScreen />

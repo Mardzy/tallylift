@@ -12,7 +12,7 @@ const actions: [React.ReactNode, React.ReactNode] = [
 /** The title bar plain, with Back and actions, compact, and mirrored. */
 export function TitleBarsSection() {
   const classes = useGalleryStyles();
-  const back = { backHref: '#/profile/settings/developer/gallery', backLabel: strings.back };
+  const back = { backHref: '#/more/settings/developer/gallery', backLabel: strings.back };
   return (
     <GallerySection title={strings.gallerySections.titleBars}>
       <div className={classes.stack}>

@@ -84,9 +84,9 @@ test.describe('AI coach settings', { tag: '@chat' }, () => {
   test('the first time, the key form sends the person to About first; Back goes up', async ({ page }) => {
     await page.goto('/#/more/coach/key');
     await expect(page).toHaveURL(/#\/more\/coach\/about$/);
-    await page.getByRole('link', { name: 'Back to AI coach' }).click();
+    await page.getByRole('link', { name: 'Back', exact: true }).click();
     await expect(page).toHaveURL(/#\/more\/coach$/);
-    await page.getByRole('link', { name: 'Back to More' }).click();
+    await page.getByRole('link', { name: 'Back', exact: true }).click();
     await expect(page).toHaveURL(/#\/more$/);
   });
 
@@ -225,7 +225,7 @@ test.describe('AI coach sheet and side panel', { tag: '@chat' }, () => {
     await page.evaluate(() => window.scrollTo(0, 120));
     const before = await page.evaluate(() => scrollY);
     expect(before).toBeGreaterThan(0);
-    const opener = page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'More' });
+    const opener = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'More' });
     await opener.focus();
     await openChat(page);
     await expect(surface(page)).toBeVisible();
@@ -250,9 +250,9 @@ test.describe('AI coach sheet and side panel', { tag: '@chat' }, () => {
       .toBe(820); // after the slide-in
     expect((await surface(page).boundingBox())!.width).toBeCloseTo(400, 0);
     expect(await width(page)).toBe(full);
-    // The screen behind takes taps: the exercises list still switches exercises.
-    await page.locator('ol[aria-label=Exercises] > li').nth(1).getByRole('button').first().click();
-    await expect(page.locator('h3')).toContainText('Cable Curl');
+    // The screen behind takes taps: the navigation still goes to Results, and the panel stays open.
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Results' }).click();
+    await expect(page).toHaveURL(/#\/history/);
     await expect(surface(page)).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(surface(page)).toHaveCount(0);

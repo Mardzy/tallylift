@@ -78,7 +78,7 @@ test.describe("Exercise library", { tag: "@library" }, () => {
       await expect(page.getByRole("region", { name: "Your history" })).toContainText("Best set: 20 × 9 on Dec. 8 '26");
       await expect(page.getByRole("img", { name: /Top set weight over time/ })).toBeVisible();
       await expect(nav(page)).toBeVisible();
-      await expect(nav(page).getByRole("button", { name: "More" })).toHaveAttribute("aria-current", "page");
+      await expect(nav(page).getByRole("link", { name: "More", exact: true })).toHaveAttribute("aria-current", "page");
       await page.goBack();
       await expect(page.getByLabel("Search exercises")).toBeVisible();
     });

@@ -64,11 +64,7 @@ describe('route table', () => {
     expect(chain('history/review/2026-W50')).toEqual(['#/history/review/2026-W50', '#/history']);
     expect(chain('history/2026-12-10')).toEqual(['#/history/2026-12-10', '#/history']);
     expect(chain('profile/weight/new')).toEqual(['#/profile/weight/new', '#/profile', '#/more']);
-    expect(chain('profile/settings/developer')).toEqual([
-      '#/profile/settings/developer',
-      '#/profile/settings',
-      '#/more',
-    ]);
+    expect(chain('more/settings/developer')).toEqual(['#/more/settings/developer', '#/more/settings', '#/more']);
     expect(chain('oneoff')).toEqual(['#/oneoff', '#/today']);
     for (const row of ROUTES) {
       const steps = chain(linkFor(row.path));

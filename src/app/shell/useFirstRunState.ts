@@ -1,0 +1,77 @@
+import { isTauri } from '@tauri-apps/api/core';
+import { appDataDir } from '@tauri-apps/api/path';
+import { open } from '@tauri-apps/plugin-dialog';
+import { useEventCallback } from '@fluentui/react-components';
+import { dirFor, disconnect, githubFs } from '../../data/github-sync';
+import { seed } from '../../data/sample';
+import { tauriFs } from '../../data/tauri-fs';
+import { COACH, type FirstRunProps, type StartKind } from '../../FirstRun';
+import { setFirstRun } from '../../Onboarding';
+import { BROWSER_DIR, clearDemoFiles, saveDemoFiles } from '../dataFolder';
+import { useStoreContext } from '../storeContext';
+
+/** What the welcome screen needs to open a data folder: the browser demo, the app's own folder, GitHub or a picked folder. */
+export function useFirstRunState(): FirstRunProps {
+  const { onPulled, setDir } = useStoreContext(s => s);
+
+  const onStart = useEventCallback(async (files: Record<string, string>, kind: StartKind) => {
+    setFirstRun(kind);
+    if (!isTauri()) {
+      saveDemoFiles(files);
+      setDir(BROWSER_DIR);
+      if (kind === 'wizard') {
+        location.hash = '#/build';
+      }
+      return;
+    }
+    const target = await appDataDir();
+    const out = tauriFs(target);
+    for (const [path, text] of Object.entries(files)) {
+      const folder = path.split('/').slice(0, -1).join('/');
+      if (folder) {
+        await out.mkdirp(folder);
+      }
+      await out.writeText(path, text);
+    }
+    setDir(target);
+    if (kind === 'wizard') {
+      location.hash = '#/build';
+    }
+  });
+
+  const onSample = useEventCallback(async () => {
+    setFirstRun(null);
+    if (!isTauri()) {
+      clearDemoFiles();
+      setDir(BROWSER_DIR);
+      return;
+    }
+    const target = await appDataDir();
+    await seed(tauriFs(target));
+    setDir(target);
+  });
+
+  const onGitHub = useEventCallback(async (config: Parameters<FirstRunProps['onGitHub']>[0]) => {
+    // First pull before showing anything, so the screens open on the repo's data.
+    const synced = githubFs(onPulled);
+    const result = synced ? await synced.sync() : { ok: false as const, error: 'Not connected.' };
+    if (!result.ok) {
+      disconnect();
+      throw new Error(result.error);
+    }
+    if (synced && !(await synced.exists('.coach.json'))) {
+      await synced.writeText('.coach.json', COACH('me')); // an empty repo becomes a data folder
+    }
+    setFirstRun('empty');
+    setDir(dirFor(config));
+  });
+
+  const onFolder = useEventCallback(async () => {
+    const picked = (await open({ directory: true, title: 'Choose data folder' })) as string | null;
+    if (picked) {
+      setDir(picked);
+    }
+  });
+
+  return { canPickFolder: isTauri(), onStart, onSample, onGitHub, onFolder };
+}

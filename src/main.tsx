@@ -9,7 +9,7 @@ import '@fontsource/barlow-condensed/700.css';
 import '@fontsource/barlow-condensed/800.css';
 import { AppProviders } from './app/AppProviders';
 import { ChatFrame } from './features/chat';
-import Shell from './Shell';
+import { Shell } from './app/shell';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('index.html has no #root element');

@@ -1,0 +1,101 @@
+// The AI coach conversation as data (#169): what the transcript shows, in order. No sentences here (Code rule 3):
+// the components of #175, #176 and #131 turn codes into text.
+import type { ErrorCode } from '../../../lib/agent/client';
+import type { LoopEvent, LoopResult } from '../../../lib/agent/loop';
+import type { ProposalReason } from '../../../lib/agent/tools/write';
+
+export type ProposalState = 'waiting' | 'applied' | 'cancelled' | 'failed';
+
+export type ChatItem =
+  | { key: string; kind: 'user'; text: string }
+  /** The AI coach's words; grows as they stream in. */
+  | { key: string; kind: 'answer'; text: string }
+  /** A write that ran. `action` is its Undo id (null when nothing changed). */
+  | {
+      key: string;
+      kind: 'action';
+      tool: string;
+      input: unknown;
+      action: string | null;
+      files: string[];
+      undone: boolean;
+    }
+  /** A write waiting for Apply (`proposal` is the id `AgentWrites.proposal` reads). */
+  | { key: string; kind: 'proposal'; proposal: string; reason: ProposalReason; state: ProposalState }
+  /** A call that failed; `code` is a tool failure code. */
+  | { key: string; kind: 'failed'; tool: string; code: string }
+  | { key: string; kind: 'error'; code: ErrorCode; retryAfter?: number }
+  /** Claude was cut off after too many steps. */
+  | { key: string; kind: 'stepLimit' };
+
+export type ChatStatus = 'idle' | 'working' | 'paused';
+
+/** The loop's `text` event: grow the answer in progress, or start one after anything else. */
+export function appendText(items: ChatItem[], delta: string, key: string): ChatItem[] {
+  const last = items.at(-1);
+  if (last?.kind === 'answer') return [...items.slice(0, -1), { ...last, text: last.text + delta }];
+  return [...items, { key, kind: 'answer', text: delta }];
+}
+
+/** Change the proposal item with this id. */
+export function setProposalState(items: ChatItem[], proposal: string, state: ProposalState): ChatItem[] {
+  return items.map(item => (item.kind === 'proposal' && item.proposal === proposal ? { ...item, state } : item));
+}
+
+/** One loop event into the transcript. `key` is for the item it may add. */
+export function applyEvent(items: ChatItem[], event: LoopEvent, key: string): ChatItem[] {
+  switch (event.type) {
+    case 'text':
+      return appendText(items, event.delta, key);
+    case 'action': {
+      const next: ChatItem = {
+        key,
+        kind: 'action',
+        tool: event.tool,
+        input: event.input,
+        action: event.action,
+        files: event.files,
+        undone: false,
+      };
+      // An applied proposal reports its id as the input: its card is done.
+      const settled =
+        event.tool === 'proposal' && typeof event.input === 'string'
+          ? setProposalState(items, event.input, 'applied')
+          : items;
+      return [...settled, next];
+    }
+    case 'proposal':
+      return [...items, { key, kind: 'proposal', proposal: event.id, reason: event.reason, state: 'waiting' }];
+    case 'failed':
+      return [...items, { key, kind: 'failed', tool: event.tool, code: event.code }];
+  }
+}
+
+/** Mark the action with this Undo id as undone. */
+export function markUndone(items: ChatItem[], action: string): ChatItem[] {
+  return items.map(item => (item.kind === 'action' && item.action === action ? { ...item, undone: true } : item));
+}
+
+/** An item as `add` takes it: everything but its key. */
+export type NewItem = ChatItem extends infer I ? (I extends ChatItem ? Omit<I, 'key'> : never) : never;
+
+/** The item a finished turn leaves behind (an error, or the step limit), or null when it just ended. */
+export function endOf(result: LoopResult): NewItem | null {
+  if (result.status === 'error') {
+    return {
+      kind: 'error',
+      code: result.code,
+      ...(result.retryAfter !== undefined && { retryAfter: result.retryAfter }),
+    };
+  }
+  return result.status === 'step_limit' ? { kind: 'stepLimit' } : null;
+}
+
+/** After an Apply that reported no action: the proposal did not go through (its failure is already shown). */
+export function failUnsettled(items: ChatItem[], proposal: string): ChatItem[] {
+  return items.map(item =>
+    item.kind === 'proposal' && item.proposal === proposal && item.state === 'waiting'
+      ? { ...item, state: 'failed' }
+      : item,
+  );
+}

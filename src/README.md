@@ -10,24 +10,33 @@ files it replaces. Don't add to them or copy their patterns.
 
 ## Screens and routes
 
-Hash routes, so deep links and the back button work with no router library. Every screen is one row in
-[`routes.tsx`](routes.tsx): a path pattern (`splits/:session/edit`, `more/*`), the tab that stays highlighted, and what it
-renders. To add a screen, add a row there; `Shell.tsx` only resolves the hash. Old and unknown links are replaced by
-`#/today` in the address bar, so back never lands on them (`REDIRECTS` in the same file).
+Hash routes, so deep links and the browser's back button work with no router library. Every screen is one row in
+[`routes.tsx`](routes.tsx): a path pattern (`splits/:session/edit`, `more/*`), the tab that stays highlighted, the
+`parent` route Back goes up to, and what it renders. To add a screen, add a row to its feature's route module
+(`features/<name>/routes.tsx`); the shell in [`app/shell/`](app/shell/) only resolves the hash. Old and unknown links are
+replaced by `#/today` in the address bar, so back never lands on them (`REDIRECTS` in `routes.tsx`, which also moves
+`#/profile/settings` to `#/more/settings`).
 
-The bottom bar has **Train** (`#/today`) and **Results** (`#/history`), plus a menu button. In left-handed mode the bar
-is mirrored.
+**Navigation** ([spec](../docs/design/flows/navigation.md)): Train (`#/today`), Results (`#/history`) and More
+(`#/more`), as a bottom bar under 600 px, a rail on the left from 600 px and a labelled sidebar from 1024 px, where the
+sidebar lists More's rows under *You*, *Training* and *App* and `#/more` goes to `#/profile`. Left-handed mode mirrors the
+bar's order and puts the rail and sidebar on the right.
+
+**Back goes up, not back.** Every screen below a destination has Back to its `parent` route; none of Train, Results, More
+and (from 1024 px) the sidebar items has one. A screen with its own `TitleBar` sets `titled: true` on its route and reads
+`back` from the route context; a legacy screen gets a Back bar from the shell until its feature is rebuilt.
 
 - **Train** shows the active workout: one in progress, else today's planned session, else the next session of the
   split's rotation. The day picker opens any other day. From here you can also do a different session or log a
   workout for today only (Log a workout), which never changes the rotation or the saved sessions.
 - **Results** lists every logged day, newest first; a day opens in the workout view.
-- **The menu** holds **Profile** (`#/profile`: details, bodyweight, body measurements), **Quick add**
-  (`#/profile/quick-add`: log a set on any day), **Splits** (`#/splits`: sessions, their exercises and the rotation),
-  **Exercises** (`#/exercises`: search and edit the library), **About and credits** (`#/more/about`) and **Settings**
-  (`#/profile/settings`: theme, units, left-handed mode, data folder).
+- **More** (`features/more/`) is a list in three groups: **Profile** (`#/profile`: details, bodyweight, body
+  measurements) and **Quick add** (`#/profile/quick-add`: log a set on any day); **Splits** (`#/splits`: sessions, their
+  exercises and the rotation) and **Exercises** (`#/exercises`: search and edit the library); **Settings**
+  (`#/more/settings`: theme, units, left-handed mode, data folder), **GitHub sync** (only while connected) and **About**
+  (`#/more/about`, `features/about/`).
 - `#/build` is the split builder and `#/splits/~popular` the guide to popular workout splits. The old `#/sessions` link redirects to Train.
-- `#/profile/settings/developer` turns [feature flags](../docs/conventions.md#feature-flags) on or off on this device. No menu links to it. A route with `flag:` in `routes.tsx` exists only while its flag is on.
+- `#/more/settings/developer` turns [feature flags](../docs/conventions.md#feature-flags) on or off on this device. No menu links to it. A route with `flag:` in `routes.tsx` exists only while its flag is on.
 
 ### First run
 
@@ -56,7 +65,7 @@ Each silo owns its files; see [CONTRIBUTING.md](../CONTRIBUTING.md) for how silo
 | 4 Results and review | `HistoryScreen.tsx`, `pages/ReviewPage.tsx`, `components/Analysis.tsx`, `components/ReviewLifts.tsx`, `components/Proposals.tsx`, `components/Rules.tsx` |
 | 5 Library, splits, first run | `ExercisesScreen.tsx`, `SessionsScreen.tsx` (Splits), `Wizard.tsx`, `PopularSplits.tsx`, `draft.ts`, `FirstRun.tsx`, `Onboarding.tsx` |
 | 6 Profile, settings, units | `ProfileScreen.tsx`, `SettingsScreen.tsx`, `settings.ts`, `useDarkMode.ts`, `theme.ts` |
-| 7 App shell | `Shell.tsx`, `routes.tsx` (each silo adds its own rows), `Page.tsx`, `toast.tsx`, `ConfirmDialog.tsx`, `AboutScreen.tsx`, `components/Header.tsx`, `components/IconButton.tsx` |
+| 7 App shell | `app/shell/` (bar, rail, sidebar, Back), `features/more/`, `features/about/`, `routes.tsx`, `Page.tsx`, `toast.tsx`, `ConfirmDialog.tsx`, `components/Header.tsx`, `components/IconButton.tsx` |
 | 8 Native shell | `data/tauri-fs.ts` |
 | GitHub sync (#16) | `data/github-sync.ts`, `GitHubSetup.tsx` (welcome screen step), `SyncCard.tsx` (Settings card); see [docs/github-sync.md](../docs/github-sync.md) |
 | Shared | `Loaded.tsx`, `components/Credit.tsx`, `components/sheetStyles.ts`, `pages/pageStyles.ts` |

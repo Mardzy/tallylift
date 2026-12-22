@@ -12,7 +12,7 @@ import { strings } from './strings';
 import { galleryClassNames, useGalleryStyles } from './useGalleryStyles.styles';
 import { useGalleryState } from './useGalleryState';
 
-/** Every `src/ui/` component in its states, at #/profile/settings/developer/gallery. Switch theme and left-handed in Settings to see the rest. */
+/** Every `src/ui/` component in its states, at #/more/settings/developer/gallery. Switch theme and left-handed in Settings to see the rest. */
 export function GalleryScreen({ className }: { className?: string }) {
   const state = useGalleryState();
   const classes = useGalleryStyles();
