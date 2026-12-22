@@ -268,10 +268,17 @@ describe('undo', () => {
     expect(invalidate).toHaveBeenCalled();
   });
 
-  it('says not_found for an unknown id, without throwing', async () => {
+  it('ignores an unknown id, without throwing', async () => {
     const { result } = await logged();
     await act(() => result.current.undo('nope'));
-    expect(result.current.items.at(-1)).toMatchObject({ kind: 'failed', tool: 'undo', code: 'not_found' });
+    expect(result.current.items.find(i => i.kind === 'action')).toMatchObject({ undone: false });
+  });
+
+  it('marks a line already undone when its id is not found', async () => {
+    const { result, id } = await logged();
+    await act(() => result.current.undo(id));
+    await act(() => result.current.undo(id));
+    expect(result.current.items.find(i => i.kind === 'action')).toMatchObject({ undone: true, already: true });
   });
 
   it('shows nothing in a new conversation when an undo fails after it started', async () => {
@@ -290,8 +297,8 @@ describe('undo', () => {
     const { result, fs, id } = await logged();
     fs.files[LOG] = `${fs.files[LOG] ?? ''}\nchanged elsewhere\n`;
     await act(() => result.current.undo(id));
-    expect(result.current.items.at(-1)).toMatchObject({ kind: 'failed', tool: 'undo', code: 'stale' });
-    expect(result.current.items.find(i => i.kind === 'action')).toMatchObject({ undone: false });
+    expect(result.current.items.find(i => i.kind === 'action')).toMatchObject({ undone: false, undoStale: true });
+    expect(result.current.items.some(i => i.kind === 'failed')).toBe(false);
   });
 });
 

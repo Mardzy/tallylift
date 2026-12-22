@@ -19,11 +19,6 @@ describe('noticeFor', () => {
     );
   });
 
-  it('gives a failed Undo no Try again, which would resend the message that was undone', () => {
-    const undo = noticeFor({ key: 'k', kind: 'failed', tool: 'undo', code: 'stale' });
-    expect(undo).toEqual({ intent: 'warning', action: null });
-  });
-
   it('shows the guard refusals not_found and stale, and the step limit, and nothing for other failures', () => {
     expect(noticeFor({ key: 'k', kind: 'failed', tool: 'log_sets', code: 'not_found' })?.intent).toBe('error');
     expect(noticeFor({ key: 'k', kind: 'failed', tool: 'log_sets', code: 'stale' })?.action).toBe('retry');

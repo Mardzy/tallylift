@@ -261,6 +261,25 @@ const SHOTS: Shot[] = [
       );
     },
   },
+  // The action line after Undo (#175): the Undone line. The line before Undo is in `chat-conversation`.
+  {
+    name: 'chat-undone',
+    key: true,
+    tag: '@chat',
+    open: async page => {
+      await goto(page, 'today');
+      await mockChat(page, [
+        { tools: [['log_sets', { sets: [{ load: 80, reps: 8 }] }]] },
+        { text: 'Logged 80 kg for 8 on your first exercise.' },
+      ]);
+      await openChat(page);
+      await page.getByRole('textbox', { name: 'Message the AI coach' }).fill('80 for 8');
+      await page.getByRole('button', { name: 'Send' }).click();
+      await expect(page.getByText('on your first exercise.')).toBeVisible();
+      await page.getByRole('button', { name: /^Undo/ }).click();
+      await expect(page.getByText('Undone')).toBeVisible();
+    },
+  },
 ];
 
 for (const [mode, settings] of Object.entries(MODES)) {

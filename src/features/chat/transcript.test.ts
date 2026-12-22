@@ -10,6 +10,8 @@ const action: ChatItem = {
   tool: 'log_set',
   input: {},
   action: 'x',
+  units: 'metric',
+  today: '2026-12-12',
   files: [],
   undone: false,
 };

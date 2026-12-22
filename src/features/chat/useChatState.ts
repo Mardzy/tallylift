@@ -16,6 +16,7 @@ import {
   endOf,
   failUnsettled,
   lastUserText,
+  markUndoStale,
   markUndone,
   setProposalState,
   type ChatItem,
@@ -141,7 +142,8 @@ export function useChatState(options: ChatOptions): ChatState {
       for (const file of outcome.files) void invalidateForPath(queryClient, file);
       if (mine === generation.current) setItems(list => markUndone(list, action));
     } else if (mine === generation.current) {
-      add({ kind: 'failed', tool: 'undo', code: outcome.code });
+      // Already undone: nothing worse than that. Anything else (the file changed since) leaves the line as it was.
+      setItems(list => (outcome.code === 'not_found' ? markUndone(list, action, true) : markUndoStale(list, action)));
     }
   });
 

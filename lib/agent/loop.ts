@@ -29,8 +29,8 @@ export const MAX_STEPS = 12;
 /** What the screen shows as the loop works (#128, #129). */
 export type LoopEvent =
   | { type: 'text'; delta: string }
-  /** A write ran. `action` is its Undo id (null when nothing changed). */
-  | { type: 'action'; tool: string; input: unknown; action: string | null; files: string[] }
+  /** A write ran. `action` is its Undo id (null when nothing changed); `value` is the command's own result (what it changed, in the person's units), for the line the transcript shows. */
+  | { type: 'action'; tool: string; input: unknown; action: string | null; files: string[]; value?: unknown }
   /** A write waits for Apply: show its card (`writes.proposal(id)`). */
   | { type: 'proposal'; id: string; reason: ProposalReason }
   /** A call failed; `code` is a tool failure code. */
@@ -168,7 +168,14 @@ async function runTool(s: Session, use: ToolUse, index: number, p: Pending): Pro
     s.emit({ type: 'failed', tool: use.name, code: out.code, ...(out.detail ? { detail: out.detail } : {}) });
     p.slots[index] = failedResult(use.id, out.code, out.detail);
   } else {
-    s.emit({ type: 'action', tool: use.name, input: use.input, action: out.action, files: out.files });
+    s.emit({
+      type: 'action',
+      tool: use.name,
+      input: use.input,
+      action: out.action,
+      files: out.files,
+      value: out.value,
+    });
     p.slots[index] = result(use.id, { status: 'applied', action: out.action, files: out.files, value: out.value });
   }
 }

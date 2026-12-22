@@ -37,9 +37,7 @@ export function noticeFor(item: ChatItem): NoticeSpec | null {
   if (item.kind === 'stepLimit') return STEP_LIMIT;
   if (item.kind === 'failed') {
     if (item.read) return null;
-    const spec = BY_GUARD[item.code] ?? null;
-    // Undo ran no turn: Try again would send the last message, which can redo what was undone.
-    return item.tool === 'undo' && spec ? { ...spec, action: null } : spec;
+    return BY_GUARD[item.code] ?? null;
   }
   return null;
 }
