@@ -2,7 +2,7 @@
 // logging on top: open any exercise, log its sets one by one, edit or delete a set.
 // Logging a set keeps you on the same exercise and moves to its next set.
 import { useEffect, useRef, useState } from "react";
-import { Button, FluentProvider, Input, Select, makeStyles, makeStaticStyles, mergeClasses, tokens } from "@fluentui/react-components";
+import { Button, FluentProvider, Input, makeStyles, makeStaticStyles, mergeClasses, tokens } from "@fluentui/react-components";
 import { StaleLogError, type WritableStore } from "../lib/store/fs-store";
 import type { SessionRow } from "../lib/types";
 import Header from "./components/Header";
@@ -11,11 +11,9 @@ import Rules from "./components/Rules";
 import { useSession, useSessionIndex } from "./data/hooks";
 import { usePageStyles } from "./pages/pageStyles";
 import { displayFont, sessionTheme } from "./theme";
-import { isComplete, planNext } from "../lib/active";
-import { formatDate, todayIso } from "../lib/dates";
+import { formatDate } from "../lib/dates";
 import { loadStep, showLoad, showSet, storeLoad, weightUnit } from "../lib/units";
-import { DraftCard, FirstHint, ProfileCard, markSetLogged } from "./Onboarding";
-import { NoSplit, RotationCard, UpNext, useSplitInfo } from "./TodayPlan";
+import { markSetLogged } from "./shared/onboarding";
 import { useSettings } from "./settings";
 import useDarkMode from "./useDarkMode";
 
@@ -176,7 +174,7 @@ function Entry({ row, index, editing, busy, hold, onSave, onDelete, onCancel }: 
 }
 
 /** `day`: a past (or any chosen) day opened from Results. Without it this is Train: the active workout. */
-export default function Workout({ store, onSaved, revision = 0, day }: { store: WritableStore; onSaved: () => void; revision?: number; day?: string }) {
+export default function Workout({ store, onSaved, day }: { store: WritableStore; onSaved: () => void; revision?: number; day?: string }) {
   useGlobalStyles();
   const s = useStyles();
   const p = usePhone();
@@ -184,30 +182,8 @@ export default function Workout({ store, onSaved, revision = 0, day }: { store: 
   const dark = useDarkMode();
   const { leftHanded, units } = useSettings();
   const index = useSessionIndex();
-  const split = useSplitInfo(store, revision);
-  // Nothing active (no day, or the newest one is finished and older than today): offer the split's next session.
-  // It is only written when tapped (UpNext), so opening the app never leaves a planned day behind.
-  const [proposal, setProposal] = useState<{ date: string; text: string } | null>(null);
-  useEffect(() => {
-    if (day) return;
-    let on = true;
-    void (async () => {
-      const athlete = await store.defaultAthlete();
-      const next = planNext(await store.readLogs(athlete), await store.readProgramMd(athlete), todayIso());
-      if (on) setProposal(next);
-    })().catch(() => { /* the screen below reports read errors */ });
-    return () => { on = false; };
-  }, [store, revision, day]);
   const dates = index.data?.dates ?? [];
-  const [pickedDate, setPickedDate] = useState<string | null>(null);
-  useEffect(() => {
-    // The Train tab always means the active workout, even when a day was picked with the day selector.
-    const back = () => setPickedDate(null);
-    addEventListener("tallylift-today", back);
-    return () => removeEventListener("tallylift-today", back);
-  }, []);
-  const date = day ? (dates.includes(day) ? day : null) : pickedDate && dates.includes(pickedDate) ? pickedDate : (index.data?.initialDate ?? null);
-  const activeDay = index.data?.initialDate ?? null;
+  const date = day && dates.includes(day) ? day : null;
   const session = useSession(date);
   const rows = session.data?.rows ?? [];
   const [manual, setManual] = useState<string[]>([]);
@@ -251,13 +227,7 @@ export default function Workout({ store, onSaved, revision = 0, day }: { store: 
 
   const frame = (body: React.ReactNode) => <FluentProvider theme={theme} className={s.page}>{body}</FluentProvider>;
   if (index.error || session.error) return frame(<main style={{ padding: 16 }}><p role="alert">Couldn't read your data: {(index.error ?? session.error)?.message}</p></main>);
-  // Nothing to follow: no days yet, or the split is paused/ended and the newest day is finished.
-  const newestDay = dates.at(-1);
-  const newestFinished = !!newestDay && isComplete(split?.logs[newestDay]);
-  const splitOff = !!split?.program && split.program.status !== "active" && split.program.sessions.length > 0;
   if (day && index.isSuccess && !date) return frame(<main className={page.main}><div className={page.wrap}><p role="alert">There is no workout logged on {formatDate(day)}.</p><Button as="a" href="#/history" size="large" style={{ minHeight: 48 }}>Back to Results</Button> <Button as="a" href="#/today" appearance="primary" size="large" style={{ minHeight: 48 }}>Back to today's workout</Button></div></main>);
-  if (!day && !pickedDate && proposal && split && index.isSuccess) return frame(<UpNext store={store} info={split} plan={proposal} onChanged={() => { localStorage.removeItem("tallylift.date"); setPickedDate(null); setProposal(null); onSaved(); }} />);
-  if (!day && index.isSuccess && (!date || (splitOff && newestFinished && date === newestDay))) return frame(<NoSplit store={store} info={split} onChanged={() => { localStorage.removeItem("tallylift.date"); setPickedDate(null); onSaved(); }} />);
   if (!session.data) return frame(<main style={{ padding: 16 }}>Loading…</main>);
 
   // Open the exercise you chose; otherwise the first one not finished.
@@ -309,28 +279,19 @@ export default function Workout({ store, onSaved, revision = 0, day }: { store: 
 
   return frame(
     <>
-      <Header title={session.data.title} date={day || (date && activeDay && date !== activeDay) ? `Past workout · ${session.data.longDate}` : session.data.longDate} />
+      <Header title={session.data.title} date={day ? `Past workout · ${session.data.longDate}` : session.data.longDate} />
       <main className={page.main}>
         <div className={page.wrap}>
-          {(day || (date && activeDay && date !== activeDay)) && (
+          {day && (
             <section aria-label="Past workout" style={{ margin: "0 0 12px", padding: 12, border: "1px solid rgba(128,128,128,.5)", borderRadius: 8, display: "flex", flexDirection: "column", gap: 8 }}>
               <strong>Past workout, {date ? formatDate(date) : ""}</strong>
               <span>You are looking at an earlier day, not the workout you are doing now.</span>
-              <Button as="a" href="#/today" appearance="primary" size="large" style={{ minHeight: 48 }} onClick={() => { setPickedDate(null); }}>Back to today's workout</Button>
+              <Button as="a" href="#/today" appearance="primary" size="large" style={{ minHeight: 48 }}>Back to today's workout</Button>
             </section>
           )}
-          {!day && <FirstHint />}
-          {!day && <DraftCard />}
-          {!day && split && date && <RotationCard store={store} info={split} date={date} sessionName={session.data.title} onChanged={() => { localStorage.removeItem("tallylift.date"); setPickedDate(null); onSaved(); }} />}
-          {!day && <ProfileCard store={store} revision={revision} />}
           <div className={s.intro}>
             <span>
               5 easy warm-up reps · every set to failure
-              {!day && dates.length > 1 && date && (
-                <Select aria-label="Day" size="small" style={{ marginLeft: 8, minWidth: 130 }} value={date} onChange={(_, d) => setPickedDate(d.value)}>
-                  {dates.map((d) => <option key={d}>{d}</option>)}
-                </Select>
-              )}
             </span>
             <span className={p.count}>{doneCount}/{rows.length} done</span>
           </div>
