@@ -1,7 +1,7 @@
 import { FluentProvider, webLightTheme } from '@fluentui/react-components';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Button } from './Button';
+import { Button, PRIMARY_ACTION_ATTRIBUTE } from './Button';
 
 afterEach(cleanup);
 
@@ -24,6 +24,17 @@ describe('Button', () => {
     );
     const icon = screen.getByRole('button', { name: 'Add' });
     expect(icon.className).not.toBe(screen.getByRole('button', { name: 'Text' }).className);
+  });
+
+  it('marks a primary button, and only a primary one', () => {
+    wrap(
+      <>
+        <Button appearance="primary">Log set</Button>
+        <Button>Cancel</Button>
+      </>,
+    );
+    expect(screen.getByRole('button', { name: 'Log set' }).hasAttribute(PRIMARY_ACTION_ATTRIBUTE)).toBe(true);
+    expect(screen.getByRole('button', { name: 'Cancel' }).hasAttribute(PRIMARY_ACTION_ATTRIBUTE)).toBe(false);
   });
 
   it('keeps the caller className and works as a link', () => {

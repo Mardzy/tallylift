@@ -2,7 +2,7 @@ import { expect, test, type Page, type Route } from '@playwright/test';
 import { mockChat } from './chat-mock';
 import { appHooks, clearErrors, more } from './helpers';
 
-// Silo: the AI coach. This file holds its settings part (#127), its sheet and side panel (#168) and its conversation (#174).
+// Silo: the AI coach. This file holds its settings part (#127), its sheet and side panel (#168), its conversation (#174) and its button (#130).
 // Run alone with `pnpm e2e --grep @chat`. api.anthropic.com is always mocked: no real call, no real key.
 appHooks();
 
@@ -178,7 +178,7 @@ test.describe('AI coach settings', { tag: '@chat' }, () => {
   });
 });
 
-// The sheet and side panel (#168). There is no button yet (#130), so each test opens it through its store, as the button will.
+// The sheet and side panel (#168). These tests open it through its store; the button's own tests are below (#130).
 const surface = (page: Page) => page.locator('[data-surface]');
 const openChat = (page: Page) =>
   page.evaluate(async () =>
@@ -399,5 +399,118 @@ test.describe('AI coach conversation', { tag: '@chat' }, () => {
     await page.getByRole('button', { name: 'New conversation' }).click();
     await expect(page.getByRole('log')).toHaveCount(0);
     await expect(page.getByRole('dialog', { name: 'AI coach' }).getByRole('heading', { level: 3 })).toBeVisible();
+  });
+});
+
+// The floating button (#130): the way in from every screen.
+const coachButton = (page: Page) => page.getByRole('button', { name: 'AI coach' });
+const tab = (page: Page, name: string) =>
+  page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name, exact: true });
+const leftHanded = async (page: Page) => {
+  await page.evaluate(() =>
+    localStorage.setItem('tallylift.settings', JSON.stringify({ theme: 'light', leftHanded: true })),
+  );
+  await page.reload();
+};
+
+test.describe('AI coach button', { tag: '@chat' }, () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.clock.setFixedTime(new Date(`${DAY}T18:00:00`));
+  });
+
+  test('reads "AI" with a chat icon and is announced as "AI coach"', async ({ page }) => {
+    const button = coachButton(page);
+    await expect(button).toBeVisible();
+    await expect(button).toHaveText('AI');
+    await expect(button.locator('svg')).toBeVisible();
+    expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+  });
+
+  for (const screen of ['Train', 'Results', 'More']) {
+    test(`on ${screen} it opens the AI coach, and closing returns to the same scroll position`, async ({ page }) => {
+      await tab(page, screen).click();
+      await page.setViewportSize({ width: 360, height: 500 });
+      await page.evaluate(() => window.scrollTo(0, 80));
+      const before = await page.evaluate(() => scrollY);
+      await coachButton(page).click();
+      await expect(page.getByRole('dialog', { name: 'AI coach' })).toBeVisible();
+      await expect(page.locator('.tl-FloatingButton')).toHaveAttribute('aria-hidden', 'true'); // yields while the AI coach is open
+      await page.getByRole('button', { name: 'Close' }).click();
+      await expect(page.getByRole('dialog', { name: 'AI coach' })).toHaveCount(0);
+      await expect(coachButton(page)).toBeFocused();
+      expect(await page.evaluate(() => scrollY)).toBe(before);
+    });
+  }
+
+  test('it is not on the AI coach settings screens', async ({ page }) => {
+    await more(page, /AI coach/);
+    await expect(page.getByRole('heading', { name: 'AI coach', level: 1 })).toBeVisible();
+    await expect(coachButton(page)).toHaveCount(0);
+    await page.goto('/#/more/coach/about');
+    await expect(coachButton(page)).toHaveCount(0);
+  });
+
+  test('with no key it still shows and opens the AI coach', async ({ page }) => {
+    await coachButton(page).click();
+    await expect(page.getByRole('dialog', { name: 'AI coach' })).toBeVisible();
+  });
+
+  for (const hand of ['right', 'left'] as const) {
+    test(`360 px, ${hand}-handed: it sits above the bar, on the ${hand}, clear of the bar`, async ({ page }) => {
+      if (hand === 'left') await leftHanded(page);
+      const b = (await coachButton(page).boundingBox())!;
+      const bar = (await page.getByRole('navigation', { name: 'Main' }).boundingBox())!;
+      expect(b.y + b.height).toBeLessThanOrEqual(bar.y - 16 + 1);
+      if (hand === 'right') expect(360 - (b.x + b.width)).toBeCloseTo(16, 0);
+      else expect(b.x).toBeCloseTo(16, 0);
+    });
+  }
+
+  test('820 px: the content corner, 24 px in, clear of the rail', async ({ page }) => {
+    await page.setViewportSize({ width: 820, height: 900 });
+    const b = (await coachButton(page).boundingBox())!;
+    const rail = (await page.getByRole('navigation', { name: 'Main' }).boundingBox())!;
+    expect(b.x).toBeGreaterThanOrEqual(rail.x + rail.width);
+    expect(820 - (b.x + b.width)).toBeCloseTo(24, 0);
+    expect(900 - (b.y + b.height)).toBeCloseTo(24, 0);
+  });
+
+  test('it fades out while a primary button is under it and comes back when that is gone', async ({ page }) => {
+    await expect(coachButton(page)).toBeVisible();
+    const b = (await coachButton(page).boundingBox())!;
+    await page.evaluate(top => {
+      const row = document.createElement('div');
+      row.id = 'probe';
+      row.setAttribute('data-primary-action', '');
+      row.style.cssText = `position:fixed;left:0;width:100%;height:48px;top:${top}px;`;
+      document.body.appendChild(row);
+    }, b.y);
+    const button = page.locator('.tl-FloatingButton');
+    await expect(button).toHaveAttribute('aria-hidden', 'true');
+    await expect(button).toHaveCSS('opacity', '0');
+    await page.evaluate(() => document.getElementById('probe')!.remove());
+    await expect(button).not.toHaveAttribute('aria-hidden', 'true');
+    await expect(button).toHaveCSS('opacity', '1');
+  });
+
+  test('the same chat from Results: "80 for 8" logs to today\'s first exercise with sets left', async ({ page }) => {
+    const before = await actual(page);
+    await mockChat(page, [
+      { tools: [['log_sets', { sets: [{ load: 80, reps: 8 }] }]] },
+      { text: 'Logged 80 kg for 8.' },
+    ]);
+    await page.reload();
+    await tab(page, 'Results').click();
+    await coachButton(page).click();
+    await send(page, '80 for 8');
+    await expect(page.getByRole('log').getByText('Logged 80 kg for 8.')).toBeVisible();
+    const after = await actual(page);
+    expect(after).not.toBe(before);
+    expect(after).toContain('80');
+    await page.getByRole('button', { name: 'Close' }).click();
+    await tab(page, 'Train').click();
+    await expect(page.locator('h3')).toContainText('Underhand Lat Pulldown');
+    await expect(page.locator('table tbody tr').first()).toContainText('80');
   });
 });
