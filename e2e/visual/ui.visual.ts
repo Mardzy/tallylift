@@ -2,7 +2,7 @@
 // left-handed. Every press target in it must be at least 48 x 48 px. Baselines come from the "update screenshots"
 // workflow, like every other (e2e/README.md#visual-regression).
 import { expect, test, type Page } from '@playwright/test';
-import { startSample } from '../helpers';
+import { fitWindowToPage, startSample } from '../helpers';
 
 const MODES = {
   light: {},
@@ -39,10 +39,8 @@ for (const [mode, settings] of Object.entries(MODES)) {
 
     test(`gallery ${mode}`, { tag: ['@shell', '@key'] }, async ({ page }) => {
       await openGallery(page);
-      // Grow the window to the page's height so the whole gallery is in one shot (see screens.visual.ts).
-      const viewport = page.viewportSize()!;
-      const height = await page.evaluate(() => document.documentElement.scrollHeight);
-      await page.setViewportSize({ width: viewport.width, height: Math.max(viewport.height, height) });
+      // The whole gallery in one shot (see fitWindowToPage).
+      await fitWindowToPage(page);
       await parkPointer(page);
       await expect(page).toHaveScreenshot(`gallery-${mode}.png`);
     });

@@ -5,7 +5,7 @@
 // (the "update screenshots" workflow), never on a Mac: font rendering differs between systems.
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { mockChat } from '../chat-mock';
-import { filterSheet, heading, startSample } from '../helpers';
+import { filterSheet, fitWindowToPage, heading, startSample } from '../helpers';
 
 const MODES = {
   light: {},
@@ -292,12 +292,7 @@ for (const [mode, settings] of Object.entries(MODES)) {
         await s.open(page);
         await page.evaluate(() => document.fonts.ready);
         if (s.full) {
-          // Grow the window to the page's height instead of using fullPage, which would paint the
-          // fixed bottom bar in the middle of a long page. Measured once: a layout sized to 100vh would keep
-          // growing with the window, so don't loop this.
-          const viewport = page.viewportSize()!;
-          const height = await page.evaluate(() => document.documentElement.scrollHeight);
-          await page.setViewportSize({ width: viewport.width, height: Math.max(viewport.height, height) });
+          await fitWindowToPage(page);
         }
         await parkPointer(page);
         await expect(s.part ? s.part(page) : page).toHaveScreenshot(`${s.name}-${mode}.png`);
