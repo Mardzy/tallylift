@@ -1,0 +1,44 @@
+import { Body1, Subtitle1 } from '@fluentui/react-components';
+import { parseLog } from '../../../lib/parse-log';
+import { Button } from '../../ui';
+import { DraftCard } from '../../shared/onboarding';
+import { strings } from './strings';
+import { useTrainContext } from './TrainContext';
+import { useTrainHomeStyles } from './useTrainHomeStyles.styles';
+
+/**
+ * The split has a session due but nothing is on today yet. Nothing is written until the tap: opening the app on a rest
+ * day leaves no planned day behind, and a plan the coach wrote for today (once synced) is used instead of one made here.
+ */
+export function UpNext() {
+  const c = useTrainHomeStyles();
+  const proposal = useTrainContext(s => s.proposal);
+  const { busy, start } = useTrainContext(s => s.actions);
+  const openSession = useTrainContext(s => s.openSession);
+  if (!proposal) return null;
+  const day = parseLog(proposal.text);
+  return (
+    <>
+      <DraftCard />
+      <Subtitle1 as="h2">{strings.upNextTitle(day.session)}</Subtitle1>
+      <section className={c.card} aria-label={strings.upNextLabel}>
+        <ul className={c.plan}>
+          {day.plan.map(p => (
+            <li key={p.exercise}>
+              <Body1>{strings.upNextSets({ exercise: p.exercise, sets: p.sets.length })}</Body1>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <div className={c.stack}>
+        <Button appearance="primary" disabled={busy} onClick={start}>
+          {strings.start(day.session)}
+        </Button>
+        <Button onClick={openSession}>{strings.menuDifferent}</Button>
+        <Button as="a" href="#/oneoff">
+          {strings.menuLogWorkout}
+        </Button>
+      </div>
+    </>
+  );
+}
