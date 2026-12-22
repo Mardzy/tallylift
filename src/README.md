@@ -79,6 +79,6 @@ The review page (`pages/ReviewPage.tsx`) opens from Results at `#/history/review
 `TrainingStore`. Behind the store:
 
 - **Browser** (`pnpm web`): an in-memory `DataFs` seeded from `data/sample.ts`, which bundles `sample-data/` (see
-  [Quick start](../README.md#quick-start)).
+  [Quick start](../docs/development.md#quick-start)).
 - **Tauri app**: `data/tauri-fs.ts`, a `DataFs` over a real folder through Tauri's fs plugin (a picked folder on
   desktop, app storage on Android).
