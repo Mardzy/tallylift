@@ -19,18 +19,21 @@ export function exportZipName(at: Date): string {
   return `tallylift-${at.getFullYear()}-${p(at.getMonth() + 1)}-${p(at.getDate())}.zip`;
 }
 
-/** Every file under `dir`, as forward-slash paths. A path that cannot be read as text is walked as a folder. */
-async function walk(fs: DataFs, dir: string, out: string[]): Promise<void> {
+/** A file left out of the zip, and why: so the person is told instead of finding a gap later. */
+export interface SkippedFile {
+  path: string;
+  reason: 'secret' | 'unreadable';
+}
+
+/** Every file under `dir` (forward-slash paths): `list` gives a folder's files, `listDirs` its sub-folders. */
+async function walk(fs: DataFs, dir: string, out: string[], skipped: SkippedFile[]): Promise<void> {
+  const join = (name: string) => (dir ? `${dir}/${name}` : name);
   for (const name of await fs.list(dir)) {
-    const path = dir ? `${dir}/${name}` : name;
-    if (!isWanted(path) && !(path === APP_DIR)) continue;
-    try {
-      await fs.readText(path);
-      if (isWanted(path)) out.push(path);
-    } catch {
-      await walk(fs, path, out);
-    }
+    const path = join(name);
+    if (isSecret(path)) skipped.push({ path, reason: 'secret' });
+    else if (isWanted(path)) out.push(path);
   }
+  for (const name of await fs.listDirs(dir)) await walk(fs, join(name), out, skipped);
 }
 
 /* eslint-disable no-bitwise -- CRC-32 is defined in bit operations; this block is the only place that uses them */
@@ -51,9 +54,13 @@ function crc32(bytes: Uint8Array): number {
 const UTF8_FLAG = 0x0800;
 
 /** Reads every file of the data folder and returns a zip of them (stored, names in UTF-8, forward slashes). */
-export async function exportZip(fs: DataFs, at: Date = new Date()): Promise<{ name: string; bytes: Uint8Array }> {
+export async function exportZip(
+  fs: DataFs,
+  at: Date = new Date(),
+): Promise<{ name: string; bytes: Uint8Array; skipped: SkippedFile[] }> {
   const paths: string[] = [];
-  await walk(fs, '', paths);
+  const skipped: SkippedFile[] = [];
+  await walk(fs, '', paths, skipped);
   paths.sort();
   const enc = new TextEncoder();
   const time = at.getHours() * 2048 + at.getMinutes() * 32 + Math.floor(at.getSeconds() / 2);
@@ -61,13 +68,21 @@ export async function exportZip(fs: DataFs, at: Date = new Date()): Promise<{ na
   const chunks: Uint8Array[] = [];
   const central: Uint8Array[] = [];
   let offset = 0;
+  let entries = 0;
   const header = (size: number) => {
     const v = new DataView(new ArrayBuffer(size));
     return v;
   };
   for (const path of paths) {
     const name = enc.encode(path);
-    const data = enc.encode(await fs.readText(path));
+    let text: string;
+    try {
+      text = await fs.readText(path);
+    } catch {
+      skipped.push({ path, reason: 'unreadable' });
+      continue;
+    }
+    const data = enc.encode(text);
     const crc = crc32(data);
     const local = header(30);
     local.setUint32(0, 0x04034b50, true);
@@ -94,12 +109,13 @@ export async function exportZip(fs: DataFs, at: Date = new Date()): Promise<{ na
     entry.setUint32(42, offset, true);
     central.push(new Uint8Array(entry.buffer), name);
     offset += 30 + name.length + data.length;
+    entries++;
   }
   const centralSize = central.reduce((n, c) => n + c.length, 0);
   const end = header(22);
   end.setUint32(0, 0x06054b50, true);
-  end.setUint16(8, paths.length, true);
-  end.setUint16(10, paths.length, true);
+  end.setUint16(8, entries, true);
+  end.setUint16(10, entries, true);
   end.setUint32(12, centralSize, true);
   end.setUint32(16, offset, true);
   const parts = [...chunks, ...central, new Uint8Array(end.buffer)];
@@ -109,5 +125,5 @@ export async function exportZip(fs: DataFs, at: Date = new Date()): Promise<{ na
     bytes.set(c, at2);
     at2 += c.length;
   }
-  return { name: exportZipName(at), bytes };
+  return { name: exportZipName(at), bytes, skipped };
 }

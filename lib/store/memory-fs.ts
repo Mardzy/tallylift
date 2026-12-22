@@ -12,7 +12,8 @@ export function memoryFs(files: Record<string, string> = {}): DataFs & { files: 
       return t;
     },
     writeText: async (p, text) => void (store[p] = text),
-    list: async (dir) => [...new Set(Object.keys(store).filter((k) => k.startsWith(prefix(dir))).map((k) => k.slice(prefix(dir).length).split("/")[0] ?? ""))],
+    list: async (dir) => Object.keys(store).filter((k) => k.startsWith(prefix(dir)) && !k.slice(prefix(dir).length).includes("/")).map((k) => k.slice(prefix(dir).length)),
+    listDirs: async (dir) => [...new Set(Object.keys(store).filter((k) => k.startsWith(prefix(dir)) && k.slice(prefix(dir).length).includes("/")).map((k) => k.slice(prefix(dir).length).split("/")[0] ?? ""))],
     exists: async (p) => p in store || Object.keys(store).some((k) => k.startsWith(prefix(p))),
     mkdirp: async () => {},
     remove: async (p) => void delete store[p],

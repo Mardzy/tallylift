@@ -78,6 +78,7 @@ function lazyFs(make: Promise<DataFs>): DataFs {
     readText: async p => (await make).readText(p),
     writeText: async (p, t) => (await make).writeText(p, t),
     list: async d => (await make).list(d),
+    listDirs: async d => (await make).listDirs(d),
     exists: async p => (await make).exists(p),
     mkdirp: async d => (await make).mkdirp(d),
     remove: async p => (await make).remove(p),

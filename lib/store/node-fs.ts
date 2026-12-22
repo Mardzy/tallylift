@@ -9,7 +9,14 @@ export function nodeFs(root: string): DataFs {
   return {
     readText: p => readFile(abs(p), 'utf8'),
     writeText: (p, text) => writeFile(abs(p), text, 'utf8'),
-    list: async dir => (existsSync(abs(dir)) ? readdir(abs(dir)) : []),
+    list: async dir =>
+      existsSync(abs(dir))
+        ? (await readdir(abs(dir), { withFileTypes: true })).filter(e => e.isFile()).map(e => e.name)
+        : [],
+    listDirs: async dir =>
+      existsSync(abs(dir))
+        ? (await readdir(abs(dir), { withFileTypes: true })).filter(e => e.isDirectory()).map(e => e.name)
+        : [],
     exists: async p => existsSync(abs(p)),
     remove: async p => void (await rm(abs(p), { force: true })),
     mkdirp: async dir => void (await mkdir(abs(dir), { recursive: true })),

@@ -8,6 +8,7 @@ export function watchWrites(fs: DataFs, onWrite: (path: string) => void): DataFs
   return {
     readText: p => fs.readText(p),
     list: dir => fs.list(dir),
+    listDirs: dir => fs.listDirs(dir),
     exists: p => fs.exists(p),
     mkdirp: dir => fs.mkdirp(dir),
     writeText: async (p, text) => {

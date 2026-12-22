@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { exportZip, exportZipName } from '../lib/export-zip.ts';
+import type { DataFs } from '../lib/store/fs-store.ts';
 import { memoryFs } from '../lib/store/memory-fs.ts';
 import { nodeFs } from '../lib/store/node-fs.ts';
 import { SAMPLE, readTree } from './store-helpers.ts';
@@ -24,6 +25,12 @@ function unzip(bytes: Uint8Array): Record<string, Uint8Array> {
   return out;
 }
 
+/** What the real app's disk gives: `list` names files only, so folders are found with `listDirs`. */
+const filesOnly = (fs: DataFs): DataFs => ({
+  ...fs,
+  list: async d => (await fs.list(d)).filter(n => !n.includes('/')),
+});
+
 const text = (b: Uint8Array) => new TextDecoder().decode(b);
 
 describe('exportZip', () => {
@@ -47,6 +54,35 @@ describe('exportZip', () => {
     // 0xCBF43926 is the standard CRC-32 check value of "123456789"; the central directory starts after the entry.
     const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     expect(v.getUint32(14, true)).toBe(0xcbf43926);
+  });
+
+  test('finds every file when list names files only, as on the real disk', async () => {
+    const files = readTree(SAMPLE);
+    const disk = memoryFs(files);
+    const real: DataFs = {
+      ...disk,
+      list: async d => (await disk.list(d)).filter(n => `${d ? `${d}/` : ''}${n}` in files),
+    };
+    const back = unzip((await exportZip(filesOnly(real))).bytes);
+    expect(Object.keys(back).sort()).toEqual(Object.keys(files).sort());
+    expect(Object.keys(back).some(p => p.includes('/log/'))).toBe(true);
+  });
+
+  test('reports what it left out instead of dropping it silently', async () => {
+    const fs = memoryFs({ 'a.md': 'x', '.tallylift/github-token': 't', 'notes/token-ring.md': 'about tokens' });
+    const gone = {
+      ...fs,
+      readText: async (p: string) => (p === 'a.md' ? Promise.reject(new Error('denied')) : fs.readText(p)),
+    };
+    const { bytes, skipped } = await exportZip(gone);
+    expect(Object.keys(unzip(bytes))).toEqual([]);
+    expect(skipped).toEqual(
+      expect.arrayContaining([
+        { path: '.tallylift/github-token', reason: 'secret' },
+        { path: 'notes/token-ring.md', reason: 'secret' },
+        { path: 'a.md', reason: 'unreadable' },
+      ]),
+    );
   });
 
   test('the name is tallylift-YYYY-MM-DD.zip', async () => {
