@@ -7,6 +7,7 @@ import { strings } from './strings';
 /** One month: its header and a row for each logged day. A day with no sets says Not done and offers Log it now. */
 export function MonthRows({ group }: { group: MonthGroup }) {
   const mirrored = useResultsContext(s => s.mirrored);
+  const picked = useResultsContext(s => s.day);
   return (
     <ListGroup header={<SectionHeader>{group.label}</SectionHeader>}>
       {group.days.map(d => {
@@ -20,6 +21,7 @@ export function MonthRows({ group }: { group: MonthGroup }) {
           <ListRow
             key={d.day}
             href={href}
+            current={picked === d.day}
             title={d.session}
             secondary={strings.daySecondary({ date: d.date, sets: d.sets })}
             tile={tile}

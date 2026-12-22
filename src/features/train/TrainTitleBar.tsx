@@ -2,14 +2,14 @@ import { Button, TitleBar } from '../../ui';
 import { CalendarIcon } from './CalendarIcon';
 import { strings } from './strings';
 import { TrainMenu } from './TrainMenu';
-import { useTrainContext } from './TrainContext';
+import { useTrainScreenContext } from './TrainContext';
 
 /** The top of Train: the session's name, a calendar for other days and, while a workout is open, the `…` menu. */
 export function TrainTitleBar() {
-  const workout = useTrainContext(s => s.mode === 'workout');
-  const title = useTrainContext(s => s.train.title);
-  const mirrored = useTrainContext(s => s.mirrored);
-  const openWeek = useTrainContext(s => s.openWeek);
+  const workout = useTrainScreenContext(s => s.mode === 'workout');
+  const title = useTrainScreenContext(s => s.train.title);
+  const mirrored = useTrainScreenContext(s => s.mirrored);
+  const openWeek = useTrainScreenContext(s => s.openWeek);
   const calendar = (
     <Button
       key="calendar"
