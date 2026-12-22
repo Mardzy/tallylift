@@ -4,8 +4,9 @@
 //
 // Prints PASS or FAIL, the console errors the story raised, and the path of a screenshot. Exits 1 on FAIL. Serves
 // `storybook-static/` itself (building it first if it is missing) and drives it with Playwright's Chromium, so there
-// is no Storybook dev server to start. Story ids are in `storybook-static/index.json` (`pnpm stories:shots` lists them
-// by area). The helpers below are shared with `story-shots.ts` and unit-tested in `test/stories-scripts.test.ts`.
+// is no Storybook dev server to start. A story with no `play` function passes as soon as it renders. Story ids are in
+// `storybook-static/index.json`. The helpers below are shared with `story-shots.ts` and unit-tested in
+// `test/stories-scripts.test.ts`.
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
@@ -91,7 +92,14 @@ export function ensureBuilt(): void {
 /** Serves `storybook-static/` on a free port; resolves with the server and its origin. */
 export function serveStatic(root = STATIC_DIR): Promise<{ server: Server; origin: string }> {
   const server = createServer((req, res) => {
-    const file = resolveStaticPath(root, req.url ?? '/');
+    let file: string | undefined;
+    try {
+      file = resolveStaticPath(root, req.url ?? '/');
+    } catch {
+      // decodeURIComponent throws on a malformed % escape.
+      res.writeHead(400).end('Bad request');
+      return;
+    }
     if (!file || !existsSync(file)) {
       res.writeHead(404).end('Not found');
       return;
@@ -115,6 +123,12 @@ export function storyUrl(origin: string, id: string): string {
   return `${origin}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story`;
 }
 
+/** The part of Playwright's `Page` that `runStory` uses, so tests can pass a stub. */
+export type StoryPage = Pick<
+  Page,
+  'on' | 'off' | 'addInitScript' | 'goto' | 'waitForFunction' | 'evaluate' | 'screenshot'
+>;
+
 export type StoryResult = { id: string; passed: boolean; reason?: string | undefined; errors: string[] };
 
 // Storybook's preview announces how a story ended on its channel: `storyRendered` once `play` has finished, or one of
@@ -137,7 +151,7 @@ const WATCH_CHANNEL = `
 `;
 
 /** Renders one story on `page`, waits for its outcome, screenshots it into `shot`, and collects console errors. */
-export async function runStory(page: Page, origin: string, id: string, shot: string): Promise<StoryResult> {
+export async function runStory(page: StoryPage, origin: string, id: string, shot: string): Promise<StoryResult> {
   const errors: string[] = [];
   const onConsole = (message: { type(): string; text(): string }) => {
     if (message.type() === 'error') errors.push(message.text());

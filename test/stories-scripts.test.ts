@@ -1,7 +1,11 @@
+import { request } from 'node:http';
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_OUT,
   parseArgs,
+  runStory,
+  serveStatic,
+  type StoryPage,
   resolveStaticPath,
   selectStories,
   shotName,
@@ -67,5 +71,78 @@ describe('resolveStaticPath', () => {
     expect(resolveStaticPath('root', '/')).toBe('root/index.html');
     expect(resolveStaticPath('root', '/../secret')).toBe('root/secret');
     expect(resolveStaticPath('root', '/%2e%2e/%2e%2e/etc/passwd')).toBe('root/etc/passwd');
+  });
+});
+
+type Outcome = { passed: boolean; reason?: string };
+
+/** A page whose story ends as `outcome`, or never ends when `outcome` is undefined (the wait rejects). */
+function stubPage(outcome: Outcome | undefined, consoleErrors: string[] = []) {
+  const shots: string[] = [];
+  const listeners: Record<string, (arg: never) => void> = {};
+  const page = {
+    on: (event: string, fn: (arg: never) => void) => {
+      listeners[event] = fn;
+      if (event === 'console')
+        for (const text of consoleErrors) (fn as (m: unknown) => void)({ type: () => 'error', text: () => text });
+    },
+    off: () => undefined,
+    addInitScript: async () => undefined,
+    goto: async () => null,
+    waitForFunction: async () => {
+      if (!outcome) throw new Error('Timeout');
+      return undefined;
+    },
+    evaluate: async () => outcome,
+    screenshot: async (options: { path: string }) => {
+      shots.push(options.path);
+      return Buffer.from('');
+    },
+  };
+  return { page: page as unknown as StoryPage, shots };
+}
+
+describe('runStory', () => {
+  it('passes when the story finishes, and screenshots it', async () => {
+    const { page, shots } = stubPage({ passed: true });
+    expect(await runStory(page, 'http://x', 'a--b', 'out/a.png')).toEqual({ id: 'a--b', passed: true, errors: [] });
+    expect(shots).toEqual(['out/a.png']);
+  });
+  it('fails with the reason when play throws, keeping the console errors', async () => {
+    const { page, shots } = stubPage({ passed: false, reason: 'play function threw: nope' }, ['boom']);
+    const result = await runStory(page, 'http://x', 'a--b', 'out/a.png');
+    expect(result).toMatchObject({ passed: false, reason: 'play function threw: nope', errors: ['boom'] });
+    expect(shots).toHaveLength(1);
+  });
+  it('fails with a timeout reason when the story never finishes, and still screenshots', async () => {
+    const { page, shots } = stubPage(undefined);
+    const result = await runStory(page, 'http://x', 'a--b', 'out/a.png');
+    expect(result.passed).toBe(false);
+    expect(result.reason).toMatch(/no result after 30s/);
+    expect(shots).toHaveLength(1);
+  });
+});
+
+describe('serveStatic', () => {
+  function get(origin: string, path: string): Promise<number> {
+    return new Promise((resolve, reject) => {
+      request(origin + path, res => {
+        res.resume();
+        resolve(res.statusCode ?? 0);
+      })
+        .on('error', reject)
+        .end();
+    });
+  }
+  it('answers 400 to a malformed escape, 404 to a missing file, 200 to a file, without crashing', async () => {
+    const { server, origin } = await serveStatic('scripts');
+    try {
+      expect(await get(origin, '/%E0%A4%A')).toBe(400);
+      expect(await get(origin, '/nope.txt')).toBe(404);
+      expect(await get(origin, '/run-story.ts')).toBe(200);
+      expect(await get(origin, '/run-story.ts')).toBe(200);
+    } finally {
+      server.close();
+    }
   });
 });
