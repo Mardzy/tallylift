@@ -1,0 +1,71 @@
+// Which exercise is open and which are marked done by hand, per day (#198). Saved on the device.
+import * as React from 'react';
+import type { SessionRow } from '../../../lib/types';
+import {
+  readDoneByHand,
+  readOpenExercise,
+  writeDoneByHand,
+  writeOpenExercise,
+} from '../../shared/storage/trainProgress';
+import { isDone } from './entry';
+
+interface Progress {
+  date: string | null;
+  manual: string[];
+  selected: string | null;
+}
+
+const load = (date: string | null): Progress => ({
+  date,
+  manual: date ? readDoneByHand(date) : [],
+  selected: date ? readOpenExercise(date) : null,
+});
+
+export function useTrainProgressState(date: string | null, rows: SessionRow[]) {
+  const [progress, setProgress] = React.useState<Progress>(() => load(date));
+  const [editing, setEditing] = React.useState<number | null>(null);
+  // A new day starts from what was saved for it (adjusting state while rendering, not in an effect).
+  if (progress.date !== date) {
+    setProgress(load(date));
+    setEditing(null);
+  }
+  const { manual, selected } = progress;
+
+  const row = rows.find(r => r.id === selected) ?? rows.find(r => !isDone(r, manual)) ?? rows[0];
+  const next = row ? rows.find(r => r.id !== row.id && !isDone(r, manual)) : undefined;
+
+  /** Stay on `id`, without ending an edit: a failed edit must stay an edit so a retry updates the set. */
+  const select = (id: string) => {
+    setProgress(p => ({ ...p, selected: id }));
+    if (date) writeOpenExercise(date, id);
+  };
+  const setManual = (list: string[]) => {
+    setProgress(p => ({ ...p, manual: list }));
+    if (date) writeDoneByHand(date, list);
+  };
+
+  return {
+    row,
+    next,
+    editing,
+    setIndex: editing ?? row?.did?.length ?? 0,
+    doneCount: rows.filter(r => isDone(r, manual)).length,
+    isRowDone: (r: SessionRow) => isDone(r, manual),
+    isManualDone: (r: SessionRow) => manual.includes(r.id),
+    select,
+    open: (id: string) => {
+      select(id);
+      setEditing(null);
+    },
+    startEdit: setEditing,
+    cancelEdit: () => setEditing(null),
+    markDone: () => {
+      if (!row) return;
+      select(row.id);
+      setManual([...manual, row.id]);
+    },
+    reopen: () => {
+      if (row) setManual(manual.filter(x => x !== row.id));
+    },
+  };
+}

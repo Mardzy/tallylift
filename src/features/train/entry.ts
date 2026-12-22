@@ -1,0 +1,55 @@
+// Pure helpers for one exercise's entry: what to prefill, when it is done, what the store gets.
+// Moved from src/Workout.tsx word for word where they were pure (#198).
+import type { SessionRow } from '../../../lib/types';
+import { storeLoad, type Units } from '../../../lib/units';
+
+const SEPARATOR = ' × ';
+
+/** "62.5 × 8" -> ["62.5", "8"]. */
+export const splitSet = (text: string | undefined): string[] => (text ?? '').split(SEPARATOR);
+
+/** The leading whole number of "8" or "8+". */
+export const digits = (text: string | undefined): string => text?.match(/^\d+/)?.[0] ?? '';
+
+/** A logged set as the page shows it ("62.5 × 8"), for the store to check it is still the set at that number. */
+export function shownSet(did: string | undefined): { load: string; reps: string } | undefined {
+  if (!did) return undefined;
+  const [load = '', reps = ''] = splitSet(did);
+  return { load, reps };
+}
+
+/** Start values for set `i`: the logged set when editing, else today's target, else the set before or last time. */
+export function prefill(row: SessionRow, i: number): { load: string; reps: string } {
+  const logged = row.did?.[i];
+  if (logged) return { load: splitSet(logged)[0] ?? '', reps: digits(splitSet(logged)[1]) };
+  const goal = row.goals[i];
+  const before = splitSet(row.did?.[i - 1]);
+  const last = splitSet(row.previous[i]);
+  return {
+    load: goal?.load || before[0] || last[0] || '',
+    reps: digits(goal?.reps) || digits(before[1]) || digits(last[1]),
+  };
+}
+
+/** Every goal logged, or marked done by hand. */
+export const isDone = (row: SessionRow, manual: readonly string[]): boolean =>
+  manual.includes(row.id) || (row.did?.length ?? 0) >= row.goals.length;
+
+/** "bw - 5" -> "BW-5", "62,5" -> "62.5": the form accepts spaces, lower case and a decimal comma; the log format doesn't. */
+export const normLoad = (load: string): string =>
+  load
+    .replace(/\s+/g, '')
+    .replace(/^bw/i, 'BW')
+    .replace(/(\d),(\d)/g, '$1.$2');
+
+/** A weight like 62.5 or BW+10 and whole reps. */
+export const isValidEntry = (load: string, reps: string): boolean =>
+  /^(BW(\s*[+-]\s*\d+([.,]\d+)?)?|\d+([.,]\d+)?)$/i.test(load.trim()) && /^\d+$/.test(reps.trim());
+
+/**
+ * The weight to give the store. An untouched weight goes back as it was in kg: converting the rounded lb value back
+ * would turn 62.5 into 62.51.
+ */
+export function toStoredLoad(typed: string, shown: string, original: string, units: Units): string {
+  return typed === shown && original ? original : storeLoad(normLoad(typed), units);
+}
