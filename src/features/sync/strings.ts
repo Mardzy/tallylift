@@ -19,6 +19,9 @@ export const strings = {
     reason: 'Changed on GitHub and here, on the same lines.',
     keepMine: 'Keep mine',
     keepTheirs: "Keep GitHub's",
+    /** The button names spoken to a screen reader, with the file they apply to. */
+    keepMineFor: (file: string) => `Keep mine, ${file}`,
+    keepTheirsFor: (file: string) => `Keep GitHub's, ${file}`,
   },
   copies: {
     heading: 'Set-aside copies',
@@ -26,6 +29,8 @@ export const strings = {
     label: ({ file, when }: { file: string; when: string }) => `${file}, set aside ${when}`,
     putBack: 'Put back',
     delete: 'Delete',
+    putBackFor: (file: string) => `Put back, ${file}`,
+    deleteFor: (file: string) => `Delete, ${file}`,
   },
   syncNow: 'Sync now',
   disconnect: 'Disconnect',
@@ -38,6 +43,7 @@ export const strings = {
       `${count} ${count === 1 ? "change hasn't" : "changes haven't"} synced yet. They stay on this device and sync when you connect this repository again. The token is removed.`,
   },
   failed: 'That did not work. Try again.',
+  syncFailed: 'The sync did not run. Try again.',
   /** The row on Settings that opens the sync screen. */
   settingsLink: { title: 'GitHub sync', text: 'Status, conflicts and Disconnect' },
   setup: {

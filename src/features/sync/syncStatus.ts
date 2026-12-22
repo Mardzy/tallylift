@@ -54,6 +54,8 @@ export function syncStatus(state: SyncState, busy: boolean): SyncStatus {
 
 export interface ConflictRow {
   path: string;
+  /** The file as shown, without its athlete folder. */
+  name: string;
   title: string;
   reason: string;
 }
@@ -62,6 +64,7 @@ export interface ConflictRow {
 export function conflictRows(state: SyncState): ConflictRow[] {
   return Object.keys(state.conflicts).map(path => ({
     path,
+    name: shortPath(path),
     title: strings.conflicts.title(shortPath(path)),
     reason: state.reasons[path] ?? strings.conflicts.reason,
   }));
@@ -69,6 +72,8 @@ export function conflictRows(state: SyncState): ConflictRow[] {
 
 export interface CopyRow {
   file: string;
+  /** The data file it is a version of, as shown. */
+  name: string;
   label: string;
 }
 
@@ -76,6 +81,7 @@ export interface CopyRow {
 export function copyRows(copies: readonly { file: string; path: string; at: string }[]): CopyRow[] {
   return copies.map(copy => ({
     file: copy.file,
+    name: shortPath(copy.path),
     label: strings.copies.label({ file: shortPath(copy.path), when: formatWhen(copy.at) }),
   }));
 }

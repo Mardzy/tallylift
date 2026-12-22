@@ -69,10 +69,11 @@ describe('conflictRows', () => {
     expect(rows).toEqual([
       {
         path: 'athletes/me/log/2026-12-01.md',
+        name: 'log/2026-12-01.md',
         title: "log/2026-12-01.md wasn't synced",
         reason: 'Changed on GitHub and here, on the same lines.',
       },
-      { path: 'exercises.md', title: "exercises.md wasn't synced", reason: 'A damaged file.' },
+      { path: 'exercises.md', name: 'exercises.md', title: "exercises.md wasn't synced", reason: 'A damaged file.' },
     ]);
   });
 });

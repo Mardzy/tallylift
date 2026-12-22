@@ -21,12 +21,12 @@ export function CopyItem({ row }: { row: CopyRow }) {
       <ActionRow
         mirrored={mirrored}
         secondary={
-          <Button appearance="outline" onClick={onDelete}>
+          <Button appearance="outline" aria-label={strings.copies.deleteFor(row.name)} onClick={onDelete}>
             {strings.copies.delete}
           </Button>
         }
         primary={
-          <Button appearance="outline" onClick={onPutBack}>
+          <Button appearance="outline" aria-label={strings.copies.putBackFor(row.name)} onClick={onPutBack}>
             {strings.copies.putBack}
           </Button>
         }

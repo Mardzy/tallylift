@@ -20,12 +20,12 @@ export function ConflictItem({ row }: { row: ConflictRow }) {
       <ActionRow
         mirrored={mirrored}
         secondary={
-          <Button appearance="outline" onClick={keepMine}>
+          <Button appearance="outline" aria-label={strings.conflicts.keepMineFor(row.name)} onClick={keepMine}>
             {strings.conflicts.keepMine}
           </Button>
         }
         primary={
-          <Button appearance="outline" onClick={keepTheirs}>
+          <Button appearance="outline" aria-label={strings.conflicts.keepTheirsFor(row.name)} onClick={keepTheirs}>
             {strings.conflicts.keepTheirs}
           </Button>
         }

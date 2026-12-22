@@ -130,3 +130,13 @@ describe('useSyncState', () => {
     expect(result.current.mirrored).toBe(true);
   });
 });
+
+describe('useSyncState when the sync itself fails', () => {
+  it('shows a message instead of an unhandled rejection, and stops being busy', async () => {
+    fs.sync.mockRejectedValueOnce(new Error('boom'));
+    const { result } = renderHook(() => useSyncState(options), { wrapper: queryWrapper });
+    await act(async () => result.current.syncNow());
+    expect(result.current.failure).toBe('The sync did not run. Try again.');
+    expect(result.current.busy).toBe(false);
+  });
+});

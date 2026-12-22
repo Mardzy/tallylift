@@ -75,12 +75,12 @@ export function useSyncState({ dir, onChanged, changeFolder, back }: SyncOptions
   const syncNow = React.useCallback(async () => {
     if (!fs) return;
     setBusy(true);
-    try {
-      const result = await fs.sync();
-      if (result.ok && result.pulled) onChanged();
-    } finally {
-      setBusy(false);
-    }
+    setFailure(null);
+    await fs.sync().then(
+      result => result.ok && result.pulled && onChanged(),
+      () => setFailure(strings.syncFailed),
+    );
+    setBusy(false);
   }, [fs, onChanged]);
   const keep = React.useCallback(
     (path: string, side: 'mine' | 'theirs') =>

@@ -86,8 +86,8 @@ describe('SyncScreen', () => {
     const rows = conflictRows(syncState({ conflicts: { 'athletes/me/log/2026-12-01.md': 'abc' } }));
     const state = show({ conflicts: rows });
     expect(screen.getByText("log/2026-12-01.md wasn't synced")).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Keep mine' }));
-    fireEvent.click(screen.getByRole('button', { name: "Keep GitHub's" }));
+    fireEvent.click(screen.getByRole('button', { name: 'Keep mine, log/2026-12-01.md' }));
+    fireEvent.click(screen.getByRole('button', { name: "Keep GitHub's, log/2026-12-01.md" }));
     expect(state.keep).toHaveBeenNthCalledWith(1, 'athletes/me/log/2026-12-01.md', 'mine');
     expect(state.keep).toHaveBeenNthCalledWith(2, 'athletes/me/log/2026-12-01.md', 'theirs');
   });
@@ -97,8 +97,8 @@ describe('SyncScreen', () => {
     const state = show({ copies: rows });
     const section = screen.getByRole('region', { name: 'Set-aside copies' });
     expect(within(section).getByText(/^exercises\.md, set aside/)).toBeTruthy();
-    fireEvent.click(within(section).getByRole('button', { name: 'Put back' }));
-    fireEvent.click(within(section).getByRole('button', { name: 'Delete' }));
+    fireEvent.click(within(section).getByRole('button', { name: 'Put back, exercises.md' }));
+    fireEvent.click(within(section).getByRole('button', { name: 'Delete, exercises.md' }));
     expect(state.putBack).toHaveBeenCalledWith('f1');
     expect(state.deleteCopy).toHaveBeenCalledWith('f1');
   });

@@ -22,18 +22,32 @@ export function SidebarGroup({ group, counts, current }: SidebarGroupProps) {
         {moreStrings.groups[group.id]}
       </Caption1Strong>
       <ul className={classes.list} aria-labelledby={labelId}>
-        {group.items.map(item => (
-          <li key={item.id}>
-            <NavLink
-              href={item.href}
-              label={moreStrings.items[item.id].title}
-              glyph={<MoreGlyph id={item.id} />}
-              layout="sidebar"
-              current={current.includes(item.id)}
-              {...(counts[item.id] ? { badge: <CounterBadge count={counts[item.id]!} color="danger" /> } : {})}
-            />
-          </li>
-        ))}
+        {group.items.map(item => {
+          const count = counts[item.id];
+          return (
+            <li key={item.id}>
+              <NavLink
+                href={item.href}
+                label={moreStrings.items[item.id].title}
+                glyph={<MoreGlyph id={item.id} />}
+                layout="sidebar"
+                current={current.includes(item.id)}
+                {...(count
+                  ? {
+                      badge: (
+                        <CounterBadge
+                          count={count}
+                          color="danger"
+                          role="img"
+                          aria-label={moreStrings.needsChoice(count)}
+                        />
+                      ),
+                    }
+                  : {})}
+              />
+            </li>
+          );
+        })}
       </ul>
     </li>
   );
