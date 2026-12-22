@@ -4,10 +4,10 @@ import { displayFont } from '../theme';
 /** Column headings for the sets (set 3 only shows when the session has one). */
 export const SET_LABELS = ['Set 1', 'Set 2', 'Set 3'] as const;
 
-/** Under this width the table gives way to PhoneSession. */
+/** Under this width the tables and bands stack into one column. */
 export const PHONE = '@media (max-width: 640px)';
 
-// Styles for the session table, shared by SessionSheet, ExerciseRow and SetCell.
+// Styles for the review lifts table.
 // Fluent's Table gives the semantics and focus handling; these give it the printed-sheet look.
 export const useSheetStyles = makeStyles({
   sheet: {
