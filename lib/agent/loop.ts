@@ -261,7 +261,14 @@ async function retryTurn(s: Session, signal?: AbortSignal): Promise<LoopResult> 
 async function applyProposal(s: Session, proposal: string): Promise<ApplyOutcome> {
   const outcome = await s.writes.apply(proposal);
   if (outcome.status === 'applied') {
-    s.emit({ type: 'action', tool: 'proposal', input: proposal, action: outcome.action, files: outcome.files });
+    s.emit({
+      type: 'action',
+      tool: 'proposal',
+      input: proposal,
+      action: outcome.action,
+      files: outcome.files,
+      value: outcome.values,
+    });
   } else {
     s.writes.dismiss(proposal);
     s.emit({ type: 'failed', tool: 'proposal', code: outcome.code });

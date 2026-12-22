@@ -7,7 +7,7 @@ import { ChatClientError, type ChatClient } from '../../../lib/agent/client';
 import { call, fakeClient, say, type Scripted } from '../../../lib/agent/fake-client';
 import { createToolRegistry } from '../../../lib/agent/tools/registry';
 import { createAgentWrites, writeTool } from '../../../lib/agent/tools/write';
-import { createCommandRunner, defineCommand, ok, type CommandContext } from '../../../lib/commands';
+import { createCommandRunner, defineCommand, fail, ok, type CommandContext } from '../../../lib/commands';
 import { memoryFs } from '../../../lib/store/memory-fs';
 import { dataKeys } from '../../data/hooks';
 import { toCoachState, useCoachStore } from '../../shared/coach';
@@ -46,7 +46,11 @@ const setNote = writeTool(
   }),
   { tier: 'confirm', description: 'Add a profile note.' },
 );
-const registry = createToolRegistry([logSet, setNote]);
+const refuse = writeTool(
+  defineCommand({ name: 'refuse', input: z.strictObject({}), run: async () => fail('not_found') }),
+  { tier: 'confirm', description: 'Always fails.' },
+);
+const registry = createToolRegistry([logSet, setNote, refuse]);
 
 function sampleWrites() {
   const fs = memoryFs({});
@@ -186,6 +190,38 @@ describe('a paused turn', () => {
     expect(result.current.status).toBe('idle');
     expect(result.current.items.find(i => i.kind === 'proposal')).toMatchObject({ state: 'applied' });
     expect(fs.files['athletes/sam/profile.md']).toContain('knee');
+  });
+
+  it('keeps what the card held after Cancel, so the Cancelled line can still say it', async () => {
+    const { result } = setup([...pause]);
+    await act(() => result.current.send('add a note'));
+    const item = result.current.items.find(i => i.kind === 'proposal');
+    expect(item?.kind === 'proposal' && item.calls).toEqual([{ tool: 'set_note', input: { text: 'knee' } }]);
+    await act(() => result.current.resume(item?.kind === 'proposal' ? item.proposal : '', 'cancel'));
+    const after = result.current.items.find(i => i.kind === 'proposal');
+    expect(after).toMatchObject({ state: 'cancelled', calls: [{ tool: 'set_note' }] });
+  });
+
+  it('puts focus in the composer after Apply or Cancel, as the pressed button is gone', async () => {
+    const { result } = setup([...pause]);
+    const field = document.createElement('textarea');
+    document.body.append(field);
+    result.current.composerRef.current = field;
+    await act(() => result.current.send('add a note'));
+    const item = result.current.items.find(i => i.kind === 'proposal');
+    await act(() => result.current.resume(item?.kind === 'proposal' ? item.proposal : '', 'cancel'));
+    expect(document.activeElement).toBe(field);
+    field.remove();
+  });
+
+  it('marks the card failed when Apply does not go through, with the notice after it', async () => {
+    const { result } = setup([call([['refuse', {}]]), say('Sorry.')]);
+    await act(() => result.current.send('do it'));
+    const item = result.current.items.find(i => i.kind === 'proposal');
+    await act(() => result.current.resume(item?.kind === 'proposal' ? item.proposal : '', 'apply'));
+    expect(result.current.items.find(i => i.kind === 'proposal')).toMatchObject({ state: 'failed' });
+    expect(result.current.items.some(i => i.kind === 'failed' && i.tool === 'proposal')).toBe(true);
+    expect(result.current.status).toBe('idle');
   });
 
   it('passes a cancel on and drops the proposal', async () => {

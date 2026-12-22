@@ -3,10 +3,12 @@
 import { noticeFor } from './notices';
 import type { ErrorCode } from '../../../lib/agent/client';
 import type { LoopEvent, LoopResult } from '../../../lib/agent/loop';
-import type { ProposalReason } from '../../../lib/agent/tools/write';
+import type { Proposal, ProposalReason } from '../../../lib/agent/tools/write';
 import type { Units } from '../../../lib/units';
 
 export type ProposalState = 'waiting' | 'applied' | 'cancelled' | 'failed';
+/** One write a confirm card holds: the tool and its input, as the model sent them. */
+export type ProposalCall = Proposal['calls'][number];
 
 export type ChatItem =
   | { key: string; kind: 'user'; text: string }
@@ -32,8 +34,19 @@ export type ChatItem =
       /** Undo did not run, and the line says why while Undo stays: the file changed since, or something went wrong. */
       undoError?: 'stale' | 'failed';
     }
-  /** A write waiting for Apply (`proposal` is the id `AgentWrites.proposal` reads). */
-  | { key: string; kind: 'proposal'; proposal: string; reason: ProposalReason; state: ProposalState }
+  /**
+   * A write waiting for Apply (`proposal` is the id `AgentWrites.proposal` reads). `calls` is copied from it when the
+   * turn pauses, so the card, and the Cancelled line after it, still say what it was once the proposal is gone (#176).
+   */
+  | {
+      key: string;
+      kind: 'proposal';
+      proposal: string;
+      reason: ProposalReason;
+      state: ProposalState;
+      calls: ProposalCall[];
+      units: Units;
+    }
   /** A call that failed; `code` is a tool failure code. */
   | { key: string; kind: 'failed'; tool: string; code: string; candidates?: string[]; read?: true }
   | { key: string; kind: 'error'; code: ErrorCode; retryAfter?: number }
@@ -62,6 +75,15 @@ export function setProposalState(items: ChatItem[], proposal: string, state: Pro
   return items.map(item => (item.kind === 'proposal' && item.proposal === proposal ? { ...item, state } : item));
 }
 
+/** Fill the waiting proposals' calls from the writes that hold them (the turn has paused, so they are complete). */
+export function withCalls(items: ChatItem[], lookup: (id: string) => Proposal | undefined): ChatItem[] {
+  return items.map(item =>
+    item.kind === 'proposal' && item.state === 'waiting'
+      ? { ...item, calls: lookup(item.proposal)?.calls ?? item.calls }
+      : item,
+  );
+}
+
 /** One loop event into the transcript. `key` is for the item it may add. */
 export function applyEvent(
   items: ChatItem[],
@@ -73,27 +95,42 @@ export function applyEvent(
     case 'text':
       return appendText(items, event.delta, key);
     case 'action': {
+      // An applied proposal reports its id as the input and each call's result as the value: its card is done, and
+      // a card of one call reads as that call's own line, with its own Undo name (#176).
+      const applied = event.tool === 'proposal' && typeof event.input === 'string' ? event.input : null;
+      const card = items.find(item => item.kind === 'proposal' && item.proposal === applied);
+      const only = card?.kind === 'proposal' && card.calls.length === 1 ? card.calls[0] : undefined;
+      const values = Array.isArray(event.value) ? event.value : [];
+      const own = only ? { tool: only.tool, input: only.input, value: values[0] } : undefined;
+      const value = own ? own.value : event.value;
       const next: ChatItem = {
         key,
         kind: 'action',
-        tool: event.tool,
-        input: event.input,
-        ...(event.value !== undefined && { value: event.value }),
+        tool: own?.tool ?? event.tool,
+        input: own ? own.input : event.input,
+        ...(value !== undefined && { value }),
         action: event.action,
         files: event.files,
         units: seen.units,
         today: seen.today,
         undone: false,
       };
-      // An applied proposal reports its id as the input: its card is done.
-      const settled =
-        event.tool === 'proposal' && typeof event.input === 'string'
-          ? setProposalState(items, event.input, 'applied')
-          : items;
+      const settled = applied ? setProposalState(items, applied, 'applied') : items;
       return [...settled, next];
     }
     case 'proposal':
-      return [...items, { key, kind: 'proposal', proposal: event.id, reason: event.reason, state: 'waiting' }];
+      return [
+        ...items,
+        {
+          key,
+          kind: 'proposal',
+          proposal: event.id,
+          reason: event.reason,
+          state: 'waiting',
+          calls: [],
+          units: seen.units,
+        },
+      ];
     case 'failed': {
       const candidates = event.read ? undefined : candidatesOf(event.detail);
       return [
