@@ -1,4 +1,5 @@
 import { FluentProvider } from '@fluentui/react-components';
+import { FloatingButton } from '../../features/chat';
 import { appTheme } from '../../theme';
 import { BackBar } from './BackBar';
 import { NavBar } from './NavBar';
@@ -13,8 +14,9 @@ export function ShellLayout({ className }: { className?: string }) {
   const layout = useShellContext(s => s.layout);
   const leftHanded = useShellContext(s => s.leftHanded);
   const dark = useShellContext(s => s.dark);
+  const coachButton = useShellContext(s => s.coachButton);
   useShellGlobalStyles();
-  const classes = useShellStyles({ layout, mirrored: leftHanded, className });
+  const classes = useShellStyles({ layout, mirrored: leftHanded, coachButton, className });
   return (
     <FluentProvider theme={appTheme(dark)} className={classes.root}>
       {layout === 'rail' && <NavRail />}
@@ -24,6 +26,7 @@ export function ShellLayout({ className }: { className?: string }) {
         <ScreenOutlet />
       </div>
       {layout === 'bar' && <NavBar />}
+      {coachButton && <FloatingButton bar={layout === 'bar'} mirrored={leftHanded} />}
     </FluentProvider>
   );
 }

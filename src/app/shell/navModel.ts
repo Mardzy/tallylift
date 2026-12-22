@@ -54,3 +54,8 @@ export function backFor(
   }
   return entry.parent(params);
 }
+
+/** The AI coach's button is on every screen except the AI coach's own (its settings, About and key screens). */
+export function showsCoachButton(route: string): boolean {
+  return route !== 'more/coach' && !route.startsWith('more/coach/');
+}
