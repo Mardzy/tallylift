@@ -1,5 +1,5 @@
 import { FluentProvider, webLightTheme } from '@fluentui/react-components';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { PlanSession } from '../../../lib/templates';
@@ -63,6 +63,13 @@ describe('SessionEditor', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove Dips' }));
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove' }));
     expect(screen.queryByRole('button', { name: 'Remove Dips' })).toBeNull();
+  });
+
+  it('puts focus on the add field after a confirmed Remove, as the pressed button is gone', async () => {
+    render(<Host />);
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Dips' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove' }));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('combobox', { name: 'Add an exercise' })));
   });
 
   it('adds the exercise chosen from the list', () => {

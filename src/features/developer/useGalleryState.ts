@@ -15,6 +15,8 @@ const SAMPLE_SESSION: PlanSession = {
   ],
 };
 
+const SAMPLE_ROTATION = ['Push', 'Pull', 'Legs', 'Push'];
+
 /** What the gallery remembers while you look: its detail pane, the sheet and dialogs, and the sample controls' values. */
 export function useGalleryState() {
   const [showDetail, setShowDetail] = React.useState(false);
@@ -23,6 +25,8 @@ export function useGalleryState() {
   const [theme, setTheme] = React.useState<GalleryTheme>('light');
   const [weight, setWeight] = React.useState(60);
   const [session, setSession] = React.useState(SAMPLE_SESSION);
+  const [rotation, setRotation] = React.useState(SAMPLE_ROTATION);
+  const [mirroredRotation, setMirroredRotation] = React.useState(SAMPLE_ROTATION);
   const [mirroredSession, setMirroredSession] = React.useState(SAMPLE_SESSION);
   const openSheet = React.useCallback(() => setSheetOpen(true), []);
   const closeSheet = React.useCallback(() => setSheetOpen(false), []);
@@ -46,6 +50,10 @@ export function useGalleryState() {
     setWeight,
     session,
     setSession,
+    rotation,
+    setRotation,
+    mirroredRotation,
+    setMirroredRotation,
     mirroredSession,
     setMirroredSession,
   };
