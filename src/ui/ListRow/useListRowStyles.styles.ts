@@ -46,6 +46,7 @@ const useStyles = makeStyles({
     ':hover': { textDecorationLine: 'none', backgroundColor: tokens.colorNeutralBackground1Hover },
     ':active': { backgroundColor: tokens.colorNeutralBackground1Pressed },
   },
+  current: { backgroundColor: tokens.colorNeutralBackground1Selected },
   mirrored: { flexDirection: 'row-reverse', textAlign: 'right' },
   text: {
     display: 'flex',
@@ -60,7 +61,12 @@ const useStyles = makeStyles({
   chevron: { color: tokens.colorNeutralForeground3 },
 });
 
-export function useListRowStyles(props: { hasTile: boolean; mirrored: boolean; className?: string | undefined }) {
+export function useListRowStyles(props: {
+  hasTile: boolean;
+  mirrored: boolean;
+  current?: boolean;
+  className?: string | undefined;
+}) {
   const rootBase = useRootBaseClassName();
   const classes = useStyles();
   const inset = props.hasTile
@@ -73,7 +79,7 @@ export function useListRowStyles(props: { hasTile: boolean; mirrored: boolean; c
   const row = mergeClasses(classes.row, props.mirrored && classes.mirrored);
   return {
     root: mergeClasses(listRowClassNames.root, rootBase, inset, props.className),
-    link: mergeClasses(row, classes.link),
+    link: mergeClasses(row, classes.link, props.current && classes.current),
     body: row,
     text: mergeClasses(classes.text, props.mirrored && classes.textMirrored),
     secondary: classes.secondary,

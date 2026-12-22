@@ -16,14 +16,25 @@ export interface ListRowProps {
   href?: string;
   /** Left-handed mode: the row reads from the right. */
   mirrored?: boolean;
+  /** Marks the row as the one open beside the list (list and detail). Only for a linked row. */
+  current?: boolean;
   className?: string;
 }
 
 /** One row of a `ListGroup`: optional tile, title, secondary text and trailing value. At least 48 px tall. */
-export function ListRow({ title, secondary, trailing, tile, href, mirrored = false, className }: ListRowProps) {
+export function ListRow({
+  title,
+  secondary,
+  trailing,
+  tile,
+  href,
+  mirrored = false,
+  current = false,
+  className,
+}: ListRowProps) {
   const titleId = React.useId();
   const secondaryId = React.useId();
-  const classes = useListRowStyles({ hasTile: Boolean(tile), mirrored, className });
+  const classes = useListRowStyles({ hasTile: Boolean(tile), mirrored, current, className });
   const content = (
     <ListRowContent
       title={title}
@@ -46,6 +57,7 @@ export function ListRow({ title, secondary, trailing, tile, href, mirrored = fal
           className={classes.link}
           aria-labelledby={titleId}
           aria-describedby={secondary ? secondaryId : undefined}
+          aria-current={current ? 'page' : undefined}
         >
           {content}
         </Link>

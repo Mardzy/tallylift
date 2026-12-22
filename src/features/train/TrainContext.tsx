@@ -2,17 +2,34 @@ import { createContext, useContextSelector } from '@fluentui/react-context-selec
 import type * as React from 'react';
 import type { TrainScreenState } from './useTrainScreenState';
 
-const TrainContext = createContext<TrainScreenState | undefined>(undefined);
+/** What the workout itself needs, and what a past day (`DayView`) provides too: the day's state and the settings. */
+export type TrainCoreState = Pick<TrainScreenState, 'train' | 'units' | 'mirrored' | 'store' | 'revision'>;
 
-/** One slice of Train's state. Throws outside the provider: that is a bug. */
-export function useTrainContext<T>(selector: (state: TrainScreenState) => T): T {
+const TrainContext = createContext<TrainScreenState | TrainCoreState | undefined>(undefined);
+
+/** One slice of the workout's state, on Train's screen and on a past day. Throws outside the provider: that is a bug. */
+export function useTrainContext<T>(selector: (state: TrainCoreState) => T): T {
   return useContextSelector(TrainContext, value => {
     if (!value) throw new Error('wrap Train in <TrainProvider>');
     return selector(value);
   });
 }
 
+/** One slice of Train's screen state: sheets, the split, the swap. Only for components that sit on Train's screen. */
+export function useTrainScreenContext<T>(selector: (state: TrainScreenState) => T): T {
+  return useContextSelector(TrainContext, value => {
+    if (!value || !('mode' in value)) throw new Error('wrap the component in Train, not in a past day');
+    return selector(value);
+  });
+}
+
 /** Gives everything inside it Train's state. */
-export function TrainProvider({ value, children }: { value: TrainScreenState; children: React.ReactNode }) {
+export function TrainProvider({
+  value,
+  children,
+}: {
+  value: TrainScreenState | TrainCoreState;
+  children: React.ReactNode;
+}) {
   return <TrainContext.Provider value={value}>{children}</TrainContext.Provider>;
 }

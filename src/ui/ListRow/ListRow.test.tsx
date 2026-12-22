@@ -24,6 +24,11 @@ describe('ListRow', () => {
     expect(container.querySelector('svg')).not.toBeNull();
   });
 
+  it('marks the open row with aria-current', () => {
+    row({ title: 'Dec. 8', href: '#/history/2026-12-08', current: true });
+    expect(screen.getByRole('link', { name: 'Dec. 8' }).getAttribute('aria-current')).toBe('page');
+  });
+
   it('without an href is plain content with no link and no chevron', () => {
     const { container } = row({ title: 'Version', trailing: '1.2.0' });
     expect(screen.queryByRole('link')).toBeNull();
