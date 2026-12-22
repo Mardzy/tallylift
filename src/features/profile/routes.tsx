@@ -1,7 +1,7 @@
-import { MeasurementsEditPage } from '../../ProfileScreen';
 import type { Route } from '../../routes';
 import SettingsScreen from '../../SettingsScreen';
 import { EditProfileScreen } from './EditProfileScreen';
+import { MeasurementFormScreen } from './MeasurementFormScreen';
 import { ProfileScreen } from './ProfileScreen';
 import { WeightFormScreen } from './WeightFormScreen';
 
@@ -31,14 +31,10 @@ export const routes: Route[] = [
   {
     path: 'profile/measurements/:date',
     tab: 'more',
+    titled: true,
     parent: () => '#/profile',
     render: c => (
-      <MeasurementsEditPage
-        store={c.store}
-        revision={c.revision}
-        date={c.params.date === 'new' ? null : c.params.date!}
-        onChanged={c.onChanged}
-      />
+      <MeasurementFormScreen store={c.store} date={c.params.date === 'new' ? null : (c.params.date ?? null)} />
     ),
   },
   {

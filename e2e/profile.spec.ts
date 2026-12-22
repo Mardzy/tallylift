@@ -89,7 +89,7 @@ test.describe("Profile, settings and units", { tag: "@profile" }, () => {
       for (const name of ["Train", "Results"]) {
         await page.getByRole("link", { name }).click();
         await expect(page.getByRole("link", { name })).toHaveAttribute("aria-current", "page"); // the screen has switched
-        const links = await page.locator("a, header button, header select").evaluateAll((els) => els.filter((e) => !(e.getAttribute("aria-label") ?? "").startsWith("Add ")).map((e) => ({ y: e.getBoundingClientRect().y, h: e.getBoundingClientRect().height })));
+        const links = await page.locator("a, header button, header select").evaluateAll((els) => els.filter((e) => !/^(Add |More actions|Pick a day)/.test(e.getAttribute("aria-label") ?? "")).map((e) => ({ y: e.getBoundingClientRect().y, h: e.getBoundingClientRect().height })));
         expect(links.filter((l) => l.y + l.h < 150), name).toEqual([]);
       }
     });
@@ -257,6 +257,7 @@ test.describe("Profile, settings and units", { tag: "@profile" }, () => {
             expect(add.x - (cancel.x + cancel.width)).toBe(12);
           }
           expect(Math.min(add.y, cancel.y) - (weight.y + weight.height)).toBeGreaterThanOrEqual(20);
+          expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width); // the hidden date input adds no sideways scroll
         }
         await page.getByRole("link", { name: "Cancel" }).click();
         await expect(page.getByRole("heading", { level: 1, name: "Profile" })).toBeVisible();
@@ -291,6 +292,62 @@ test.describe("Profile, settings and units", { tag: "@profile" }, () => {
     });
   });
 
+  test.describe("Measurements form", () => {
+    for (const left of [false, true]) {
+      test(`action row${left ? " (left-handed)" : ""}: 48 px buttons, 12 px between them, at least 20 px after the fields; Back and Cancel go to Profile`, async ({ page }) => {
+        await page.evaluate(settings => localStorage.setItem("tallylift.settings", JSON.stringify(settings)), { theme: "light", leftHanded: left, units: "metric" });
+        await page.reload();
+        for (const width of [360, 600]) {
+          await page.setViewportSize({ width, height: 740 });
+          await page.goto("/#/profile/measurements/new");
+          const add = (await page.getByRole("button", { name: "Add entry" }).boundingBox())!;
+          const cancel = (await page.getByRole("link", { name: "Cancel" }).boundingBox())!;
+          const lastField = (await page.getByLabel("Calf (cm)").boundingBox())!;
+          expect(add.height).toBe(48);
+          expect(cancel.height).toBe(48);
+          if (width < 420) {
+            expect(cancel.y - (add.y + add.height)).toBe(12);
+          } else if (left) {
+            expect(cancel.x - (add.x + add.width)).toBe(12);
+          } else {
+            expect(add.x - (cancel.x + cancel.width)).toBe(12);
+          }
+          expect(Math.min(add.y, cancel.y) - (lastField.y + lastField.height)).toBeGreaterThanOrEqual(20);
+          expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width); // the hidden date input adds no sideways scroll
+        }
+        await page.getByRole("link", { name: "Cancel" }).click();
+        await expect(page.getByRole("heading", { level: 1, name: "Profile" })).toBeVisible();
+        await page.goto("/#/profile/measurements/new");
+        await expect(page.getByRole("link", { name: "Back" })).toHaveAttribute("href", "#/profile");
+      });
+    }
+
+    test("Cancel with an unsaved measurement asks, and Discard leaves without saving", async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 740 });
+      await page.goto("/#/profile/measurements/new");
+      await page.getByLabel("Waist (cm)").fill("80");
+      await page.getByRole("link", { name: "Cancel" }).click();
+      await expect(page.getByRole("dialog")).toContainText("Discard your changes?");
+      await page.getByRole("button", { name: "Discard changes" }).click();
+      await expect(page.getByRole("heading", { level: 1, name: "Profile" })).toBeVisible();
+      await expect(page.getByRole("region", { name: "Measurements" })).toContainText("No entries yet.");
+    });
+
+    test("the date picker fills the date", async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 740 });
+      await page.goto("/#/profile/measurements/new");
+      await page.locator('input[type="date"]').fill("2026-12-01");
+      await expect(page.getByLabel("Date", { exact: true })).toHaveValue("01/12/2026");
+    });
+
+    test("an entry that does not exist says so", async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 740 });
+      await page.goto("/#/profile/measurements/2020-01-01");
+      await expect(page.getByRole("heading", { level: 1, name: "Edit measurements" })).toBeVisible();
+      await expect(page.getByText("No such entry.")).toBeVisible();
+    });
+  });
+
   test.describe("Units setting", () => {
     test.beforeEach(async ({ page }) => { await page.setViewportSize({ width: 360, height: 740 }); });
     test("imperial converts Today, exercise detail and logging; files stay in kg", async ({ page }) => {
@@ -316,10 +373,10 @@ test.describe("Profile, settings and units", { tag: "@profile" }, () => {
       await expect(card).toContainText("No entries yet");
       await page.getByRole("link", { name: "Add measurements" }).click();
       await page.getByRole("button", { name: "Add entry" }).click();
-      await expect(page.getByRole("alert")).toContainText("at least one");
+      await expect(page.getByText("Enter at least one measurement")).toBeVisible();
       await page.getByLabel("Neck (cm)").fill("5");
       await page.getByRole("button", { name: "Add entry" }).click();
-      await expect(page.getByRole("alert")).toContainText("Neck must be 10 to 250 cm");
+      await expect(page.getByRole("alert")).toContainText("Measurement is too low. Enter 10 to 250 cm");
       await page.getByLabel("Neck (cm)").fill("");
       await page.getByLabel("Date", { exact: true }).fill("01/12/2026");
       await page.getByLabel("Waist (cm)").fill("84.5");
@@ -449,12 +506,12 @@ test.describe("Profile, settings and units", { tag: "@profile" }, () => {
       {
         units: "metric", radio: /Metric/, w: "kg", l: "cm", weight: "80.5", height: "180.5", heightField: "Height (cm)", heightShown: "180.5 cm",
         sizes: ["38", "118.5", "100", "84.5", "99", "35.5", "36", "59", "60.5", "38"], filed: { weight: "80.5", height: "180.5", waist: "84.5" },
-        tooBig: { weight: ["400.5", "Weight is too high. Enter 20 to 400 kg"], height: ["250.5", "Height is too high. Enter 90 to 250 cm"], size: ["250.5", "Calf must be 10 to 250 cm"] },
+        tooBig: { weight: ["400.5", "Weight is too high. Enter 20 to 400 kg"], height: ["250.5", "Height is too high. Enter 90 to 250 cm"], size: ["250.5", "Measurement is too high. Enter 10 to 250 cm"] },
       },
       {
         units: "imperial", radio: /Imperial/, w: "lb", l: "in", weight: "177.5", height: `5'11.5"`, heightField: "Height (ft and in)", heightShown: `5'11.5"`,
         sizes: ["15", "46.5", "39.4", "33.3", "39", "14", "14.2", "23.2", "23.8", "15"], filed: { weight: "80.51", height: "181.61", waist: "84.58" },
-        tooBig: { weight: ["881", "Weight is too high. Enter 45 to 880 lb"], height: [`8'3"`, `Height is too high. Enter 2'11" to 8'2"`], size: ["98.5", "Calf must be 4 to 98 in"] },
+        tooBig: { weight: ["881", "Weight is too high. Enter 45 to 880 lb"], height: [`8'3"`, `Height is too high. Enter 2'11" to 8'2"`], size: ["98.5", "Measurement is too high. Enter 4 to 98 in"] },
       },
     ] as const;
 
@@ -510,8 +567,7 @@ test.describe("Profile, settings and units", { tag: "@profile" }, () => {
         await page.getByLabel(`Calf (${c.l})`).fill(c.tooBig.size[0]);
         await page.getByLabel(`Neck (${c.l})`).fill(`${c.sizes[0]}.25`);
         await page.getByRole("button", { name: "Add entry" }).click();
-        await expect(page.getByRole("alert").filter({ hasText: "Calf" })).toHaveText(c.tooBig.size[1]);
-        await expect(page.getByRole("alert").filter({ hasText: "Neck" })).toHaveText("Neck can have at most one decimal place");
+        await expect(page.getByRole("alert")).toHaveText(["Use at most one decimal place", c.tooBig.size[1]]); // Neck first, then Calf, in field order
         await page.getByLabel(`Calf (${c.l})`).fill(c.sizes[9]!);
         await page.getByLabel(`Neck (${c.l})`).fill(c.sizes[0]!);
         await page.getByRole("button", { name: "Add entry" }).click();

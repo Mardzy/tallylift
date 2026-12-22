@@ -16,6 +16,8 @@ const useStyles = makeStyles({
     insetInlineEnd: tokens.spacingHorizontalNone,
     bottom: tokens.spacingVerticalNone,
     width: tokens.strokeWidthThin,
+    overflowX: 'hidden',
+    overflowY: 'hidden',
     opacity: '0',
     pointerEvents: 'none',
   },
