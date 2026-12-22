@@ -532,5 +532,15 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       await expect(light).toHaveAttribute('tabindex', '-1');
       await expect(dark).toHaveAttribute('tabindex', '0');
     });
+
+    test('Segmented: Alt+Arrow is left to the browser and does not change the choice', async ({ page }) => {
+      await page.goto('/#/more/settings/developer/gallery');
+      const group = page.getByRole('radiogroup', { name: 'Theme' });
+      const light = group.getByRole('radio', { name: 'Light' });
+      await light.focus();
+      await page.keyboard.press('Alt+ArrowRight');
+      await expect(light).toBeFocused();
+      await expect(group.getByRole('radio', { name: 'Dark' })).toHaveAttribute('aria-checked', 'false');
+    });
   });
 });

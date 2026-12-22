@@ -67,6 +67,17 @@ describe('a thousands-looking comma', () => {
   it.each([['1,000'], ['bodyweight 1,000 kg']])('is ambiguous, so it types no number: %s', text =>
     expect(typedNumbers(text)).toEqual([]),
   );
+  it.each([['1,000,000'], ['1,000.5'], ['1.000'], ['1.000.000'], ['1.000,5'], ['1 000'], ['12 000 kg'], ['1 000 000']])(
+    'covers every grouping: %s',
+    text => expect(typedNumbers(text)).toEqual([]),
+  );
+  it('leaves ordinary decimals, lists and pairs alone', () => {
+    expect(typedNumbers('0.500')).toEqual([0.5]);
+    expect(typedNumbers('62.5')).toEqual([62.5]);
+    expect(typedNumbers('80 8 100')).toEqual([80, 8, 100]);
+    expect(typedNumbers('8 120')).toEqual([8, 120]);
+    expect(typedNumbers('100 x 8, 100 x 7')).toEqual([100, 8, 100, 7]);
+  });
   it('asks first whether 1000 or 1 was meant', () => {
     expect(untypedNumbers([1000], '1,000')).toEqual([1000]);
     expect(untypedNumbers([1], '1,000')).toEqual([1]);
@@ -88,7 +99,38 @@ describe('typedRoles', () => {
     ['20 for 10, 15 for 9', [20, 15], [10, 9]],
     ['80kg 8', [80], []],
     ['60 8', [], []],
-  ])('reads %s', (text, loads, reps) => expect(typedRoles(text)).toEqual({ loads, reps }));
+  ])('reads %s', (text, loads, reps) => expect(typedRoles(text)).toEqual({ loads, reps, ambiguous: [] }));
+});
+
+describe('an "@" with no unit', () => {
+  it.each([
+    [60, 8],
+    [8, 60],
+  ])('asks for either order: load %i reps %i', (load, reps) =>
+    expect(swappedRoles({ load, reps }, 'bench 8 @ 60')).toBe(true),
+  );
+  it.each([
+    [60, 8],
+    [8, 60],
+    [8, 7],
+  ])('asks with a rep list after it: load %i reps %i', (load, reps) =>
+    expect(swappedRoles({ load, reps }, 'bench 8 @ 60, 8, 7')).toBe(true),
+  );
+  it('lists its numbers as ambiguous', () => {
+    expect(typedRoles('8 @ 60, 8, 7')).toEqual({ loads: [], reps: [], ambiguous: [8, 60, 7] });
+    expect(typedRoles('60 @ 8, 8, 7').ambiguous).toEqual([60, 8, 7]);
+  });
+  it('is settled by "reps" or a unit, with or without a list', () => {
+    expect(swappedRoles({ load: 60, reps: 8 }, 'bench 8 reps @ 60')).toBe(false);
+    expect(swappedRoles({ load: 60, reps: 8 }, 'bench 60 kg @ 8, 8, 7')).toBe(false);
+  });
+  it.each([['1.000 kg x 5'], ['12 000 x 5'], ['1 000 kg']])('reads no role from a thousands number: %s', text =>
+    expect(typedRoles(text)).toEqual({ loads: [], reps: [], ambiguous: [] }),
+  );
+  it('does not ask when a unit says which is which', () => {
+    expect(swappedRoles({ load: 60, reps: 8 }, 'bench 60 kg @ 8')).toBe(false);
+    expect(swappedRoles({ load: 60, reps: 8 }, 'bench 8 reps @ 60 kg')).toBe(false);
+  });
 });
 
 describe('swappedRoles', () => {
