@@ -160,30 +160,47 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
     await expect(page.getByLabel("Search exercises")).toBeVisible(); // the tab survives a reload
   });
 
-  test("T20 quick add logs on any day", async ({ page }) => {
-    await page.getByRole("button", { name: "Log set 1" }).click();
+  test("T20 quick add logs a set on a past day, and Results shows it", async ({ page }) => {
     await more(page, /Quick add/);
     await expect(page.locator("header")).toContainText("Quick add");
-    await page.getByLabel("Weight (kg)").fill("20");
-    await page.getByLabel("Reps").fill("9");
+    await page.getByLabel("Day").fill("2026-12-08");
+    await page.getByLabel("Exercise").selectOption("Cable Curl");
+    await page.getByLabel("Weight (kg)", { exact: true }).fill("21");
+    await page.getByLabel("Reps", { exact: true }).fill("9");
     await page.getByRole("button", { name: "Save set" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "## Actual" })).toBeVisible();
+    await expect(page.getByRole("status")).toContainText("Saved Cable Curl: 21 × 9 on 2026-12-08");
+    await page.goto("/#/history/2026-12-08");
+    await expect(page.getByRole("main")).toContainText("21×9");
+  });
+
+  test("T20 quick add: Back and Cancel go to More, and every button is 48 px tall", async ({ page }) => {
+    await more(page, /Quick add/);
+    for (const name of ["Weight (kg) minus", "Weight (kg) plus", "Reps minus", "Reps plus", "Cancel", "Save set"]) {
+      const box = (await page.getByRole(name === "Cancel" ? "link" : "button", { name, exact: true }).boundingBox())!;
+      expect(box.height, name).toBeGreaterThanOrEqual(48);
+    }
+    await page.getByRole("link", { name: "Cancel" }).click();
+    await expect(page).toHaveURL(/#\/more$/);
   });
 
   test("T20 a double tap on Quick add's Save logs one set", async ({ page }) => {
     await more(page, /Quick add/);
     await expect(page.locator("header")).toContainText("Quick add");
-    await page.getByLabel("Weight (kg)").fill("20,5"); // a decimal comma is read as a point
-    await page.getByLabel("Reps").fill("9");
+    await page.getByLabel("Day").fill("2026-12-08");
+    await page.getByLabel("Exercise").selectOption("Cable Curl");
+    await page.getByLabel("Weight (kg)", { exact: true }).fill("20,5"); // a decimal comma is read as a point
+    await page.getByLabel("Reps", { exact: true }).fill("9");
     const save = page.getByRole("button", { name: "Save set" });
     await save.scrollIntoViewIfNeeded();
     const box = (await save.boundingBox())!;
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
     await page.waitForTimeout(150);
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-    await expect(page.getByRole("status")).toContainText("20.5x9");
+    await expect(page.getByRole("status")).toContainText("20.5 × 9");
     await page.waitForTimeout(600);
-    expect((await page.getByRole("status").innerText()).match(/20\.5x9/g)).toHaveLength(1);
+    await page.goto("/#/history/2026-12-08");
+    await expect(page.getByRole("main")).toContainText("20.5×9");
+    expect((await page.getByRole("main").innerText()).match(/20\.5×9/g)).toHaveLength(1);
   });
 
   test("T16 set-entry controls are thumb-sized, in order and on screen (360 px wide)", async ({ page }) => {
