@@ -9,8 +9,8 @@ Upgrading from an older debug build? Its id ended in `.spike`, which Android tre
 
 ## 1. Build and install
 
-- [ ] `pnpm install` then `pnpm android:init` finishes (first time only; creates `src-tauri/gen/android`)
-- [ ] `pnpm android:build` produces the debug APK
+- [ ] `pnpm install` finishes (the Android project is committed in `src-tauri/gen/android`)
+- [ ] `pnpm android:build:debug` produces the debug APK
 - [ ] `adb install -r src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk` prints `Success`
 - [ ] The **TallyLift** icon is on the home screen and the app opens to the welcome screen (no white screen, no crash)
 
@@ -40,8 +40,17 @@ adb shell run-as app.tallylift cat <path printed above>
 - [ ] `cat` shows the set you logged under `## Actual` (exercise name, weight × reps)
 - [ ] `adb shell run-as app.tallylift ls -a <data folder>` shows `.coach.json` (dotfiles are in the fs scope)
 
-## 5. Report
+## 5. Release build and update over a previous build
+
+Needs the release keystore (#300) in the four `ANDROID_KEY*` variables, see [Release APK](../../src-tauri/README.md#release-apk-signed).
+
+- [ ] With no keystore variables set, `pnpm android:build` fails with "Release signing is not configured" and leaves no APK
+- [ ] With them set, `pnpm android:build` makes `app-universal-release.apk`
+- [ ] `apksigner verify --print-certs` on it shows your release certificate, not "Android Debug"
+- [ ] `adb install -r` it, log a set, then build again with a higher `version` in `tauri.conf.json` and `adb install -r` that over it: `Success`, and the set is still there
+- [ ] `aapt dump badging` shows `package: name='app.tallylift'` and a larger `versionCode` for the newer build
+- [ ] `aapt dump permissions` lists only `android.permission.INTERNET`
+
+## 6. Report
 
 - [ ] Phone model and Android version: ______
-- [ ] If all of the above passed: commit `src-tauri/gen/android` (the `.gitignore` already leaves out its build output and
-      `local.properties`) and push it to the silo 8 PR
