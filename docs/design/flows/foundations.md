@@ -4,7 +4,7 @@ Shared rules of the restyle spec ([README.md](README.md)): the token plan and th
 
 ## Token plan
 
-All colours are set once, in `src/theme.ts`, as values of Fluent v9 tokens; components only ever use `tokens.*`.
+All colours are set once, in `src/theme.ts`, as values of Fluent v9 tokens; components only ever use `tokens.*`. The page background is also set on `colorNeutralBackground3`, so legacy pages match.
 Fluent token names are the contract; the GitHub-like values are the look. Role by role, the colours are on the Tokens page (**Docs > Tokens > Colour**).
 
 ### Colour
@@ -25,7 +25,7 @@ Fluent token names are the contract; the GitHub-like values are the look. Role b
 
 ### Icon tiles
 
-Ten tile colours from Fluent's palette. The tile is `colorPalette<Name>BorderActive`, which Fluent lightens in dark
+Ten tile colours from Fluent's palette: nine are in `iconTileColours` today, and lavender (the AI coach's) is specified here and not yet in the code. The tile is `colorPalette<Name>BorderActive`, which Fluent lightens in dark
 mode, so the glyph flips with the theme: `colorNeutralForegroundInverted` (white in light, `#0d1117` in dark, set in
 `appTheme`). Marigold is light in both themes, so its glyph is always `colorNeutralForeground1Static`. Reason: white
 glyphs on six of the dark tiles fall under 3:1, and a dark glyph passes on all ten; tokens only, no pinned hex. A unit
@@ -44,6 +44,7 @@ The tiles and their glyph colours are on **Docs > Tokens > Icon tiles**. Which t
 | slate | Settings | Reviews |
 | pink | About | |
 | teal | GitHub sync | |
+| lavender (not yet in `iconTileColours`) | AI coach (4.63:1 light, 7.81:1 dark) | |
 
 ### Type
 
@@ -59,7 +60,7 @@ Reason: Fluent's ramp already has every step the screens need, and the 13 and 15
 Radius, spacing, stroke, elevation, motion, tap target, bars, breakpoints and widths are on **Docs > Tokens > Size and space**. The decisions:
 
 - **Elevation is flat**: lists and cards use a stroke, no shadow; menus and toasts `shadow8`; sheets and dialogs `shadow16`.
-- **Motion**: `durationFast` for presses, `durationNormal` for sheets; none under `prefers-reduced-motion`.
+- **Motion**: `durationFast` for presses, `durationNormal` for sheets, both with `curveEasyEase`; none under `prefers-reduced-motion`.
 - **Values with no Fluent token** are named constants in `src/ui/tokens.ts`.
 
 ### Buttons
@@ -69,6 +70,26 @@ Paul's rules (one height for every button, 12 px between buttons, 20 px before t
 ## Components
 
 `src/ui/` is #41's B2 library, built to this plan: generic, no domain words, no data, all text through props. The list, with what each is built on and where it is used, is on **Docs > Foundations**.
+
+What each component replaces from the old code:
+
+| Component | Replaces |
+|---|---|
+| `Button` | ad hoc buttons, `AddButton` in `Page.tsx` |
+| `ActionRow` | button rows in sheets and forms |
+| `TitleBar` | `components/Header.tsx` |
+| `SectionHeader` | section headings |
+| `ListGroup`, `ListRow` | cards in `PhoneSession.tsx`, `Page.tsx` `useCards` |
+| `IconTile` | session header bands |
+| `EmptyState` | per-screen empty text |
+| `SkeletonRows` | `Loaded.tsx` spinners |
+| `Segmented` | theme, units, filters |
+| `Stepper` | weight and reps steppers |
+| `Sheet` | `components/sheetStyles.ts` |
+| `ConfirmDialog` | `ConfirmDialog.tsx` |
+| Navigation | the bar in the old `Shell.tsx` |
+| Toast (Fluent `Toaster`, #41 B1) | `toast.tsx` |
+| Message bar (Fluent `MessageBar`) | inline errors |
 
 - **Navigation** is `NavBar`, `NavRail` and `NavSidebar` on Fluent `Link`, not `TabList`: every item is a real link with `aria-current`, so it opens in a new tab and works with the hash routes.
 - **List rows**: icon tile, title, optional secondary text, optional trailing value; a chevron only when the row navigates. Dividers inset from the tile.

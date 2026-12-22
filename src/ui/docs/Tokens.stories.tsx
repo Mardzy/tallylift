@@ -4,6 +4,7 @@ import {
   bottomBarHeight,
   breakpointLarge,
   breakpointMedium,
+  compactActionRowMax,
   buttonHeight,
   contentMaxWidth,
   detailMaxWidth,
@@ -17,6 +18,7 @@ import {
   tapTarget,
 } from '../tokens';
 import { TokenTable, type TokenRow } from './TokenTable';
+import { tokenName } from './TokenTable/tokenName';
 
 // Plain story text, in one place: lint keeps literals out of JSX.
 const text = {
@@ -119,6 +121,7 @@ const CONSTANT_ROWS: TokenRow[] = [
   { role: 'Sidebar width', value: sidebarWidth, name: 'sidebarWidth' },
   { role: 'Breakpoint, rail', value: breakpointMedium, name: 'breakpointMedium' },
   { role: 'Breakpoint, sidebar and two panes', value: breakpointLarge, name: 'breakpointLarge' },
+  { role: 'Action row stacks its buttons under', value: compactActionRowMax, name: 'compactActionRowMax' },
   { role: 'Single-column maximum width', value: contentMaxWidth, name: 'contentMaxWidth' },
   { role: 'List pane width', value: listPaneWidth, name: 'listPaneWidth' },
   { role: 'Detail maximum width', value: detailMaxWidth, name: 'detailMaxWidth' },
@@ -128,7 +131,7 @@ const TILE_ROWS: TokenRow[] = ICON_TILE_COLOURS.map(name => ({ role: name, value
 const GLYPH_ROWS: TokenRow[] = ICON_TILE_COLOURS.map(name => ({
   role: `Glyph on ${name}`,
   value: iconTileGlyphs[name],
-  name: `${name}: ${iconTileGlyphs[name].slice(6, -1)}`,
+  name: `${name}: ${tokenName(iconTileGlyphs[name])}`,
 }));
 
 /**
