@@ -25,16 +25,6 @@ export interface SheetProps {
 }
 
 /**
- * A ref callback that moves focus to the element when it mounts. Fluent's focus manager only exposes a modal surface
- * to assistive technology once focus is inside it, and the bottom drawer and the dialog do not always take focus by itself (#218).
- */
-function useFocusOnMount() {
-  return React.useCallback((node: HTMLElement | null) => {
-    if (node) requestAnimationFrame(() => node.focus({ preventScroll: true }));
-  }, []);
-}
-
-/**
  * A bottom sheet under 600 px and a centred dialog from 600 px, with its buttons stuck to the bottom.
  * The children are rendered once into a host element that moves between the two surfaces, so what is typed in them
  * survives a resize across 600 px. Used by Train, filters and pickers.
@@ -44,7 +34,6 @@ export function Sheet({ open, onOpenChange, title, children, actions, mirrored =
   const classes = useSheetStyles({ className });
   const [host] = React.useState(() => document.createElement('div'));
   const change = React.useCallback((_: unknown, data: { open: boolean }) => onOpenChange(data.open), [onOpenChange]);
-  const focusSurface = useFocusOnMount();
   const body = (
     <>
       <h2 className={classes.title}>{title}</h2>
@@ -56,7 +45,7 @@ export function Sheet({ open, onOpenChange, title, children, actions, mirrored =
     <>
       {wide ? (
         <Dialog open={open} onOpenChange={change}>
-          <DialogSurface className={classes.dialog} tabIndex={-1} ref={focusSurface}>
+          <DialogSurface className={classes.dialog}>
             <DialogBody className={classes.dialogBody}>
               <DialogTitle className={classes.dialogTitle}>{title}</DialogTitle>
               <SheetContent host={host} className={classes.content} />
@@ -70,8 +59,6 @@ export function Sheet({ open, onOpenChange, title, children, actions, mirrored =
           onOpenChange={change}
           position="bottom"
           aria-label={title}
-          tabIndex={-1}
-          ref={focusSurface}
           className={classes.drawer}
         >
           <div className={classes.drawerBody}>{body}</div>

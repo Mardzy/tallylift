@@ -1,5 +1,5 @@
 import { FluentProvider, webLightTheme } from '@fluentui/react-components';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Button } from '../Button';
 import { stubMatchMedia } from '../ListDetail/stubMatchMedia';
@@ -45,13 +45,6 @@ describe('Sheet', () => {
     expect(drawer.className).toContain('fui-OverlayDrawer');
     expect(screen.getByText('Body text')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy();
-  });
-
-  it('moves focus into the bottom drawer and keeps it exposed to assistive technology (#218)', async () => {
-    sheet(360);
-    const drawer = screen.getByRole('dialog', { name: 'Pick a day' });
-    await waitFor(() => expect(document.activeElement).toBe(drawer));
-    expect(drawer.getAttribute('aria-hidden')).toBeNull();
   });
 
   it('shows nothing when closed', () => {
