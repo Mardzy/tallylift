@@ -208,6 +208,17 @@ const SHOTS: Shot[] = [
       await page.getByRole('textbox', { name: 'Message the AI coach' }).fill('80 for 8');
       await page.getByRole('button', { name: 'Send' }).click();
       await expect(page.getByText('Ready for set 2.')).toBeVisible();
+      // The logged set moves Train behind the sheet (it scrolls to the next set): wait until it has stopped.
+      await page.waitForFunction(
+        () => {
+          const w = window as unknown as { __scrollY?: number };
+          const still = w.__scrollY === window.scrollY;
+          w.__scrollY = window.scrollY;
+          return still;
+        },
+        null,
+        { polling: 250 },
+      );
     },
   },
 ];
