@@ -64,8 +64,9 @@ const SHOTS: Shot[] = [
     full: true,
     open: async page => {
       await page.getByRole('button', { name: 'Log set 1' }).click();
-      await expect(page.getByText(/Saved set 1/)).toBeVisible();
-      await page.getByText(/Saved set 1/).waitFor({ state: 'detached' });
+      const toast = page.getByRole('status', { name: 'Notification' }).filter({ hasText: 'Saved set 1' });
+      await expect(toast).toBeVisible();
+      await toast.waitFor({ state: 'detached', timeout: 15_000 }); // the toast stays 7 s
     },
   },
   {

@@ -6,7 +6,7 @@ import { useSetWritesState } from './useSetWritesState';
 import { useTrainProgressState } from './useTrainProgressState';
 
 /** `day`: a chosen day. Without it, the active workout. */
-export function useTrainState(store: WritableStore, day?: string) {
+export function useTrainState(store: WritableStore, day?: string, onChanged?: () => void) {
   const index = useSessionIndex();
   const dates = index.data?.dates ?? [];
   const date = day ? (dates.includes(day) ? day : null) : (index.data?.initialDate ?? null);
@@ -23,6 +23,7 @@ export function useTrainState(store: WritableStore, day?: string) {
     refetch: session.refetch,
     select: progress.select,
     endEdit: progress.cancelEdit,
+    onChanged,
   });
   // Marking an exercise done ends its rest.
   const markDone = () => {
@@ -31,6 +32,9 @@ export function useTrainState(store: WritableStore, day?: string) {
   };
   return {
     date,
+    title: session.data?.title ?? '',
+    longDate: session.data?.longDate ?? '',
+    setCount: session.data?.setCount ?? 2,
     rows,
     loading: index.isLoading || session.isLoading,
     error: index.error ?? session.error,

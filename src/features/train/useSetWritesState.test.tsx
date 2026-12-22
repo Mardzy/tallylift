@@ -81,6 +81,15 @@ describe('useSetWritesState', () => {
     expect(result.current.lastLogged).toBeNull();
   });
 
+  it('an undo taken before the set was logged still undoes it', async () => {
+    const updateSet = vi.fn().mockResolvedValue('');
+    const { result } = setup({ appendSet: vi.fn().mockResolvedValue(''), updateSet });
+    const early = result.current.undo;
+    await act(async () => void (await result.current.save('52.5', '8')));
+    await act(async () => void (await early()));
+    expect(updateSet).toHaveBeenCalledWith('sam', '2026-12-01', 'bench', 1, null, { load: '52.5', reps: '8' });
+  });
+
   it('undo goes back to the exercise it undoes', async () => {
     const { result, select } = setup({
       appendSet: vi.fn().mockResolvedValue(''),
