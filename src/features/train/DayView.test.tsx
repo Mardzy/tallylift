@@ -46,6 +46,10 @@ describe('DayView', () => {
     expect(region.textContent).toContain("Dec. 8 '26");
     expect(screen.getByRole('list', { name: 'Exercises' })).toBeTruthy();
     expect(screen.queryByRole('link', { name: "Back to today's workout" })).toBeNull();
+    expect(region.textContent).toMatch(/^\S.* · Dec\. 8 '26/);
+    expect(region.textContent).toMatch(/\d+\/\d+ done/);
+    expect(screen.getAllByRole('columnheader', { name: 'Logged' }).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('columnheader', { name: 'Today' })).toBeNull();
   });
 
   it('says there is no workout on a day with none, with a link back to Results', async () => {

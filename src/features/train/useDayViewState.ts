@@ -21,7 +21,7 @@ export function useDayViewState({ store, revision, day, onChanged }: DayViewOpti
   if (train.error) mode = 'error';
   else if (train.loading) mode = 'loading';
   else if (!train.date) mode = 'none';
-  return { mode, day, train, units, mirrored, store, revision };
+  return { mode, day, train, units, mirrored, store, revision, past: true };
 }
 
 export type DayViewState = ReturnType<typeof useDayViewState>;

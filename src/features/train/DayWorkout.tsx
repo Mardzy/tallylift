@@ -16,14 +16,18 @@ export function DayWorkout({ day }: { day: string }) {
   const h = useTrainHomeStyles();
   const mirrored = useTrainContext(s => s.mirrored);
   const units = useTrainContext(s => s.units);
-  const { title, setCount } = useTrainContext(s => s.train);
+  const { title, setCount, rows, doneCount } = useTrainContext(s => s.train);
   return (
-    <section aria-label={strings.pastWorkout}>
+    <section aria-label={strings.pastWorkout} className={c.day}>
       <div className={mergeClasses(h.heading, mirrored && h.headingMirrored)}>
         <IconTile color={sessionTile(title)}>
           <SessionGlyph />
         </IconTile>
-        <Body1>{strings.pastWorkoutOn(formatDate(day))}</Body1>
+        <Body1>{strings.pastWorkoutOn({ title, date: formatDate(day) })}</Body1>
+      </div>
+      <div className={c.summary}>
+        <Caption1>{strings.warmup}</Caption1>
+        <Caption1>{strings.doneCount({ done: doneCount, total: rows.length })}</Caption1>
       </div>
       <ExerciseList />
       <RuleCards setCount={setCount} />
