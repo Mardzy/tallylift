@@ -22,6 +22,8 @@ A new push to a PR cancels that PR's run still in progress, so only the latest c
 A PR runs only the jobs its files need. The first job, `changes`, lists the files the PR changes and passes them to
 `scripts/ci-affected.ts`, which decides. The run's summary page shows what it picked and why, file by file.
 `smoke` isn't picked: it runs on every PR, whatever the PR changes, on top of the jobs below.
+`lint`, `typecheck`, `unit`, `build` and `smoke` are steps of one job, `checks` (one runner and one install instead of five
+queued jobs); a step the PR doesn't need is skipped, and a failed step doesn't stop the later ones.
 
 | The PR changes | Jobs that run |
 |---|---|
@@ -48,7 +50,7 @@ component that only one silo uses, add it to `SILO_FILES` to get the faster run.
 
 ## Checks
 
-| Check (job name) | What it catches | Run it locally |
+| Check (step of the `checks` job, or job name) | What it catches | Run it locally |
 |---|---|---|
 | `lint` | ESLint rules and Prettier formatting. Also writes the size and style metrics for `src/` (`scripts/code-metrics.ts`) and feature flags older than 60 days (`scripts/flags.ts`, as warnings) to the run's summary page | `pnpm lint` and `pnpm format:check` (`pnpm format` fixes formatting, `pnpm lint --fix` fixes what ESLint can) |
 | `typecheck` | Type errors | `pnpm typecheck` |
@@ -101,7 +103,7 @@ as a peer yet, so they load through `@eslint/compat`'s `fixupPluginRules`.
 Each silo's spec tags its `describe` with its silo (`{ tag: "@train" }`), and the `e2e` job runs one matrix entry
 per tag, so a red job names the silo. A spec with none of the tags runs in `e2e (untagged)`. To give a new silo its
 own job, add its tag to `matrix.silo` and to `SILOS` in `check.yml`. `@smoke` is in `SILOS` but not in the matrix: the
-`smoke` job runs it on every PR. Keep it to one fast test; behaviour detail belongs in the silo specs.
+`smoke` step of the `checks` job runs it on every PR. Keep it to one fast test; behaviour detail belongs in the silo specs.
 
 The e2e and visual jobs run in `mcr.microsoft.com/playwright:v1.66.0-noble`, which ships Chromium and its system
 libraries, so nothing is downloaded or apt-installed per run (the image is the browser cache). When `@playwright/test`
