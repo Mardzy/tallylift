@@ -7,7 +7,8 @@ import {
   keyboardUp,
   keyboardUpAtMount,
   MODAL_SELECTOR,
-  trackTallest, type Box,
+  trackTallest,
+  type Box,
   type Viewport,
 } from './primaryUnder';
 import { chatStore, useChatStore } from './useChatStore';
@@ -128,7 +129,12 @@ function usePrimaryUnder(ref: React.RefObject<HTMLElement | null>): boolean {
     window.addEventListener('transitionend', schedule, true);
     window.addEventListener('change', schedule, true);
     const changes = new MutationObserver(schedule);
-    changes.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'open', 'aria-modal'] });
+    changes.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['class', 'open', 'aria-modal'],
+    });
     return () => {
       if (frame) cancelAnimationFrame(frame);
       window.removeEventListener('scroll', schedule, { capture: true });
