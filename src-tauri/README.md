@@ -9,7 +9,8 @@ only registers three plugins: **dialog** (pick the data folder), **fs** (read an
 | `pnpm desktop` | Desktop app (`tauri dev`) |
 | `pnpm android:init` | One time: generate the Android project |
 | `pnpm android` | Run on the connected phone or emulator, with live reload |
-| `pnpm android:build` | Debug APK |
+| `pnpm android:build` | Release APK, signed with your keystore (fails without one) |
+| `pnpm android:build:debug` | Debug APK |
 
 ## Cargo and company mirrors
 
@@ -38,7 +39,7 @@ rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-andro
 ```
 
 1. On the phone, enable Developer options and USB debugging, plug it in and accept the prompt. `adb devices` must list it.
-2. One time, generate the Android project (creates `src-tauri/gen/android`; commit it once it builds):
+2. The Android project is committed in `src-tauri/gen/android`. Only if you need to regenerate it (rare), run:
    ```sh
    pnpm install
    pnpm android:init
@@ -47,7 +48,7 @@ rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-andro
    ```sh
    pnpm android
    ```
-   or build and install a debug APK: `pnpm android:build`, then
+   or build and install a debug APK: `pnpm android:build:debug`, then
    `adb install -r src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk`.
 4. In the app tap **Try with sample data**, open an exercise on Train and save a set.
 5. Check the file on the phone (debug builds allow `run-as`):
@@ -97,3 +98,23 @@ Treat the steps above as untested until they have been run.
 3. **fs scope.** Picked folders are granted at runtime and persisted-scope restores them. The static scope covers only
    the app's own folders: `$APPDATA`, `$APPLOCALDATA`, `$APPCONFIG` and the Android app data dirs
    (`/data/user/0/app.tallylift`, `/data/data/app.tallylift`).
+
+
+## Release APK (signed)
+
+The release build is signed with a keystore that is never committed. Provide it through environment variables:
+
+```sh
+export ANDROID_KEYSTORE_PATH=/path/to/tallylift-release.jks
+export ANDROID_KEYSTORE_PASSWORD=...
+export ANDROID_KEY_ALIAS=...
+export ANDROID_KEY_PASSWORD=...
+pnpm android:build
+```
+
+or put `storeFile`, `storePassword`, `keyAlias` and `keyPassword` in `src-tauri/gen/android/keystore.properties`
+(git-ignored). Without them the release build **fails** with "Release signing is not configured"; it never produces an
+unsigned or debug-signed APK. The APK is `src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release.apk`.
+
+`versionName` and `versionCode` come from `version` in `tauri.conf.json` (`versionCode` = major × 1,000,000 +
+minor × 1,000 + patch), so a newer version always installs over an older one. Permissions: only `INTERNET`. `minSdk` is 24.

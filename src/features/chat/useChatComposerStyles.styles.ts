@@ -1,4 +1,5 @@
 import { makeResetStyles, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
+import { composerRadius, tapTarget } from '../../ui/tokens';
 
 export const chatComposerClassNames = { root: 'tl-ChatComposer' };
 
@@ -12,9 +13,47 @@ const useRootStyles = makeResetStyles({
 });
 
 const useStyles = makeStyles({
-  row: { display: 'flex', alignItems: 'flex-end', gap: tokens.spacingHorizontalS },
+  pill: {
+    display: 'flex',
+    alignItems: 'flex-end',
+    gap: tokens.spacingHorizontalXS,
+    padding: tokens.spacingHorizontalXS,
+    border: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke1}`,
+    borderRadius: composerRadius,
+    backgroundColor: tokens.colorNeutralBackground1,
+    // The ring shows for the field only, not for Send or the plus. The foreground colour is at least 3:1 on the page.
+    ':has(textarea:focus-visible)': {
+      outlineStyle: 'solid',
+      outlineWidth: tokens.strokeWidthThick,
+      outlineColor: tokens.colorNeutralForeground1,
+    },
+  },
   mirrored: { flexDirection: 'row-reverse' },
-  field: { flex: 'auto', minWidth: tokens.spacingHorizontalNone },
+  round: { borderRadius: tokens.borderRadiusCircular },
+  // The pill draws the border and the focus ring, so Fluent's own are switched off. The field is as tall as a button
+  // and centres its text with it; more rows grow it from there.
+  field: {
+    flex: 'auto',
+    minWidth: tokens.spacingHorizontalNone,
+    minHeight: tapTarget,
+    alignSelf: 'center',
+    display: 'flex',
+    alignItems: 'center',
+    border: 'none',
+    backgroundColor: 'transparent',
+    '::after': { display: 'none' },
+    ':focus-within': {
+      borderTopStyle: 'none',
+      borderRightStyle: 'none',
+      borderBottomStyle: 'none',
+      borderLeftStyle: 'none',
+    },
+    ':focus-within::after': { display: 'none' },
+  },
+  text: {
+    paddingBlock: tokens.spacingVerticalS,
+    paddingInline: tokens.spacingHorizontalXS,
+  },
   hint: { color: tokens.colorNeutralForeground3 },
   hintMirrored: { textAlign: 'right' },
 });
@@ -24,8 +63,10 @@ export function useChatComposerStyles(props: { mirrored: boolean; className?: st
   const classes = useStyles();
   return {
     root: mergeClasses(chatComposerClassNames.root, root, props.className),
-    row: mergeClasses(classes.row, props.mirrored && classes.mirrored),
+    pill: mergeClasses(classes.pill, props.mirrored && classes.mirrored),
+    round: classes.round,
     field: classes.field,
+    text: classes.text,
     hint: mergeClasses(classes.hint, props.mirrored && classes.hintMirrored),
   };
 }
