@@ -3,16 +3,16 @@ import { nextUp, rotationList } from '../../../lib/active';
 import { Button } from '../../ui';
 import { SaveAsSessionSheet } from './SaveAsSessionSheet';
 import { strings } from './strings';
-import { useTrainContext } from './TrainContext';
+import { useTrainScreenContext } from './TrainContext';
 import { useTrainHomeStyles } from './useTrainHomeStyles.styles';
 
 /** Which session is next after today's, and a way to keep a one-off workout as a session. Shown above today's session. */
 export function RotationCard() {
   const c = useTrainHomeStyles();
-  const split = useTrainContext(s => s.split);
-  const title = useTrainContext(s => s.train.title);
-  const started = useTrainContext(s => s.swap.started);
-  const openSave = useTrainContext(s => s.openSave);
+  const split = useTrainScreenContext(s => s.split);
+  const title = useTrainScreenContext(s => s.train.title);
+  const started = useTrainScreenContext(s => s.swap.started);
+  const openSave = useTrainScreenContext(s => s.openSave);
   const program = split?.program;
   if (!split || !program || program.status !== 'active' || !program.sessions.length) return null;
   // Today's session counts as done for the rotation once it is started, or once it is planned.

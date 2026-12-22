@@ -21,6 +21,19 @@ disk; clear the site's data to reset it. First time with pnpm or Node? See [CONT
 `pnpm build-storybook` writes `storybook-static/` (with `index.json`, the list of stories). Viewports are the visual
 tests' sizes (`e2e/visual/sizes.ts`).
 
+### Docs site
+
+Storybook is published as the docs site: <https://mardzy.github.io/tallylift/> (stories, **Docs > Tokens**,
+**Docs > Foundations**). `workflows/storybook-pages.yml` builds it once a day and publishes only if `main` moved since
+the last publish (the site's `version.json` holds the commit it was built from). It runs daily, not on every merge,
+because merges are frequent and a design site a day behind costs nothing. For a one-off, run
+`gh workflow run storybook-pages.yml` (or Actions > storybook-pages > Run workflow); a manual run always builds.
+
+Setup, once: Settings > Pages > Source: **GitHub Actions**, and in Settings > Environments > `github-pages` allow
+deployments from `main` only. GitHub disables scheduled workflows after 60 days without repo activity; re-enable it with the
+**Enable workflow** button on the workflow's Actions page (a manual run does not). The site needs no base-path setting: Storybook's output uses relative paths. To check a build under the
+subpath, serve a folder that holds `storybook-static` renamed to `tallylift`.
+
 The design docs live in Storybook: **Docs > Tokens** (every token value, computed from the theme in `src/theme.ts` and
 `src/ui/tokens.ts`, light and dark) and **Docs > Foundations** (buttons rules, the component list, shared states).
 [`docs/design/flows/foundations.md`](design/flows/foundations.md) keeps the decisions and their reasons.
@@ -32,7 +45,7 @@ Gym profiles.
 ## Dependabot
 
 `.github/dependabot.yml` opens at most one grouped PR (minor and patch) per week for npm and one for GitHub Actions,
-and a separate PR for each major version. npm updates wait 7 days after release, matching `minimumReleaseAge` (the Actions cooldown is the same number but nothing else enforces it). Security updates skip the cooldown and the open-PR limit. The PRs are
+and a separate PR for each major version. The exception is the `storybook` group (`storybook` and `@storybook/*`, every update type, major too), which keeps the Storybook packages in one PR. npm updates wait 7 days after release, matching `minimumReleaseAge` (the Actions cooldown is the same number but nothing else enforces it). Security updates skip the cooldown and the open-PR limit. The PRs are
 labelled `dependencies`, never `agent`, and change `package.json` and the lockfile (`pnpm-lock.yaml` is not in `PROTECTED`; Paul may add it), so `agent-guard`
 lists the protected files it does catch and Paul merges them.
 

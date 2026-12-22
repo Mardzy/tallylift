@@ -109,6 +109,7 @@ const SHOTS: Shot[] = [
   // Silo 4: Results
   { name: 'results', key: true, tag: '@results', open: go('history') },
   { name: 'results-past-day', key: true, tag: '@results', open: go('history/2026-12-08'), full: true },
+  { name: 'results-day-none', tag: '@results', open: go('history/2020-01-01') },
   { name: 'results-review', key: true, tag: '@results', open: go('history/review/2026-W50'), full: true },
   // Silo 5: library, splits, first run
   { name: 'exercises', key: true, tag: '@library', open: go('exercises') },
