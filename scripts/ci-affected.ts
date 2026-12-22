@@ -10,6 +10,8 @@
 //   Only files used inside their own silo are listed (test/ci-affected.test.ts checks the imports); a file other
 //   silos import, such as Page.tsx or settings.ts, is shared.
 // - A shared file, or any file not listed here, runs every e2e job: when in doubt, test everything.
+// - A story (`*.stories.ts(x)`), a docs page (`*.mdx`) or `.storybook/`: typecheck, unit, build and visual, which builds
+//   Storybook and screenshots the stories (e2e/visual/stories.visual.ts). No silo e2e.
 // - The smoke spec (e2e/smoke.spec.ts, @smoke) runs in its own `smoke` job on every PR, so it isn't picked here.
 // The silo of each file comes from src/README.md and lib/README.md (Files by silo). Keep the two in step.
 
@@ -106,6 +108,10 @@ const isLintConfig = (f: string) =>
 const isCargo = (f: string) => f.startsWith('src-tauri/') || f === 'scripts/with-cargo.sh';
 const isUnitOnly = (f: string) => f.startsWith('test/');
 const isVisualOnly = (f: string) => f.startsWith('e2e/visual/');
+// Stories, their docs pages and Storybook's config: only the Storybook build and its screenshots (the `visual` jobs,
+// which build Storybook once in the `storybook` job) read them, so no silo's e2e runs. src/ui/ files are not in this
+// list: every screen uses them.
+const isStoryOnly = (f: string) => /\.(stories\.(ts|tsx)|mdx)$/.test(f) || f.startsWith('.storybook/');
 // The `smoke` job runs it on every PR anyway; typecheck still needs to see it.
 export const SMOKE_SPEC = 'e2e/smoke.spec.ts';
 // The CI definition itself and the tool versions: everything runs, cargo included.
@@ -147,6 +153,10 @@ export function affected(files: string[]): Affected {
       out.app = true;
       out.visual = true;
       why(f, 'visual tests or baselines, visual');
+    } else if (isStoryOnly(f)) {
+      out.app = true;
+      out.visual = true;
+      why(f, 'story, docs page or Storybook config, typecheck/unit/build and visual (stories screenshots)');
     } else if (featureOf(f)) {
       const tag = featureOf(f) as string;
       tags.add(tag);

@@ -30,6 +30,7 @@ A PR runs only the jobs its files need. The first job, `changes`, lists the file
 | `src-tauri/` or `scripts/with-cargo.sh` | `lint`, `cargo check` |
 | `test/` | `lint`, `typecheck`, `unit`, `build` |
 | `e2e/visual/` | `lint`, `typecheck`, `unit`, `build`, `visual` |
+| A story (`*.stories.ts(x)`), a docs page (`*.mdx`) or `.storybook/` | `lint`, `typecheck`, `unit`, `build`, `visual` (with `storybook`), no e2e. A `src/ui/` component itself is shared: every job |
 | CI or toolchain (`check.yml`, `.github/actions/`, `package.json`, the lockfile, `.nvmrc`, the script itself) | everything |
 
 Every e2e job runs `@shell` alongside the silo's own job because navigation crosses every screen. When in doubt the
@@ -56,7 +57,8 @@ component that only one silo uses, add it to `SILO_FILES` to get the faster run.
 | `e2e (@train)` … `e2e (@results)` | One silo's end-to-end tests: `@train`, `@shell`, `@profile`, `@library`, `@splits`, `@first-run`, `@results` | `pnpm e2e --grep @train` (any tag) |
 | `smoke` | The core journey on every PR, even a docs-only one: open the demo, log a set, it shows as logged and survives a reload (`e2e/smoke.spec.ts`, `@smoke`) | `pnpm e2e --grep @smoke` |
 | `e2e (untagged)` | Any e2e test without one of those tags or `@smoke`, so a new spec is never skipped | `pnpm e2e --grep-invert "@train\|@shell\|@profile\|@library\|@splits\|@first-run\|@results"` |
-| `visual (phone)` … `visual (wide)` | One form factor's screenshots against its baselines, in `mcr.microsoft.com/playwright:v1.66.0-noble` | `pnpm exec playwright test --project=visual-phone` (any size), or `pnpm visual` for all; matches CI only inside that image (see below) |
+| `storybook` | Builds Storybook once and hands `storybook-static/` to the `visual` jobs, which screenshot the stories from it. Runs whenever `visual` does | `pnpm build-storybook` |
+| `visual (phone)` … `visual (wide)` | One form factor's screenshots against its baselines, in `mcr.microsoft.com/playwright:v1.66.0-noble` | `pnpm exec playwright test --project=visual-phone` (any size), or `pnpm visual` for all; the stories need `pnpm build-storybook` first (`pnpm visual:stories` runs only them); matches CI only inside that image (see below) |
 | `cargo check` | The Rust shell in `src-tauri` compiles for desktop Linux | `pnpm build && cd src-tauri && cargo check` |
 | `ci` | Waits for every job above and fails if one failed or was cancelled (a skipped job is fine). The one check to require | runs on GitHub only |
 

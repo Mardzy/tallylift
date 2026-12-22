@@ -101,6 +101,8 @@ jobs:
           ref: ${{ needs.pick.outputs.sha }}
           persist-credentials: false
       - uses: ./.github/actions/setup
+      # The stories' baselines (stories.visual.ts) are made from this build, in the same run as the screens'.
+      - run: pnpm build-storybook
       # "changed" rewrites only the images that differ from their baseline (and writes missing ones), so the PR diff
       # shows exactly the screens that changed. "fresh" empties the size's folder first, which also drops the
       # baselines of screens that no longer exist.

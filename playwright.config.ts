@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { defineConfig } from "@playwright/test";
 import { FULL_SIZE, SIZES } from "./e2e/visual/sizes";
 
@@ -7,6 +8,7 @@ import { FULL_SIZE, SIZES } from "./e2e/visual/sizes";
 //   project per form factor in e2e/visual/sizes.ts. No retries, so a flaky screenshot fails loudly instead of
 //   passing on its second try. In CI a missing baseline fails instead of being written: baselines come only from
 //   the "update screenshots" workflow.
+// The visual projects also screenshot the Storybook stories (e2e/visual/stories.visual.ts) when storybook-static exists.
 // Neither covers the Tauri/Android shell (file picker, fs plugin, WebView): see README.
 export default defineConfig({
   testDir: "e2e",
@@ -29,5 +31,12 @@ export default defineConfig({
       ...(size === FULL_SIZE ? {} : { grep: /@key/ }),
     })),
   ],
-  webServer: { command: "pnpm dev", url: "http://localhost:5173", reuseExistingServer: !process.env.CI },
+  webServer: [
+    { command: "pnpm dev", url: "http://localhost:5173", reuseExistingServer: !process.env.CI },
+    // The Storybook build (`pnpm build-storybook`) that e2e/visual/stories.visual.ts screenshots. Served only when it
+    // was built, so the e2e and screens jobs need no Storybook.
+    ...(existsSync("storybook-static/index.json")
+      ? [{ command: "pnpm exec vite preview --outDir storybook-static --port 6006 --strictPort", url: "http://localhost:6006", reuseExistingServer: !process.env.CI }]
+      : []),
+  ],
 });

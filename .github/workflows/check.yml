@@ -174,12 +174,32 @@ jobs:
             playwright-report/
             test-results/
 
+  # Builds Storybook once (storybook-static/) for every size's visual job, which screenshots the stories from it
+  # (e2e/visual/stories.visual.ts). Runs whenever the visual jobs do, so a stories change and a screen change are both
+  # checked against the same baselines.
+  storybook:
+    name: storybook
+    needs: changes
+    if: needs.changes.outputs.visual == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - run: pnpm build-storybook
+      - uses: actions/upload-artifact@v7
+        with:
+          name: storybook-static
+          path: storybook-static/
+          if-no-files-found: error
+          retention-days: 1
+
   # Screenshots are compared inside the same Playwright image that makes the baselines
   # (see screenshots.yml), so fonts and rendering match exactly. One job per form factor, in parallel, so a red job
   # names the size and the whole check takes about as long as one size. The sizes must match e2e/visual/sizes.ts.
   visual:
     name: visual (${{ matrix.size }})
-    needs: changes
+    needs: [changes, storybook]
     if: needs.changes.outputs.visual == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 8
@@ -193,6 +213,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
+      # The stories' screenshots (stories.visual.ts) come from this build.
+      - uses: actions/download-artifact@v4
+        with:
+          name: storybook-static
+          path: storybook-static/
       - run: pnpm exec playwright test --project=visual-${{ matrix.size }}
       - name: How to accept the change
         if: failure()
@@ -245,7 +270,7 @@ jobs:
   # A skipped job is fine: ci-affected.ts decided the PR doesn't need it.
   ci:
     name: ci
-    needs: [changes, lint, typecheck, unit, build, e2e, smoke, visual, cargo]
+    needs: [changes, lint, typecheck, unit, build, e2e, smoke, storybook, visual, cargo]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 2

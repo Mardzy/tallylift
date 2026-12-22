@@ -33,7 +33,8 @@ const withApp: Decorator = (Story, context) => {
 };
 
 const preview: Preview = {
-  tags: ['autodocs'],
+  // `visual`: every story is screenshotted by e2e/visual/stories.visual.ts; a story opts out with tags: ['!visual'].
+  tags: ['autodocs', 'visual'],
   decorators: [withApp],
   initialGlobals: { theme: 'light', leftHanded: 'false' },
   globalTypes: {

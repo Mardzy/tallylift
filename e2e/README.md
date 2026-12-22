@@ -10,6 +10,7 @@ Both run the real UI in Chromium (touch) against the browser demo's sample data 
 | `pnpm e2e --grep @train` | One silo only |
 | `pnpm visual` | Looks: screenshots compared with the baselines in `visual/__screenshots__/`, at every size |
 | `pnpm visual --grep @train` | One silo's screenshots |
+| `pnpm build-storybook && pnpm visual:stories` | Only the Storybook stories' screenshots ([below](#story-screenshots)) |
 | `pnpm exec playwright test --project=visual-tablet` | One size's screenshots (sizes below) |
 
 Specs assert behaviour, accessibility minimums (touch targets of at least 48 px, no sideways scroll) and relative
@@ -88,6 +89,22 @@ For a restyle that changes many screens at once (#47), add the label once the PR
 images per size in the diff, and add it again after any later visual fix.
 
 Locally, `pnpm visual:update` regenerates baselines for a quick look, but CI's copy is the one to commit.
+
+## Story screenshots
+
+`visual/stories.visual.ts` screenshots the Storybook stories, so the docs, review and visual regression use one source.
+It reads `storybook-static/index.json` (made by `pnpm build-storybook`; the config serves it on port 6006) and shoots
+every story tagged `visual` in light and in dark + left-handed, once its `play` function has finished, with the pointer
+parked and fonts ready. Without a build, `pnpm visual` skips the stories locally and CI fails.
+
+- **Tags.** `visual` is on every story by default (`.storybook/preview.tsx`). A story opts out with `tags: ['!visual']`.
+- **Sizes.** A story is shot at phone and laptop. `parameters: { visual: { sizes: 'all' } }` shoots it at every size in
+  `visual/sizes.ts`.
+- **Names.** The story id is the screenshot name, in `__screenshots__/<size>/stories/<id>-<mode>.png`: renaming a story
+  renames its baseline. Baselines come from the `update screenshots` workflow, which builds Storybook first, in the same
+  run as the screens'. Add `screens` (`--grep`) `story ui-sheet` to remake only some.
+- **No test runner.** We don't use `@storybook/test-runner` or Vitest browser mode: Playwright already runs and
+  baselines our screenshots.
 
 ## What these tests can't cover
 

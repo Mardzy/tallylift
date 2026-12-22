@@ -47,6 +47,14 @@ describe('which CI jobs a PR needs', () => {
     expect(affected(['src/HistoryScreen.tsx', 'e2e/library.spec.ts']).e2e).toEqual(['@shell', '@library', '@results']);
   });
 
+  it('a story, docs page or Storybook config: typecheck, build and visual (the stories screenshots), no e2e', () => {
+    for (const f of ['src/ui/Sheet/Sheet.stories.tsx', 'src/ui/docs/Foundations.mdx', '.storybook/preview.tsx']) {
+      expect(affected([f]), f).toMatchObject({ app: true, e2e: [], visual: true, cargo: false });
+    }
+    // The component itself is used by every screen.
+    expect(affected(['src/ui/Sheet/Sheet.tsx']).e2e).toEqual([...SILO_TAGS, 'untagged']);
+  });
+
   it('the smoke spec: typecheck, no silo e2e (the smoke job runs it on every PR)', () => {
     expect(affected(['e2e/smoke.spec.ts'])).toMatchObject({ app: true, e2e: [], visual: false, cargo: false });
   });

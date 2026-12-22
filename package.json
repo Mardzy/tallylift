@@ -27,7 +27,8 @@
     "visual": "playwright test --project=visual-*",
     "visual:update": "playwright test --project=visual-* --update-snapshots",
     "storybook": "storybook dev -p 6006",
-    "build-storybook": "storybook build"
+    "build-storybook": "storybook build",
+    "visual:stories": "playwright test --project=visual-* stories.visual"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.21.0",
