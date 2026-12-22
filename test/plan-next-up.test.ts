@@ -156,6 +156,8 @@ describe("bump, don't skip (#29)", () => {
     expect(nextAfter(rot, ['Push', 'Pull'])).toBe('Push');
     expect(nextAfter(rot, ['Push', 'Pull', 'Push'])).toBe('Legs');
     expect(nextAfter(rot, ['Push', 'Pull', 'Push', 'Legs'])).toBe('Push');
+    // Push, Pull, Push: the last Push is followed by the first one again, not skipped to Pull
+    expect(nextAfter(['Push', 'Pull', 'Push'], ['Push', 'Pull', 'Push'])).toBe('Push');
   });
   test('names compare case-insensitively', () => {
     expect(nextAfter(FIVE, ['push a', 'LEGS'])).toBe('Pull A');
