@@ -1,6 +1,6 @@
 import { FluentProvider, webLightTheme } from '@fluentui/react-components';
-import { render, screen, cleanup } from '@testing-library/react';
-import { describe, expect, it, afterEach } from 'vitest';
+import { render, screen, cleanup, fireEvent } from '@testing-library/react';
+import { describe, expect, it, afterEach, vi } from 'vitest';
 import { IconTile } from '../IconTile';
 import { ListRow, type ListRowProps } from './ListRow';
 
@@ -57,5 +57,26 @@ describe('ListRow', () => {
     const normal = row({ title: 'A' }).container.querySelector('li > div')!.getAttribute('class');
     const mirrored = row({ title: 'A', mirrored: true }).container.querySelector('li > div')!.getAttribute('class');
     expect(mirrored).not.toBe(normal);
+  });
+
+  it('with an onClick is a button named by its title, with a chevron, that does its thing when pressed', () => {
+    const onClick = vi.fn();
+    const { container } = row({ title: 'Build my split', secondary: 'Set up your own', onClick });
+    const button = screen.getByRole('button', { name: 'Build my split' });
+    expect(button.getAttribute('aria-describedby')).not.toBeNull();
+    expect(container.querySelector('svg')).not.toBeNull();
+    fireEvent.click(button);
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('with onClick and disabled is a disabled button, still read out with its text, and no chevron', () => {
+    const onClick = vi.fn();
+    const { container } = row({ title: 'Import', secondary: 'Coming soon.', onClick, disabled: true });
+    const button = screen.getByRole('button', { name: 'Import' });
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText('Coming soon.')).toBeTruthy();
+    expect(container.querySelector('svg')).toBeNull();
+    fireEvent.click(button);
+    expect(onClick).not.toHaveBeenCalled();
   });
 });
