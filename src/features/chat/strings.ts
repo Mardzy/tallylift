@@ -30,3 +30,9 @@ export const emptyChatStrings = {
   chipWeight: 'Weighed 82.4 this morning',
   chipHistory: 'What did I lift last Push day?',
 };
+
+/** The floating button (#130). The text is short so it doesn't crowd the screen; the name is what a screen reader says. */
+export const floatingButtonStrings = {
+  text: 'AI',
+  label: 'AI coach',
+};

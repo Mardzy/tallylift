@@ -9,7 +9,7 @@ import { useMediaQuery } from '../../ui/ListDetail/useMediaQuery';
 import useDarkMode from '../../useDarkMode';
 import { useStore, useStoreContext } from '../storeContext';
 import type { SessionSource } from '../../data/source';
-import { backFor, layoutFor, leavesMore, MORE_REDIRECT, type NavLayout } from './navModel';
+import { backFor, layoutFor, leavesMore, MORE_REDIRECT, showsCoachButton, type NavLayout } from './navModel';
 import { useRoute, type ResolvedRoute } from './useRoute';
 
 export interface ShellState {
@@ -24,6 +24,8 @@ export interface ShellState {
   leaving: boolean;
   /** Where the shell's Back goes: null on a destination, from 1024 px on a sidebar item, and on a screen with its own. */
   back: string | null;
+  /** The AI coach's floating button is shown: not on the AI coach's own screens. */
+  coachButton: boolean;
   /** Everything the open screen is rendered from. */
   screen: {
     entry: ResolvedRoute['entry'];
@@ -90,5 +92,16 @@ export function useShellState(): ShellState {
     };
   }, [route.entry, route.params, store, dir, source, revision, bump, changeFolder, back, leaveGitHub]);
   const leaving = leavesMore(route.route, layout);
-  return { layout, leftHanded, dark, tab: route.entry.tab, currentMore, leaving, back, screen, onTrain };
+  return {
+    layout,
+    leftHanded,
+    dark,
+    tab: route.entry.tab,
+    currentMore,
+    leaving,
+    back,
+    coachButton: showsCoachButton(route.route),
+    screen,
+    onTrain,
+  };
 }

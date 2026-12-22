@@ -7,6 +7,7 @@ export const strings = {
   menuDifferent: 'Do a different session',
   menuLogWorkout: 'Log a workout',
   menuOverview: 'Overview',
+  menuAiCoach: 'AI coach',
   pickDay: 'Pick a day',
   weekTitle: 'Pick a day',
   weekHint: 'Past days open in Results.',
