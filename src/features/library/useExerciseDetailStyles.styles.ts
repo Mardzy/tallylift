@@ -16,6 +16,15 @@ const useRootBaseClassName = makeResetStyles({
 });
 
 const useStyles = makeStyles({
+  headingMirrored: { flexDirection: 'row-reverse' },
+  heading: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    columnGap: tokens.spacingHorizontalM,
+    paddingInline: tokens.spacingHorizontalM,
+    paddingBottom: tokens.spacingVerticalM,
+  },
   section: { display: 'flex', flexDirection: 'column', rowGap: tokens.spacingVerticalS },
   note: { color: tokens.colorNeutralForeground2 },
   description: { whiteSpace: 'pre-wrap', paddingInline: tokens.spacingHorizontalM },
@@ -58,11 +67,12 @@ const useStyles = makeStyles({
   dot: { fill: tokens.colorBrandForeground1 },
 });
 
-export function useExerciseDetailStyles(props: { className?: string | undefined } = {}) {
+export function useExerciseDetailStyles(props: { className?: string | undefined; mirrored?: boolean } = {}) {
   const root = useRootBaseClassName();
   const classes = useStyles();
   return {
     root: mergeClasses(exerciseDetailClassNames.root, root, props.className),
+    heading: mergeClasses(classes.heading, props.mirrored && classes.headingMirrored),
     section: classes.section,
     note: classes.note,
     description: classes.description,
