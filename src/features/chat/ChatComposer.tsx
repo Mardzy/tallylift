@@ -1,0 +1,42 @@
+import { Caption1, Textarea } from '@fluentui/react-components';
+import { Button } from '../../ui';
+import { useSettings } from '../../shared/settings';
+import { SendIcon } from './SendIcon';
+import { StopIcon } from './StopIcon';
+import { strings } from './strings';
+import { useChatComposerStyles } from './useChatComposerStyles.styles';
+import { useComposerState } from './useComposerState';
+
+/** The text field at the bottom of the AI coach, with Send (Stop while the turn runs) and the model under it. */
+export function ChatComposer({ className }: { className?: string }) {
+  const { leftHanded } = useSettings();
+  const { setField, ...state } = useComposerState();
+  const classes = useChatComposerStyles({ mirrored: leftHanded, className });
+  return (
+    <div className={classes.root}>
+      <div className={classes.row}>
+        <Textarea
+          ref={setField}
+          className={classes.field}
+          aria-label={strings.composerLabel}
+          placeholder={strings.composerPlaceholder}
+          resize="none"
+          rows={state.rows}
+          value={state.draft}
+          onChange={state.onChange}
+          onCompositionStart={state.onCompositionStart}
+          onCompositionEnd={state.onCompositionEnd}
+          onKeyDown={state.onKeyDown}
+        />
+        <Button
+          appearance="primary"
+          aria-label={state.working ? strings.stop : strings.send}
+          disabled={!state.working && state.sendDisabled}
+          icon={state.working ? <StopIcon /> : <SendIcon />}
+          onClick={state.onPress}
+        />
+      </div>
+      <Caption1 className={classes.hint}>{strings.composerHint({ model: strings.modelName(state.model) })}</Caption1>
+    </div>
+  );
+}
