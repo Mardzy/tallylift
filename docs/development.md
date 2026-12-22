@@ -25,11 +25,14 @@ tests' sizes (`e2e/visual/sizes.ts`).
 
 Storybook is published as the docs site: <https://mardzy.github.io/tallylift/> (stories, **Docs > Tokens**,
 **Docs > Foundations**). `workflows/storybook-pages.yml` builds it once a day and publishes only if `main` moved since
-the last publish (the site's `version.json` holds the commit it was built from). I chose a daily run over a build on
-every merge because merges are frequent and a stale-by-a-day design site costs nothing. For a one-off, run
-`gh workflow run storybook-pages.yml` (or Actions > storybook-pages > Run workflow); a manual run always builds. The
-site needs no base-path setting: Storybook's output uses relative paths. To check a build under the subpath, serve a
-folder that holds `storybook-static` renamed to `tallylift`.
+the last publish (the site's `version.json` holds the commit it was built from). It runs daily, not on every merge,
+because merges are frequent and a design site a day behind costs nothing. For a one-off, run
+`gh workflow run storybook-pages.yml` (or Actions > storybook-pages > Run workflow); a manual run always builds.
+
+Setup, once: Settings > Pages > Source: **GitHub Actions**, and in Settings > Environments > `github-pages` allow
+deployments from `main` only. GitHub disables scheduled workflows after 60 days without repo activity; a manual run
+re-enables it. The site needs no base-path setting: Storybook's output uses relative paths. To check a build under the
+subpath, serve a folder that holds `storybook-static` renamed to `tallylift`.
 
 The design docs live in Storybook: **Docs > Tokens** (every token value, computed from the theme in `src/theme.ts` and
 `src/ui/tokens.ts`, light and dark) and **Docs > Foundations** (buttons rules, the component list, shared states).

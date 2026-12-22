@@ -20,6 +20,7 @@ jobs:
     timeout-minutes: 3
     outputs:
       build: ${{ steps.pick.outputs.build }}
+      sha: ${{ steps.sha.outputs.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,10 +28,13 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
+      # The commit actually checked out (main), not github.sha, which is the branch a manual run was started from.
+      - id: sha
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - id: pick
         env:
           SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
-          SHA: ${{ github.sha }}
+          SHA: ${{ steps.sha.outputs.sha }}
           EVENT: ${{ github.event_name }}
         run: node scripts/storybook-stale.ts
   deploy:
@@ -49,11 +53,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ needs.stale.outputs.sha }}
       - uses: ./.github/actions/setup
       # Storybook writes relative asset paths, so the site works under the /tallylift/ subpath with no base setting.
       - run: pnpm build-storybook
-      - run: echo '{"sha":"${{ github.sha }}"}' > storybook-static/version.json
+      - run: echo '{"sha":"${{ needs.stale.outputs.sha }}"}' > storybook-static/version.json
       - uses: actions/upload-pages-artifact@v3
         with:
           path: storybook-static
