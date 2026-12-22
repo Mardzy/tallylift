@@ -1,7 +1,7 @@
 import { FluentProvider, webLightTheme } from '@fluentui/react-components';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import * as React from 'react';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import exercises from '../../../exercises.json';
 import { createFsStore, type WritableStore } from '../../../lib/store/fs-store';
@@ -12,6 +12,7 @@ import { sampleFiles } from '../../data/sample';
 import { storeSource } from '../../data/source';
 import { useSettingsStore } from '../../shared/settings';
 import { stubNoAnimation } from '../../ui/noAnimation';
+import { phoneLandscape } from '../../ui/tokens';
 import { TrainScreen } from './TrainScreen';
 
 vi.mock('../../toast', () => ({ showToast: vi.fn() }));
@@ -24,6 +25,7 @@ beforeEach(() => {
   store = createFsStore(memoryFs({ ...sampleFiles }), exercises as ExerciseNames);
 });
 afterEach(() => {
+  vi.unstubAllGlobals();
   cleanup();
   localStorage.clear();
   vi.useRealTimers();
@@ -50,6 +52,18 @@ function show() {
       </QueryClientProvider>
     </FluentProvider>,
   );
+}
+
+/** A window of this size, for the min-width and phone landscape queries Train asks. */
+function sizeWindow(width: number, height: number) {
+  const matches = (query: string) =>
+    query === phoneLandscape ? width > height && height <= 500 && width < 1024 : width >= 1024;
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: matches(query),
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
 }
 
 describe('TrainScreen', () => {
@@ -114,5 +128,49 @@ describe('TrainScreen', () => {
     expect(screen.getByRole('button', { name: 'Fri 11, logged' }).getAttribute('aria-current')).toBe('date');
     expect((screen.getByRole('button', { name: 'Mon 7, no workout logged' }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByRole('link', { name: 'Older days: open Results' }).getAttribute('href')).toBe('#/history');
+  });
+
+  it('from 1024 px lists the exercises on the left and shows the open one with its entry on the right', async () => {
+    sizeWindow(1280, 800);
+    show();
+    const list = await screen.findByRole('list', { name: 'Exercises' });
+    expect(list.children).toHaveLength(2);
+    expect(list.querySelector('[aria-current="step"]')?.textContent).toContain('Underhand Lat Pulldown');
+    expect(within(list).queryByRole('heading')).toBeNull();
+    const open = screen.getByRole('list', { name: 'Open exercise' });
+    expect(within(open).getByRole('heading', { name: 'Underhand Lat Pulldown' })).toBeTruthy();
+    expect(within(open).getByRole('button', { name: 'Log set 1' })).toBeTruthy();
+  });
+
+  it('from 1024 px picking an exercise in the list opens it on the right', async () => {
+    sizeWindow(1280, 800);
+    show();
+    const list = await screen.findByRole('list', { name: 'Exercises' });
+    fireEvent.click(within(list).getByRole('button', { name: /Cable Curl/ }));
+    const open = screen.getByRole('list', { name: 'Open exercise' });
+    expect(await within(open).findByRole('heading', { name: 'Cable Curl' })).toBeTruthy();
+    expect(list.querySelector('[aria-current="step"]')?.textContent).toContain('Cable Curl');
+  });
+
+  it('under 1024 px keeps one column with the open exercise expanded in the list', async () => {
+    sizeWindow(390, 800);
+    show();
+    const list = await screen.findByRole('list', { name: 'Exercises' });
+    expect(within(list).getByRole('heading', { name: 'Underhand Lat Pulldown' })).toBeTruthy();
+    expect(screen.queryByRole('list', { name: 'Open exercise' })).toBeNull();
+  });
+
+  it('in phone landscape the title bar is compact: its heading is the one-line Subtitle1', async () => {
+    sizeWindow(740, 360);
+    show();
+    const title = await screen.findByRole('heading', { level: 1 });
+    expect(title.className).toContain('fui-Subtitle1');
+  });
+
+  it('in portrait the title bar is the large Title3', async () => {
+    sizeWindow(390, 800);
+    show();
+    const title = await screen.findByRole('heading', { level: 1 });
+    expect(title.className).toContain('fui-Title3');
   });
 });

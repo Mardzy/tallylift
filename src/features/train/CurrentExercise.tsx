@@ -42,8 +42,10 @@ export function CurrentExercise({ row }: { row: SessionRow }) {
         </Button>
         <Caption1 className={c.muted}>{done ? '✓' : strings.progress({ logged, goals: row.goals.length })}</Caption1>
       </div>
-      <SetTable row={row} />
-      <SetEntry key={`${row.id}-${at}-${editing !== null}-${row.did?.[at] ?? ''}`} />
+      <div className={c.body}>
+        <SetTable row={row} />
+        <SetEntry key={`${row.id}-${at}-${editing !== null}-${row.did?.[at] ?? ''}`} className={c.entry} />
+      </div>
       <ExerciseActions row={row} />
     </li>
   );
