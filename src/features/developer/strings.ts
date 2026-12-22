@@ -23,6 +23,7 @@ export const strings = {
     controls: 'Segmented and stepper',
     sheets: 'Sheets and dialogs',
     listDetail: 'List and detail',
+    planEditor: 'Plan editor',
   },
   tileName: ({ colour }: { colour: string }) => colour,
   rowPlain: 'Plain row',
