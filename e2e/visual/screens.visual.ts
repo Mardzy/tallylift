@@ -5,7 +5,7 @@
 // (the "update screenshots" workflow), never on a Mac: font rendering differs between systems.
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { mockChat } from '../chat-mock';
-import { heading, startSample } from '../helpers';
+import { filterSheet, fitWindowToPage, heading, startSample } from '../helpers';
 
 const MODES = {
   light: {},
@@ -54,6 +54,8 @@ const openChat = (page: Page) =>
   page.evaluate(async () =>
     (await import(/* @vite-ignore */ '/src/features/chat/useChatStore' + '.ts')).chatStore.getState().open(),
   );
+
+const HIDE_VIEWPORT_SCROLLBAR = 'html { scrollbar-width: none; } html::-webkit-scrollbar { display: none; }';
 
 const SHOTS: Shot[] = [
   // Silo 3: Train
@@ -116,8 +118,8 @@ const SHOTS: Shot[] = [
     tag: '@library',
     open: async page => {
       await goto(page, 'exercises');
-      await page.getByRole('button', { name: 'Equipment' }).click();
-      await expect(page.getByRole('dialog', { name: 'Equipment filter' })).toBeVisible();
+      await page.getByRole('button', { name: 'Filter' }).click();
+      await expect(filterSheet(page)).toBeVisible();
     },
   },
   {
@@ -291,13 +293,11 @@ for (const [mode, settings] of Object.entries(MODES)) {
         await expect(heading(page)).toContainText('Underhand Lat Pulldown');
         await s.open(page);
         await page.evaluate(() => document.fonts.ready);
+        // The chat sheet locks the page's scroll while it opens, so a classic scrollbar behind it came and went with
+        // timing. Hide the viewport's scrollbar for the chat shots; the app's behaviour is untouched.
+        if (s.tag === '@chat') await page.addStyleTag({ content: HIDE_VIEWPORT_SCROLLBAR });
         if (s.full) {
-          // Grow the window to the page's height instead of using fullPage, which would paint the
-          // fixed bottom bar in the middle of a long page. Measured once: a layout sized to 100vh would keep
-          // growing with the window, so don't loop this.
-          const viewport = page.viewportSize()!;
-          const height = await page.evaluate(() => document.documentElement.scrollHeight);
-          await page.setViewportSize({ width: viewport.width, height: Math.max(viewport.height, height) });
+          await fitWindowToPage(page);
         }
         await parkPointer(page);
         await expect(s.part ? s.part(page) : page).toHaveScreenshot(`${s.name}-${mode}.png`);

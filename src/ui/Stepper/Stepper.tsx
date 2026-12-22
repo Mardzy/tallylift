@@ -6,7 +6,9 @@ import { useStepperStyles } from './useStepperStyles.styles';
 export interface StepperProps {
   /** The field's label, which also names the number. */
   label: string;
+  /** The current number. */
   value: number;
+  /** Called with the new number, rounded to three decimals and kept between `min` and `max`. */
   onChange: (value: number) => void;
   /** Names of the two buttons, e.g. "Less weight" and "More weight". */
   decreaseLabel: string;
@@ -14,17 +16,24 @@ export interface StepperProps {
   /** Glyphs for the buttons, usually a minus and a plus. */
   decreaseIcon: React.ReactElement;
   increaseIcon: React.ReactElement;
+  /** What the buttons add or take away. Defaults to 1. */
   step?: number;
+  /** The lowest number; the decrease button disables here. Defaults to 0. */
   min?: number;
+  /** The highest number; the increase button disables here. Defaults to no limit. */
   max?: number;
   /** Left-handed mode: the buttons swap sides. */
   mirrored?: boolean;
+  /** Extra class for the field, joined last so it wins. */
   className?: string;
 }
 
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 
-/** A typed number with a 48 px minus and plus either side. Value in the display face. */
+/**
+ * A typed number with a 48 px minus and plus either side. Value in the display face.
+ * Planned for the Train entry and slot edit (see Docs > Foundations in Storybook).
+ */
 export function Stepper({
   label,
   value,

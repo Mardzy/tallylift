@@ -1,0 +1,41 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+import exercises from '../../../exercises.json';
+import { createFsStore } from '../../../lib/store/fs-store';
+import { memoryFs } from '../../../lib/store/memory-fs';
+import type { ExerciseNames } from '../../../lib/types';
+import { sampleFiles } from '../../data/sample';
+import { LibraryContainer } from './LibraryContainer';
+
+afterEach(cleanup);
+
+function renderScreen() {
+  const store = createFsStore(memoryFs({ ...sampleFiles }), exercises as ExerciseNames);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <LibraryContainer store={store} back="#/more" />
+    </QueryClientProvider>,
+  );
+}
+
+describe('LibraryScreen', () => {
+  it('is titled Exercises with Back, an add link and a search box', async () => {
+    renderScreen();
+    expect(screen.getByRole('heading', { level: 1, name: 'Exercises' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('#/more');
+    expect(screen.getByRole('link', { name: 'Add exercise' }).getAttribute('href')).toBe('#/exercises/new');
+    expect(screen.getByRole('searchbox', { name: 'Search exercises' })).toBeTruthy();
+    await waitFor(() => expect(screen.getByRole('status').textContent).toMatch(/^\d+ of \d+ exercises$/));
+  });
+
+  it('shows Clear search and filters when nothing matches, and the list again after it', async () => {
+    renderScreen();
+    await waitFor(() => expect(screen.getAllByRole('link', { name: /Chest Fly/ }).length).toBeGreaterThan(0));
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search exercises' }), { target: { value: 'zzzz' } });
+    expect(screen.getByText('No exercises match')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear search and filters' }));
+    expect(screen.queryByText('No exercises match')).toBeNull();
+  });
+});

@@ -1,32 +1,13 @@
 # Foundations: tokens, components and shared states
 
-Shared rules of the restyle spec ([README.md](README.md)): the token plan, the `src/ui/` components and the five states every screen draws. Every feature follows these.
+Shared rules of the restyle spec ([README.md](README.md)): the token plan and the decisions behind the `src/ui/` components and the five states every screen draws. Every feature follows these. The values and the components themselves are documented in Storybook (`pnpm storybook`): **Docs > Tokens** has every token value computed from the theme, in light and dark; **Docs > Foundations** has the buttons rules, the component list and the shared states; each component's page is under **ui**. This file keeps the decisions and their reasons.
 
 ## Token plan
 
-All colours are set once, in `src/theme.ts`, as values of Fluent v9 tokens; components only ever use `tokens.*`.
-Fluent token names are the contract; the GitHub-like values are the look.
+All colours are set once, in `src/theme.ts`, as values of Fluent v9 tokens; components only ever use `tokens.*`. The page background is also set on `colorNeutralBackground3`, so legacy pages match.
+Fluent token names are the contract; the GitHub-like values are the look. Role by role, the colours are on the Tokens page (**Docs > Tokens > Colour**).
 
 ### Colour
-
-| Role | Light | Dark | Fluent v9 token |
-|---|---|---|---|
-| Page background | `#f6f8fa` | `#010409` | `colorNeutralBackground2` (and `Background3`, so legacy pages match) |
-| Surface (cards, list groups, bars) | `#ffffff` | `#0d1117` | `colorNeutralBackground1` |
-| Surface hover, pressed | `#f0f3f6` | `#161b22` | `colorNeutralBackground1Hover`, `…Pressed` |
-| Text | `#1f2328` | `#f0f6fc` | `colorNeutralForeground1` |
-| Secondary text | `#59636e` | `#9198a1` | `colorNeutralForeground2` |
-| Tertiary text | `#656d76` | `#7d8590` | `colorNeutralForeground3` |
-| Stroke | `#c8d1da` | `#3d444d` | `colorNeutralStroke1` |
-| Divider | `#e1e6eb` | `#262c36` | `colorNeutralStroke2` |
-| Accent | `#c21f26` | `#c9302c` | `colorBrandBackground` (ramp built from it) |
-| Text on accent | `#ffffff` | `#ffffff` | `colorNeutralForegroundOnBrand` |
-| Accent text, links | `#b41c22` | `#ff8182` | `colorBrandForeground1`, `colorBrandForegroundLink` |
-| Success | `#1a7f37` | `#3fb950` | `colorStatusSuccessForeground1` |
-| Warning | `#9a6700` / `#fff8c5` | `#d29922` / `#2b2111` | `colorStatusWarningForeground1` / `Background1` |
-| Danger | `#a40e26` / `#ffebe9` | `#ffa198` / `#2d1214` | `colorStatusDangerForeground1` / `Background1` |
-| Selected segment | fill `#1f2328`, text `#ffffff` | fill `#f0f6fc`, text `#0d1117` | `colorNeutralBackgroundInverted`, `colorNeutralForegroundInverted` |
-| Focus ring | `#0969da` | `#4493f8` | `colorStrokeFocus2` |
 
 - **One accent, TallyLift red**, a little darker than today's `#d7262d` (4.99:1 with white) for margin: 5.97:1 light,
   5.33:1 dark. Reason: one accent is the GitHub look, and today each session repaints the whole header.
@@ -44,106 +25,76 @@ Fluent token names are the contract; the GitHub-like values are the look.
 
 ### Icon tiles
 
-Ten tile colours from Fluent's palette. The tile is `colorPalette<Name>BorderActive`, which Fluent lightens in dark
+Ten tile colours from Fluent's palette: nine are in `iconTileColours` today, and lavender (the AI coach's) is specified here and not yet in the code. The tile is `colorPalette<Name>BorderActive`, which Fluent lightens in dark
 mode, so the glyph flips with the theme: `colorNeutralForegroundInverted` (white in light, `#0d1117` in dark, set in
 `appTheme`). Marigold is light in both themes, so its glyph is always `colorNeutralForeground1Static`. Reason: white
 glyphs on six of the dark tiles fall under 3:1, and a dark glyph passes on all ten; tokens only, no pinned hex. A unit
 test checks every tile and glyph pair is at least 3:1 in both themes.
 
-| Tile | Fluent palette | App rows | Sessions (today's `SESSION_COLOUR`) |
-|---|---|---|---|
-| red | `Red` | Train | Pull A, unknown sessions |
-| blue | `Blue` | Profile | Push A |
-| green | `Green` | Results | Push B |
-| orange | `DarkOrange` | Exercises | Legs |
-| purple | `Purple` | Splits | |
-| yellow | `Marigold` | Quick add | Pull B |
-| slate | `Steel` | Settings | Reviews |
-| pink | `Pink` | About | |
-| teal | `Teal` | GitHub sync | |
-| lavender | `Lavender` | AI coach (4.63:1 light, 7.81:1 dark) | |
+The tiles and their glyph colours are on **Docs > Tokens > Icon tiles**. Which tile each row and session uses:
 
+| Tile | App rows | Sessions (today's `SESSION_COLOUR`) |
+|---|---|---|
+| red | Train | Pull A, unknown sessions |
+| blue | Profile | Push A |
+| green | Results | Push B |
+| orange | Exercises | Legs |
+| purple | Splits | |
+| yellow | Quick add | Pull B |
+| slate | Settings | Reviews |
+| pink | About | |
+| teal | GitHub sync | |
+| lavender (not yet in `iconTileColours`) | AI coach (4.63:1 light, 7.81:1 dark) | |
 
 ### Type
 
 Barlow for text, Barlow Condensed for numbers (weights, reps, timer), both bundled as today. Sizes come from Fluent's
 typography components, never a `fontSize`.
 
-| Use | Fluent component |
-|---|---|
-| Screen title | `Title3` (24/32) |
-| Section header | `Subtitle2` (16/22) in `colorNeutralForeground2` |
-| Row title, body | `Body1` (14/20); `Body1Strong` for emphasis |
-| Row secondary text, hints | `Caption1` (12/16) |
-| Weight and reps in the entry, timer | `Title2` (28/36) in Barlow Condensed |
+Sizes come from Fluent's typography components: `Title3` for a screen title, `Subtitle2` (in `colorNeutralForeground2`) for a section header, `Body1` and `Body1Strong` for rows, `Caption1` for secondary text, and `Title2` in Barlow Condensed for weight, reps and the timer. The sizes are on **Docs > Tokens > Type**.
 
 Reason: Fluent's ramp already has every step the screens need, and the 13 and 15 px sizes in legacy code round to it.
 
 ### Size and space
 
-| What | Value | Token |
-|---|---|---|
-| Radius | 6 (controls), 12 (cards, list groups), 16 (sheets, dialogs) | `borderRadiusLarge`, `borderRadius2XLarge`, `borderRadius3XLarge` |
-| Spacing | 4, 8, 12, 16, 20, 24 | `spacing…XS`, `S`, `M`, `L`, `XL`, `XXL` |
-| Divider, stroke | 1 px | `strokeWidthThin` |
-| Elevation | Flat: lists and cards use a stroke, no shadow; menus and toasts `shadow8`; sheets and dialogs `shadow16` | `shadow8`, `shadow16` |
-| Motion | `durationFast` for presses, `durationNormal` for sheets; none under `prefers-reduced-motion` | `duration…`, `curveEasyEase` |
-| Tap target | 48 px minimum | `tapTarget` in `src/ui/tokens.ts` |
-| Icon tile | 32 px square | `iconTileSize` in `src/ui/tokens.ts` |
-| Button height | 48 px for every button | `buttonHeight` in `src/ui/tokens.ts` |
-| Bars | Bottom bar 56 px, rail 80 px wide, sidebar 240 px wide | `src/ui/tokens.ts` |
-| Breakpoints | 600, 1024 px | `src/ui/tokens.ts` |
-| Single-column max width | 720 px | `src/ui/tokens.ts` |
-| List pane, detail max width | 360 px, 960 px | `listPaneWidth`, `detailMaxWidth` in `src/ui/tokens.ts` |
+Radius, spacing, stroke, elevation, motion, tap target, bars, breakpoints and widths are on **Docs > Tokens > Size and space**. The decisions:
+
+- **Elevation is flat**: lists and cards use a stroke, no shadow; menus and toasts `shadow8`; sheets and dialogs `shadow16`.
+- **Motion**: `durationFast` for presses, `durationNormal` for sheets, both with `curveEasyEase`; none under `prefers-reduced-motion`.
+- **Values with no Fluent token** are named constants in `src/ui/tokens.ts`.
 
 ### Buttons
 
-Paul's rules, as one component (`src/ui/Button`):
-
-- **One height, 48 px, for every button.** The primary action differs by colour (`appearance="primary"`), never by
-  size. No oversized buttons.
-- **12 px between buttons** (`spacingHorizontalM` / `spacingVerticalM`), side by side or stacked.
-- **20 px between content and its action row** (`spacingVerticalXL`).
-- **Under 420 px the primary is full width** and the secondary drops to a text button beneath it, still 48 px tall.
-  Reason: thumb reach, and long translations wrap instead of truncating.
-- Icon-only buttons are 48 × 48 and always have an `aria-label` from `strings.ts`.
+Paul's rules (one height for every button, 12 px between buttons, 20 px before the action row, a full-width primary under 420 px, labelled icon-only buttons) are on **Docs > Foundations** and in the [`Button`](../../../src/ui/Button/Button.stories.tsx) stories. Reason for the full-width primary: thumb reach, and long translations wrap instead of truncating.
 
 ## Components
 
-`src/ui/` is #41's B2 library, built to this plan. Generic: no domain words, no data, all text through props.
+`src/ui/` is #41's B2 library, built to this plan: generic, no domain words, no data, all text through props. The list, with what each is built on and where it is used, is on **Docs > Foundations**.
 
-| Component | Fluent base | Replaces | Used by |
-|---|---|---|---|
-| `Button` | `Button` | ad hoc buttons, `AddButton` in `Page.tsx` | every screen |
-| `ActionRow` | – | button rows in sheets and forms | every form, sheet, dialog |
-| `TitleBar` | – | `components/Header.tsx` | every screen |
-| `SectionHeader` | `Subtitle2` | section headings | lists, Settings, Profile |
-| `ListGroup`, `ListRow` | – | cards in `PhoneSession.tsx`, `Page.tsx` `useCards` | More, Settings, Splits, Exercises, Results, Profile |
-| `IconTile` | – | session header bands | `ListRow`, session rows |
-| `EmptyState` | – | per-screen empty text | Train, Results, Exercises, Splits |
-| `SkeletonRows` | `Skeleton` | `Loaded.tsx` spinners | every list while loading |
-| `Segmented` | `ToggleButton` group | theme, units, filters | Settings, Wizard |
-| `Stepper` | `SpinButton` | weight and reps steppers | Train entry, slot edit |
-| `Sheet` | `Drawer` (bottom) under 600 px, `Dialog` from 600 px | `components/sheetStyles.ts` | Train, filters, pickers |
-| `ConfirmDialog` | `Dialog` | `ConfirmDialog.tsx` | every destructive action |
-| `ListDetail` | – | – | Results, Exercises, Splits, Train from 1024 px |
-| Navigation: `NavBar`, `NavRail`, `NavSidebar` | `Link` (not `TabList`: every item is a real link with `aria-current`, so it opens in a new tab and works with the hash routes) | the bar in the old `Shell.tsx` | the shell (`src/app/shell/`) |
-| Toast | Fluent `Toaster` | `toast.tsx` | #41 B1; top of the screen, with a real Undo |
-| Message bar | Fluent `MessageBar` | inline errors | offline, sync, validation, AI coach errors |
+What each component replaces from the old code:
 
-- **List rows**: icon tile, title, optional secondary text, optional trailing value; a chevron only when the row
-  navigates. Dividers inset from the tile.
-- **Title bar**: large title, up to two icon actions on the trailing side (a `…` menu when there are more), Back on
-  the leading side when there is a parent. Compact (one line, `Subtitle1`) in phone landscape.
+| Component | Replaces |
+|---|---|
+| `Button` | ad hoc buttons, `AddButton` in `Page.tsx` |
+| `ActionRow` | button rows in sheets and forms |
+| `TitleBar` | `components/Header.tsx` |
+| `SectionHeader` | section headings |
+| `ListGroup`, `ListRow` | cards in `PhoneSession.tsx`, `Page.tsx` `useCards` |
+| `IconTile` | session header bands |
+| `EmptyState` | per-screen empty text |
+| `SkeletonRows` | `Loaded.tsx` spinners |
+| `Segmented` | theme, units, filters |
+| `Stepper` | weight and reps steppers |
+| `Sheet` | `components/sheetStyles.ts` |
+| `ConfirmDialog` | `ConfirmDialog.tsx` |
+| Navigation | the bar in the old `Shell.tsx` |
+| Toast (Fluent `Toaster`, #41 B1) | `toast.tsx` |
+| Message bar (Fluent `MessageBar`) | inline errors |
+
+- **Navigation** is `NavBar`, `NavRail` and `NavSidebar` on Fluent `Link`, not `TabList`: every item is a real link with `aria-current`, so it opens in a new tab and works with the hash routes.
+- **List rows**: icon tile, title, optional secondary text, optional trailing value; a chevron only when the row navigates. Dividers inset from the tile.
+- **Title bar**: large title, up to two icon actions on the trailing side (a `…` menu when there are more), Back on the leading side when there is a parent. Compact (one line, `Subtitle1`) in phone landscape.
 
 ## Shared states
 
-Every screen draws the same five states, from the components above:
-
-| State | Shows |
-|---|---|
-| Loading | `SkeletonRows` in the screen's own layout, never a full-screen spinner |
-| Empty | `EmptyState` with one action (Train: Build my split; Results: Go to Train) |
-| Error | `MessageBar` (danger) with Try again |
-| Offline (sync on) | `MessageBar` (warning): changes are saved and sync later |
-| Normal | The screen |
+Every screen draws the same five states: loading, empty, error, offline (sync on) and normal. Each is a story under **ui > Shared states**, and **Docs > Foundations** says what each shows.

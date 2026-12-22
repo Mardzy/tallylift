@@ -1,12 +1,14 @@
 import { useChevronIconStyles } from './useChevronIconStyles.styles';
 
 export interface ChevronIconProps {
-  /** Which way it points. */
+  /** Which way it points: right at the end of a linked `ListRow`, left on a `TitleBar` Back control. */
   direction: 'left' | 'right';
+  /** Extra classes, merged last so the caller wins. */
   className?: string;
 }
 
-/** A chevron that is part of its control, so it is hidden from assistive technology. */
+/** A chevron that is part of its control, so it is hidden from assistive technology. Used by linked `ListRow`s and `TitleBar`.
+ * It is `aria-hidden`, so it is never the only label of a control: the control carries its own text or `aria-label`. */
 export function ChevronIcon({ direction, className }: ChevronIconProps) {
   const root = useChevronIconStyles({ direction, className });
   return (

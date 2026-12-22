@@ -1,0 +1,66 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Docs/Foundations" />
+
+# Foundations
+
+The shared rules every screen follows. Values are on the [Tokens](?path=/docs/docs-tokens--docs) page. The decisions
+and their reasons are in
+[`docs/design/flows/foundations.md`](https://github.com/Mardzy/tallylift/blob/main/docs/design/flows/foundations.md).
+
+## Buttons
+
+One component, [`Button`](?path=/docs/ui-button--docs). The rules:
+
+- **One height, `buttonHeight`, for every button.** The primary action differs by colour (`appearance="primary"`),
+  never by size. No oversized buttons.
+- **`spacingHorizontalM` and `spacingVerticalM` between buttons**, side by side or stacked.
+- **`spacingVerticalXL` between content and its action row.**
+- **Under `compactActionRowMax` the primary is full width** and the secondary drops to a text button beneath it, still
+  `buttonHeight` tall. Thumb reach is the reason, and long translations wrap instead of truncating.
+- Icon-only buttons are `tapTarget` square and always have an `aria-label` from `strings.ts`.
+
+[`ActionRow`](?path=/docs/ui-actionrow--docs) lays out a row of buttons by these rules.
+
+## Components
+
+`src/ui/` is generic: no domain words, no data, all text through props.
+
+| Component                                                                                | Built on                                            | Used by                                                     |
+| ---------------------------------------------------------------------------------------- | --------------------------------------------------- | ----------------------------------------------------------- |
+| [`Button`](?path=/docs/ui-button--docs)                                                  | Fluent `Button`                                     | every screen                                                |
+| [`ActionRow`](?path=/docs/ui-actionrow--docs)                                            | none                                                | every form, sheet and dialog                                |
+| [`TitleBar`](?path=/docs/ui-titlebar--docs)                                              | none                                                | every screen                                                |
+| [`SectionHeader`](?path=/docs/ui-sectionheader--docs)                                    | `Subtitle2`                                         | lists, Settings, Profile                                    |
+| [`ListGroup`](?path=/docs/ui-listgroup--docs), [`ListRow`](?path=/docs/ui-listrow--docs) | none                                                | More, Settings, Splits, Exercises, Results, Profile         |
+| [`IconTile`](?path=/docs/ui-icontile--docs)                                              | none                                                | `ListRow`, session rows                                     |
+| [`EmptyState`](?path=/docs/ui-emptystate--docs)                                          | none                                                | Train, Results, Exercises, Splits                           |
+| [`SkeletonRows`](?path=/docs/ui-skeletonrows--docs)                                      | `Skeleton`                                          | every list while loading                                    |
+| [`Segmented`](?path=/docs/ui-segmented--docs)                                            | `ToggleButton` group                                | theme, units, filters; Settings, Wizard                     |
+| [`Stepper`](?path=/docs/ui-stepper--docs)                                                | `SpinButton`                                        | weight and reps in the Train entry and slot edit            |
+| [`Sheet`](?path=/docs/ui-sheet--docs)                                                    | `Drawer` under `breakpointMedium`, `Dialog` from it | Train, filters, pickers                                     |
+| [`ConfirmDialog`](?path=/docs/ui-confirmdialog--docs)                                    | `Dialog`                                            | every destructive action                                    |
+| [`ListDetail`](?path=/docs/ui-listdetail--docs)                                          | none                                                | Results, Exercises, Splits and Train from `breakpointLarge` |
+| Toast                                                                                    | Fluent `Toaster`                                    | the top of the screen, with a real Undo                     |
+| Message bar                                                                              | Fluent `MessageBar`                                 | offline, sync, validation and AI coach errors               |
+
+The navigation components (`NavBar`, `NavRail`, `NavSidebar`) are real links with `aria-current`, built on Fluent `Link`
+rather than `TabList`, and live in `src/app/shell/`.
+
+- **List rows**: an icon tile, a title, optional secondary text and an optional trailing value. A chevron only when the
+  row navigates. Dividers inset from the tile.
+- **Title bar**: a large title, up to two icon actions on the trailing side (a `…` menu when there are more), Back on the
+  leading side when there is a parent. Compact (one line) in phone landscape.
+
+## Shared states
+
+Every screen draws the same five states, from the components above. Each is a story on
+[Shared states](?path=/docs/ui-shared-states--docs).
+
+| State             | Shows                                                                  |
+| ----------------- | ---------------------------------------------------------------------- |
+| Loading           | `SkeletonRows` in the screen's own layout, never a full-screen spinner |
+| Empty             | `EmptyState` with one action                                           |
+| Error             | `MessageBar` (danger) with Try again                                   |
+| Offline (sync on) | `MessageBar` (warning): changes are saved and sync later               |
+| Normal            | The screen                                                             |

@@ -10,9 +10,13 @@ export interface SegmentedOption<T extends string> {
 export interface SegmentedProps<T extends string> {
   /** Names the group for assistive technology. */
   label: string;
+  /** The choices, in order. Each `value` is unique; `label` is the visible text. */
   options: readonly SegmentedOption<T>[];
+  /** The `value` of the chosen option. A value matching no option leaves none chosen. */
   value: T;
+  /** Called with the `value` of the option the user picks, by click, tap or arrow key. */
   onChange: (value: T) => void;
+  /** Extra class for the group, joined last so it wins. */
   className?: string;
 }
 
@@ -20,9 +24,10 @@ export interface SegmentedProps<T extends string> {
 const arrowStep: Record<string, 1 | -1> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
 
 /**
- * A choice of one among a few, as a row of buttons that wraps. The chosen one is filled with the inverted colours.
- * It is a radiogroup: Tab reaches the chosen option only (the first when none is chosen), and the arrow keys move to the next or previous option,
- * wrapping, selecting it and focusing it together.
+ * A choice of one among a few (planned for theme, units and filters in Settings and the wizard), as a row of
+ * buttons that wraps. The chosen one is filled with the inverted colours.
+ * It is a radiogroup: Tab reaches the chosen option only (the first when none is chosen), and the arrow keys
+ * move to the next or previous option, wrapping, selecting it and focusing it together.
  */
 export function Segmented<T extends string>({ label, options, value, onChange, className }: SegmentedProps<T>) {
   const classes = useSegmentedStyles({ className });
