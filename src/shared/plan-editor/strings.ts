@@ -29,7 +29,7 @@ export const strings = {
   rotationAddPlaceholder: 'Choose a session',
   rotationRemoveTitle: ({ name }: { name: string }) => `Remove ${name} from the rotation?`,
   rotationRemoveText: 'The session stays in the plan. It just stops coming up in the rotation.',
-  rotationEmpty: 'No sessions in the rotation yet',
+  rotationUnknownPosition: ({ position }: { position: number }) => `Position ${position}, not a session of this plan`,
   /** Plain text for a plan problem, with the names it needs. `lib/` returns the codes. */
   issue: (issue: PlanIssue): string => {
     switch (issue.code) {

@@ -1,5 +1,6 @@
 import * as React from 'react';
-import { move, removeAt, rotationIssues } from './planEdit';
+import { move, removeAt, rotationIssues, unknownEntries } from './planEdit';
+import { useRemoveAsk } from './useRemoveAsk';
 import { useSlotIdentity } from './useSlotIdentity';
 
 export interface RotationEditorProps {
@@ -15,7 +16,6 @@ export interface RotationEditorProps {
 
 /** Everything the rotation editor does: moving, adding and removing entries, and the Remove question. */
 export function useRotationEditorState({ rotation, onChange, sessionNames, mirrored = false }: RotationEditorProps) {
-  const [removing, setRemoving] = React.useState<number | null>(null);
   const { ids, addId, moveId, removeId, focus, clearFocus } = useSlotIdentity(rotation.length);
   const add = React.useCallback(
     (name: string) => {
@@ -31,15 +31,10 @@ export function useRotationEditorState({ rotation, onChange, sessionNames, mirro
     },
     [rotation, onChange, moveId],
   );
-  const askRemove = React.useCallback((index: number) => setRemoving(index), []);
-  const cancelRemove = React.useCallback(() => setRemoving(null), []);
-  const confirmRemove = React.useCallback(() => {
-    if (removing !== null) {
-      removeId(removing);
-      onChange(removeAt(rotation, removing));
-    }
-    setRemoving(null);
-  }, [removing, rotation, onChange, removeId]);
+  const removeAsk = useRemoveAsk(rotation, index => {
+    removeId(index);
+    onChange(removeAt(rotation, index));
+  });
   const issues = React.useMemo(() => rotationIssues(rotation, sessionNames), [rotation, sessionNames]);
   return {
     rotation,
@@ -49,13 +44,15 @@ export function useRotationEditorState({ rotation, onChange, sessionNames, mirro
     ids,
     focus,
     clearFocus,
-    removing,
-    removingName: removing === null ? '' : (rotation[removing] ?? ''),
+    removing: removeAsk.removing,
+    removingName: removeAsk.removingName,
+    addFocus: removeAsk.addFocus,
+    unknown: React.useMemo(() => unknownEntries(rotation, sessionNames), [rotation, sessionNames]),
     add,
     moveEntry,
-    askRemove,
-    cancelRemove,
-    confirmRemove,
+    askRemove: removeAsk.ask,
+    cancelRemove: removeAsk.cancel,
+    confirmRemove: removeAsk.confirm,
   };
 }
 

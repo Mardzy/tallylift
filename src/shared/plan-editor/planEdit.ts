@@ -64,3 +64,9 @@ export function rotationIssues(rotation: readonly string[], sessionNames: readon
     out.push({ code: 'rotation-unknown-session', params: {} });
   return out;
 }
+
+/** The places in the rotation whose name is no session of the plan. */
+export function unknownEntries(rotation: readonly string[], sessionNames: readonly string[]): number[] {
+  const names = new Set(sessionNames.map(n => n.trim().toLowerCase()));
+  return rotation.flatMap((r, i) => (names.has(r.trim().toLowerCase()) ? [] : [i]));
+}

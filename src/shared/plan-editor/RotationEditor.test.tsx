@@ -1,5 +1,5 @@
 import { FluentProvider, webLightTheme } from '@fluentui/react-components';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { stubNoAnimation } from '../../ui/noAnimation';
@@ -70,6 +70,21 @@ describe('RotationEditor', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove Pull, position 2, from the rotation' }));
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove' }));
     expect(titles()).toEqual(['Push', 'Push']);
+  });
+
+  it('puts focus on the add field after a confirmed Remove', async () => {
+    render(<Host />);
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Pull, position 2, from the rotation' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove' }));
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('combobox', { name: 'Add a session to the rotation' })),
+    );
+  });
+
+  it('marks the entry that names no session of the plan', () => {
+    render(<Host initial={['Push', 'Arms']} />);
+    expect(screen.getByText('Position 2, not a session of this plan')).toBeTruthy();
+    expect(screen.getByText('Position 1')).toBeTruthy();
   });
 
   it('adds the session chosen from the plan', () => {

@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import type { PlanSession } from '../../../lib/templates';
-import { editSlot, move, newSlot, removeAt, rotationIssues, sessionIssues, shownIssues, splitIssues } from './planEdit';
+import {
+  editSlot,
+  move,
+  newSlot,
+  removeAt,
+  rotationIssues,
+  sessionIssues,
+  shownIssues,
+  splitIssues,
+  unknownEntries,
+} from './planEdit';
 
 const session: PlanSession = {
   name: 'Push',
@@ -73,5 +83,11 @@ describe('rotationIssues', () => {
   });
   it('flags a session that does not exist, once', () => {
     expect(rotationIssues(['Legs', 'Arms'], ['Push']).map(i => i.code)).toEqual(['rotation-unknown-session']);
+  });
+});
+
+describe('unknownEntries', () => {
+  it('lists the positions that name no session, in any case', () => {
+    expect(unknownEntries(['Push', 'Arms', 'pull', 'Legs'], ['Push', 'Pull'])).toEqual([1, 3]);
   });
 });
