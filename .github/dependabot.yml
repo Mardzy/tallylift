@@ -1,0 +1,29 @@
+# Dependabot version updates. Dependabot PRs are not agent PRs: they never carry the `agent` label, touch package.json
+# and the lockfile (protected files), and so are Paul's to merge. How to steer them: docs/development.md#dependabot.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    # Match pnpm-workspace.yaml's minimumReleaseAge (7 days).
+    cooldown:
+      default-days: 7
+    labels: [dependencies]
+    groups:
+      npm-minor-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 2
+    cooldown:
+      default-days: 7
+    labels: [dependencies]
+    groups:
+      actions-minor-patch:
+        update-types: [minor, patch]

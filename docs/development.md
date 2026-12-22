@@ -21,6 +21,27 @@ disk; clear the site's data to reset it. First time with pnpm or Node? See [CONT
 
 Rest timer, gym profiles, sync.
 
+## Dependabot
+
+`.github/dependabot.yml` opens at most one grouped PR (minor and patch) per week for npm and one for GitHub Actions,
+and a separate PR for each major version. Updates wait 7 days after release, like `minimumReleaseAge`. The PRs are
+labelled `dependencies`, never `agent`, and change `package.json` and the lockfile, so `agent-guard` only lists the
+protected files and Paul merges them.
+
+Threads may steer a **Dependabot-authored** PR by posting a comment on it
+(`gh api repos/Mardzy/tallylift/issues/<n>/comments -f body='@dependabot rebase'`):
+
+| Comment | Use when |
+|---|---|
+| `@dependabot rebase` | The PR is behind `main` or has a conflict |
+| `@dependabot recreate` | The PR was edited by hand or rebase fails; it rebuilds the PR from scratch (drops manual commits) |
+| `@dependabot show <dependency> ignore conditions` | Check what is already ignored before ignoring more |
+| `@dependabot ignore this major version`, `ignore this minor version`, `ignore this dependency` | The update is wrong for us; say why in the PR first |
+| `@dependabot close` | The PR is not wanted; also stops Dependabot reopening it |
+
+These commands work only on PRs Dependabot opened. They do nothing on our own agent branches: for those, merge `main`
+into the branch. Don't push commits to a Dependabot branch (it stops rebasing it); fix breakage in a separate PR.
+
 ## Learn more
 
 | Doc | What it covers |
