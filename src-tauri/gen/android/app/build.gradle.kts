@@ -120,10 +120,15 @@ val releaseSigningMissing = "Release signing is not configured. Set ANDROID_KEYS
     "ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD (or create " +
     "src-tauri/gen/android/keystore.properties). Refusing to build an unsigned release."
 
+// Copy the values into locals: the doFirst action must not capture this script object (configuration cache).
+// `pnpm android:build` also runs scripts/check-android-signing.ts first, so the usual failure comes before the Rust build.
+val signed: Boolean = hasReleaseSigning
+val missingMessage: String = releaseSigningMissing
+
 tasks.configureEach {
     if (name.matches(Regex("(assemble|bundle|package)\\w*Release"))) {
         doFirst {
-            if (!hasReleaseSigning) throw GradleException(releaseSigningMissing)
+            if (!signed) throw GradleException(missingMessage)
         }
     }
 }
