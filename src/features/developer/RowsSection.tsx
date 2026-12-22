@@ -15,7 +15,7 @@ export function RowsSection() {
           <ListRow
             title={strings.rowLink}
             secondary={strings.rowLinkSecondary}
-            href="#/profile/settings/developer/gallery"
+            href="#/more/settings/developer/gallery"
           />
           <ListRow
             title={strings.rowTile}
@@ -25,12 +25,12 @@ export function RowsSection() {
                 <GalleryGlyph />
               </IconTile>
             }
-            href="#/profile/settings/developer/gallery"
+            href="#/more/settings/developer/gallery"
           />
           <ListRow
             title={strings.rowTrailing}
             trailing={strings.rowTrailingValue}
-            href="#/profile/settings/developer/gallery"
+            href="#/more/settings/developer/gallery"
           />
         </ListGroup>
         <ListGroup>
@@ -43,7 +43,7 @@ export function RowsSection() {
                 <GalleryGlyph />
               </IconTile>
             }
-            href="#/profile/settings/developer/gallery"
+            href="#/more/settings/developer/gallery"
           />
         </ListGroup>
       </div>

@@ -62,7 +62,7 @@ test.describe("Profile, settings and units", { tag: "@profile" }, () => {
 
     test("left-handed mode mirrors the bottom bar, steppers and action buttons, and persists", async ({ page }) => {
       await page.setViewportSize({ width: 360, height: 740 });
-      const x = async (name: string) => (await page.getByRole(name === "More" ? "button" : "link", { name, exact: true }).boundingBox())!.x;
+      const x = async (name: string) => (await page.getByRole("link", { name, exact: true }).boundingBox())!.x;
       const nav = page.getByRole("navigation", { name: "Main" });
       expect(await x("Train")).toBeLessThan(await x("More"));
       const minusX = async () => (await page.getByRole("button", { name: "Weight (kg) minus" }).boundingBox())!.x;

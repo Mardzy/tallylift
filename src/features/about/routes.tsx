@@ -1,8 +1,13 @@
-import About from '../../AboutScreen';
 import type { Route } from '../../routes';
+import { AboutScreen } from './AboutScreen';
 
-/** More (for now it shows About, until the More screen of #85 replaces it) and the screens under it. */
+/** About, under More. Back goes up to More, except from 1024 px, where About is a sidebar item. */
 export const routes: Route[] = [
-  { path: 'more', tab: 'more', render: () => <About /> },
-  { path: 'more/*', tab: 'more', parent: () => '#/more', render: () => <About /> },
+  {
+    path: 'more/about',
+    tab: 'more',
+    titled: true,
+    parent: () => '#/more',
+    render: c => <AboutScreen back={c.back} />,
+  },
 ];
