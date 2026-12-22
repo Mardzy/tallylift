@@ -4,6 +4,7 @@
 // Baselines live in e2e/visual/__screenshots__/<size>/ and are made on Linux in the Playwright Docker image
 // (the "update screenshots" workflow), never on a Mac: font rendering differs between systems.
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { mockChat } from '../chat-mock';
 import { heading, startSample } from '../helpers';
 
 const MODES = {
@@ -48,6 +49,11 @@ const go = (hash: string) => (page: Page) => goto(page, hash);
  * hovered, or not, depending on timing (e.g. "Build my own" or "I'm not sure yet" in the wizard).
  */
 const parkPointer = (page: Page) => page.mouse.move(0, 0);
+
+const openChat = (page: Page) =>
+  page.evaluate(async () =>
+    (await import(/* @vite-ignore */ '/src/features/chat/useChatStore' + '.ts')).chatStore.getState().open(),
+  );
 
 const SHOTS: Shot[] = [
   // Silo 3: Train
@@ -175,17 +181,44 @@ const SHOTS: Shot[] = [
   },
   { name: 'more', key: true, tag: '@shell', open: go('more'), skipFrom: 1024 },
   { name: 'about', key: true, tag: '@shell', open: go('more/about') },
-  // The AI coach (#168): the empty surface, opened through its store (the button comes with #130).
+  // The AI coach (#168, #174): the empty chat, and a short conversation over a mocked Claude. Opened through the
+  // store (the button comes with #130).
   {
     name: 'chat-surface',
     key: true,
     tag: '@chat',
     open: async page => {
       await goto(page, 'today');
-      await page.evaluate(async () =>
-        (await import(/* @vite-ignore */ '/src/features/chat/useChatStore' + '.ts')).chatStore.getState().open(),
+      await mockChat(page, []);
+      await openChat(page);
+      await expect(page.getByRole('textbox', { name: 'Message the AI coach' })).toBeVisible();
+    },
+  },
+  {
+    name: 'chat-conversation',
+    key: true,
+    tag: '@chat',
+    open: async page => {
+      await goto(page, 'today');
+      await mockChat(page, [
+        { tools: [['log_sets', { sets: [{ load: 80, reps: 8 }] }]] },
+        { text: 'Logged 80 kg for 8 on your first exercise. Ready for set 2.' },
+      ]);
+      await openChat(page);
+      await page.getByRole('textbox', { name: 'Message the AI coach' }).fill('80 for 8');
+      await page.getByRole('button', { name: 'Send' }).click();
+      await expect(page.getByText('Ready for set 2.')).toBeVisible();
+      // The logged set moves Train behind the sheet (it scrolls to the next set): wait until it has stopped.
+      await page.waitForFunction(
+        () => {
+          const w = window as unknown as { __scrollY?: number };
+          const still = w.__scrollY === window.scrollY;
+          w.__scrollY = window.scrollY;
+          return still;
+        },
+        null,
+        { polling: 250 },
       );
-      await expect(page.locator('[data-surface]')).toBeVisible();
     },
   },
 ];

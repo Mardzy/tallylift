@@ -30,7 +30,13 @@ const useStyles = makeStyles({
     alignSelf: 'flex-start',
     height: '100dvh',
   },
-  content: { flex: 'auto', minHeight: tokens.spacingVerticalNone, overflowY: 'auto' },
+  // The conversation (#174) fills the host that moves in here, so the composer stays at the bottom of the sheet.
+  content: {
+    flex: 'auto',
+    minHeight: tokens.spacingVerticalNone,
+    overflowY: 'auto',
+    '& > .tl-ChatSurface__host': { display: 'flex', flexDirection: 'column', height: '100%' },
+  },
 });
 
 export function useChatSurfaceStyles(props: { className?: string | undefined }) {
