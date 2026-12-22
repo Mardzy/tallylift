@@ -26,7 +26,8 @@ export function signingProblems(env: Record<string, string | undefined>, propert
   for (const [variable, key] of SETTINGS) {
     const value = env[variable]?.trim() || properties[key]?.trim();
     if (!value) problems.push(`${variable} (or ${key} in keystore.properties) is not set`);
-    else if (key === 'storeFile' && !isAbsolute(value)) problems.push(`${key} must be an absolute path, got "${value}"`);
+    else if (key === 'storeFile' && !isAbsolute(value))
+      problems.push(`${key} must be an absolute path, got "${value}"`);
   }
   return problems;
 }
@@ -35,7 +36,9 @@ if (process.argv[1]?.endsWith('check-android-signing.ts')) {
   const properties = existsSync(PROPERTIES_FILE) ? parseProperties(readFileSync(PROPERTIES_FILE, 'utf8')) : {};
   const problems = signingProblems(process.env, properties);
   if (problems.length > 0) {
-    console.error(`Release signing is not configured. Refusing to build an unsigned release.\n- ${problems.join('\n- ')}`);
+    console.error(
+      `Release signing is not configured. Refusing to build an unsigned release.\n- ${problems.join('\n- ')}`,
+    );
     console.error('See src-tauri/README.md#release-apk-signed. For a debug build use `pnpm android:build:debug`.');
     process.exitCode = 1;
   }
