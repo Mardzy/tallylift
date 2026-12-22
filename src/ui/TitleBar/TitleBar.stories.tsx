@@ -1,0 +1,35 @@
+import { Button } from '@fluentui/react-components';
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { StoryGlyph } from '../../../.storybook/StoryGlyph';
+import { TitleBar } from '.';
+
+const text = { add: 'Add', more: 'More' };
+
+const actions: [React.ReactNode, React.ReactNode] = [
+  <Button key="add" appearance="subtle" icon={<StoryGlyph />} aria-label={text.add} />,
+  <Button key="more" appearance="subtle" icon={<StoryGlyph />} aria-label={text.more} />,
+];
+
+/**
+ * The top of every screen: Back when there is a parent, the title (the page's one h1, `Title3`), and up to two
+ * 48 px icon actions at the end. An icon-only Back or action button needs an `aria-label`. Compact (one line,
+ * `Subtitle1`) in phone landscape.
+ */
+const meta = {
+  title: 'ui/TitleBar',
+  component: TitleBar,
+  tags: ['autodocs'],
+  args: { title: 'Title' },
+} satisfies Meta<typeof TitleBar>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Plain: Story = {};
+
+export const WithBackAndActions: Story = { args: { backHref: '#', backLabel: 'Back', actions } };
+
+export const Compact: Story = { args: { backHref: '#', backLabel: 'Back', actions, compact: true } };
+
+/** Left-handed mode: Back on the right, actions on the left. */
+export const Mirrored: Story = { args: { backHref: '#', backLabel: 'Back', actions, mirrored: true } };
