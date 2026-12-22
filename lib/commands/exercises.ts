@@ -118,7 +118,7 @@ function formWith(existing: ExerciseDisplay | undefined, input: SaveInput): Exer
   return { ...form, ...given };
 }
 
-/** The edit form's save (src/ExercisesScreen.tsx): the old name stays searchable as an alias; the id never changes. */
+/** The edit form's save (src/features/library/exerciseForm.ts): the old name stays searchable as an alias; the id never changes. */
 function edited(existing: ExerciseDisplay, value: ExerciseDisplay): ExerciseDisplay {
   const old = existing.name;
   const given = value.aliases ?? [];

@@ -33,6 +33,12 @@ export const formMessages = {
   'form.goals.tooLong': 'Each goal must be under 200 characters',
   'form.measurement.tooLow': p => `Measurement is too low. Enter ${range(p)}`,
   'form.measurement.tooHigh': p => `Measurement is too high. Enter ${range(p)}`,
+  'form.exercise.nameRequired': 'Name is required',
+  'form.exercise.nameTooLong': 'Name is too long (60 characters at most)',
+  'form.exercise.nameChars': "Name can't contain : or |",
+  'form.exercise.nameTaken': 'An exercise with this name already exists',
+  'form.exercise.kitTooLong': 'Equipment line is too long',
+  'form.exercise.aliasChars': "Aliases can't contain |",
 } as const satisfies Record<string, Message>;
 
 export type FormMessageKey = keyof typeof formMessages;
