@@ -14,6 +14,8 @@ export const sidebarWidth = '240px';
 export const breakpointMedium = '600px';
 /** From here the navigation is a sidebar and list and detail sit side by side. */
 export const breakpointLarge = '1024px';
+/** A phone held sideways: too short for the set table and the entry stacked, under the width where list and detail split. */
+export const phoneLandscape = `(orientation: landscape) and (max-height: 500px) and (width < ${breakpointLarge})`;
 /** From here the AI coach panel sits beside the content instead of over it. */
 export const breakpointWide = '1440px';
 /** The AI coach side panel. */

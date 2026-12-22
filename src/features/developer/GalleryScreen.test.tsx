@@ -34,6 +34,8 @@ describe('GalleryScreen', () => {
       'Empty and loading',
       'Plan editor',
       'Plan editor, left-handed',
+      'Rotation editor',
+      'Rotation editor, left-handed',
       'List and detail',
     ]) {
       expect(screen.getByRole('heading', { name, level: 2 })).toBeTruthy();

@@ -79,7 +79,7 @@ What each component replaces from the old code:
 | `ActionRow` | button rows in sheets and forms |
 | `TitleBar` | `components/Header.tsx` |
 | `SectionHeader` | section headings |
-| `ListGroup`, `ListRow` | cards in `PhoneSession.tsx`, `Page.tsx` `useCards` |
+| `ListGroup`, `ListRow` | cards in `Page.tsx` `useCards` |
 | `IconTile` | session header bands |
 | `EmptyState` | per-screen empty text |
 | `SkeletonRows` | `Loaded.tsx` spinners |

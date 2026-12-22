@@ -9,6 +9,7 @@ export function TrainTitleBar() {
   const workout = useTrainScreenContext(s => s.mode === 'workout');
   const title = useTrainScreenContext(s => s.train.title);
   const mirrored = useTrainScreenContext(s => s.mirrored);
+  const compact = useTrainScreenContext(s => s.compact);
   const openWeek = useTrainScreenContext(s => s.openWeek);
   const calendar = (
     <Button
@@ -23,6 +24,7 @@ export function TrainTitleBar() {
     <TitleBar
       title={workout ? title : strings.title}
       mirrored={mirrored}
+      compact={compact}
       actions={workout ? [calendar, <TrainMenu key="menu" />] : [calendar]}
     />
   );

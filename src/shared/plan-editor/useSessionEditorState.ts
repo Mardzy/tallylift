@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { useRemoveAsk } from './useRemoveAsk';
 import { useSlotIdentity } from './useSlotIdentity';
 import { parseReps, formatReps, type PlanIssue, type PlanSession } from '../../../lib/templates';
 import { editSlot, MAX_SETS, MIN_SETS, move, newSlot, removeAt, shownIssues, withSlots } from './planEdit';
@@ -24,7 +25,6 @@ export function useSessionEditorState({
   issues = [],
   mirrored = false,
 }: SessionEditorProps) {
-  const [removing, setRemoving] = React.useState<number | null>(null);
   const { ids, addId, moveId, removeId, setDraft, draft, focus, clearFocus } = useSlotIdentity(session.slots.length);
   const apply = React.useCallback(
     (slots: PlanSession['slots']) => onChange(withSlots(session, slots)),
@@ -57,15 +57,11 @@ export function useSessionEditorState({
     },
     [session, onChange, setDraft],
   );
-  const askRemove = React.useCallback((index: number) => setRemoving(index), []);
-  const cancelRemove = React.useCallback(() => setRemoving(null), []);
-  const confirmRemove = React.useCallback(() => {
-    if (removing !== null) {
-      removeId(removing);
-      apply(removeAt(session.slots, removing));
-    }
-    setRemoving(null);
-  }, [removing, session, apply, removeId]);
+  const exercises = React.useMemo(() => session.slots.map(k => k.exercise), [session.slots]);
+  const removeAsk = useRemoveAsk(exercises, index => {
+    removeId(index);
+    apply(removeAt(session.slots, index));
+  });
   const shown = React.useMemo(() => shownIssues(session, issues), [session, issues]);
   return {
     session,
@@ -73,8 +69,9 @@ export function useSessionEditorState({
     exerciseOptions,
     nameIssues: shown.name,
     otherIssues: shown.other,
-    removing,
-    removingExercise: removing === null ? '' : (session.slots[removing]?.exercise ?? ''),
+    removing: removeAsk.removing,
+    removingExercise: removeAsk.removingName,
+    addFocus: removeAsk.addFocus,
     ids,
     focus,
     clearFocus,
@@ -90,9 +87,9 @@ export function useSessionEditorState({
     moveSlot,
     setSets,
     setReps,
-    askRemove,
-    cancelRemove,
-    confirmRemove,
+    askRemove: removeAsk.ask,
+    cancelRemove: removeAsk.cancel,
+    confirmRemove: removeAsk.confirm,
   };
 }
 

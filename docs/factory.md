@@ -115,9 +115,10 @@ None of this is applied by an agent. Each needs an admin token (`gh` signed in a
    gh api repos/Mardzy/tallylift/rulesets --jq '.[] | select(.name == "Release tags") | [.name, .target, .enforcement] | @tsv'
    ```
 
-3. **Secrets and signing.** There is no release workflow yet. When there is one, keep signing keys and store tokens as
-   secrets of a `release` environment (Settings > Environments) with Paul as required reviewer and deployments limited
-   to `v*` tags, not as repository secrets, so only a release job Paul approves can read them.
+3. **Secrets and signing.** `.github/workflows/release.yml` reads the signing keys from the `release` environment
+   (Settings > Environments), not from repository secrets, so only the release job can read them. Give the environment
+   Paul as required reviewer, and limit deployments to the `v*` tags plus `main` (the manual dry run runs from `main`).
+   Steps and the four secret names: [docs/releasing.md](releasing.md#secrets-and-the-release-environment).
 
 4. **Leave "Require review from Code Owners" off.** Every PR is opened under Paul's account, and an author can't approve
    their own PR, so it would block every PR that touches a protected path. `agent-guard` is the gate for agent PRs.

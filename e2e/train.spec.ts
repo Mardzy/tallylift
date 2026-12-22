@@ -30,6 +30,8 @@ import { chip, more, openEx, heading, setRow, sheet, appHooks } from "./helpers"
 //  T23 The … menu holds Different session, Log a workout and Overview; the title bar has the session name and a calendar
 //  T24 The calendar shows the week; a logged past day opens in Results
 //  T25 Overview lists every exercise and the rules, with Back to Train
+//  T26 From 1024 px the exercises are on the left and the open one, with its entry, on the right
+//  T27 Phone landscape: a compact title bar, and the entry beside the set table
 appHooks();
 
 /** The `## Actual` section of the sample session's day (2026-12-11), as written to the browser demo's files. */
@@ -433,6 +435,39 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
     await expect(page.getByText("Top set, max effort")).toBeVisible();
     await page.getByRole("link", { name: "Back to Train" }).click();
     await expect(page).toHaveURL(/#\/today$/);
+  });
+
+  test("T26 from 1024 px the exercises are on the left and the open one, with its entry and timer, on the right", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const list = page.locator("ol[aria-label=Exercises]");
+    const open = page.locator("ol[aria-label='Open exercise']");
+    await expect(list.getByRole("button")).toHaveCount(2);
+    await expect(open.getByRole("heading", { name: "Underhand Lat Pulldown" })).toBeVisible();
+    const listBox = await list.boundingBox();
+    const openBox = await open.boundingBox();
+    expect(listBox!.x + listBox!.width).toBeLessThanOrEqual(openBox!.x);
+    await expect(chip(page, 1)).toHaveAttribute("aria-current", "step");
+    await page.getByRole("button", { name: "Log set 1" }).click();
+    await expect(page.getByText(/^Rest \d+:\d\d$/)).toBeVisible(); // the timer is in the open exercise, the list stays put
+    await openEx(page, 2);
+    await expect(open.getByRole("heading", { name: "Cable Curl" })).toBeVisible();
+    await expect(chip(page, 2)).toHaveAttribute("aria-current", "step");
+    await expect(list.getByRole("button")).toHaveCount(2);
+  });
+
+  test("T27 in phone landscape the title bar is compact and the entry sits beside the set table", async ({ page }) => {
+    await page.setViewportSize({ width: 740, height: 360 });
+    const table = await page.locator("table").boundingBox();
+    const entry = await page.getByLabel("Weight (kg)", { exact: true }).boundingBox();
+    expect(table!.x + table!.width).toBeLessThanOrEqual(entry!.x);
+    expect(entry!.y).toBeLessThan(table!.y + table!.height); // side by side, not one above the other
+    const bar = await page.locator("header").first().boundingBox();
+    expect(bar!.height).toBeLessThanOrEqual(64);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.setViewportSize({ width: 390, height: 800 });
+    const stacked = await page.getByRole("button", { name: "Log set 1" }).boundingBox();
+    const tableAbove = await page.locator("table").boundingBox();
+    expect(stacked!.y).toBeGreaterThan(tableAbove!.y + tableAbove!.height - 1);
   });
 
   test.describe("Today is the one place for the active workout", () => {
