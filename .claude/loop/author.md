@@ -22,11 +22,19 @@ Check the issue against the [agent-ready checklist](../../CONTRIBUTING.md#agent-
 a decision is open, the issue is **not ready**: swap `agent-working` for `blocked`, comment naming the item, tell Paul,
 and stop. If another item fails (no file Scope, untestable criteria), give up (below) naming it.
 
+## 2b. Size it
+
+Before building, check the issue is **narrow**: one screen or one behaviour, a PR a reviewer can read in one sitting.
+If it spans more than one screen or behaviour, don't start it: split it into issues that each do (file them, link them
+to the parent, mark the first `agent-ready`), tell the project chat, and stop. Count size by source, test and doc
+changes; regenerated screenshot baselines don't count.
+
 ## 3. Build
 
 Work as the workbench's [implementer](https://github.com/PaulGMardling/workbench/blob/main/.github/agents/implementer.agent.md), following its
 [delivery](https://github.com/PaulGMardling/workbench/blob/main/workflows/finish-task.md) guide, with TallyLift's rules on top: `AGENTS.md` (Code rules), the issue's
-Scope (touch nothing else, apart from tests next to new logic), and CONTRIBUTING's screenshots for UI changes. The
+Scope (touch nothing else, apart from tests next to new logic and edits that are mechanically required, such as a
+renamed import; list each such out-of-Scope file with its reason in the PR body), and CONTRIBUTING's screenshots for UI changes. The
 checks CI will run for your files: `git diff --name-only origin/main... | node scripts/ci-affected.ts`.
 
 ## 4. Open the PR
@@ -55,7 +63,8 @@ reviewer. Never review your own PR, label it `agent-reviewing` or post an `agent
 
 When the project chat labels the PR `agent-changes` and sends you the review, handle it as the workbench's
 [feedback guide](https://github.com/PaulGMardling/workbench/blob/main/workflows/address-feedback.md) says; reply on
-the PR to any blocker you disagree with. Push, and once `ci` is green ask for a review of the new head. Rounds are
+the PR to any blocker you disagree with. Fix every note that is in this PR's own Scope inside the PR, blocker or
+not; open a new issue only for genuinely separate work. Push, and once `ci` is green ask for a review of the new head. Rounds are
 counted by the project chat (README, Rework rounds); the project chat ends the loop on a third `changes` verdict.
 
 If Paul comments or asks for changes himself, even after `agent-reviewed`, do what he asks the same way. It doesn't

@@ -13,7 +13,7 @@ grouped list, as in GitHub's mobile app.
 - **Results** (`#/history`): logged days and reviews in one list, newest first, grouped by month. **No filter.**
   Reason: reviews are one a week, so they don't crowd the list; add a filter when someone asks for one.
 - **More** (`#/more`): a grouped list. *You*: Profile, Quick add. *Training*: Splits, Exercises. *App*: Settings,
-  GitHub sync (only while connected), AI coach, About.
+  GitHub sync (only while connected), AI coach, About (titled **About**; it lists the credits).
 
 ### Routes
 
@@ -68,6 +68,19 @@ on width (`#/more` to `#/profile` from 1024 px) lives in the shell and replaces 
   `#/splits/Pull%20A/edit` goes up three times to `#/more`; from 1024 px `#/splits` is a sidebar item and the chain
   ends there.
 - **Edit screens** (`…/edit`, `new`) keep Cancel and Save in the action row; Cancel and Back both go to the parent.
+
+### How the shell draws Back while features are rebuilt
+
+- The shell computes Back from the route's `parent` (`src/app/shell/navModel.ts`, `backFor`) and hides it on a
+  destination and, from 1024 px, on a sidebar item. A screen rebuilt on `TitleBar` sets `titled: true` on its route and
+  shows Back from `RouteContext.back`.
+- Every other screen is still legacy: the shell draws a Back bar (an icon button named "Back") above it, so Back works
+  and looks the same everywhere. The bar goes away per route as its feature moves to `TitleBar`; a legacy screen must
+  not draw its own link to the parent beside it.
+- The sidebar groups (*You*, *Training*, *App*) are labelled lists, not headings, so the page's own `h1` stays the
+  first heading of the document. At 1024 px and up `#/more` paints nothing while it redirects to `#/profile`.
+- GitHub sync (only while connected) opens Settings until its own screen, `#/more/sync`, arrives (#91); until then
+  both rows are marked current on `#/more/settings`.
 
 ## Dead ends and duplicate paths
 

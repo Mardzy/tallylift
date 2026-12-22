@@ -5,6 +5,8 @@ export interface SegmentedItemProps<T extends string> {
   value: T;
   label: string;
   checked: boolean;
+  /** Whether Tab reaches this option: the checked one, or the first when none is checked. */
+  tabbable: boolean;
   checkedClassName: string;
   onSelect: (value: T) => void;
 }
@@ -14,6 +16,7 @@ export function SegmentedItem<T extends string>({
   value,
   label,
   checked,
+  tabbable,
   checkedClassName,
   onSelect,
 }: SegmentedItemProps<T>) {
@@ -23,7 +26,7 @@ export function SegmentedItem<T extends string>({
       role="radio"
       aria-checked={checked}
       data-value={value}
-      tabIndex={checked ? 0 : -1}
+      tabIndex={tabbable ? 0 : -1}
       appearance="outline"
       className={checked ? checkedClassName : undefined}
       onClick={select}

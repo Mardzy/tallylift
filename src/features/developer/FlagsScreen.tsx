@@ -5,7 +5,7 @@ import { strings } from './strings';
 import { useFlagsScreenState } from './useFlagsScreenState';
 import { flagsScreenClassNames, useFlagsScreenRootStyles, useFlagsScreenStyles } from './useFlagsScreenStyles.styles';
 
-/** Settings > Feature flags, at #/profile/settings/developer. Not in any menu: open it by its link. */
+/** Settings > Feature flags, at #/more/settings/developer. Not in any menu: open it by its link. */
 export function FlagsScreen({ className }: { className?: string }) {
   const state = useFlagsScreenState();
   const rootClass = useFlagsScreenRootStyles();
@@ -25,7 +25,7 @@ export function FlagsScreen({ className }: { className?: string }) {
         <ListRow
           title={strings.galleryLink}
           secondary={strings.galleryLinkSecondary}
-          href="#/profile/settings/developer/gallery"
+          href="#/more/settings/developer/gallery"
         />
       </ListGroup>
     </section>

@@ -21,13 +21,14 @@ const arrowStep: Record<string, 1 | -1> = { ArrowRight: 1, ArrowDown: 1, ArrowLe
 
 /**
  * A choice of one among a few, as a row of buttons that wraps. The chosen one is filled with the inverted colours.
- * It is a radiogroup: Tab reaches the chosen option only, and the arrow keys move to the next or previous option,
+ * It is a radiogroup: Tab reaches the chosen option only (the first when none is chosen), and the arrow keys move to the next or previous option,
  * wrapping, selecting it and focusing it together.
  */
 export function Segmented<T extends string>({ label, options, value, onChange, className }: SegmentedProps<T>) {
   const classes = useSegmentedStyles({ className });
   const select = React.useCallback(
     (event: React.KeyboardEvent<HTMLDivElement>) => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
       const key = arrowStep[event.key];
       const from = options.findIndex(
         option => option.value === (event.target as HTMLElement).getAttribute('data-value'),
@@ -44,14 +45,16 @@ export function Segmented<T extends string>({ label, options, value, onChange, c
     },
     [options, onChange],
   );
+  const hasChecked = options.some(option => option.value === value);
   return (
     <div role="radiogroup" aria-label={label} className={classes.root} onKeyDown={select}>
-      {options.map(option => (
+      {options.map((option, index) => (
         <SegmentedItem
           key={option.value}
           value={option.value}
           label={option.label}
           checked={option.value === value}
+          tabbable={hasChecked ? option.value === value : index === 0}
           checkedClassName={classes.checked}
           onSelect={onChange}
         />

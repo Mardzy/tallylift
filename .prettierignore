@@ -14,14 +14,11 @@ pnpm-lock.yaml
 # Every other file, and every new file, must be formatted. To adopt a file: `pnpm exec prettier --write <file>`,
 # then delete its line.
 e2e/first-run.spec.ts
-e2e/helpers.ts
 e2e/library.spec.ts
 e2e/profile.spec.ts
 e2e/results.spec.ts
-e2e/shell.spec.ts
 e2e/splits.spec.ts
 e2e/train.spec.ts
-e2e/visual/screens.visual.ts
 exercises.json
 lib/active.ts
 lib/exercise-edit.ts
@@ -36,7 +33,6 @@ lib/store/fs-store.ts
 lib/store/memory-fs.ts
 lib/units.ts
 playwright.config.ts
-src/AboutScreen.tsx
 src/ConfirmDialog.tsx
 src/ExercisesScreen.tsx
 src/FirstRun.tsx

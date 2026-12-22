@@ -52,6 +52,9 @@ describe('code rules', () => {
   it('a feature never imports another feature', () => {
     const leaks = sources.flatMap(file => {
       const own = featureOf(file);
+      if (own === undefined) {
+        return []; // app/ imports features by design; ui/ and shared/ importing one is ESLint's boundary rule
+      }
       return importsOf(file)
         .filter(target => featureOf(`${target}/`) !== undefined && featureOf(`${target}/`) !== own)
         .map(target => `${file} imports ${target}`);

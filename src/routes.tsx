@@ -14,6 +14,7 @@ import { routes as chatSettings } from './features/chat-settings/routes';
 import { routes as developer } from './features/developer/routes';
 import { routes as firstRun } from './features/first-run/routes';
 import { routes as library } from './features/library/routes';
+import { routes as more } from './features/more/routes';
 import { routes as profile } from './features/profile/routes';
 import { routes as results } from './features/results/routes';
 import { routes as splits } from './features/splits/routes';
@@ -39,12 +40,16 @@ export type RouteContext = {
   sync?: ReactNode;
   /** The path's :params, URI-decoded. */
   params: Record<string, string>;
+  /** Where the screen's Back goes (its parent route), or null when it has none here: a destination, or a sidebar item. */
+  back: string | null;
 };
 
 /**
  * `flag`: the route exists only while that feature flag is on; otherwise its link goes home like an unknown one.
  * `parent`: the hash Back goes to (`#/splits`), up one level and never back in history, so deep links and reloads
  * work. Absent on the destinations: Train, Results and More (docs/design/flows/navigation.md#back-navigation).
+ * `titled`: the screen draws its own `TitleBar` and shows Back from `RouteContext.back`; any other screen is legacy,
+ * and the shell puts a Back bar above it until its feature is rebuilt.
  */
 export type Route = {
   path: string;
@@ -52,6 +57,7 @@ export type Route = {
   render: (c: RouteContext) => ReactNode;
   flag?: FlagName;
   parent?: (params: Record<string, string>) => string;
+  titled?: boolean;
 };
 
 export const ROUTES: Route[] = [
@@ -61,6 +67,7 @@ export const ROUTES: Route[] = [
   ...firstRun,
   ...library,
   ...profile,
+  ...more,
   ...developer,
   ...chatSettings,
   ...about,
@@ -71,6 +78,9 @@ export const ROUTES: Route[] = [
 export const REDIRECTS: { from: string; to: string }[] = [
   { from: 'build/*', to: 'build' }, // the old blank-split entry: the builder starts with that choice now
   { from: 'sessions/*', to: 'today' }, // the old Sessions tab: Train shows the active workout now
+  { from: 'profile/settings', to: 'more/settings' }, // Settings opens from More, so it lives under it
+  { from: 'profile/settings/developer', to: 'more/settings/developer' },
+  { from: 'profile/settings/developer/gallery', to: 'more/settings/developer/gallery' },
 ];
 
 /** Where an empty or unknown hash goes. */

@@ -84,9 +84,9 @@ test.describe('AI coach settings', { tag: '@chat' }, () => {
   test('the first time, the key form sends the person to About first; Back goes up', async ({ page }) => {
     await page.goto('/#/more/coach/key');
     await expect(page).toHaveURL(/#\/more\/coach\/about$/);
-    await page.getByRole('link', { name: 'Back to AI coach' }).click();
+    await page.getByRole('link', { name: 'Back', exact: true }).click();
     await expect(page).toHaveURL(/#\/more\/coach$/);
-    await page.getByRole('link', { name: 'Back to More' }).click();
+    await page.getByRole('link', { name: 'Back', exact: true }).click();
     await expect(page).toHaveURL(/#\/more$/);
   });
 

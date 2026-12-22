@@ -15,6 +15,6 @@ describe('flagged routes', () => {
   });
 
   it('opens the feature flags screen by its link', () => {
-    expect(resolve('profile/settings/developer').entry.path).toBe('profile/settings/developer');
+    expect(resolve('more/settings/developer').entry.path).toBe('more/settings/developer');
   });
 });

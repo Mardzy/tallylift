@@ -1,0 +1,30 @@
+import { ListGroup, ListRow, SectionHeader, TitleBar } from '../../ui';
+import { strings } from './strings';
+import { useAboutState } from './useAboutState';
+import { useAboutStyles } from './useAboutStyles.styles';
+
+export interface AboutScreenProps {
+  /** Where Back goes, or null when the shell shows none (from 1024 px About is a sidebar item). */
+  back: string | null;
+  className?: string;
+}
+
+const INSPIRED_BY = 'https://www.instagram.com/pathradecha/';
+
+/** About and credits, at #/more/about. */
+export function AboutScreen({ back, className }: AboutScreenProps) {
+  const { mirrored } = useAboutState();
+  const classes = useAboutStyles({ className });
+  const backProps = back === null ? {} : { backHref: back, backLabel: strings.back };
+  return (
+    <main>
+      <TitleBar title={strings.title} mirrored={mirrored} {...backProps} />
+      <section className={classes.root} aria-label={strings.credits}>
+        <ListGroup header={<SectionHeader>{strings.credits}</SectionHeader>}>
+          <ListRow title={strings.appName} secondary={strings.appText} mirrored={mirrored} />
+          <ListRow title={strings.inspired} secondary={strings.inspiredText} href={INSPIRED_BY} mirrored={mirrored} />
+        </ListGroup>
+      </section>
+    </main>
+  );
+}
