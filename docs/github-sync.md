@@ -70,8 +70,9 @@ A fine-grained personal access token for the one repository, with **Contents: Re
 account owns) are refused. On connect, TallyLift checks the repository and branch exist and proves the token can write
 by creating an empty blob (`POST /git/blobs`; it needs Contents: write and isn't referenced by any commit), since the
 repo's `permissions` field describes the account, not the token. The token is kept in the app's own storage on the device (localStorage in the
-WebView, which is app-private on Android), never in the data folder. Moving it to the OS keystore (Android Keystore,
-macOS Keychain) is a follow-up. In the browser build, localStorage is readable by any script on the page's origin.
+WebView, which is app-private on Android), never in the data folder. Moving it to the secret store (Android Keystore,
+macOS Keychain; see [Secret storage](native/secret-storage.md)) is a follow-up: the plugin is installed (#313) but
+nothing calls it yet. In the browser build, localStorage is readable by any script on the page's origin.
 
 On Android, a sync started when the app goes to the background may be suspended before the commit lands; it then
 runs again on the next start. Checked by step 4 of the device test in #16.

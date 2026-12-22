@@ -1,12 +1,16 @@
 // All app logic lives in the web UI (src/, lib/). Rust only registers the plugins it needs:
 // dialog (pick the data folder), fs (read/write the markdown files), persisted-scope (remember
-// the folder's permission across restarts).
+// the folder's permission across restarts). On Android (and macOS later) it also registers keyring-store, the
+// secret store for the GitHub token and the Anthropic key (Android Keystore, macOS Keychain).
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
-        .plugin(tauri_plugin_persisted_scope::init())
+        .plugin(tauri_plugin_persisted_scope::init());
+    #[cfg(any(target_os = "android", target_os = "macos"))]
+    let builder = builder.plugin(tauri_plugin_keyring_store::init());
+    builder
         .run(tauri::generate_context!())
         .expect("error while running TallyLift");
 }

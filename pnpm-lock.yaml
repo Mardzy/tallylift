@@ -226,6 +226,9 @@ importers:
       react-hook-form:
         specifier: ^7.93.0
         version: 7.93.0(@types/react@19.3.4)(react@19.3.1)
+      tauri-plugin-keyring-store-api:
+        specifier: ^0.3.2
+        version: 0.3.2
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -1814,6 +1817,9 @@ packages:
       '@types/react':
         optional: true
 
+  '@tauri-apps/api@2.11.0':
+    resolution: {integrity: sha512-7CinYODhky9lmO23xHnUFv0Xt43fbtWMyxZcLcRBlFkcgXKuEirBvHpmtJ89YMhyeGcq20Wuc47Fa4XjyniywA==}
+
   '@tauri-apps/api@2.13.0':
     resolution: {integrity: sha512-O0uLpOZcFxbHMtkSv8sE6WNTuoUu4pOHtKQn0R6GPAFNJaOgaFa+LrR3emw1jRWA9ebVC8PZUS3Q2p881yFNrA==}
 
@@ -3212,6 +3218,10 @@ packages:
 
   tabster@8.9.0:
     resolution: {integrity: sha512-aT02xaxcd/hb9AkWXsJQij/b9ZC0o+g3V3gr8MJkbmaUUcBVyVQlyaAkrxNr3rIM9q2Y8JyjyRl8spk12rdsoQ==}
+
+  tauri-plugin-keyring-store-api@0.3.2:
+    resolution: {integrity: sha512-apuBlZSHxMrDdVeF4OWMocUbS7Lay9UgkbVWQu4GmFzeIAkDlJMxdHR/lJEutXUnx83s14veCTpURlvqW/dWLw==}
+    engines: {node: '>=20.19'}
 
   tinybench@6.2.5:
     resolution: {integrity: sha512-b/8GRMdnY4cqkfCLyaFpTGIv1qwfi3oT0mWaepwT++6Z/ZrYehNfZZ2JDKVLKGhNoEkS3IIB1ELtCT0XS5DtOA==}
@@ -5165,6 +5175,8 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.3.4
 
+  '@tauri-apps/api@2.11.0': {}
+
   '@tauri-apps/api@2.13.0': {}
 
   '@tauri-apps/cli-darwin-arm64@2.13.1':
@@ -6757,6 +6769,10 @@ snapshots:
     dependencies:
       keyborg: 3.498.0
       tslib: 2.9.1
+
+  tauri-plugin-keyring-store-api@0.3.2:
+    dependencies:
+      '@tauri-apps/api': 2.11.0
 
   tinybench@6.2.5: {}
 
