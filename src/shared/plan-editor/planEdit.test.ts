@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import type { PlanSession } from '../../../lib/templates';
-import { editSlot, move, newSlot, removeAt, sessionIssues, shownIssues, splitIssues } from './planEdit';
+import {
+  editSlot,
+  move,
+  newSlot,
+  removeAt,
+  rotationIssues,
+  sessionIssues,
+  shownIssues,
+  splitIssues,
+  unknownEntries,
+} from './planEdit';
 
 const session: PlanSession = {
   name: 'Push',
@@ -61,5 +71,23 @@ describe('shownIssues', () => {
   it('shows an issue found twice once', () => {
     const dup = { code: 'session-name-duplicate', params: { name: 'Push' } } as const;
     expect(shownIssues(session, [dup, dup]).name).toEqual([dup]);
+  });
+});
+
+describe('rotationIssues', () => {
+  it('is empty for a rotation of known sessions, in any case, with repeats', () => {
+    expect(rotationIssues(['Push', 'pull', 'Push'], ['Push', 'Pull'])).toEqual([]);
+  });
+  it('flags an empty rotation', () => {
+    expect(rotationIssues([], ['Push']).map(i => i.code)).toEqual(['rotation-empty']);
+  });
+  it('flags a session that does not exist, once', () => {
+    expect(rotationIssues(['Legs', 'Arms'], ['Push']).map(i => i.code)).toEqual(['rotation-unknown-session']);
+  });
+});
+
+describe('unknownEntries', () => {
+  it('lists the positions that name no session, in any case', () => {
+    expect(unknownEntries(['Push', 'Arms', 'pull', 'Legs'], ['Push', 'Pull'])).toEqual([1, 3]);
   });
 });
