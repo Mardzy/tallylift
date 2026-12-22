@@ -14,6 +14,12 @@ const SIZES = ['visual-phone', 'visual-laptop'];
 const GALLERY = '#/more/settings/developer/gallery';
 const TAP = 48;
 
+/**
+ * Moves the pointer to the top-left corner. Clicking the "UI gallery" link leaves it where the link was, and whichever
+ * gallery control sits under it is drawn hovered or not depending on timing (same cause as screens.visual.ts).
+ */
+const parkPointer = (page: Page) => page.mouse.move(0, 0);
+
 const openGallery = async (page: Page) => {
   await page.goto('/');
   await startSample(page);
@@ -37,6 +43,7 @@ for (const [mode, settings] of Object.entries(MODES)) {
       const viewport = page.viewportSize()!;
       const height = await page.evaluate(() => document.documentElement.scrollHeight);
       await page.setViewportSize({ width: viewport.width, height: Math.max(viewport.height, height) });
+      await parkPointer(page);
       await expect(page).toHaveScreenshot(`gallery-${mode}.png`);
     });
 
