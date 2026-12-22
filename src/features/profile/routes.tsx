@@ -1,6 +1,7 @@
 import { MeasurementsEditPage, ProfileEditPage } from '../../ProfileScreen';
 import type { Route } from '../../routes';
 import SettingsScreen from '../../SettingsScreen';
+import { EditProfileScreen } from './EditProfileScreen';
 import { ProfileScreen } from './ProfileScreen';
 
 /** Profile and its edit screens, and Settings (which lives under More). Back from each goes up to Profile or More. */
@@ -15,8 +16,9 @@ export const routes: Route[] = [
   {
     path: 'profile/edit',
     tab: 'more',
+    titled: true,
     parent: () => '#/profile',
-    render: c => <ProfileEditPage store={c.store} revision={c.revision} weight={undefined} onChanged={c.onChanged} />,
+    render: c => <EditProfileScreen store={c.store} />,
   },
   {
     path: 'profile/weight/:date',
