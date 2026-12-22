@@ -16,6 +16,7 @@ export function SpinField<TValues extends FieldValues>({
   control,
   name,
   label,
+  required,
   messageParams,
   className,
   step,
@@ -28,6 +29,7 @@ export function SpinField<TValues extends FieldValues>({
       <SpinFieldView
         {...args}
         label={label}
+        required={required}
         messageParams={messageParams}
         className={classes.root}
         step={step}
@@ -35,7 +37,7 @@ export function SpinField<TValues extends FieldValues>({
         max={max}
       />
     ),
-    [label, messageParams, classes.root, step, min, max],
+    [label, required, messageParams, classes.root, step, min, max],
   );
   return <Controller control={control} name={name} render={render} />;
 }

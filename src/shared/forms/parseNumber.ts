@@ -7,17 +7,21 @@ export interface ParseNumberOptions {
 }
 
 const NUMBER = /^-?(?:\d+(?:[.,]\d*)?|[.,]\d+)$/;
-// "1,000" or "1.000": a separator with exactly three digits after it could be a thousands mark, so it is not guessed.
-const AMBIGUOUS = /^-?\d{1,3}[.,]\d{3}$/;
+// A separator followed by exactly three digits at the end ("1,000", "1.000", ",500", "12345,678") could be a thousands
+// mark or a decimal, so it is not guessed. The one exception is "0.500": a leading zero cannot be a thousands group,
+// and the coach's typed-number reader (lib/agent/tools/provenance.ts) reads a dot as a decimal too.
+const AMBIGUOUS = /[.,]\d{3}$/;
+const ZERO_POINT = /^-?0\.\d{3}$/;
 
 /**
- * A typed number: decimal comma or point ("82,5" and "82.5" are both 82.5). Returns null for blank text, anything that
- * is not one plain number, and a lone separator with three digits after it ("1,000"), which is ambiguous.
+ * A typed number: decimal comma or point ("82,5" and "82.5" are both 82.5). Only the ends are trimmed: a space inside
+ * ("80 8", "1 080") could be two numbers, so it gives null. Also null for blank text, anything that is not one plain
+ * number, and an ambiguous separator ("1,000"; "0.500" is 0.5).
  * With `kind` and `units`, a value typed in lb or in comes back as kg or cm through `lib/units.ts`.
  */
 export function parseNumber(text: string, options: ParseNumberOptions = {}): number | null {
-  const t = text.replace(/[\s\u00a0]/g, '');
-  if (!NUMBER.test(t) || AMBIGUOUS.test(t)) return null;
+  const t = text.trim();
+  if (!NUMBER.test(t) || (AMBIGUOUS.test(t) && !ZERO_POINT.test(t))) return null;
   const n = Number(t.replace(',', '.'));
   if (!Number.isFinite(n)) return null;
   const { kind, units } = options;

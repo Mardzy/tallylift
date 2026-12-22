@@ -2,7 +2,7 @@ import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { DropdownField } from './DropdownField';
-import { renderField, themes } from './renderField';
+import { renderField, themes } from '../../../test/forms/renderField';
 
 afterEach(cleanup);
 
@@ -25,7 +25,9 @@ describe.each(themes)('DropdownField (%s)', (_, theme) => {
       theme,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    expect((await screen.findByRole('alert')).textContent).toBe('Required');
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toBe('Required');
+    expect(screen.getByRole('combobox', { name: 'Split' }).getAttribute('aria-describedby')).toContain(alert.id);
     fireEvent.click(screen.getByRole('combobox', { name: 'Split' }));
     fireEvent.click(await screen.findByRole('option', { name: 'Upper lower' }));
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());

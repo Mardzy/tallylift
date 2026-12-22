@@ -6,6 +6,8 @@ export interface FormFieldProps<TValues extends FieldValues> {
   control: Control<TValues>;
   name: FieldPath<TValues>;
   label: string;
+  /** Marks the field as required for everyone, including screen readers. */
+  required?: boolean;
   /** Values for an error text, such as the allowed range. */
   messageParams?: FormMessageParams;
   className?: string;
@@ -16,6 +18,7 @@ export interface FieldViewProps<TValues extends FieldValues> {
   field: ControllerRenderProps<TValues>;
   fieldState: ControllerFieldState;
   label: string;
+  required: boolean | undefined;
   messageParams: FormMessageParams | undefined;
   className: string;
 }

@@ -19,6 +19,7 @@ export function DropdownField<TValues extends FieldValues>({
   control,
   name,
   label,
+  required,
   messageParams,
   className,
   options,
@@ -29,12 +30,13 @@ export function DropdownField<TValues extends FieldValues>({
       <DropdownFieldView
         {...args}
         label={label}
+        required={required}
         messageParams={messageParams}
         className={classes.root}
         options={options}
       />
     ),
-    [label, messageParams, classes.root, options],
+    [label, required, messageParams, classes.root, options],
   );
   return <Controller control={control} name={name} render={render} />;
 }

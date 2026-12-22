@@ -13,6 +13,7 @@ export function NumberFieldView<TValues extends FieldValues>({
   field,
   fieldState,
   label,
+  required,
   messageParams,
   className,
   unit,
@@ -21,7 +22,7 @@ export function NumberFieldView<TValues extends FieldValues>({
   const { ref, name, value, onChange, onBlur } = field;
   const change = React.useCallback((_: unknown, data: InputOnChangeData) => onChange(data.value), [onChange]);
   return (
-    <Field label={label} className={className} {...fieldErrorProps(fieldState.error, messageParams)}>
+    <Field label={label} className={className} {...fieldErrorProps(fieldState.error, messageParams, required)}>
       <Input
         ref={ref}
         name={name}

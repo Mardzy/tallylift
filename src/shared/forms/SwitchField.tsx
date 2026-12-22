@@ -12,15 +12,22 @@ export function SwitchField<TValues extends FieldValues>({
   control,
   name,
   label,
+  required,
   messageParams,
   className,
 }: SwitchFieldProps<TValues>) {
   const classes = useFormFieldStyles(className);
   const render = React.useCallback(
     (args: Pick<FieldViewProps<TValues>, 'field' | 'fieldState'>) => (
-      <SwitchFieldView {...args} label={label} messageParams={messageParams} className={classes.root} />
+      <SwitchFieldView
+        {...args}
+        label={label}
+        required={required}
+        messageParams={messageParams}
+        className={classes.root}
+      />
     ),
-    [label, messageParams, classes.root],
+    [label, required, messageParams, classes.root],
   );
   return <Controller control={control} name={name} render={render} />;
 }

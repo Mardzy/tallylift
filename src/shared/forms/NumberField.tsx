@@ -18,6 +18,7 @@ export function NumberField<TValues extends FieldValues>({
   control,
   name,
   label,
+  required,
   messageParams,
   className,
   unit,
@@ -25,9 +26,16 @@ export function NumberField<TValues extends FieldValues>({
   const classes = useFormFieldStyles(className);
   const render = React.useCallback(
     (args: Pick<FieldViewProps<TValues>, 'field' | 'fieldState'>) => (
-      <NumberFieldView {...args} label={label} messageParams={messageParams} className={classes.root} unit={unit} />
+      <NumberFieldView
+        {...args}
+        label={label}
+        required={required}
+        messageParams={messageParams}
+        className={classes.root}
+        unit={unit}
+      />
     ),
-    [label, messageParams, classes.root, unit],
+    [label, required, messageParams, classes.root, unit],
   );
   return <Controller control={control} name={name} render={render} />;
 }

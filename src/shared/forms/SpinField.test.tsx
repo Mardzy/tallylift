@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { renderField, themes } from './renderField';
+import { renderField, themes } from '../../../test/forms/renderField';
 import { SpinField } from './SpinField';
 
 afterEach(cleanup);
@@ -24,11 +24,25 @@ describe.each(themes)('SpinField (%s)', (_, theme) => {
     expect(input.value).toBe('8');
     fireEvent.change(input, { target: { value: '' } });
     fireEvent.blur(input);
-    expect((await screen.findByRole('alert')).textContent).toBe('Required');
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toBe('Required');
+    expect(input.getAttribute('aria-describedby')).toContain(alert.id);
     fireEvent.change(input, { target: { value: '12' } });
     fireEvent.blur(input);
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(onValid.mock.calls[0]?.[0]).toEqual({ reps: 12 }));
+  });
+
+  it('keeps a typed decimal comma as typed while the number is the same', async () => {
+    renderField({
+      schema: z.object({ load: z.number('form.required') }),
+      defaults: { load: 60 },
+      onValid: vi.fn(),
+      children: control => <SpinField control={control} name="load" label="Load" step={2.5} />,
+    });
+    const input = screen.getByRole('spinbutton', { name: 'Load' }) as HTMLInputElement;
+    fireEvent.change(input, { target: { value: '62,5' } });
+    await waitFor(() => expect(input.value).toBe('62,5'));
   });
 });

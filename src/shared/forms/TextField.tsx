@@ -15,6 +15,7 @@ export function TextField<TValues extends FieldValues>({
   control,
   name,
   label,
+  required,
   messageParams,
   className,
   placeholder,
@@ -26,13 +27,14 @@ export function TextField<TValues extends FieldValues>({
       <TextFieldView
         {...args}
         label={label}
+        required={required}
         messageParams={messageParams}
         className={classes.root}
         placeholder={placeholder}
         autoComplete={autoComplete}
       />
     ),
-    [label, messageParams, classes.root, placeholder, autoComplete],
+    [label, required, messageParams, classes.root, placeholder, autoComplete],
   );
   return <Controller control={control} name={name} render={render} />;
 }

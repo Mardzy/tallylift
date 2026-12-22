@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, cleanup } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { renderField, themes } from './renderField';
+import { renderField, themes } from '../../../test/forms/renderField';
 import { TextField } from './TextField';
 
 afterEach(cleanup);
@@ -29,5 +29,18 @@ describe.each(themes)('TextField (%s)', (_, theme) => {
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(onValid.mock.calls[0]?.[0]).toEqual({ name: 'Paul' }));
+  });
+
+  it('marks a required field for screen readers', () => {
+    renderField(
+      {
+        schema,
+        defaults: { name: '' },
+        onValid: vi.fn(),
+        children: control => <TextField control={control} name="name" label="Name" required />,
+      },
+      theme,
+    );
+    expect((screen.getByRole('textbox', { name: /Name/ }) as HTMLInputElement).required).toBe(true);
   });
 });

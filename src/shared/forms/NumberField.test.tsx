@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { NumberField } from './NumberField';
 import { parseNumber } from './parseNumber';
-import { renderField, themes } from './renderField';
+import { renderField, themes } from '../../../test/forms/renderField';
 
 afterEach(cleanup);
 
@@ -48,7 +48,9 @@ describe.each(themes)('NumberField (%s)', (_, theme) => {
     mount();
     const input = screen.getByRole('textbox', { name: 'Weight' });
     fireEvent.change(input, { target: { value: 'abc' } });
-    expect((await screen.findByRole('alert')).textContent).toBe('Enter a number');
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toBe('Enter a number');
+    expect(input.getAttribute('aria-describedby')).toContain(alert.id);
     fireEvent.change(input, { target: { value: '500' } });
     await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Weight is too high. Enter 20 to 400 kg'));
   });

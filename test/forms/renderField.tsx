@@ -1,7 +1,7 @@
 import { FluentProvider, webDarkTheme, webLightTheme } from '@fluentui/react-components';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { render } from '@testing-library/react';
-import { Button } from '../../ui';
+import { Button } from '../../src/ui';
 import * as React from 'react';
 import { useForm, type Control, type FieldValues, type Resolver } from 'react-hook-form';
 import type { z } from 'zod';

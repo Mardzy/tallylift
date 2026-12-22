@@ -13,6 +13,7 @@ export function DropdownFieldView<TValues extends FieldValues>({
   field,
   fieldState,
   label,
+  required,
   messageParams,
   className,
   options,
@@ -24,7 +25,7 @@ export function DropdownFieldView<TValues extends FieldValues>({
   );
   const selected = options.find(o => o.value === value);
   return (
-    <Field label={label} className={className} {...fieldErrorProps(fieldState.error, messageParams)}>
+    <Field label={label} className={className} {...fieldErrorProps(fieldState.error, messageParams, required)}>
       <Dropdown
         ref={ref}
         value={selected?.label ?? ''}
