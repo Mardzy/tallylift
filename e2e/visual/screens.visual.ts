@@ -109,8 +109,12 @@ const SHOTS: Shot[] = [
     tag: '@library',
     open: async page => {
       await goto(page, 'exercises');
-      await page.getByRole('button', { name: 'Equipment' }).click();
-      await expect(page.getByRole('dialog', { name: 'Equipment filter' })).toBeVisible();
+      await page.getByRole('button', { name: 'Filter' }).click();
+      await expect(
+        page.locator(
+          '[role="dialog"][aria-label="Filter exercises"], [role="dialog"]:has(h2:text("Filter exercises"))',
+        ),
+      ).toBeVisible();
     },
   },
   {
