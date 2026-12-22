@@ -17,3 +17,6 @@ export function ChatProvider({ children, ...options }: ChatOptions & { children:
   const state = useChatState(options);
   return <ChatContext.Provider value={state}>{children}</ChatContext.Provider>;
 }
+
+/** Gives the conversation a ready-made state. For tests and previews of what the transcript shows. */
+export const ChatStateProvider = ChatContext.Provider;
