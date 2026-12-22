@@ -16,7 +16,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The one main action of a screen or form. It differs from the others by colour, never by size. */
 export const Primary: Story = { args: { appearance: 'primary', children: 'Primary' } };
 /** Fluent's default appearance. */
 export const Default: Story = { args: { children: 'Default' } };

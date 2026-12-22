@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Button } from '../Button';
+import { StoryScroll } from '../StoryScroll';
 import { ActionRow } from './ActionRow';
 
 const cancelLabel = 'Cancel';
@@ -31,6 +32,9 @@ export const LongLabel: Story = {
 /** Left-handed mode: the row mirrors. */
 export const Mirrored: Story = { args: { mirrored: true } };
 /** Sticks to the bottom of its scroll container, for sheets and dialogs. */
-export const Sticky: Story = { args: { sticky: true } };
+export const Sticky: Story = {
+  args: { sticky: true },
+  decorators: [Story => <StoryScroll>{Story()}</StoryScroll>],
+};
 /** Under 420 px the primary is full width and the secondary drops beneath it as a text button. Use the phone viewport. */
-export const Stacked: Story = { globals: { viewport: { value: 'phone-portrait' } } };
+export const Stacked: Story = { globals: { viewport: { value: 'phone' } } };

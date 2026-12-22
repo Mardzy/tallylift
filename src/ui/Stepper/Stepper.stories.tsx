@@ -14,11 +14,11 @@ const meta = {
   component: Stepper,
   tags: ['autodocs'],
   args: {
-    label: 'Weight',
+    label: 'Amount',
     value: 60,
     onChange: () => undefined,
-    decreaseLabel: 'Less weight',
-    increaseLabel: 'More weight',
+    decreaseLabel: 'Decrease',
+    increaseLabel: 'Increase',
     decreaseIcon: <StoryGlyph kind="minus" />,
     increaseIcon: <StoryGlyph kind="plus" />,
     step: 2.5,
@@ -38,7 +38,7 @@ export const AtMinimum: Story = { args: { value: 0 } };
 export const AtMaximum: Story = { args: { value: 100, max: 100 } };
 /** Left-handed mode: the buttons swap sides. */
 export const Mirrored: Story = { args: { mirrored: true } };
-/** A whole-number step, as for reps. */
+/** A whole-number step. */
 export const WholeSteps: Story = {
-  args: { label: 'Reps', value: 8, step: 1, decreaseLabel: 'Fewer', increaseLabel: 'More' },
+  args: { label: 'Count', value: 8, step: 1 },
 };

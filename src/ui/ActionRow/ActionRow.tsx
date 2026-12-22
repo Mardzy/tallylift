@@ -10,6 +10,7 @@ export interface ActionRowProps {
   mirrored?: boolean;
   /** Sticks to the bottom of its scroll container, for sheets and dialogs. */
   sticky?: boolean;
+  /** Extra class for the row, joined last so it wins. */
   className?: string;
 }
 
