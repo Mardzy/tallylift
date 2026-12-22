@@ -6,7 +6,7 @@ import { dirFor, disconnect, githubFs } from '../../data/github-sync';
 import { seed } from '../../data/sample';
 import { tauriFs } from '../../data/tauri-fs';
 import { COACH, type FirstRunProps, type StartKind } from '../../FirstRun';
-import { setFirstRun } from '../../Onboarding';
+import { setFirstRun } from '../../shared/onboarding';
 import { BROWSER_DIR, clearDemoFiles, saveDemoFiles } from '../dataFolder';
 import { useStoreContext } from '../storeContext';
 

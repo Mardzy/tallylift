@@ -7,7 +7,7 @@ import type { WritableStore } from "../lib/store/fs-store";
 import type { ExerciseNames } from "../lib/types";
 import ConfirmDialog from "./ConfirmDialog";
 import Page, { useCards } from "./Page";
-import { DraftCard } from "./Onboarding";
+import { DraftCard } from "./shared/onboarding";
 import { showToast } from "./toast";
 
 interface Data {

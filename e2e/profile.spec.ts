@@ -89,7 +89,7 @@ test.describe("Profile, settings and units", { tag: "@profile" }, () => {
       for (const name of ["Train", "Results"]) {
         await page.getByRole("link", { name }).click();
         await expect(page.getByRole("link", { name })).toHaveAttribute("aria-current", "page"); // the screen has switched
-        const links = await page.locator("a, header button, header select").evaluateAll((els) => els.filter((e) => !/^(Add |More actions)/.test(e.getAttribute("aria-label") ?? "")).map((e) => ({ y: e.getBoundingClientRect().y, h: e.getBoundingClientRect().height })));
+        const links = await page.locator("a, header button, header select").evaluateAll((els) => els.filter((e) => !/^(Add |More actions|Pick a day)/.test(e.getAttribute("aria-label") ?? "")).map((e) => ({ y: e.getBoundingClientRect().y, h: e.getBoundingClientRect().height })));
         expect(links.filter((l) => l.y + l.h < 150), name).toEqual([]);
       }
     });
@@ -120,7 +120,7 @@ test.describe("Profile, settings and units", { tag: "@profile" }, () => {
       await page.getByLabel("Date", { exact: true }).fill("01/12/2026");
       await page.getByLabel("Weight (kg)").fill("5");
       await page.getByRole("button", { name: "Add entry" }).click();
-      await expect(page.getByRole("alert")).toContainText("Weight must be");
+      await expect(page.getByRole("alert")).toContainText("Weight is too low. Enter 20 to 400 kg");
       await page.getByLabel("Weight (kg)").fill("80");
       await page.getByRole("button", { name: "Add entry" }).click();
       const bw = page.getByRole("region", { name: "Bodyweight" });
@@ -233,6 +233,61 @@ test.describe("Profile, settings and units", { tag: "@profile" }, () => {
       await page.goto("/#/profile/edit");
       await page.locator('input[type="date"]').fill("1990-06-15");
       await expect(page.getByLabel("Date of birth", { exact: true })).toHaveValue("15/06/1990");
+    });
+  });
+
+  test.describe("Bodyweight form", () => {
+    for (const left of [false, true]) {
+      test(`action row${left ? " (left-handed)" : ""}: 48 px buttons, 12 px between them, at least 20 px after the fields; Back and Cancel go to Profile`, async ({ page }) => {
+        await page.evaluate(settings => localStorage.setItem("tallylift.settings", JSON.stringify(settings)), { theme: "light", leftHanded: left, units: "metric" });
+        await page.reload();
+        for (const width of [360, 600]) {
+          await page.setViewportSize({ width, height: 740 });
+          await page.goto("/#/profile/weight/new");
+          const add = (await page.getByRole("button", { name: "Add entry" }).boundingBox())!;
+          const cancel = (await page.getByRole("link", { name: "Cancel" }).boundingBox())!;
+          const weight = (await page.getByLabel("Weight (kg)").boundingBox())!;
+          expect(add.height).toBe(48);
+          expect(cancel.height).toBe(48);
+          if (width < 420) {
+            expect(cancel.y - (add.y + add.height)).toBe(12);
+          } else if (left) {
+            expect(cancel.x - (add.x + add.width)).toBe(12);
+          } else {
+            expect(add.x - (cancel.x + cancel.width)).toBe(12);
+          }
+          expect(Math.min(add.y, cancel.y) - (weight.y + weight.height)).toBeGreaterThanOrEqual(20);
+        }
+        await page.getByRole("link", { name: "Cancel" }).click();
+        await expect(page.getByRole("heading", { level: 1, name: "Profile" })).toBeVisible();
+        await page.goto("/#/profile/weight/new");
+        await expect(page.getByRole("link", { name: "Back" })).toHaveAttribute("href", "#/profile");
+      });
+    }
+
+    test("Cancel with an unsaved weight asks, and Discard leaves without saving", async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 740 });
+      await page.goto("/#/profile/weight/new");
+      await page.getByLabel("Weight (kg)").fill("80");
+      await page.getByRole("link", { name: "Cancel" }).click();
+      await expect(page.getByRole("dialog")).toContainText("Discard your changes?");
+      await page.getByRole("button", { name: "Discard changes" }).click();
+      await expect(page.getByRole("heading", { level: 1, name: "Profile" })).toBeVisible();
+      await expect(page.getByRole("region", { name: "Bodyweight" })).toContainText("No entries yet.");
+    });
+
+    test("the date picker fills the date", async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 740 });
+      await page.goto("/#/profile/weight/new");
+      await page.locator('input[type="date"]').fill("2026-12-01");
+      await expect(page.getByLabel("Date", { exact: true })).toHaveValue("01/12/2026");
+    });
+
+    test("an entry that does not exist says so", async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 740 });
+      await page.goto("/#/profile/weight/2020-01-01");
+      await expect(page.getByRole("heading", { level: 1, name: "Edit bodyweight" })).toBeVisible();
+      await expect(page.getByText("No such entry.")).toBeVisible();
     });
   });
 
@@ -394,12 +449,12 @@ test.describe("Profile, settings and units", { tag: "@profile" }, () => {
       {
         units: "metric", radio: /Metric/, w: "kg", l: "cm", weight: "80.5", height: "180.5", heightField: "Height (cm)", heightShown: "180.5 cm",
         sizes: ["38", "118.5", "100", "84.5", "99", "35.5", "36", "59", "60.5", "38"], filed: { weight: "80.5", height: "180.5", waist: "84.5" },
-        tooBig: { weight: ["400.5", "Weight must be 20 to 400 kg"], height: ["250.5", "Height is too high. Enter 90 to 250 cm"], size: ["250.5", "Calf must be 10 to 250 cm"] },
+        tooBig: { weight: ["400.5", "Weight is too high. Enter 20 to 400 kg"], height: ["250.5", "Height is too high. Enter 90 to 250 cm"], size: ["250.5", "Calf must be 10 to 250 cm"] },
       },
       {
         units: "imperial", radio: /Imperial/, w: "lb", l: "in", weight: "177.5", height: `5'11.5"`, heightField: "Height (ft and in)", heightShown: `5'11.5"`,
         sizes: ["15", "46.5", "39.4", "33.3", "39", "14", "14.2", "23.2", "23.8", "15"], filed: { weight: "80.51", height: "181.61", waist: "84.58" },
-        tooBig: { weight: ["881", "Weight must be 45 to 880 lb"], height: [`8'3"`, `Height is too high. Enter 2'11" to 8'2"`], size: ["98.5", "Calf must be 4 to 98 in"] },
+        tooBig: { weight: ["881", "Weight is too high. Enter 45 to 880 lb"], height: [`8'3"`, `Height is too high. Enter 2'11" to 8'2"`], size: ["98.5", "Calf must be 4 to 98 in"] },
       },
     ] as const;
 

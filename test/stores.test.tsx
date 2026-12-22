@@ -72,7 +72,7 @@ describe('onboarding store', () => {
   it('loads the three keys saved before zustand, then removes them', async () => {
     localStorage.setItem('tallylift.firstRun', 'wizard');
     localStorage.setItem('tallylift.firstSetDone', '1');
-    const { useOnboardingStore } = await import('../src/Onboarding');
+    const { useOnboardingStore } = await import('../src/shared/onboarding');
     expect(useOnboardingStore.getState()).toEqual({ firstRun: 'wizard', firstSetDone: true, profileCardOff: false });
     act(() => {
       useOnboardingStore.setState({ profileCardOff: true });
@@ -85,7 +85,7 @@ describe('onboarding store', () => {
   });
 
   it('marks the first set only after a first run', async () => {
-    const { markSetLogged, setFirstRun, useOnboardingStore } = await import('../src/Onboarding');
+    const { markSetLogged, setFirstRun, useOnboardingStore } = await import('../src/shared/onboarding');
     markSetLogged();
     expect(useOnboardingStore.getState().firstSetDone).toBe(false);
     setFirstRun('wizard');

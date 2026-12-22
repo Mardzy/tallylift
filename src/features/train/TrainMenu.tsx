@@ -1,13 +1,17 @@
-import { Menu, MenuItem, MenuList, MenuPopover, MenuTrigger } from '@fluentui/react-components';
+import { Menu, MenuItem, MenuItemLink, MenuList, MenuPopover, MenuTrigger } from '@fluentui/react-components';
 import * as React from 'react';
 import { requestOpenCoach } from '../../shared/coach';
 import { Button } from '../../ui';
 import { MoreIcon } from './MoreIcon';
 import { strings } from './strings';
+import { useTrainContext } from './TrainContext';
 
-/** Train's `…` menu. Today it holds the AI coach, because the floating button fades out while Log set is under it. */
+/** Train's `…` menu: Different session (not once a set is logged), Log a workout, Overview and the AI coach. */
 export function TrainMenu() {
+  const started = useTrainContext(s => s.swap.started);
+  const openSession = useTrainContext(s => s.openSession);
   const trigger = React.useRef<HTMLButtonElement>(null);
+  // The AI coach's button fades out while Log set or a stepper is under it: this row is the way in that is always there.
   const openCoach = React.useCallback(() => requestOpenCoach(trigger.current), []);
   return (
     <Menu>
@@ -16,6 +20,11 @@ export function TrainMenu() {
       </MenuTrigger>
       <MenuPopover>
         <MenuList>
+          <MenuItem disabled={started} onClick={openSession}>
+            {strings.menuDifferent}
+          </MenuItem>
+          <MenuItemLink href="#/oneoff">{strings.menuLogWorkout}</MenuItemLink>
+          <MenuItemLink href="#/today/overview">{strings.menuOverview}</MenuItemLink>
           <MenuItem onClick={openCoach}>{strings.menuAiCoach}</MenuItem>
         </MenuList>
       </MenuPopover>

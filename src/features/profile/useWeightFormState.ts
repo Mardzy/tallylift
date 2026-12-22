@@ -1,0 +1,114 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useQueryClient } from '@tanstack/react-query';
+import * as React from 'react';
+import { useForm, type Control } from 'react-hook-form';
+import { isoToDmy } from '../../../lib/dates';
+import { parseProfile, setProfile } from '../../../lib/profile';
+import type { WritableStore } from '../../../lib/store/fs-store';
+import { weightUnit } from '../../../lib/units';
+import { useDirtyGuard, type DirtyGuard } from '../../shared/forms';
+import { useSettings } from '../../shared/settings';
+import { showToast } from '../../toast';
+import { strings } from './strings';
+import { profileKey, useProfileQuery } from './useProfileState';
+import { valuesFromWeight, weightEntryFrom, type WeightFormValues } from './weightForm';
+import { weightRange, weightSchema } from './weightSchema';
+
+export interface WeightFormOptions {
+  store: WritableStore;
+  /** The ISO date of the entry to edit, or null to add one. */
+  date: string | null;
+}
+
+export interface WeightFormState {
+  /** `missing` is an edit of a date with no entry. */
+  status: 'loading' | 'ready' | 'failed' | 'missing';
+  loadError: string | null;
+  editing: boolean;
+  control: Control<WeightFormValues>;
+  submit: (event?: React.BaseSyntheticEvent) => void;
+  guard: DirtyGuard;
+  saving: boolean;
+  /** The save that did not work, as a sentence. */
+  failure: string | null;
+  /** The label of the weight field, in the unit of the Units setting. */
+  weightLabel: string;
+  weightLimits: { min: number; max: number; unit: string };
+  /** The date picked on the device (yyyy-mm-dd), as dd/mm/yyyy, into the date field. */
+  pickDate: (iso: string) => void;
+  mirrored: boolean;
+}
+
+/** Add or edit one bodyweight entry: the form over profile.md, the save, and the question before losing changes. */
+export function useWeightFormState({ store, date }: WeightFormOptions): WeightFormState {
+  const client = useQueryClient();
+  const { units, leftHanded } = useSettings();
+  const query = useProfileQuery(store);
+  const weights = query.data?.profile.weights;
+  const old = date === null ? undefined : weights?.find(w => w.date === date);
+  const initial = React.useMemo(() => (weights ? valuesFromWeight(old, units) : undefined), [weights, old, units]);
+  const taken = React.useMemo(() => (weights ?? []).map(w => w.date).filter(d => d !== date), [weights, date]);
+  const resolver = React.useMemo(() => zodResolver(weightSchema(units, taken)), [units, taken]);
+  const form = useForm<WeightFormValues>({ resolver, defaultValues: { date: '', weight: '' } });
+  const dirty = form.formState.isDirty;
+  // The saved entry fills the form, and fills it again when the file is read afresh while nothing is typed.
+  React.useEffect(() => {
+    if (initial && !dirty) form.reset(initial);
+  }, [initial, dirty, form]);
+  const guard = useDirtyGuard(dirty);
+  const [failure, setFailure] = React.useState<string | null>(null);
+  const [saving, setSaving] = React.useState(false);
+  const athlete = query.data?.athlete;
+  const editing = date !== null;
+
+  const save = React.useCallback(
+    async (values: WeightFormValues) => {
+      if (athlete === undefined) return;
+      setSaving(true);
+      setFailure(null);
+      try {
+        const entry = weightEntryFrom(values, units);
+        await store.updateProfile(athlete, md => {
+          const cur = parseProfile(md);
+          return setProfile(md, { ...cur, weights: [...cur.weights.filter(w => w.date !== date), entry] });
+        });
+        await client.invalidateQueries({ queryKey: profileKey });
+        showToast(editing ? strings.weightForm.saved : strings.weightForm.added);
+        guard.navigate('#/profile');
+      } catch (error) {
+        setFailure(strings.weightForm.notSaved({ message: error instanceof Error ? error.message : String(error) }));
+      } finally {
+        setSaving(false);
+      }
+    },
+    [athlete, units, store, client, guard, date, editing],
+  );
+  const submit = React.useMemo(() => form.handleSubmit(save), [form, save]);
+
+  const pickDate = React.useCallback(
+    (iso: string) => form.setValue('date', isoToDmy(iso), { shouldDirty: true, shouldValidate: true }),
+    [form],
+  );
+
+  const status: WeightFormState['status'] = query.isError
+    ? 'failed'
+    : !query.data
+      ? 'loading'
+      : editing && !old && !dirty
+        ? 'missing'
+        : 'ready';
+  return {
+    status,
+    loadError: query.error ? strings.loadFailed({ message: query.error.message }) : null,
+    editing,
+    control: form.control,
+    submit: event => void submit(event),
+    guard,
+    saving,
+    failure,
+    weightLabel: strings.weightForm.weight({ unit: weightUnit(units) }),
+    weightLimits: weightRange(units),
+    pickDate,
+    mirrored: leftHanded,
+  };
+}
