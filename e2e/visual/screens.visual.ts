@@ -296,6 +296,8 @@ const SHOTS: Shot[] = [
       await page.getByRole('textbox', { name: 'Message the AI coach' }).fill('same as last time');
       await page.getByRole('button', { name: 'Send' }).click();
       await expect(page.getByRole('group', { name: /77 kg × 7/ })).toBeVisible();
+      // The card shows before the turn has paused: wait for Send to come back from Stop, or the shot races it.
+      await expect(page.getByRole('button', { name: 'Send' })).toBeVisible();
       if (name === 'chat-cancelled') {
         await page.getByRole('button', { name: 'Cancel' }).click();
         await expect(page.getByText('Left it as it was.')).toBeVisible();
