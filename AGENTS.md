@@ -19,6 +19,7 @@ This file is a map, not a manual: follow the links, read the code, and decide ho
 | End-to-end and visual tests | [e2e/README.md](e2e/README.md) |
 | Desktop and Android | [src-tauri/README.md](src-tauri/README.md) |
 | CI jobs and how to run each one locally | [docs/ci.md](docs/ci.md) |
+| Component stories, theme, design docs | [docs/development.md](docs/development.md#storybook) (`pnpm storybook`) |
 | Commands | `package.json` scripts |
 
 ## Code rules
@@ -43,8 +44,10 @@ a rule is a defect, not a style nit, and reviewers report it. Reasons and exampl
 7. **Imports point down:** `app` → `features` → `shared` → `ui` → Fluent. A feature never imports another feature.
 8. **Data-folder content only through TanStack Query.** No new global store without an issue.
 9. **Logic in pure functions and hooks, each with a test next to it.** React 19: `ref` is a prop, no `forwardRef`.
+10. **A story for every `src/ui` component.** A new or changed `src/ui` component has a `<Name>.stories.tsx` with
+    `tags: ['autodocs']` and a TSDoc comment on the component and on each story. The coverage unit test fails without the file or the tag; reviewers check the TSDoc.
 
-Start a component with the `new-component` skill. ESLint enforces rules 1, 2, 3, 6 and 7 on new code, an edit hook
+Start a component with the `new-component` skill. ESLint enforces rules 1, 2, 3, 6 and 7 on new code (stories are exempt from rule 3 only), `test/stories-coverage.test.ts` enforces rule 10, an edit hook
 lints each file as you write it, and `pnpm lint` must pass before a PR.
 
 ## Checking your work
