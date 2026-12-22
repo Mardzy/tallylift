@@ -16,6 +16,8 @@ const state = (items: ChatItem[], status: ChatStatus): ChatState => ({
   status,
   draft: '',
   setDraft: noop,
+  composerRef: { current: null },
+  focusComposer: noop,
   send: async () => undefined,
   stop: noop,
   newConversation: noop,
