@@ -46,7 +46,7 @@ describe('Tauri content security policy', () => {
     const dev = directives(security.devCsp);
     const extra = (dev['connect-src'] ?? []).filter(s => !(prod['connect-src'] ?? []).includes(s));
     expect(dev['connect-src']).toEqual(expect.arrayContaining(prod['connect-src'] ?? []));
-    expect(extra).toEqual(['ws://localhost:5173', 'http://localhost:5173']);
+    expect(extra).toEqual(['ws://localhost:5173', 'http://localhost:5173', 'ws://*:5174', 'http://*:5173']);
   });
 
   it('has no inline script in index.html', () => {
