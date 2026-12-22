@@ -1,5 +1,6 @@
 {
   "name": "tallylift",
+  "version": "0.1.0",
   "private": true,
   "version": "0.1.0",
   "description": "TallyLift: a training log app (Tauri 2 + React) that reads and writes the coach plugin's markdown data folder.",
@@ -18,6 +19,7 @@
     "test": "vitest run",
     "check": "pnpm typecheck && pnpm test",
     "flags": "node scripts/flags.ts",
+    "version:set": "node scripts/set-version.ts",
     "tauri": "tauri",
     "e2e": "playwright test --project=e2e",
     "web": "vite",

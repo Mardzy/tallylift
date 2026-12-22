@@ -1,5 +1,6 @@
 name: check
-# Every PR and every push to main. Each check is its own job so they run in parallel and a failure names what broke.
+# Every PR and every push to main. The cheap checks share one job (`checks`); e2e, visual and cargo are separate jobs
+# so they run in parallel and a failure names the silo or size that broke.
 # Run any of them locally with the command in docs/ci.md.
 # On a PR, the `changes` job picks the jobs its files need (scripts/ci-affected.ts): a docs-only PR runs lint only,
 # a silo's PR runs that silo's e2e job. Pushes to main and manual runs always run everything.
@@ -58,60 +59,63 @@ jobs:
             console.log(JSON.stringify(a, null, 2));
           '
 
-  lint:
-    name: lint
+  # The cheap checks in one job: a runner, a checkout and a pnpm install for all of them, instead of five jobs each
+  # waiting in the queue (#326). Every step runs even after an earlier one failed, so one run shows every failure;
+  # the failed step names what broke. In the Playwright image because smoke needs Chromium.
+  # lint and smoke always run; typecheck, unit and build only when the `changes` job says the PR needs them.
+  checks:
+    name: checks
+    needs: changes
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
+      options: --init
+    env:
+      APP: ${{ needs.changes.outputs.app }}
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       # ESLint findings show as annotations on the PR diff (setup-node registers its problem matcher for stylish output).
-      - run: pnpm lint
-      - run: pnpm format:check
-        if: success() || failure()
+      - name: lint
+        run: pnpm lint
+      - name: format
+        if: ${{ !cancelled() }}
+        run: pnpm format:check
       # Size and style metrics for src/ on the run's summary page. Information only.
-      - run: node scripts/code-metrics.ts >> "$GITHUB_STEP_SUMMARY"
-        if: success() || failure()
+      - name: code metrics
+        if: ${{ !cancelled() }}
+        run: node scripts/code-metrics.ts >> "$GITHUB_STEP_SUMMARY"
       # Feature flags older than the limit in src/shared/flags/flags.ts, as warnings. Information only.
-      - run: node scripts/flags.ts >> "$GITHUB_STEP_SUMMARY"
-        if: success() || failure()
-
-  typecheck:
-    name: typecheck
-    needs: changes
-    if: needs.changes.outputs.app == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
-      - run: pnpm typecheck
-
-  unit:
-    name: unit
-    needs: changes
-    if: needs.changes.outputs.app == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
-      - run: pnpm test
-
-  build:
-    name: build
-    needs: changes
-    if: needs.changes.outputs.app == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
-      - run: pnpm build
+      - name: flags
+        if: ${{ !cancelled() }}
+        run: node scripts/flags.ts >> "$GITHUB_STEP_SUMMARY"
+      - name: typecheck
+        if: ${{ !cancelled() && env.APP == 'true' }}
+        run: pnpm typecheck
+      - name: unit
+        if: ${{ !cancelled() && env.APP == 'true' }}
+        run: pnpm test
+      - name: build
+        if: ${{ !cancelled() && env.APP == 'true' }}
+        run: pnpm build
+      # The core journey (open the demo, log a set, reload) on every PR, whatever it touches, so a change in one silo
+      # can't break logging without any e2e running. One spec (e2e/smoke.spec.ts), so it stays under a minute.
+      - name: smoke
+        id: smoke
+        if: ${{ !cancelled() }}
+        run: pnpm e2e --grep @smoke
+      - uses: actions/upload-artifact@v7
+        if: ${{ failure() && steps.smoke.outcome == 'failure' }}
+        with:
+          name: e2e-results-smoke
+          path: |
+            playwright-report/
+            test-results/
 
   # One job per silo tag, so a red job names the silo. "untagged" runs any spec without one of these tags,
   # so a new spec is never skipped (tag it to give it its own job). The tags to run come from the changes job;
-  # SILOS here is SILO_TAGS in scripts/ci-affected.ts plus @smoke, which the smoke job runs.
+  # SILOS here is SILO_TAGS in scripts/ci-affected.ts plus @smoke, which the checks job runs.
   # Runs in the Playwright image, which ships Chromium and its system libraries: no browser download and no apt,
   # which on the hosted runners sometimes stalls for many minutes.
   e2e:
@@ -148,28 +152,6 @@ jobs:
         if: failure()
         with:
           name: ${{ steps.name.outputs.value }}
-          path: |
-            playwright-report/
-            test-results/
-
-  # The core journey (open the demo, log a set, reload) on every PR, whatever it touches, so a change in one silo
-  # can't break logging without any e2e running. One spec (e2e/smoke.spec.ts), so it stays under a minute.
-  # No `needs: changes`: it starts at once and never skips.
-  smoke:
-    name: smoke
-    runs-on: ubuntu-latest
-    timeout-minutes: 4
-    container:
-      image: mcr.microsoft.com/playwright:v1.66.0-noble
-      options: --init
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
-      - run: pnpm e2e --grep @smoke
-      - uses: actions/upload-artifact@v7
-        if: failure()
-        with:
-          name: e2e-results-smoke
           path: |
             playwright-report/
             test-results/
@@ -245,7 +227,7 @@ jobs:
   # A skipped job is fine: ci-affected.ts decided the PR doesn't need it.
   ci:
     name: ci
-    needs: [changes, lint, typecheck, unit, build, e2e, smoke, visual, cargo]
+    needs: [changes, checks, e2e, visual, cargo]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 2
