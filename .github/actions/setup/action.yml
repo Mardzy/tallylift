@@ -3,6 +3,9 @@ description: Node from .nvmrc, pnpm from package.json (corepack), cached pnpm st
 runs:
   using: composite
   steps:
+    # Node 25+ no longer bundles corepack (the Playwright v1.66 image's Node among them): install it when missing.
+    - run: command -v corepack >/dev/null || npm install --global --force corepack
+      shell: bash
     - run: corepack enable
       shell: bash
     - uses: actions/setup-node@v4
