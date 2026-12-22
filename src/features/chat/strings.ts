@@ -14,6 +14,12 @@ export const strings = {
   composerHint: ({ model }: { model: string }) => `${model} · dictate with your keyboard's mic`,
 };
 
+// Transcript (#170)
+export const transcriptStrings = {
+  transcript: 'Conversation',
+  working: 'Working…',
+};
+
 /** The empty chat (#172). */
 export const emptyChatStrings = {
   heading: 'What did you do, or what do you need?',

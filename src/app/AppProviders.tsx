@@ -1,6 +1,6 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import * as React from 'react';
-import { ChatFrame } from '../features/chat';
+import { AppChat } from './AppChat';
 import { AppToaster } from './AppToaster';
 import { createQueryClient } from './queryClient';
 import { StoreProvider } from './StoreProvider';
@@ -11,7 +11,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={client}>
       <StoreProvider>
-        <ChatFrame>{children}</ChatFrame>
+        <AppChat>{children}</AppChat>
       </StoreProvider>
       <AppToaster />
     </QueryClientProvider>

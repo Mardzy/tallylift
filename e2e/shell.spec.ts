@@ -3,10 +3,13 @@ import { stripTypeScriptTypes } from 'node:module';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { more, appHooks } from './helpers';
 
+type BoundingBox = NonNullable<Awaited<ReturnType<Locator['boundingBox']>>>;
 /** A visible element's box. `boundingBox()` alone is null while the layout is still settling after a resize or reload. */
-async function box(locator: Locator) {
+async function box(locator: Locator): Promise<BoundingBox> {
   await expect(locator).toBeVisible();
-  return (await locator.boundingBox())!;
+  const found: { current: BoundingBox | null } = { current: null };
+  await expect.poll(async () => (found.current = await locator.boundingBox())).not.toBeNull();
+  return found.current!;
 }
 
 // Silo: App shell and navigation. Run alone with `pnpm e2e --grep @shell`.
@@ -242,8 +245,8 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
         localStorage.setItem('tallylift.settings', JSON.stringify({ theme: 'dark', leftHanded: true })),
       );
       await page.reload();
-      const b = await box(nav(page).getByRole('link', { name: 'More', exact: true }));
-      expect(b.x).toBeLessThan(130);
+      const moreTab = nav(page).getByRole('link', { name: 'More', exact: true });
+      await expect.poll(async () => (await moreTab.boundingBox())?.x ?? Infinity).toBeLessThan(130);
       await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
       await more(page, /^Settings/);
       await expect(page.getByRole('region', { name: 'Data folder' })).toBeVisible();
@@ -404,29 +407,32 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       await page.evaluate(() => localStorage.setItem('tallylift.settings', JSON.stringify({ leftHanded: true })));
       await page.reload();
     };
+    /** Polled after the reload: the class that mirrors the layout lands a frame after the nav is first visible. */
+    const rightEdge = async (page: Page) => {
+      const b = await box(nav(page));
+      return b.x + b.width;
+    };
     const x = async (page: Page, name: string) => (await box(nav(page).getByRole('link', { name, exact: true }))).x;
 
     test("the bar's order is mirrored", async ({ page }) => {
       await page.setViewportSize({ width: 360, height: 740 });
       expect(await x(page, 'Train')).toBeLessThan(await x(page, 'More'));
       await leftHanded(page);
-      expect(await x(page, 'Train')).toBeGreaterThan(await x(page, 'More'));
+      await expect.poll(async () => (await x(page, 'Train')) > (await x(page, 'More'))).toBe(true);
     });
 
     test('the rail is on the right', async ({ page }) => {
       await page.setViewportSize({ width: 820, height: 1180 });
-      expect((await box(nav(page))).x).toBe(0);
+      await expect.poll(async () => (await box(nav(page))).x).toBe(0);
       await leftHanded(page);
-      const navBox = await box(nav(page));
-      expect(navBox.x + navBox.width).toBeCloseTo(820, 0);
+      await expect.poll(() => rightEdge(page)).toBeCloseTo(820, 0);
     });
 
     test('the sidebar is on the right', async ({ page }) => {
       await page.setViewportSize({ width: 1280, height: 800 });
-      expect((await box(nav(page))).x).toBe(0);
+      await expect.poll(async () => (await box(nav(page))).x).toBe(0);
       await leftHanded(page);
-      const navBox = await box(nav(page));
-      expect(navBox.x + navBox.width).toBeCloseTo(1280, 0);
+      await expect.poll(() => rightEdge(page)).toBeCloseTo(1280, 0);
     });
   });
 

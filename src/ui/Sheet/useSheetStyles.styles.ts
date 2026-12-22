@@ -6,6 +6,8 @@ export const sheetClassNames = { root: 'tl-Sheet' };
 const useStyles = makeStyles({
   drawer: {
     height: 'auto',
+    // Fluent sizes a bottom drawer at 100vw, which includes a classic scrollbar: fill the page instead.
+    width: '100%',
     maxHeight: sheetMaxHeight,
     borderTopLeftRadius: tokens.borderRadius3XLarge,
     borderTopRightRadius: tokens.borderRadius3XLarge,

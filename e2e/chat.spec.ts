@@ -1,7 +1,8 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { mockChat } from './chat-mock';
 import { appHooks, clearErrors, more } from './helpers';
 
-// Silo: the AI coach. This file holds its settings part (#127) and its sheet and side panel (#168); the chat itself comes with #128.
+// Silo: the AI coach. This file holds its settings part (#127), its sheet and side panel (#168) and its conversation (#174).
 // Run alone with `pnpm e2e --grep @chat`. api.anthropic.com is always mocked: no real call, no real key.
 appHooks();
 
@@ -214,9 +215,10 @@ test.describe('AI coach sheet and side panel', { tag: '@chat' }, () => {
   test('the header has a title and a Close button of 48 px, and no New conversation yet', async ({ page }) => {
     await openChat(page);
     await expect(page.getByRole('heading', { name: 'AI coach' })).toBeVisible();
-    const close = (await page.getByRole('button', { name: 'Close' }).boundingBox())!;
-    expect(close.width).toBeGreaterThanOrEqual(48);
-    expect(close.height).toBeGreaterThanOrEqual(48);
+    // The conversation mounts once the athlete is known and the sheet may still be sliding in: poll for its final size.
+    const size = async () => (await page.getByRole('button', { name: 'Close' }).boundingBox())!;
+    await expect.poll(async () => Math.round((await size()).width)).toBeGreaterThanOrEqual(48);
+    await expect.poll(async () => Math.round((await size()).height)).toBeGreaterThanOrEqual(48);
     await expect(page.getByRole('button', { name: 'New conversation' })).toHaveCount(0);
   });
 
@@ -299,5 +301,103 @@ test.describe('AI coach sheet and side panel', { tag: '@chat' }, () => {
     const panel = (await surface(page).boundingBox())!;
     const main = (await content(page).boundingBox())!;
     expect(panel.x).toBeLessThan(main.x);
+  });
+});
+
+/** The sample session's own day, so "today" has a workout with sets left. */
+const DAY = '2026-12-11';
+
+const send = async (page: Page, text: string) => {
+  await page.getByRole('textbox', { name: 'Message the AI coach' }).fill(text);
+  await page.getByRole('button', { name: 'Send' }).click();
+};
+
+/** The `## Actual` section of the sample session's day, as written to the browser demo's files. */
+const actual = (page: Page) =>
+  page.evaluate(() => {
+    const files = JSON.parse(localStorage.getItem('tallylift.demoFiles') ?? '{}') as Record<string, string>;
+    const file = Object.entries(files).find(([k]) => k.endsWith('/log/2026-12-11.md'))?.[1] ?? '';
+    return file.split('## Actual')[1]?.split(/^## /m)[0] ?? '';
+  });
+
+test.describe('AI coach conversation', { tag: '@chat' }, () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.clock.setFixedTime(new Date(`${DAY}T18:00:00`));
+  });
+
+  test('opens on the empty chat above the composer', async ({ page }) => {
+    await mockChat(page, []);
+    await openChat(page);
+    const sheet = page.getByRole('dialog', { name: 'AI coach' });
+    await expect(sheet.getByRole('heading', { name: 'AI coach', level: 2 })).toBeVisible();
+    await expect(sheet.getByRole('heading', { level: 3 })).toBeVisible();
+    await expect(sheet.getByRole('textbox', { name: 'Message the AI coach' })).toBeVisible();
+    await expect(sheet.getByRole('button', { name: 'New conversation' })).toHaveCount(0);
+  });
+
+  test('a read-only question shows the streamed reply and writes nothing', async ({ page }) => {
+    const before = await actual(page);
+    const mock = await mockChat(page, [{ text: 'Your bench is up 2.5 kg since last month.' }]);
+    await openChat(page);
+    await send(page, 'How is my bench going?');
+    const log = page.getByRole('log', { name: /conversation|transcript/i });
+    await expect(log.getByText('How is my bench going?')).toBeVisible();
+    await expect(log.getByText('Your bench is up 2.5 kg since last month.')).toBeVisible();
+    expect(await mock.requests()).toHaveLength(1);
+    expect(await actual(page)).toBe(before);
+  });
+
+  test('"80 for 8" logs the set and Train shows it without a reload', async ({ page }) => {
+    const before = await actual(page);
+    const mock = await mockChat(page, [
+      { tools: [['log_sets', { sets: [{ load: 80, reps: 8 }] }]] },
+      { text: 'Logged 80 kg for 8.' },
+    ]);
+    await openChat(page);
+    await send(page, '80 for 8');
+    await expect(page.getByRole('log').getByText('Logged 80 kg for 8.')).toBeVisible();
+    const after = await actual(page);
+    expect(after).not.toBe(before);
+    expect(after).toContain('80');
+    expect(await mock.requests()).toHaveLength(2);
+    await page.getByRole('button', { name: 'Close' }).click();
+    await expect(page.locator('table tbody tr').first()).toContainText('80');
+  });
+
+  test('Stop mid-reply keeps the text so far', async ({ page }) => {
+    await mockChat(page, [{ text: 'Let me look at your last few sessions before I answer, ', stall: true }]);
+    await openChat(page);
+    await send(page, 'Review my week');
+    const log = page.getByRole('log');
+    await expect(log.getByText(/Let me look at your last/)).toBeVisible();
+    await page.getByRole('button', { name: 'Stop' }).click();
+    await expect(page.getByRole('button', { name: 'Send' })).toBeVisible();
+    await expect(log.getByText(/Let me look at your last/)).toBeVisible();
+  });
+
+  test('Stop keeps the sets already written', async ({ page }) => {
+    const before = await actual(page);
+    await mockChat(page, [
+      { tools: [['log_sets', { sets: [{ load: 80, reps: 8 }] }]] },
+      { text: 'Logged that, now checking your history for ', stall: true },
+    ]);
+    await openChat(page);
+    await send(page, '80 for 8');
+    await expect(page.getByRole('log').getByText(/Logged that, now checking/)).toBeVisible();
+    await page.getByRole('button', { name: 'Stop' }).click();
+    await expect(page.getByRole('button', { name: 'Send' })).toBeVisible();
+    expect(await actual(page)).not.toBe(before);
+    await expect(page.getByRole('log').getByText(/Logged that, now checking/)).toBeVisible();
+  });
+
+  test('New conversation clears the transcript and the empty chat returns', async ({ page }) => {
+    await mockChat(page, [{ text: 'Hello there.' }]);
+    await openChat(page);
+    await send(page, 'hi');
+    await expect(page.getByRole('log').getByText('Hello there.')).toBeVisible();
+    await page.getByRole('button', { name: 'New conversation' }).click();
+    await expect(page.getByRole('log')).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: 'AI coach' }).getByRole('heading', { level: 3 })).toBeVisible();
   });
 });
