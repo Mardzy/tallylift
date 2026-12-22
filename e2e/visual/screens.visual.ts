@@ -168,7 +168,10 @@ const SHOTS: Shot[] = [
     tag: '@profile',
     full: true,
     open: async page => {
-      const saved = async (text: string) => page.getByText(text).waitFor({ state: 'detached' });
+      const saved = async (text: string) => {
+        await expect(page.getByText(text).first()).toBeVisible();
+        await expect(page.getByText(text)).toHaveCount(0, { timeout: 15000 }); // the toast is announced and shown: two nodes
+      };
       await goto(page, 'profile/edit');
       await page.getByLabel('Date of birth', { exact: true }).fill('15/06/1990');
       await page.getByLabel('Height').fill('180');
