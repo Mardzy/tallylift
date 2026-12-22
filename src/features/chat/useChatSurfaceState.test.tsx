@@ -51,21 +51,18 @@ describe('useChatSurfaceState', () => {
     expect(result.current.isOpen).toBe(false);
   });
 
-  it('leaves an Escape that dismisses a dialog or menu inside or behind it alone', () => {
+  it.each(['menu', 'dialog', 'listbox'])('leaves an Escape inside another open %s alone', role => {
     stubMatchMedia(820);
-    const menu = document.createElement('div');
-    menu.setAttribute('role', 'menu');
+    const layer = document.createElement('div');
+    layer.setAttribute('role', role);
     const item = document.createElement('button');
-    menu.append(item);
-    document.body.append(menu);
+    layer.append(item);
+    document.body.append(layer);
     const { result } = renderHook(() => useChatSurfaceState());
     act(() => chatStore.getState().open());
     act(() => void item.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
     expect(result.current.isOpen).toBe(true);
-    act(
-      () => void item.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })),
-    );
-    menu.remove();
+    layer.remove();
   });
 
   it('ignores an Escape that something already handled', () => {

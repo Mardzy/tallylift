@@ -13,6 +13,8 @@ const useBodyStyles = makeResetStyles({
 
 const useStyles = makeStyles({
   provider: { display: 'contents' },
+  // On a desktop with classic scrollbars the sheet can end 15 px short of the right edge: Fluent's scroll lock removes
+  // the page scrollbar after the sheet was sized. Phones use overlay scrollbars and are not affected.
   sheet: {
     zIndex: chatLayer,
     height: sheetMaxHeight,
