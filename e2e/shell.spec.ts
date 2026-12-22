@@ -57,7 +57,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       await more(page, /^Profile/);
       await expect(page.getByRole('region', { name: 'Measurements' })).toBeVisible();
       await more(page, /^Settings/);
-      await expect(page.getByRole('region', { name: 'Data folder' })).toBeVisible();
+      await expect(page.getByRole('region', { name: 'Data' })).toBeVisible();
       await page.goBack(); // the browser's back button walks the history: More, then Profile
       await expect(page.getByRole('heading', { level: 1, name: 'More' })).toBeVisible();
       await page.goBack();
@@ -76,11 +76,12 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       expect(toast.y).toBeLessThan(page.viewportSize()!.height / 4);
     });
 
-    test('change data folder (in Settings, not Profile) returns to setup', async ({ page }) => {
+    test('stop using sample data (in Settings, not Profile) returns to setup', async ({ page }) => {
       await more(page, /^Profile/);
-      await expect(page.getByRole('button', { name: 'Change data folder' })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Stop using sample data' })).toHaveCount(0);
       await more(page, /^Settings/);
-      await page.getByRole('button', { name: 'Change data folder' }).click();
+      await page.getByRole('button', { name: 'Stop using sample data' }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Stop using sample data' }).click();
       await page.getByRole('button', { name: 'Get started' }).click();
       await expect(page.getByRole('button', { name: 'Try with sample data' })).toBeVisible();
     });
@@ -259,7 +260,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       await expect.poll(async () => (await moreTab.boundingBox())?.x ?? Infinity).toBeLessThan(130);
       await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
       await more(page, /^Settings/);
-      await expect(page.getByRole('region', { name: 'Data folder' })).toBeVisible();
+      await expect(page.getByRole('region', { name: 'Data' })).toBeVisible();
     });
   });
 

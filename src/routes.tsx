@@ -37,6 +37,10 @@ export type RouteContext = {
   onChanged: () => void;
   /** Forget the data folder and go back to setup. */
   changeFolder: () => void;
+  /** The folder is the bundled sample data: Settings offers Reset and Stop instead of the folder row. */
+  sampleData: boolean;
+  /** Put the sample files back, dropping what was added to them. */
+  resetSampleData: () => Promise<void>;
   /** The GitHub sync card for Settings, when sync is set up. */
   sync?: ReactNode;
   /** The path's :params, URI-decoded. */

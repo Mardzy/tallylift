@@ -46,3 +46,21 @@ export function fsFor(dir: string, onPulled: () => void): DataFs | null {
   if (isGitHubDir(dir)) return githubFs(onPulled);
   return dir === BROWSER_DIR ? demoFs() : tauriFs(dir);
 }
+
+/**
+ * Whether the folder holds the bundled sample data: the browser demo, or the app's own folder, started with "Try with
+ * sample data" (which leaves no first-run kind; the wizard and the empty start set one).
+ */
+export function isSampleData({
+  dir,
+  firstRun,
+  appDir,
+}: {
+  dir: string | null;
+  firstRun: string | null;
+  /** The app's own data folder on a device, or null in the browser and while it is not yet known. */
+  appDir: string | null;
+}): boolean {
+  if (dir === null || firstRun !== null) return false;
+  return dir === BROWSER_DIR || (appDir !== null && dir === appDir);
+}

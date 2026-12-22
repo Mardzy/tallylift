@@ -5,6 +5,7 @@ import exercises from '../../exercises.json';
 import { createFsStore } from '../../lib/store/fs-store';
 import type { ExerciseNames } from '../../lib/types';
 import { invalidateAll, invalidateForPath } from '../data/hooks';
+import { sampleFiles } from '../data/sample';
 import { storeSource } from '../data/source';
 import { fsFor, readDataDir, writeDataDir } from './dataFolder';
 import { watchWrites } from './watchWrites';
@@ -50,7 +51,29 @@ export function useStoreProviderState() {
   });
   const changeFolder = useEventCallback(() => setDir(null));
 
-  return { dir, fs, store, source, revision, bump, onPulled, setDir, changeFolder };
+  /** Put the sample files back as they were: overwrite each, and remove the log and program files added since. */
+  const resetSampleData = useEventCallback(async () => {
+    if (!fs) return;
+    const folders = new Set<string>();
+    for (const [path, text] of Object.entries(sampleFiles)) {
+      const folder = path.split('/').slice(0, -1).join('/');
+      if (folder) {
+        await fs.mkdirp(folder);
+        folders.add(folder);
+      }
+      await fs.writeText(path, text);
+    }
+    for (const folder of folders) {
+      for (const name of await fs.list(folder)) {
+        const path = `${folder}/${name}`;
+        if (name.endsWith('.md') && !(path in sampleFiles)) await fs.remove(path);
+      }
+    }
+    void invalidateAll(client);
+    bump();
+  });
+
+  return { dir, fs, store, source, revision, bump, onPulled, setDir, changeFolder, resetSampleData };
 }
 
 export type StoreProviderState = ReturnType<typeof useStoreProviderState>;

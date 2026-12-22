@@ -7,6 +7,7 @@ import type { RouteContext } from '../../routes';
 import { breakpointLarge, breakpointMedium } from '../../ui';
 import { useMediaQuery } from '../../ui/ListDetail/useMediaQuery';
 import useDarkMode from '../../useDarkMode';
+import { useSampleData } from '../useSampleData';
 import { useStore, useStoreContext } from '../storeContext';
 import type { SessionSource } from '../../data/source';
 import { backFor, layoutFor, leavesMore, MORE_REDIRECT, showsCoachButton, type NavLayout } from './navModel';
@@ -51,7 +52,8 @@ export function useShellState(): ShellState {
   const dark = useDarkMode();
   const groups = useMoreGroups();
   const store = useStore();
-  const { dir, source, revision, bump, changeFolder } = useStoreContext(s => s);
+  const { dir, source, revision, bump, changeFolder, resetSampleData } = useStoreContext(s => s);
+  const sampleData = useSampleData(dir);
 
   // From 1024 px the sidebar holds More's rows, so #/more goes to the first one (replacing the address).
   React.useEffect(() => {
@@ -77,12 +79,22 @@ export function useShellState(): ShellState {
     }
     return {
       entry: route.entry,
-      context: { store, dir, revision, onChanged: bump, changeFolder, params: route.params, back },
+      context: {
+        store,
+        dir,
+        revision,
+        onChanged: bump,
+        changeFolder,
+        sampleData,
+        resetSampleData,
+        params: route.params,
+        back,
+      },
       source,
       revision,
       github: isGitHubDir(dir),
     };
-  }, [route.entry, route.params, store, dir, source, revision, bump, changeFolder, back]);
+  }, [route.entry, route.params, store, dir, source, revision, bump, changeFolder, sampleData, resetSampleData, back]);
   const leaving = leavesMore(route.route, layout);
   return {
     layout,

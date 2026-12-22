@@ -5,6 +5,7 @@ import { act, cleanup, renderHook } from '@testing-library/react';
 import type * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { dataKeys } from '../data/hooks';
+import { sampleFiles } from '../data/sample';
 import { BROWSER_DIR, DATA_DIR_KEY } from './dataFolder';
 import { createQueryClient } from './queryClient';
 import { useStoreProviderState } from './useStoreProviderState';
@@ -104,6 +105,21 @@ describe('useStoreProviderState', () => {
     expect(localStorage.getItem(DATA_DIR_KEY)).toBeNull();
     expect(result.current.dir).toBeNull();
     expect(result.current.store).toBeNull();
+  });
+
+  it('resetSampleData brings back a deleted sample day and removes what was added', async () => {
+    const { result } = renderHook(() => useStoreProviderState(), { wrapper });
+    const day = Object.keys(sampleFiles).find(path => /\/log\/.*\.md$/.test(path))!;
+    const folder = day.split('/').slice(0, -1).join('/');
+    const fs = result.current.fs!;
+    await fs.remove(day);
+    await fs.writeText(`${folder}/2030-01-01.md`, 'added');
+    seed();
+    await act(() => result.current.resetSampleData());
+    expect(await fs.readText(day)).toBe(sampleFiles[day]);
+    expect(await fs.exists(`${folder}/2030-01-01.md`)).toBe(false);
+    expect(stale(dataKeys.index())).toBe(true);
+    expect(result.current.revision).toBe(1);
   });
 
   it('stops listening for focus when it unmounts', () => {
