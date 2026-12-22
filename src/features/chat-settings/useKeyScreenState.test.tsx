@@ -26,6 +26,20 @@ const typeAndSubmit = async (key: string) => {
 };
 
 describe('useKeyScreenState', () => {
+  it('ignores an older check that lands while mounted, then saves the latest', async () => {
+    const resolvers: (() => void)[] = [];
+    check.mockImplementation(() => new Promise<void>(r => resolvers.push(r)));
+    const hook = renderHook(() => useKeyScreenState());
+    act(() => hook.result.current.change('sk-ant-one'));
+    act(() => hook.result.current.submit());
+    act(() => hook.result.current.change('sk-ant-two'));
+    act(() => hook.result.current.submit());
+    await act(async () => resolvers[0]!());
+    expect(getApiKey()).toBeNull();
+    await act(async () => resolvers[1]!());
+    expect(getApiKey()).toBe('sk-ant-two');
+  });
+
   it('lets only the latest check save: a resubmitted first check is aborted', async () => {
     const resolvers: (() => void)[] = [];
     const signals: (AbortSignal | undefined)[] = [];

@@ -95,7 +95,7 @@ describe('checkApiKey', () => {
     controller.abort();
     const failure = await checkApiKey({ apiKey: 'sk-ant-good', baseURL }, controller.signal).catch((e: unknown) => e);
     expect(failure).toBeInstanceOf(ChatClientError);
-    expect((failure as ChatClientError).code).not.toMatch(/^(bad_key|offline)$/);
+    expect((failure as ChatClientError).code).toBe('unknown');
     expect(seen).toHaveLength(0);
   });
 

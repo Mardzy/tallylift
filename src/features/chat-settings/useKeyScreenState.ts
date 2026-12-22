@@ -50,6 +50,7 @@ export function useKeyScreenState(): KeyScreenState {
     checkApiKey({ apiKey: key }, controller.signal).then(
       () => {
         if (controller.signal.aborted) return;
+        abortRef.current = null;
         saveKey(key);
         const { returnTo } = useCoachStore.getState();
         setReturnTo(null);
