@@ -1,5 +1,6 @@
 import { createContext, useContextSelector } from '@fluentui/react-context-selector';
 import type * as React from 'react';
+import type { ExerciseNames } from '../../../../lib/types';
 import { useBuilderState, type BuilderState } from './useBuilderState';
 
 const BuilderContext = createContext<BuilderState | undefined>(undefined);
@@ -12,7 +13,7 @@ export function useBuilderContext<T>(selector: (state: BuilderState) => T): T {
   });
 }
 
-export function BuilderProvider({ children }: { children: React.ReactNode }) {
-  const state = useBuilderState();
+export function BuilderProvider({ children, library }: { children: React.ReactNode; library: ExerciseNames }) {
+  const state = useBuilderState(library);
   return <BuilderContext.Provider value={state}>{children}</BuilderContext.Provider>;
 }

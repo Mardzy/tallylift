@@ -1,5 +1,6 @@
-import { Body1 } from '@fluentui/react-components';
+import { Body1, Caption1 } from '@fluentui/react-components';
 import * as React from 'react';
+import { fromKg, weightUnit } from '../../../lib/units';
 import { Stepper } from '../../ui';
 import { Glyph } from './Glyph';
 import { SlotButtons } from './SlotButtons';
@@ -14,6 +15,7 @@ export function SlotEditor({ index }: { index: number }) {
   const mirrored = useSessionEditorContext(s => s.mirrored);
   const minSets = useSessionEditorContext(s => s.minSets);
   const maxSets = useSessionEditorContext(s => s.maxSets);
+  const weightUnits = useSessionEditorContext(s => s.weightUnits);
   const setSets = useSessionEditorContext(s => s.setSets);
   const classes = useSessionEditorStyles({ mirrored });
   const changeSets = React.useCallback((n: number) => setSets(index, n), [setSets, index]);
@@ -41,6 +43,13 @@ export function SlotEditor({ index }: { index: number }) {
           />
           <SlotReps index={index} />
         </div>
+        {weightUnits && (
+          <Caption1 className={classes.slotNote}>
+            {slot.kg > 0
+              ? strings.startsAt({ amount: fromKg(slot.kg, weightUnits), unit: weightUnit(weightUnits) })
+              : strings.bodyweight}
+          </Caption1>
+        )}
       </div>
     </li>
   );

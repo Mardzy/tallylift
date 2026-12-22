@@ -2,6 +2,7 @@ import * as React from 'react';
 import { useRemoveAsk } from './useRemoveAsk';
 import { useSlotIdentity } from './useSlotIdentity';
 import { parseReps, formatReps, type PlanIssue, type PlanSession } from '../../../lib/templates';
+import type { Units } from '../../../lib/units';
 import { editSlot, MAX_SETS, MIN_SETS, move, newSlot, removeAt, shownIssues, withSlots } from './planEdit';
 
 export interface SessionEditorProps {
@@ -14,6 +15,8 @@ export interface SessionEditorProps {
   issues?: readonly PlanIssue[];
   /** Left-handed mode. */
   mirrored?: boolean;
+  /** Shows each exercise's starting weight, in these units. Leave out to show none. */
+  weightUnits?: Units;
   className?: string | undefined;
 }
 
@@ -24,6 +27,7 @@ export function useSessionEditorState({
   exerciseOptions,
   issues = [],
   mirrored = false,
+  weightUnits,
 }: SessionEditorProps) {
   const { ids, addId, moveId, removeId, setDraft, draft, focus, clearFocus } = useSlotIdentity(session.slots.length);
   const apply = React.useCallback(
@@ -66,6 +70,7 @@ export function useSessionEditorState({
   return {
     session,
     mirrored,
+    weightUnits,
     exerciseOptions,
     nameIssues: shown.name,
     otherIssues: shown.other,

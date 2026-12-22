@@ -1,5 +1,6 @@
 // Where the first-run flow left off: which kind of start, whether the first set is logged, and whether the profile
 // card was dismissed. Saved on the device; read by Train, More and first run through this store.
+// The split builder's draft is kept here too (second store, below), so it can be left at any step and picked up again.
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { legacyJsonStorage } from '../storage/legacyJsonStorage';
