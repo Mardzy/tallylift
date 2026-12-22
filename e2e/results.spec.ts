@@ -21,21 +21,17 @@ test.describe("Results and past days", { tag: "@results" }, () => {
       await page.getByRole("link", { name: "Back to today's workout" }).click();
       await expect(page).toHaveURL(/#\/today$/);
       await expect(nav(page).getByRole("link", { name: "Train" })).toHaveAttribute("aria-current", "page");
-      await expect(page.locator("header")).toContainText("Friday 11 December");
+      await expect(page.getByText("Friday 11 December")).toBeVisible(); // Train shows the day under its title
       await expect(page.getByRole("region", { name: "Past workout" })).toHaveCount(0);
     });
 
-    test("the Today tab always returns to the active workout, even from a day picked on Today or a past day", async ({ page }) => {
-      await page.getByLabel("Day").selectOption("2026-12-04");
+    test("the Today tab always returns to the active workout, even from a past day", async ({ page }) => {
+      await page.goto("/#/history/2026-12-04");
       await expect(page.getByRole("region", { name: "Past workout" })).toBeVisible();
       await nav(page).getByRole("link", { name: "Train" }).click();
-      await expect(page.getByRole("region", { name: "Past workout" })).toHaveCount(0);
-      await expect(page.locator("header")).toContainText("Friday 11 December");
-      await page.goto("/#/history/2026-12-04");
-      await nav(page).getByRole("link", { name: "Train" }).click();
-      await expect(page.locator("header")).toContainText("Friday 11 December");
+      await expect(page.getByText("Friday 11 December")).toBeVisible(); // Train shows the day under its title
       await page.reload();
-      await expect(page.locator("header")).toContainText("Friday 11 December"); // a picked day is not remembered
+      await expect(page.getByText("Friday 11 December")).toBeVisible(); // Train shows the day under its title; a picked day is not remembered
     });
 
     test("the highlighted tab matches where you are", async ({ page }) => {
@@ -54,7 +50,7 @@ test.describe("Results and past days", { tag: "@results" }, () => {
       await page.goto("/#/history/2020-01-01");
       await expect(page.getByRole("alert")).toContainText("no workout logged");
       await page.getByRole("link", { name: "Back to today's workout" }).click();
-      await expect(page.locator("header")).toContainText("Friday 11 December");
+      await expect(page.getByText("Friday 11 December")).toBeVisible(); // Train shows the day under its title
     });
   });
 

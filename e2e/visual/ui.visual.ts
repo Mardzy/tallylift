@@ -135,7 +135,11 @@ test.describe('gallery buttons and action rows', () => {
       const phone = page.viewportSize()!;
       const drawer = (await sheet.boundingBox())!;
       expect(drawer.y + drawer.height, 'bottom edge').toBeCloseTo(phone.height, 0);
-      expect(drawer.width, 'full width').toBeCloseTo(phone.width, 0);
+      // The app's width, not the viewport's: a classic scrollbar takes some of it.
+      const pageWidth = await page.evaluate(
+        () => document.querySelector('.fui-FluentProvider')!.getBoundingClientRect().width,
+      );
+      expect(drawer.width, 'full width').toBeCloseTo(pageWidth, 0);
       await page.keyboard.press('Escape');
       await expect(sheet).toBeHidden();
       await page.setViewportSize({ width: 820, height: 1180 });

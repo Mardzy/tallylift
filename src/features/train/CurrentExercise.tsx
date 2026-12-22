@@ -1,0 +1,50 @@
+import { Badge, Caption1, Caption1Strong, Subtitle2 } from '@fluentui/react-components';
+import type { SessionRow } from '../../../lib/types';
+import { Button } from '../../ui';
+import { ExerciseActions } from './ExerciseActions';
+import { SetEntry } from './SetEntry';
+import { SetTable } from './SetTable';
+import { strings } from './strings';
+import { useExerciseStyles } from './useExerciseStyles.styles';
+import { useTrainContext } from './TrainContext';
+
+/** The exercise being done: its sets, the entry for the next one, and what to do when it is finished. */
+export function CurrentExercise({ row }: { row: SessionRow }) {
+  const c = useExerciseStyles({ current: true });
+  const done = useTrainContext(s => s.train.isRowDone(row));
+  const editing = useTrainContext(s => s.train.editing);
+  const at = useTrainContext(s => s.train.setIndex);
+  const logged = row.did?.length ?? 0;
+  return (
+    <li className={c.root} aria-current="step">
+      {done ? (
+        <Caption1Strong className={c.success}>{strings.doneTag}</Caption1Strong>
+      ) : (
+        <Caption1Strong>{strings.now}</Caption1Strong>
+      )}
+      <div className={c.head}>
+        <Subtitle2 as="h3" className={c.name}>
+          {row.name}
+        </Subtitle2>
+        {row.kit && <Caption1 className={c.muted}>{row.kit}</Caption1>}
+        {row.side && (
+          <Badge appearance="filled" shape="circular">
+            {row.side}
+          </Badge>
+        )}
+        <Button
+          as="a"
+          href={`#/exercises/${encodeURIComponent(row.id)}`}
+          appearance="subtle"
+          aria-label={strings.detailsFor(row.name)}
+        >
+          {strings.details}
+        </Button>
+        <Caption1 className={c.muted}>{done ? '✓' : strings.progress({ logged, goals: row.goals.length })}</Caption1>
+      </div>
+      <SetTable row={row} />
+      <SetEntry key={`${row.id}-${at}-${editing !== null}-${row.did?.[at] ?? ''}`} />
+      <ExerciseActions row={row} />
+    </li>
+  );
+}

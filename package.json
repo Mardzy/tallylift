@@ -25,7 +25,9 @@
     "android:init": "sh scripts/with-cargo.sh tauri android init",
     "android:build": "sh scripts/with-cargo.sh tauri android build --debug --apk",
     "visual": "playwright test --project=visual-*",
-    "visual:update": "playwright test --project=visual-* --update-snapshots"
+    "visual:update": "playwright test --project=visual-* --update-snapshots",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
@@ -49,6 +51,9 @@
     "@eslint/js": "^10.0.1",
     "@griffel/eslint-plugin": "^3.0.2",
     "@playwright/test": "1.63.0",
+    "@storybook/addon-a11y": "11.0.6",
+    "@storybook/addon-docs": "11.0.6",
+    "@storybook/react-vite": "11.0.6",
     "@tauri-apps/cli": "^2.13.0",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.11",
@@ -64,6 +69,7 @@
     "globals": "^17.15.0",
     "happy-dom": "^21.0.4",
     "prettier": "^3.10.2",
+    "storybook": "11.0.6",
     "typescript": "^7.0.2",
     "typescript-eslint": "^8.75.0",
     "vite": "^8.4.0",

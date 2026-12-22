@@ -51,7 +51,12 @@ Subscribe to the PR's activity and fix each failure as the workbench's
 [CI fixer](https://github.com/PaulGMardling/workbench/blob/main/.github/agents/ci-fixer.agent.md) does. If `ci` is
 still red after three fix attempts, give up.
 
-If `ci` waits at `action_required` (the ruleset holds runs after a bot commit such as `update screenshots`), or hasn't
+Baselines: run `update screenshots` (label or dispatch), wait for it, then `scripts/adopt-baselines.sh <branch>`
+(it pushes and deletes the scratch branch). If it says the branch changed, even by a merge of `main`, run the workflow
+again. Never leave the workflow's own bot commit on the PR branch: it holds the PR's runs at `action_required`
+until Paul clicks Approve and run. The workflow puts its commit on `screenshots/<branch>` for this reason.
+
+If `ci` waits at `action_required` (should only happen now for a bot-authored commit someone pushed anyway), or hasn't
 finished an hour after your push, tell Paul in this thread exactly what it needs (for example "Approve and run on PR
 #P"). That isn't a fix attempt; wait for him.
 

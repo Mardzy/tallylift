@@ -5,7 +5,7 @@
 // (the "update screenshots" workflow), never on a Mac: font rendering differs between systems.
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { mockChat } from '../chat-mock';
-import { heading, startSample } from '../helpers';
+import { filterSheet, heading, startSample } from '../helpers';
 
 const MODES = {
   light: {},
@@ -64,8 +64,9 @@ const SHOTS: Shot[] = [
     full: true,
     open: async page => {
       await page.getByRole('button', { name: 'Log set 1' }).click();
-      await expect(page.getByText(/Saved set 1/)).toBeVisible();
-      await page.getByText(/Saved set 1/).waitFor({ state: 'detached' });
+      const toast = page.getByRole('status', { name: 'Notification' }).filter({ hasText: 'Saved set 1' });
+      await expect(toast).toBeVisible();
+      await toast.waitFor({ state: 'detached', timeout: 15_000 }); // the toast stays 7 s
     },
   },
   {
@@ -115,8 +116,8 @@ const SHOTS: Shot[] = [
     tag: '@library',
     open: async page => {
       await goto(page, 'exercises');
-      await page.getByRole('button', { name: 'Equipment' }).click();
-      await expect(page.getByRole('dialog', { name: 'Equipment filter' })).toBeVisible();
+      await page.getByRole('button', { name: 'Filter' }).click();
+      await expect(filterSheet(page)).toBeVisible();
     },
   },
   {
@@ -235,16 +236,26 @@ const SHOTS: Shot[] = [
       await page.getByRole('textbox', { name: 'Message the AI coach' }).fill('80 for 8');
       await page.getByRole('button', { name: 'Send' }).click();
       await expect(page.getByText('Ready for set 2.')).toBeVisible();
-      // The logged set moves Train behind the sheet (it scrolls to the next set): wait until it has stopped.
-      await page.waitForFunction(
-        () => {
-          const w = window as unknown as { __scrollY?: number };
-          const still = w.__scrollY === window.scrollY;
-          w.__scrollY = window.scrollY;
-          return still;
-        },
-        null,
-        { polling: 250 },
+      // The logged set shows in Train behind the chat. Where the chat is a side panel (1440 px and up) the window can
+      // scroll as that page grows, and how far depends on timing: wait for the row, then put the window at its top
+      // and check it stays there, so the shot never depends on when the browser scrolled.
+      await expect(page.getByText('80 × 8')).toBeVisible();
+      // Ten frames in a row at the top: a frame count, not a pause, so a slow runner simply takes longer.
+      await page.evaluate(
+        () =>
+          new Promise<void>(done => {
+            let still = 0;
+            const frame = () => {
+              if (window.scrollY === 0) still += 1;
+              else {
+                still = 0;
+                window.scrollTo(0, 0);
+              }
+              if (still >= 10) done();
+              else requestAnimationFrame(frame);
+            };
+            frame();
+          }),
       );
     },
   },
