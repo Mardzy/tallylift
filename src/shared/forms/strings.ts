@@ -25,4 +25,8 @@ export type FormMessageKey = keyof typeof formMessages;
 
 export const formStrings = {
   unknownError: 'Check this field',
+  discardTitle: 'Discard your changes?',
+  discardText: 'You changed this form and have not saved it. Leaving now loses the changes.',
+  keepEditing: 'Keep editing',
+  discard: 'Discard changes',
 } as const;
