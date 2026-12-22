@@ -49,9 +49,10 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       await more(page, /^Exercises/);
       await expect(page.getByText('Underhand Lat Pulldown').first()).toBeVisible();
       await nav.getByRole('link', { name: 'Results' }).click();
-      await expect(page.getByRole('button', { name: 'Open 2026-12-08' })).toBeVisible();
-      await page.getByRole('button', { name: 'Open 2026-12-08' }).click(); // opens that day as a past workout, under Results
-      await expect(page.locator('header')).toContainText('Tuesday 8 December');
+      const day = page.getByRole('main').locator('a[href="#/history/2026-12-08"]');
+      await expect(day).toBeVisible();
+      await day.click(); // opens that day as a past workout, under Results
+      await expect(page.locator('header').last()).toContainText('Tuesday 8 December');
       await expect(nav.getByRole('link', { name: 'Results' })).toHaveAttribute('aria-current', 'page');
       await more(page, /^Profile/);
       await expect(page.getByRole('region', { name: 'Measurements' })).toBeVisible();
@@ -92,7 +93,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       ['today', 'Pull A', 'Train'],
       ['oneoff', 'Log a workout', 'Train'],
       ['history', 'Results', 'Results'],
-      ['history/2026-12-08', 'Tuesday 8 December', 'Results'],
+      ['history/2026-12-08', "Dec. 8 '26", 'Results'],
       ['history/review/2026-W50', '1 Dec – 10 Dec 2026', 'Results'],
       ['splits', 'Splits', 'More'],
       ['splits/~edit', 'Edit split', 'More'],
