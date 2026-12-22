@@ -49,6 +49,13 @@ describe('ResultsScreen', () => {
     expect(screen.getByText('Nothing logged yet')).toBeTruthy();
   });
 
+  it('shows loading rows first, then the list', async () => {
+    renderScreen(sampleFiles);
+    expect(screen.getByLabelText('Loading results')).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Dec. 2026' })).toBeTruthy();
+    expect(screen.queryByLabelText('Loading results')).toBeNull();
+  });
+
   it('shows an error message when the data folder cannot be read', async () => {
     const store = createFsStore(memoryFs({ ...sampleFiles }), exercises as ExerciseNames);
     store.readLogs = () => Promise.reject(new Error('disk gone'));
