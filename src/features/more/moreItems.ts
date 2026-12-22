@@ -49,17 +49,13 @@ export function visibleGroups(on: Record<MoreCondition, boolean>): MoreGroup[] {
 }
 
 /**
- * The item a route belongs to: the one whose link is the longest prefix of it (`#/profile/quick-add` is Quick add, not
- * Profile; `#/splits/Pull%20A` is Splits). Null when no item matches, such as on Train.
+ * The items a route belongs to: those whose link is the longest prefix of it (`#/profile/quick-add` is Quick add, not
+ * Profile; `#/splits/Pull%20A` is Splits). Items sharing one link are all current (Settings and GitHub sync, until
+ * #91 gives sync its own screen). Empty when none matches, such as on Train.
  */
-export function itemForRoute(route: string, items: readonly MoreItem[]): MoreItemId | null {
+export function itemsForRoute(route: string, items: readonly MoreItem[]): MoreItemId[] {
   const at = `#/${route}`;
-  let best: MoreItem | null = null;
-  for (const item of items) {
-    const hit = at === item.href || at.startsWith(`${item.href}/`);
-    if (hit && (!best || item.href.length > best.href.length)) {
-      best = item;
-    }
-  }
-  return best?.id ?? null;
+  const hits = items.filter(item => at === item.href || at.startsWith(`${item.href}/`));
+  const longest = Math.max(0, ...hits.map(item => item.href.length));
+  return hits.filter(item => item.href.length === longest).map(item => item.id);
 }

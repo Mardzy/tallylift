@@ -15,6 +15,14 @@ const useStyles = makeStyles({
     fontWeight: tokens.fontWeightSemibold,
     textDecorationLine: 'none',
     ':hover': { color: tokens.colorNeutralForeground1, textDecorationLine: 'none' },
+    // Fluent's Link marks focus with an underline only: a ring is visible on the bar, the rail and the sidebar.
+    ':focus-visible': {
+      textDecorationLine: 'none',
+      outlineStyle: 'solid',
+      outlineWidth: tokens.strokeWidthThick,
+      outlineColor: tokens.colorStrokeFocus2,
+      outlineOffset: `calc(-1 * ${tokens.strokeWidthThick})`,
+    },
   },
   // The bar and the rail: the icon over its label. The bar's tabs share its width.
   stacked: { flexDirection: 'column', rowGap: tokens.spacingVerticalXXS, fontSize: tokens.fontSizeBase200 },

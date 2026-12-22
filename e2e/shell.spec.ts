@@ -1,5 +1,11 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { more, appHooks } from './helpers';
+
+/** A visible element's box. `boundingBox()` alone is null while the layout is still settling after a resize or reload. */
+async function box(locator: Locator) {
+  await expect(locator).toBeVisible();
+  return (await locator.boundingBox())!;
+}
 
 // Silo: App shell and navigation. Run alone with `pnpm e2e --grep @shell`.
 appHooks();
@@ -14,9 +20,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       await page.getByRole('button', { name: 'Get started' }).click();
       await expect(page.getByRole('button', { name: 'Try with sample data' })).toBeVisible();
       await expect(page.getByRole('button', { name: 'Use an existing data folder' })).toHaveCount(0); // folder access is app-only
-      expect(
-        (await page.getByRole('button', { name: 'Try with sample data' }).boundingBox())!.height,
-      ).toBeGreaterThanOrEqual(48);
+      expect((await box(page.getByRole('button', { name: 'Try with sample data' }))).height).toBeGreaterThanOrEqual(48);
       expect(await page.locator('body').innerText()).not.toMatch(/\p{Extended_Pictographic}/u);
       await page.getByRole('button', { name: 'Try with sample data' }).click();
       await expect(page.locator('h3')).toContainText('Underhand Lat Pulldown');
@@ -30,9 +34,9 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       const nav = page.getByRole('navigation', { name: 'Main' });
       await expect(nav.getByRole('link')).toHaveCount(3);
       for (const name of ['Train', 'Results', 'More']) {
-        const box = (await nav.getByRole('link', { name, exact: true }).boundingBox())!;
-        expect(box.height).toBeGreaterThanOrEqual(48);
-        expect(box.x + box.width).toBeLessThanOrEqual(360);
+        const b = await box(nav.getByRole('link', { name, exact: true }));
+        expect(b.height).toBeGreaterThanOrEqual(48);
+        expect(b.x + b.width).toBeLessThanOrEqual(360);
       }
       await more(page, /^Splits/);
       await expect(nav.getByRole('link', { name: 'More', exact: true })).toHaveAttribute('aria-current', 'page'); // More stays active on its child routes
@@ -62,7 +66,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       await page.goto('/#/exercises/new');
       await page.getByLabel('Name', { exact: true }).fill('Toast Check');
       await page.getByRole('button', { name: 'Add exercise' }).click();
-      const toast = (await page.getByRole('status', { name: 'Notification' }).boundingBox())!;
+      const toast = await box(page.getByRole('status', { name: 'Notification' }));
       expect(toast.y).toBeLessThan(page.viewportSize()!.height / 4);
     });
 
@@ -188,7 +192,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       await page.setViewportSize({ width: 360, height: 740 });
       const tab = nav(page).getByRole('link', { name: 'More', exact: true });
       await expect(tab.locator('svg')).toBeVisible();
-      const b = (await tab.boundingBox())!;
+      const b = await box(tab);
       expect(b.x + b.width).toBeGreaterThan(360 - 130); // the last of three, at the bottom right
       await tab.click();
       await expect(page).toHaveURL(/#\/more$/);
@@ -199,7 +203,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       for (const [name, href] of rows) {
         const link = main.getByRole('link', { name, exact: true });
         await expect(link).toHaveAttribute('href', href);
-        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+        expect((await box(link)).height).toBeGreaterThanOrEqual(48);
       }
     });
 
@@ -236,7 +240,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
         localStorage.setItem('tallylift.settings', JSON.stringify({ theme: 'dark', leftHanded: true })),
       );
       await page.reload();
-      const b = (await nav(page).getByRole('link', { name: 'More', exact: true }).boundingBox())!;
+      const b = await box(nav(page).getByRole('link', { name: 'More', exact: true }));
       expect(b.x).toBeLessThan(130);
       await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
       await more(page, /^Settings/);
@@ -255,9 +259,9 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
     test('360 x 740: a bottom bar with three tabs', async ({ page }) => {
       await page.setViewportSize({ width: 360, height: 740 });
       await expect(nav(page).getByRole('link')).toHaveText(['Train', 'Results', 'More']);
-      const box = (await nav(page).boundingBox())!;
-      expect(box.y + box.height).toBeCloseTo(740, 0); // along the bottom
-      expect(box.width).toBe(360);
+      const b = await box(nav(page));
+      expect(b.y + b.height).toBeCloseTo(740, 0); // along the bottom
+      expect(b.width).toBe(360);
     });
 
     test('820 x 1180: a rail on the left with the same three, content centred at most 720 px wide', async ({
@@ -265,12 +269,12 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
     }) => {
       await page.setViewportSize({ width: 820, height: 1180 });
       await expect(nav(page).getByRole('link')).toHaveText(['Train', 'Results', 'More']);
-      const box = (await nav(page).boundingBox())!;
-      expect(box.x).toBe(0);
-      expect(box.width).toBeLessThan(120);
-      expect(box.height).toBeGreaterThan(1000); // down the side
+      const b = await box(nav(page));
+      expect(b.x).toBe(0);
+      expect(b.width).toBeLessThan(120);
+      expect(b.height).toBeGreaterThan(1000); // down the side
       await page.goto('/#/more');
-      const main = (await page.getByRole('main').boundingBox())!;
+      const main = await box(page.getByRole('main'));
       expect(main.width).toBeLessThanOrEqual(720);
     });
 
@@ -278,8 +282,9 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       await page.setViewportSize({ width: 1280, height: 800 });
       await expect(nav(page).getByRole('link')).toHaveText(['Train', 'Results', ...MORE_ITEMS]);
       await expect(nav(page).getByRole('link', { name: 'More', exact: true })).toHaveCount(0);
-      await expect(nav(page).getByRole('heading', { level: 2 })).toHaveText(['You', 'Training', 'App']);
-      expect((await nav(page).boundingBox())!.x).toBe(0);
+      await expect(nav(page).getByRole('list', { name: /^(You|Training|App)$/ })).toHaveCount(3); // labelled lists, not headings: the page's h1 comes first
+      await expect(nav(page).getByRole('heading')).toHaveCount(0);
+      expect((await box(nav(page))).x).toBe(0);
     });
 
     for (const [size, viewport] of [
@@ -365,6 +370,22 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       }
     });
 
+    test('AI coach has the shell Back to More on a phone and none at 1280 x 800; its About still goes up to it', async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 360, height: 740 });
+      await page.goto('/#/more/coach');
+      await expect(page.getByRole('link', { name: /^Back to/ })).toHaveCount(0); // no page-drawn link beside the shell's
+      await back(page).click();
+      await expect(page).toHaveURL(/#\/more$/);
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.goto('/#/more/coach');
+      await expect(back(page)).toHaveCount(0);
+      await page.goto('/#/more/coach/about');
+      await back(page).click();
+      await expect(page).toHaveURL(/#\/more\/coach$/);
+    });
+
     test('Settings has Back to More, and developer settings Back to Settings', async ({ page }) => {
       await page.setViewportSize({ width: 360, height: 740 });
       await page.goto('/#/more/settings/developer');
@@ -381,8 +402,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       await page.evaluate(() => localStorage.setItem('tallylift.settings', JSON.stringify({ leftHanded: true })));
       await page.reload();
     };
-    const x = async (page: Page, name: string) =>
-      (await nav(page).getByRole('link', { name, exact: true }).boundingBox())!.x;
+    const x = async (page: Page, name: string) => (await box(nav(page).getByRole('link', { name, exact: true }))).x;
 
     test("the bar's order is mirrored", async ({ page }) => {
       await page.setViewportSize({ width: 360, height: 740 });
@@ -393,18 +413,18 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
 
     test('the rail is on the right', async ({ page }) => {
       await page.setViewportSize({ width: 820, height: 1180 });
-      expect((await nav(page).boundingBox())!.x).toBe(0);
+      expect((await box(nav(page))).x).toBe(0);
       await leftHanded(page);
-      const box = (await nav(page).boundingBox())!;
-      expect(box.x + box.width).toBeCloseTo(820, 0);
+      const navBox = await box(nav(page));
+      expect(navBox.x + navBox.width).toBeCloseTo(820, 0);
     });
 
     test('the sidebar is on the right', async ({ page }) => {
       await page.setViewportSize({ width: 1280, height: 800 });
-      expect((await nav(page).boundingBox())!.x).toBe(0);
+      expect((await box(nav(page))).x).toBe(0);
       await leftHanded(page);
-      const box = (await nav(page).boundingBox())!;
-      expect(box.x + box.width).toBeCloseTo(1280, 0);
+      const navBox = await box(nav(page));
+      expect(navBox.x + navBox.width).toBeCloseTo(1280, 0);
     });
   });
 
@@ -414,7 +434,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
     });
     const check = async (page: Page, name: string, side: 'right' | 'left') => {
       const add = page.getByRole('link', { name, exact: true });
-      const b = (await add.boundingBox())!;
+      const b = await box(add);
       expect(b.width).toBeGreaterThanOrEqual(48);
       expect(b.height).toBeGreaterThanOrEqual(48);
       await expect(add).not.toContainText(/\w/); // an icon, no words

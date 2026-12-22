@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { itemForRoute, MORE_ITEMS, visibleGroups } from './moreItems';
+import { itemsForRoute, MORE_ITEMS, visibleGroups } from './moreItems';
 
 const off = { syncConnected: false, flagExample: false };
 
@@ -24,25 +24,29 @@ describe('visibleGroups', () => {
   });
 });
 
-describe('itemForRoute', () => {
+describe('itemsForRoute', () => {
+  it('marks every item that shares the link, Settings and GitHub sync', () => {
+    expect(itemsForRoute('more/settings', MORE_ITEMS)).toEqual(['settings', 'githubSync']);
+  });
+
   it('finds the item whose link is the longest prefix of the route', () => {
-    expect(itemForRoute('profile', MORE_ITEMS)).toBe('profile');
-    expect(itemForRoute('profile/weight/new', MORE_ITEMS)).toBe('profile');
-    expect(itemForRoute('profile/quick-add', MORE_ITEMS)).toBe('quickAdd');
-    expect(itemForRoute('splits/Pull%20A/edit', MORE_ITEMS)).toBe('splits');
-    expect(itemForRoute('exercises', MORE_ITEMS)).toBe('exercises');
-    expect(itemForRoute('more/settings/developer', MORE_ITEMS)).toBe('settings');
-    expect(itemForRoute('more/about', MORE_ITEMS)).toBe('about');
-    expect(itemForRoute('more/coach/key', MORE_ITEMS)).toBe('aiCoach');
+    expect(itemsForRoute('profile', MORE_ITEMS)).toEqual(['profile']);
+    expect(itemsForRoute('profile/weight/new', MORE_ITEMS)).toEqual(['profile']);
+    expect(itemsForRoute('profile/quick-add', MORE_ITEMS)).toEqual(['quickAdd']);
+    expect(itemsForRoute('splits/Pull%20A/edit', MORE_ITEMS)).toEqual(['splits']);
+    expect(itemsForRoute('exercises', MORE_ITEMS)).toEqual(['exercises']);
+    expect(itemsForRoute('more/settings/developer', MORE_ITEMS)).toEqual(['settings', 'githubSync']);
+    expect(itemsForRoute('more/about', MORE_ITEMS)).toEqual(['about']);
+    expect(itemsForRoute('more/coach/key', MORE_ITEMS)).toEqual(['aiCoach']);
   });
 
   it('finds nothing on Train, Results and More', () => {
-    expect(itemForRoute('today', MORE_ITEMS)).toBeNull();
-    expect(itemForRoute('history/2026-12-08', MORE_ITEMS)).toBeNull();
-    expect(itemForRoute('more', MORE_ITEMS)).toBeNull();
+    expect(itemsForRoute('today', MORE_ITEMS)).toEqual([]);
+    expect(itemsForRoute('history/2026-12-08', MORE_ITEMS)).toEqual([]);
+    expect(itemsForRoute('more', MORE_ITEMS)).toEqual([]);
   });
 
   it('does not match a name that only starts the same way', () => {
-    expect(itemForRoute('splitsx', MORE_ITEMS)).toBeNull();
+    expect(itemsForRoute('splitsx', MORE_ITEMS)).toEqual([]);
   });
 });

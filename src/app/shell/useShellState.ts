@@ -1,7 +1,7 @@
 import { useEventCallback } from '@fluentui/react-components';
 import * as React from 'react';
 import { disconnect, isGitHubDir } from '../../data/github-sync';
-import { itemForRoute, MORE_ITEMS, useMoreGroups, type MoreItemId } from '../../features/more';
+import { itemsForRoute, MORE_ITEMS, useMoreGroups, type MoreItemId } from '../../features/more';
 import { useSettingsStore } from '../../shared/settings';
 import type { RouteContext } from '../../routes';
 import { breakpointLarge, breakpointMedium } from '../../ui';
@@ -18,8 +18,10 @@ export interface ShellState {
   dark: boolean;
   /** The destination that stays highlighted. */
   tab: ResolvedRoute['entry']['tab'];
-  /** The More item the screen belongs to, for the sidebar. */
-  currentMore: MoreItemId | null;
+  /** The More items the screen belongs to, for the sidebar. */
+  currentMore: MoreItemId[];
+  /** #/more is open but the sidebar replaces it: the shell is about to go to Profile, so it paints nothing. */
+  leaving: boolean;
   /** Where the shell's Back goes: null on a destination, from 1024 px on a sidebar item, and on a screen with its own. */
   back: string | null;
   /** Everything the open screen is rendered from. */
@@ -61,7 +63,7 @@ export function useShellState(): ShellState {
   const back = backFor(route.entry, route.params, route.route, layout, MORE_HREFS);
   const currentMore = React.useMemo(
     () =>
-      itemForRoute(
+      itemsForRoute(
         route.route,
         groups.flatMap(group => group.items),
       ),
@@ -87,5 +89,6 @@ export function useShellState(): ShellState {
       leaveGitHub,
     };
   }, [route.entry, route.params, store, dir, source, revision, bump, changeFolder, back, leaveGitHub]);
-  return { layout, leftHanded, dark, tab: route.entry.tab, currentMore, back, screen, onTrain };
+  const leaving = leavesMore(route.route, layout);
+  return { layout, leftHanded, dark, tab: route.entry.tab, currentMore, leaving, back, screen, onTrain };
 }

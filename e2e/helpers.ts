@@ -6,6 +6,7 @@ export const chip = (page: Page, n: number) => page.locator('ol[aria-label=Exerc
 /** Open a screen listed under More: through the More screen under 1024 px, straight from the sidebar from 1024 px. */
 export const more = async (page: Page, link: string | RegExp) => {
   const nav = page.getByRole('navigation', { name: 'Main' });
+  await nav.getByRole('link').first().waitFor(); // the bar or the sidebar is there before we pick one
   const tab = nav.getByRole('link', { name: 'More', exact: true });
   if (await tab.count()) {
     await tab.click();

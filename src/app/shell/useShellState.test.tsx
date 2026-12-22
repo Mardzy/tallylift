@@ -50,9 +50,9 @@ describe('useShellState', () => {
   });
 
   it('knows the More item a screen belongs to', () => {
-    expect(shellAt('#/profile/quick-add').result.current.currentMore).toBe('quickAdd');
-    expect(shellAt('#/splits/Pull%20A/edit').result.current.currentMore).toBe('splits');
-    expect(shellAt('#/today').result.current.currentMore).toBeNull();
+    expect(shellAt('#/profile/quick-add').result.current.currentMore).toEqual(['quickAdd']);
+    expect(shellAt('#/splits/Pull%20A/edit').result.current.currentMore).toEqual(['splits']);
+    expect(shellAt('#/today').result.current.currentMore).toEqual([]);
   });
 
   it('goes up for Back, and has none on Train, Results and More', () => {
@@ -73,6 +73,12 @@ describe('useShellState', () => {
     expect(location.hash).toBe('#/more');
     shellAt('#/more', 1280);
     expect(location.hash).toBe('#/profile');
+  });
+
+  it('paints nothing for #/more from 1024 px, where it only redirects, and shows it below', () => {
+    expect(shellAt('#/more', 1280).result.current.leaving).toBe(true);
+    expect(shellAt('#/more', 820).result.current.leaving).toBe(false);
+    expect(shellAt('#/profile', 1280).result.current.leaving).toBe(false);
   });
 
   it('mirrors in left-handed mode', () => {

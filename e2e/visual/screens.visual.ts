@@ -25,6 +25,8 @@ type Shot = {
   full?: boolean;
   part?: (page: Page) => Locator;
   key?: true;
+  /** Skip at this width and wider, where the screen is never shown (More, from 1024 px, is the sidebar). */
+  skipFrom?: number;
 };
 
 /** Tags for a test: its silo, plus @key when every size takes it. */
@@ -171,7 +173,7 @@ const SHOTS: Shot[] = [
     open: go('splits'),
     part: page => page.getByRole('navigation', { name: 'Main' }),
   },
-  { name: 'more', key: true, tag: '@shell', open: go('more') },
+  { name: 'more', key: true, tag: '@shell', open: go('more'), skipFrom: 1024 },
   { name: 'about', key: true, tag: '@shell', open: go('more/about') },
 ];
 
@@ -199,6 +201,7 @@ for (const [mode, settings] of Object.entries(MODES)) {
 
     for (const s of SHOTS) {
       test(`${s.name} ${mode}`, { tag: tags(s.tag, s.key) }, async ({ page }) => {
+        test.skip(s.skipFrom !== undefined && page.viewportSize()!.width >= s.skipFrom, 'never shown at this width');
         await page.goto('/');
         await startSample(page);
         await expect(heading(page)).toContainText('Underhand Lat Pulldown');

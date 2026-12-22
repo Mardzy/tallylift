@@ -14,8 +14,6 @@ const KEY_STEPS = [
 export const strings = {
   title: 'AI coach',
   back: 'Back',
-  backToMore: 'Back to More',
-  backToCoach: 'Back to AI coach',
   menuHint: 'Log and change things by typing',
 
   // The settings screen, #/more/coach

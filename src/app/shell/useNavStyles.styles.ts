@@ -6,6 +6,7 @@ export const navClassNames = {
   rail: 'tl-NavRail',
   sidebar: 'tl-NavSidebar',
   list: 'tl-Nav__list',
+  groupLabel: 'tl-Nav__groupLabel',
 };
 
 /** Above the legacy screens' sheets (which sit at 55), so the bar stays tappable. */
@@ -56,6 +57,13 @@ const useListBaseClassName = makeResetStyles({
 });
 
 const useStyles = makeStyles({
+  groupLabel: {
+    display: 'block',
+    paddingTop: tokens.spacingVerticalM,
+    paddingBottom: tokens.spacingVerticalXS,
+    paddingInline: tokens.spacingHorizontalM,
+    color: tokens.colorNeutralForeground2,
+  },
   barMirrored: { flexDirection: 'row-reverse' },
   rail: { width: railWidth },
   sidebar: { width: sidebarWidth },
@@ -84,5 +92,6 @@ export function useNavStyles(props: { mirrored: boolean; className?: string | un
       props.className,
     ),
     list: mergeClasses(navClassNames.list, list),
+    groupLabel: mergeClasses(navClassNames.groupLabel, classes.groupLabel),
   };
 }
