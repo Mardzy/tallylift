@@ -1,7 +1,7 @@
 # Releasing
 
-How the app version is set and what it means. The release workflow ([#295](https://github.com/Mardzy/tallylift/issues/295))
-adds its own steps below when it lands.
+How the app version is set, and how a tag becomes a signed APK on a GitHub Release
+([#295](https://github.com/Mardzy/tallylift/issues/295)).
 
 ## One version
 
@@ -44,3 +44,38 @@ place and break the order), and no part may have a leading zero. `pnpm version:s
 1. `pnpm version:set <x.y.z>` with a version higher than the last release.
 2. `git diff` shows four files, one line each.
 3. Commit, and open the PR. `package.json` is protected, so Paul merges it.
+
+## Cutting a release
+
+1. Bump: `pnpm version:set <x.y.z>`, open the PR, Paul merges it (see above).
+2. On `main`, tag the merge commit and push the tag:
+
+   ```sh
+   git tag v0.1.1 && git push origin v0.1.1
+   ```
+
+3. `.github/workflows/release.yml` runs. It checks the tag equals `version` in `tauri.conf.json` (it fails with the
+   two values if not), runs lint, typecheck and unit tests, builds a release-signed universal APK, and creates the
+   GitHub Release with generated notes. Below `1.0.0` the release is marked **pre-release**.
+4. The release carries `TallyLift-<version>.apk` and `TallyLift-<version>.apk.sha256`. Obtainium and the in-app update
+   row read that release. Check the download with `sha256sum -c TallyLift-<version>.apk.sha256`.
+
+A wrong tag is fixed by deleting the release and the tag (`gh release delete v0.1.1 --cleanup-tag`), fixing, and
+tagging again. Never reuse a version number that someone may have installed: `versionCode` has to rise.
+
+### Dry run
+
+Actions > release > Run workflow builds and signs the same APK and uploads it as a workflow artifact
+(`TallyLift-<version>-dry-run`, kept 7 days). It publishes nothing and needs no tag. Do this before the first tag, and
+install the artifact on a phone.
+
+### Secrets and the `release` environment
+
+The job reads four secrets from the GitHub environment `release` (Settings > Environments), made by Paul in
+[#300](https://github.com/Mardzy/tallylift/issues/300): `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
+`ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. If one is missing the build stops at once and names it; it never falls
+back to an unsigned or debug-signed APK.
+
+The environment's deployment branches and tags rule must allow the `v*` tag pattern, and also `main` if you want to
+run the dry run from there. Only the `build and publish` job uses the environment and has `contents: write`; lint,
+typecheck and tests run in a separate job with read access only.
