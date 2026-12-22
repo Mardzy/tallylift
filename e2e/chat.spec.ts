@@ -214,7 +214,7 @@ test.describe('AI coach sheet and side panel', { tag: '@chat' }, () => {
 
   test('the header has a title and a Close button of 48 px, and no New conversation yet', async ({ page }) => {
     await openChat(page);
-    await expect(page.getByRole('heading', { name: 'AI coach' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'AI coach', exact: true })).toBeVisible();
     // The conversation mounts once the athlete is known and the sheet may still be sliding in: poll for its final size.
     const size = async () => (await page.getByRole('button', { name: 'Close' }).boundingBox())!;
     await expect.poll(async () => Math.round((await size()).width)).toBeGreaterThanOrEqual(48);
@@ -285,7 +285,7 @@ test.describe('AI coach sheet and side panel', { tag: '@chat' }, () => {
     await page.setViewportSize({ width: 820, height: 900 });
     await openChat(page);
     await expect.poll(async () => Math.round((await surface(page).boundingBox())!.x)).toBe(0); // after the slide-in
-    const title = (await page.getByRole('heading', { name: 'AI coach' }).boundingBox())!;
+    const title = (await page.getByRole('heading', { name: 'AI coach', exact: true }).boundingBox())!;
     const close = (await page.getByRole('button', { name: 'Close' }).boundingBox())!;
     expect(close.x).toBeLessThan(title.x);
   });
