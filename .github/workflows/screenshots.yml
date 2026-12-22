@@ -5,9 +5,11 @@
 # - Label: add the label "update-screenshots" to the PR: every screen at every size, rewriting only the images that
 #   differ (the label is removed again when the run ends).
 # Each size is made in its own job in the Playwright image (the same one the visual check uses) and checked once
-# more there; one last job commits them all to the branch in a single commit that names the sizes. That push doesn't
-# start the check workflow (GitHub skips runs for GITHUB_TOKEN pushes); the next push to the branch does. Review the
-# new images in the PR diff.
+# more there; one last job commits them all in a single commit that names the sizes and pushes it to the scratch
+# branch screenshots/<branch>, NOT to the PR's branch. A commit by github-actions[bot] on the PR's branch leaves the
+# PR's runs at "action required" until Paul clicks Approve and run, so the thread that owns the PR adopts the images
+# instead (scripts/adopt-baselines.sh <branch>): it commits them under its own identity and pushes, which starts the
+# normal runs. Review the new images in the PR diff after that.
 name: update screenshots
 on:
   workflow_dispatch:
@@ -23,7 +25,7 @@ on:
         type: boolean
         default: false
   pull_request:
-    types: [labeled]
+    types: [labeled, closed]
 # Every label added to a PR starts this workflow. Unrelated labels get a group of their own (named by the label) so
 # they never cancel a baseline update; a newer update on the same branch cancels the older one.
 concurrency:
@@ -39,8 +41,8 @@ jobs:
   pick:
     # Never on main (baselines change only through a PR), and never from a fork (its branch can't be pushed).
     if: >-
-      (github.event_name == 'workflow_dispatch' && github.ref_name != 'main') ||
-      (github.event.label.name == 'update-screenshots' && github.event.pull_request.head.repo.full_name == github.repository)
+      (github.event_name == 'workflow_dispatch' && github.ref_type == 'branch' && github.ref_name != 'main' && !startsWith(github.ref_name, 'screenshots/')) ||
+      (github.event.label.name == 'update-screenshots' && github.event.pull_request.head.repo.full_name == github.repository && !startsWith(github.event.pull_request.head.ref, 'screenshots/'))
     runs-on: ubuntu-latest
     timeout-minutes: 3
     outputs:
@@ -130,7 +132,7 @@ jobs:
         with:
           pattern: baselines-*
           path: ${{ runner.temp }}/baselines
-      - name: Commit new baselines
+      - name: Commit new baselines to the scratch branch
         env:
           BRANCH: ${{ github.head_ref || github.ref_name }}
           MADE_FROM: ${{ needs.pick.outputs.sha }}
@@ -139,20 +141,32 @@ jobs:
           ACTOR: ${{ github.actor }}
           BASELINES: ${{ runner.temp }}/baselines
         run: |
+          SCRATCH="screenshots/$BRANCH"
           # Baselines made from an older commit may not match the branch any more: run again instead.
           if [ "$(git rev-parse HEAD)" != "$MADE_FROM" ]; then
             echo "::error::$BRANCH moved on while the baselines were being made. Run the workflow again."
             exit 1
           fi
+          # Never overwrite a real branch: the scratch name must be free, or hold an earlier baselines commit.
+          case "$BRANCH" in screenshots/*) echo "::error::Branch $BRANCH is itself under screenshots/; rename it."; exit 1;; esac
+          # Only PNG files are taken from the artifact (the update job runs the branch's code, so it could write anything).
           for s in $SIZES; do
+            if [ -n "$(find "$BASELINES/baselines-$s" ! -type d ! -name '*.png' -o -type l)" ]; then
+              echo "::error::baselines-$s holds something other than PNG files."
+              exit 1
+            fi
             rm -rf "e2e/visual/__screenshots__/$s"
             mkdir -p "e2e/visual/__screenshots__/$s"
             cp -r "$BASELINES/baselines-$s/." "e2e/visual/__screenshots__/$s/"
           done
           git config user.name "github-actions[bot]"
           git config user.email "41898729+github-actions[bot]@users.noreply.github.com"
-          git add -A e2e/visual/__screenshots__
+          git add -A -- ':(glob)e2e/visual/__screenshots__/**/*.png'
           if git diff --cached --quiet; then
+            # Drop an older scratch branch, or adopt-baselines.sh would keep asking for a rerun.
+            if git ls-remote --exit-code --heads origin "$SCRATCH" > /dev/null; then
+              git push origin --delete "$SCRATCH"
+            fi
             echo "Baselines unchanged ($SIZES)." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
@@ -162,9 +176,17 @@ jobs:
           Made in the Playwright image by the "update screenshots" workflow, started by ${ACTOR}.
           Screens: ${SCREENS:-all}.
           EOF
-          git push
+          if git fetch -q --depth=1 origin "refs/heads/$SCRATCH" 2> /dev/null; then
+            case "$(git log -1 --format=%s FETCH_HEAD)" in
+              "Update visual baselines:"*) ;;
+              *) echo "::error::$SCRATCH exists and is not a baselines branch; not overwriting it."; exit 1;;
+            esac
+          fi
+          git push --force origin "HEAD:refs/heads/$SCRATCH"
           {
-            echo "### Committed new baselines to \`$BRANCH\`"
+            echo "### New baselines are on \`$SCRATCH\`, not yet on \`$BRANCH\`"
+            echo
+            echo "Adopt them: \`scripts/adopt-baselines.sh $BRANCH\` (commits as you, then \`git push\`)."
             echo
             echo "Sizes: $SIZES. Screens: ${SCREENS:-all}."
             echo
@@ -175,6 +197,25 @@ jobs:
               echo "| $s | $(echo "$st" | grep -c '^A') | $(echo "$st" | grep -c '^M') | $(echo "$st" | grep -c '^D') |"
             done
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # A PR closed without merging leaves no use for its scratch branch (merged PRs: the thread deletes it on adopting).
+  cleanup:
+    if: github.event.action == 'closed' && !github.event.pull_request.merged && github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Delete the scratch branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          # Only a baselines commit goes: a real branch that happens to share the name stays.
+          msg=$(gh api "repos/${{ github.repository }}/commits/screenshots/$BRANCH" --jq .commit.message 2> /dev/null || true)
+          case "$msg" in
+            "Update visual baselines:"*) gh api -X DELETE "repos/${{ github.repository }}/git/refs/heads/screenshots/$BRANCH" ;;
+          esac
 
   # Runs whether the update passed, failed or was skipped, so the label never stays on the PR.
   unlabel:

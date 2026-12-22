@@ -202,7 +202,7 @@ jobs:
             echo
             echo "The \`visual-report-${{ matrix.size }}\` artifact has the expected, actual and diff image of each screen."
             echo "If the change is intended, add the \`update-screenshots\` label to the PR, or run **Actions > update screenshots**"
-            echo "on the branch with sizes \`${{ matrix.size }}\` (or \`all\`)."
+            echo "on the branch with sizes \`${{ matrix.size }}\` (or \`all\`), then run \`scripts/adopt-baselines.sh <branch>\`."
           } >> "$GITHUB_STEP_SUMMARY"
       # The HTML report shows expected, actual and diff for each failed screenshot.
       - uses: actions/upload-artifact@v4

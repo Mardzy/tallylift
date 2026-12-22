@@ -4,14 +4,19 @@ import LogSet from '../../LogSet';
 import OneOff from '../../OneOff';
 import Page from '../../Page';
 import type { Route } from '../../routes';
-import Workout from '../../Workout';
 import { strings } from './strings';
+import { TrainScreen } from './TrainScreen';
 
 const library = exercises as ExerciseNames;
 
 /** Train today, logging a workout on the spot, and Quick add. Still the screens as they are. */
 export const routes: Route[] = [
-  { path: 'today', tab: 'today', render: c => <Workout store={c.store} onSaved={c.onChanged} revision={c.revision} /> },
+  {
+    path: 'today',
+    tab: 'today',
+    titled: true,
+    render: c => <TrainScreen store={c.store} revision={c.revision} onChanged={c.onChanged} />,
+  },
   {
     path: 'oneoff',
     tab: 'today',

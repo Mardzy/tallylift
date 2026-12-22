@@ -77,8 +77,9 @@ of being written. To accept an intended change on a PR:
   (`tablet laptop`) and `screens` (a `--grep`, such as `@train`). Tick `fresh` to remake a size's folder from
   scratch, which also drops the baselines of screens that no longer exist.
 
-Each size is made in its own job, compared once more, and committed to the branch in one commit that names the sizes
-(the label is removed again). Only images that differ are rewritten, so the PR diff shows exactly the screens that
+Each size is made in its own job and compared once more. The images go in one commit to the scratch branch
+`screenshots/<branch>`, which the PR's thread adopts with `scripts/adopt-baselines.sh <branch>` as its own commit (the
+label is removed again; see [Updating screenshots](../.github/README.md#updating-screenshots)). Only images that differ are rewritten, so the PR diff shows exactly the screens that
 changed; review them there. The `visual (<size>)` CI job runs one size each, in parallel; when one fails, its
 `visual-report-<size>` artifact has the expected, actual and diff image for each screen, and its run summary says how
 to accept the change.

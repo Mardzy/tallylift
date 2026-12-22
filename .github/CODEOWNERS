@@ -7,6 +7,7 @@
 /scripts/agent-guard.ts @Mardzy
 /scripts/ci-affected.ts @Mardzy
 /scripts/factory-metrics.ts @Mardzy
+/scripts/adopt-baselines.sh @Mardzy
 /src-tauri/tauri*.conf.json @Mardzy
 /src-tauri/capabilities/ @Mardzy
 /src-tauri/gen/android/**/*.gradle @Mardzy
