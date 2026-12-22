@@ -27,10 +27,12 @@ export function useStoreProviderState() {
   });
   const onWrite = useEventCallback((path: string) => void invalidateForPath(client, path));
 
-  const store = React.useMemo(() => {
-    const fs = dir ? fsFor(dir, onPulled) : null;
-    return fs ? createFsStore(watchWrites(fs, onWrite), exercises as ExerciseNames) : null;
+  /** The folder's files, telling the queries about every write. The AI coach writes through this too. */
+  const fs = React.useMemo(() => {
+    const raw = dir ? fsFor(dir, onPulled) : null;
+    return raw ? watchWrites(raw, onWrite) : null;
   }, [dir, onPulled, onWrite]);
+  const store = React.useMemo(() => (fs ? createFsStore(fs, exercises as ExerciseNames) : null), [fs]);
   const source = React.useMemo(() => (store ? storeSource(store) : null), [store]);
 
   React.useEffect(() => {
@@ -48,7 +50,7 @@ export function useStoreProviderState() {
   });
   const changeFolder = useEventCallback(() => setDir(null));
 
-  return { dir, store, source, revision, bump, onPulled, setDir, changeFolder };
+  return { dir, fs, store, source, revision, bump, onPulled, setDir, changeFolder };
 }
 
 export type StoreProviderState = ReturnType<typeof useStoreProviderState>;
