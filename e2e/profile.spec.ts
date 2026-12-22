@@ -9,8 +9,15 @@ test.describe("Profile, settings and units", { tag: "@profile" }, () => {
     const open = async (page: Page) => {
       await more(page, /Settings/);
     };
-    /** The page background the app paints on <html> from its live theme (useDarkMode), not the saved setting. */
-    const pageBackground = (page: Page) => page.evaluate(() => document.documentElement.style.background);
+    /** The colour the page really shows: the first opaque background from a point near the left edge up to <html>. */
+    const pageBackground = (page: Page) =>
+      page.evaluate(() => {
+        for (let el: Element | null = document.elementFromPoint(2, 400); el; el = el.parentElement) {
+          const colour = getComputedStyle(el).backgroundColor;
+          if (colour !== "rgba(0, 0, 0, 0)" && colour !== "transparent") return colour;
+        }
+        return "";
+      });
 
     test("dark theme applies and persists across reload", async ({ page }) => {
       await page.setViewportSize({ width: 360, height: 740 });
@@ -92,6 +99,76 @@ test.describe("Profile, settings and units", { tag: "@profile" }, () => {
         const links = await page.locator("header a, header button, header select").evaluateAll((els) => els.filter((e) => !/^(Add |More actions|Pick a day)/.test(e.getAttribute("aria-label") ?? "")).map((e) => ({ y: e.getBoundingClientRect().y, h: e.getBoundingClientRect().height })));
         expect(links.filter((l) => l.y + l.h < 150), name).toEqual([]);
       }
+    });
+  });
+
+  test.describe("settings: units, and leaving the sample data", () => {
+    test.beforeEach(async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 740 });
+      await more(page, /Settings/);
+    });
+    const demoFiles = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem("tallylift.demoFiles") ?? "{}") as Record<string, string>);
+
+    test("theme and units are radiogroups, and changing each updates the screen", async ({ page }) => {
+      await expect(page.getByRole("radiogroup", { name: "Theme" }).getByRole("radio")).toHaveCount(3);
+      await expect(page.getByRole("radiogroup", { name: "Units" }).getByRole("radio")).toHaveCount(2);
+      await page.getByRole("radio", { name: "Imperial (lb, in)" }).click();
+      await expect(page.getByRole("radio", { name: "Imperial (lb, in)" })).toHaveAttribute("aria-checked", "true");
+      await expect(page.getByRole("radio", { name: "Metric (kg, cm)" })).toHaveAttribute("aria-checked", "false");
+      await page.getByRole("radio", { name: "Dark" }).click();
+      await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+      await expect(page.getByRole("radio", { name: "Dark" })).toHaveAttribute("aria-checked", "true");
+    });
+
+    test("on the sample data, Settings shows Reset and Stop and no folder row", async ({ page }) => {
+      await expect(page.getByRole("button", { name: "Reset sample data" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Stop using sample data" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Change data folder" })).toHaveCount(0);
+      await expect(page.getByText("Data folder")).toHaveCount(0);
+    });
+
+    test("every button is 48 px tall, 12 px apart, 20 px under the note", async ({ page }) => {
+      const reset = (await page.getByRole("button", { name: "Reset sample data" }).boundingBox())!;
+      const stop = (await page.getByRole("button", { name: "Stop using sample data" }).boundingBox())!;
+      expect(reset.height).toBe(48);
+      expect(stop.height).toBe(48);
+      expect(stop.y - (reset.y + reset.height)).toBe(12);
+      const note = (await page.getByText("You are looking at sample data").boundingBox())!;
+      expect(reset.y - (note.y + note.height)).toBeGreaterThanOrEqual(20);
+    });
+
+    test("Reset (after confirm) brings back a sample day deleted earlier, and drops one added", async ({ page }) => {
+      await page.getByRole("link", { name: "Train" }).click();
+      await page.getByRole("button", { name: "Log set 1" }).click(); // the first write saves the whole demo in localStorage
+      await expect(page.getByRole("button", { name: "Edit set 1" })).toBeVisible();
+      const day = Object.keys(await demoFiles(page)).find((k) => /\/log\/2026-12-0\d\.md$/.test(k))!;
+      expect(day).toBeTruthy();
+      await more(page, /Settings/);
+      await page.evaluate((k) => {
+        const files = JSON.parse(localStorage.getItem("tallylift.demoFiles") ?? "{}") as Record<string, string>;
+        delete files[k];
+        files[k.replace(/[^/]+$/, "2030-01-01.md")] = "added";
+        localStorage.setItem("tallylift.demoFiles", JSON.stringify(files));
+      }, day);
+      await page.reload();
+      await page.getByRole("button", { name: "Reset sample data" }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
+      expect(Object.keys(await demoFiles(page))).not.toContain(day); // Cancel changed nothing
+      await page.getByRole("button", { name: "Reset sample data" }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "Reset sample data" }).click();
+      await expect(page.getByRole("status", { name: "Notification" })).toContainText("Sample data reset");
+      const files = Object.keys(await demoFiles(page));
+      expect(files).toContain(day);
+      expect(files.some((k) => k.endsWith("2030-01-01.md"))).toBe(false);
+    });
+
+    test("Stop (after confirm) shows the welcome screen", async ({ page }) => {
+      await page.getByRole("button", { name: "Stop using sample data" }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
+      await expect(page.getByRole("button", { name: "Stop using sample data" })).toBeVisible();
+      await page.getByRole("button", { name: "Stop using sample data" }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "Stop using sample data" }).click();
+      await expect(page.getByRole("button", { name: "Get started" })).toBeVisible();
     });
   });
 

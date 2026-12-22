@@ -1,8 +1,8 @@
 import type { Route } from '../../routes';
-import SettingsScreen from '../../SettingsScreen';
 import { EditProfileScreen } from './EditProfileScreen';
 import { MeasurementFormScreen } from './MeasurementFormScreen';
 import { ProfileScreen } from './ProfileScreen';
+import { SettingsScreen } from './SettingsScreen';
 import { WeightFormScreen } from './WeightFormScreen';
 
 /** Profile and its edit screens, and Settings (which lives under More). Back from each goes up to Profile or More. */
@@ -40,7 +40,17 @@ export const routes: Route[] = [
   {
     path: 'more/settings',
     tab: 'more',
+    titled: true,
     parent: () => '#/more',
-    render: c => <SettingsScreen dir={c.dir} onChangeFolder={c.changeFolder} sync={c.sync} />,
+    render: c => (
+      <SettingsScreen
+        dir={c.dir}
+        sampleData={c.sampleData}
+        changeFolder={c.changeFolder}
+        resetSampleData={c.resetSampleData}
+        back={c.back}
+        sync={c.sync}
+      />
+    ),
   },
 ];

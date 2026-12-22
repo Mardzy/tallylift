@@ -7,6 +7,7 @@ import {
   DEMO_KEY,
   demoFs,
   fsFor,
+  isSampleData,
   readDataDir,
   saveDemoFiles,
   writeDataDir,
@@ -27,6 +28,24 @@ describe('the data folder path', () => {
     expect(readDataDir()).toBe('/data/tallylift');
     writeDataDir(null);
     expect(readDataDir()).toBeNull();
+  });
+});
+
+describe('isSampleData', () => {
+  it('is the browser demo or the app folder, started without a first-run kind', () => {
+    expect(isSampleData({ dir: BROWSER_DIR, firstRun: null, appDir: null })).toBe(true);
+    expect(isSampleData({ dir: '/app', firstRun: null, appDir: '/app' })).toBe(true);
+  });
+
+  it('is not once the wizard or an empty start chose the folder', () => {
+    expect(isSampleData({ dir: BROWSER_DIR, firstRun: 'wizard', appDir: null })).toBe(false);
+    expect(isSampleData({ dir: '/app', firstRun: 'empty', appDir: '/app' })).toBe(false);
+  });
+
+  it('is not a picked folder, a GitHub folder, no folder, or an app folder not yet known', () => {
+    expect(isSampleData({ dir: '/mine', firstRun: null, appDir: '/app' })).toBe(false);
+    expect(isSampleData({ dir: '/app', firstRun: null, appDir: null })).toBe(false);
+    expect(isSampleData({ dir: null, firstRun: null, appDir: '/app' })).toBe(false);
   });
 });
 
