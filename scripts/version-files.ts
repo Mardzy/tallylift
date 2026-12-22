@@ -17,7 +17,8 @@ export const VERSION_FILES: Record<string, RegExp> = {
   'src-tauri/Cargo.lock': CARGO_LOCK_VERSION,
 };
 
-export const SEMVER = /^\d+\.\d+\.\d+$/;
+// No leading zeros, and minor and patch stay below 1000 because Android's versionCode is major*1000000 + minor*1000 + patch.
+export const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})$/;
 
 export function versionIn(text: string, pattern: RegExp): string | undefined {
   return pattern.exec(text)?.[2];
@@ -34,7 +35,8 @@ export function readVersions(): Record<string, string | undefined> {
 }
 
 export function setVersion(version: string): void {
-  if (!SEMVER.test(version)) throw new Error(`Version must look like 1.2.3, got "${version}"`);
+  if (!SEMVER.test(version))
+    throw new Error(`Version must look like 1.2.3 (no leading zeros, minor and patch below 1000), got "${version}"`);
   const edits = Object.entries(VERSION_FILES).map(([file, re]) => {
     const text = readFileSync(path(file), 'utf8');
     if (versionIn(text, re) === undefined) throw new Error(`No version found in ${file}`);

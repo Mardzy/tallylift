@@ -9,6 +9,12 @@ describe('app version', () => {
     expect(new Set(Object.values(versions)).size, JSON.stringify(versions)).toBe(1);
   });
 
+  it('accepts only versions that give Android a rising versionCode', () => {
+    for (const ok of ['0.1.0', '1.20.300', '0.999.999']) expect(ok).toMatch(SEMVER);
+    for (const bad of ['01.2.3', '1.02.3', '1.2.03', '0.1000.0', '0.1.1000', '1.2', '1.2.3-alpha'])
+      expect(bad).not.toMatch(SEMVER);
+  });
+
   it('is rewritten in place and nothing else changes', () => {
     const toml = '[package]\nname = "tallylift"\nversion = "0.1.0"\n\n[dependencies]\nserde = { version = "1" }\n';
     const re = VERSION_FILES['src-tauri/Cargo.toml']!;

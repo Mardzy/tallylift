@@ -36,7 +36,8 @@ Tauri computes it as `major * 1,000,000 + minor * 1,000 + patch`:
 | `1.0.0` | 1000000 |
 
 Because it is derived, there is no second number to keep in step. It only rises if the version does, so every release
-needs a higher `x.y.z` than the last, and `minor` and `patch` must stay below 1000.
+needs a higher `x.y.z` than the last. `minor` and `patch` must stay below 1000 (a larger one would spill into the next
+place and break the order), and no part may have a leading zero. `pnpm version:set` rejects both.
 
 ## Bumping
 
