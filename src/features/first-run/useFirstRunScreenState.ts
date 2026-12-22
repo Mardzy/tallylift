@@ -21,7 +21,10 @@ export function useFirstRunScreenState({ canPickFolder, onSample, onFolder, onSt
     recordDisclaimerAck();
     setScreen('start');
   }, []);
-  const toWelcome = React.useCallback(() => setScreen('welcome'), []);
+  const toWelcome = React.useCallback(() => {
+    setError(null);
+    setScreen('welcome');
+  }, []);
   const toStart = React.useCallback(() => setScreen('start'), []);
   const toGitHub = React.useCallback(() => setScreen('github'), []);
   const build = React.useCallback(() => run(() => onStart({ '.coach.json': COACH('me') }, 'wizard')), [run, onStart]);

@@ -69,6 +69,15 @@ describe('useFirstRunScreenState', () => {
     expect(result.current.error).toBeNull();
   });
 
+  it('clears a failed start when going back to the welcome screen', async () => {
+    const onSample = vi.fn().mockRejectedValue(new Error('no disk'));
+    const { result } = renderHook(() => useFirstRunScreenState(props({ onSample })));
+    await act(async () => result.current.trySample());
+    act(() => result.current.toWelcome());
+    expect(result.current.error).toBeNull();
+    expect(result.current.screen).toBe('welcome');
+  });
+
   it('offers the folder only where one can be picked, and not on Android', () => {
     expect(renderHook(() => useFirstRunScreenState(props({ canPickFolder: false }))).result.current.canPickFolder).toBe(
       false,

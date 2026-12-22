@@ -4,7 +4,6 @@ export const strings = {
   getStarted: 'Get started',
   startTitle: 'How do you want to start?',
   startLead: 'Pick one. You can change everything later.',
-  startLabel: 'Ways to start',
   back: 'Back',
   build: 'Build my split',
   buildNote: "Set up your own, or start on full body if you're not sure. You can leave at any step and come back.",
@@ -18,5 +17,4 @@ export const strings = {
   sampleNote: 'See the app with made-up training history.',
   folder: 'Use an existing data folder',
   folderNote: 'Open a coach data folder on this computer.',
-  errorLabel: 'Could not start',
 };

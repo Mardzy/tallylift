@@ -1,5 +1,5 @@
 import { makeResetStyles, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
-import { iconTileSize, tapTarget } from '../tokens';
+import { disabledOpacity, iconTileSize, tapTarget } from '../tokens';
 
 export const listRowClassNames = { root: 'tl-ListRow' };
 
@@ -45,7 +45,11 @@ const useStyles = makeStyles({
     ':visited': { color: tokens.colorNeutralForeground1 },
     ':hover': { textDecorationLine: 'none', backgroundColor: tokens.colorNeutralBackground1Hover },
     ':active': { backgroundColor: tokens.colorNeutralBackground1Pressed },
-    ':disabled': { backgroundColor: tokens.colorTransparentBackground, color: tokens.colorNeutralForegroundDisabled },
+    ':disabled': {
+      backgroundColor: tokens.colorTransparentBackground,
+      color: tokens.colorNeutralForegroundDisabled,
+      opacity: disabledOpacity,
+    },
   },
   current: {
     backgroundColor: tokens.colorNeutralBackground1Selected,
