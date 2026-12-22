@@ -53,6 +53,13 @@ describe('the coach store', () => {
     expect(saved.state).toEqual({ apiKey: 'sk-ant-one', model: DEFAULT_MODEL, aboutSeen: false });
   });
 
+  it('remembers where to return to and whether the chat reopens there, until it is cleared', () => {
+    setReturnTo('#/today', { reopenChat: true });
+    expect(useCoachStore.getState()).toMatchObject({ returnTo: '#/today', reopenChat: true });
+    setReturnTo(null);
+    expect(useCoachStore.getState()).toMatchObject({ returnTo: null, reopenChat: false });
+  });
+
   it('reads the key back after a reload', async () => {
     localStorage.setItem(COACH_KEY, JSON.stringify({ state: { apiKey: 'sk-ant-kept', model: 'bad' }, version: 1 }));
     await useCoachStore.persist.rehydrate();

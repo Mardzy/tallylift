@@ -35,6 +35,6 @@ export const STEP_LIMIT: NoticeSpec = { intent: 'info', action: null };
 export function noticeFor(item: ChatItem): NoticeSpec | null {
   if (item.kind === 'error') return BY_ERROR[item.code];
   if (item.kind === 'stepLimit') return STEP_LIMIT;
-  if (item.kind === 'failed') return BY_GUARD[item.code] ?? null;
+  if (item.kind === 'failed') return item.read ? null : (BY_GUARD[item.code] ?? null);
   return null;
 }

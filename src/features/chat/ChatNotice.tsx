@@ -15,7 +15,11 @@ export function ChatNotice({ item }: { item: ChatItem }) {
   const candidates = item.kind === 'failed' ? item.candidates : undefined;
   return (
     <div className={classes.root}>
-      <MessageBar intent={spec.intent} role="status" layout={candidates ? 'multiline' : 'auto'}>
+      <MessageBar
+        intent={spec.intent}
+        role={spec.intent === 'error' ? 'alert' : 'status'}
+        layout={candidates ? 'multiline' : 'auto'}
+      >
         <MessageBarBody>
           {noticeText(item)}
           {candidates && (

@@ -1,5 +1,6 @@
 // The AI coach conversation as data (#169): what the transcript shows, in order. No sentences here (Code rule 3):
 // the components of #175, #176 and #131 turn codes into text.
+import { noticeFor } from './notices';
 import type { ErrorCode } from '../../../lib/agent/client';
 import type { LoopEvent, LoopResult } from '../../../lib/agent/loop';
 import type { ProposalReason } from '../../../lib/agent/tools/write';
@@ -23,7 +24,7 @@ export type ChatItem =
   /** A write waiting for Apply (`proposal` is the id `AgentWrites.proposal` reads). */
   | { key: string; kind: 'proposal'; proposal: string; reason: ProposalReason; state: ProposalState }
   /** A call that failed; `code` is a tool failure code. */
-  | { key: string; kind: 'failed'; tool: string; code: string; candidates?: string[] }
+  | { key: string; kind: 'failed'; tool: string; code: string; candidates?: string[]; read?: true }
   | { key: string; kind: 'error'; code: ErrorCode; retryAfter?: number }
   /** Claude was cut off after too many steps. */
   | { key: string; kind: 'stepLimit' };
@@ -74,7 +75,8 @@ export function applyEvent(items: ChatItem[], event: LoopEvent, key: string): Ch
     }
     case 'proposal':
       return [...items, { key, kind: 'proposal', proposal: event.id, reason: event.reason, state: 'waiting' }];
-    case 'failed':
+    case 'failed': {
+      const candidates = event.read ? undefined : candidatesOf(event.detail);
       return [
         ...items,
         {
@@ -82,9 +84,11 @@ export function applyEvent(items: ChatItem[], event: LoopEvent, key: string): Ch
           kind: 'failed',
           tool: event.tool,
           code: event.code,
-          ...(candidatesOf(event.detail) && { candidates: candidatesOf(event.detail) }),
-        } as ChatItem,
+          ...(event.read && { read: true as const }),
+          ...(candidates && { candidates }),
+        },
       ];
+    }
   }
 }
 
@@ -132,5 +136,5 @@ export function lastUserText(items: ChatItem[]): string | null {
 
 /** The transcript without its error notices: a retry replaces them with whatever comes next. */
 export function withoutNotices(items: ChatItem[]): ChatItem[] {
-  return items.filter(item => item.kind !== 'error');
+  return items.filter(item => noticeFor(item) === null);
 }

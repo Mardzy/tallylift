@@ -49,7 +49,7 @@ test.describe('AI coach settings', { tag: '@chat' }, () => {
 
   test('More has an AI coach row; with no key it says Not set up and Set up opens About', async ({ page }) => {
     await more(page, /AI coach/);
-    await expect(page).toHaveURL(/#\/more\/coach$/);
+    await expect(page).toHaveURL(/#\/more\/coach\/(about|key)$/);
     await expect(page.getByRole('heading', { name: 'AI coach', level: 1 })).toBeVisible();
     await expect(page.getByText('Not set up')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Remove key' })).toHaveCount(0);
@@ -86,7 +86,7 @@ test.describe('AI coach settings', { tag: '@chat' }, () => {
     await page.goto('/#/more/coach/key');
     await expect(page).toHaveURL(/#\/more\/coach\/about$/);
     await page.getByRole('link', { name: 'Back', exact: true }).click();
-    await expect(page).toHaveURL(/#\/more\/coach$/);
+    await expect(page).toHaveURL(/#\/more\/coach\/(about|key)$/);
     await page.getByRole('link', { name: 'Back', exact: true }).click();
     await expect(page).toHaveURL(/#\/more$/);
   });
@@ -105,7 +105,7 @@ test.describe('AI coach settings', { tag: '@chat' }, () => {
     await mockAnthropic(page, 200);
     await page.getByLabel('Anthropic API key').fill(KEY);
     await page.getByRole('button', { name: 'Check and save' }).click();
-    await expect(page).toHaveURL(/#\/more\/coach$/);
+    await expect(page).toHaveURL(/#\/more\/coach\/(about|key)$/);
     await expect(page.getByRole('status').getByText('Key checked. The AI coach is ready')).toBeVisible();
     await expect(page.getByText('Ready', { exact: true })).toBeVisible();
     await expect(page.getByText('Opus 5.5 · key ending x7Qa')).toBeVisible();
@@ -623,7 +623,7 @@ test.describe('AI coach states', { tag: '@chat' }, () => {
     await expect(sheet).toBeHidden();
     await openChat(page);
     await page.getByRole('button', { name: 'Set up the AI coach' }).click();
-    await expect(page).toHaveURL(/#\/more\/coach$/);
+    await expect(page).toHaveURL(/#\/more\/coach\/(about|key)$/);
     await expect(sheet).toBeHidden();
   });
 
@@ -677,13 +677,34 @@ test.describe('AI coach states', { tag: '@chat' }, () => {
     await expect(page.getByRole('heading', { name: 'What did you do, or what do you need?' })).toBeVisible();
   });
 
-  test('a command that finds nothing says nothing was written', async ({ page }) => {
+  test('a bad key: Fix the key checks a new one and returns to the chat, which still has the conversation', async ({
+    page,
+  }) => {
+    await mockAnthropic(page, 200);
+    await ask(page, [{ status: 401 }]);
+    await expect(log(page).getByText("Anthropic didn't accept your API key.")).toBeVisible();
+    await page.getByRole('button', { name: 'Fix the key' }).click();
+    await expect(page).toHaveURL(/#\/more\/coach\/key$/);
+    await page.getByLabel('Anthropic API key').fill('sk-ant-e2e-new-key-4t3x');
+    await page.getByRole('button', { name: 'Check and save' }).click();
+    await expect(page.getByRole('dialog', { name: 'AI coach' })).toBeVisible();
+    await expect(log(page).getByText('Bench 80 for 8')).toBeVisible();
+  });
+
+  test('a command that finds nothing: the notice offers the names it found, and a button sends one', async ({
+    page,
+  }) => {
     const before = await actual(page);
     await ask(page, [
-      { tools: [['log_sets', { exercise: 'Bench Pres', sets: [{ load: 80, reps: 8 }] }]] },
-      { text: 'I could not find it.' },
+      // 2026-12-04's workout is done, so a set with no exercise named has nowhere to go: its exercises are the candidates.
+      { tools: [['log_sets', { date: '2026-12-04', sets: [{ load: 80, reps: 8 }] }]] },
+      { text: 'Which one did you mean?' },
+      { text: 'Logged.' },
     ]);
-    await expect(log(page).getByText('I could not find it.')).toBeVisible();
+    await expect(log(page).getByText(/nothing was written/)).toBeVisible();
     expect(await actual(page)).toBe(before);
+    await log(page).getByRole('button', { name: 'Cable Curl' }).click();
+    await expect(log(page).getByText('Logged.')).toBeVisible();
+    await expect(log(page).getByText(/nothing was written/)).toHaveCount(0);
   });
 });
