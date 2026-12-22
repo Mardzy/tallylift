@@ -54,7 +54,7 @@ const useStyles = makeStyles({
     rowGap: tokens.spacingVerticalXXS,
   },
   // Fluent's Text sets its own text-align, so a mirrored row pins its lines to the right edge instead.
-  textMirrored: { alignItems: 'flex-end' },
+  textMirrored: { alignItems: 'flex-end', textAlign: 'right' },
   secondary: { color: tokens.colorNeutralForeground2 },
   trailing: { flexShrink: '0', color: tokens.colorNeutralForeground2 },
   chevron: { color: tokens.colorNeutralForeground3 },

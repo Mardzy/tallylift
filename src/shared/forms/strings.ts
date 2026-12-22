@@ -17,6 +17,11 @@ export const formMessages = {
   'form.weight.tooHigh': p => `Weight is too high. Enter ${range(p)}`,
   'form.height.tooLow': p => `Height is too low. Enter ${range(p)}`,
   'form.height.tooHigh': p => `Height is too high. Enter ${range(p)}`,
+  'form.date.invalid': 'Enter a real date as dd/mm/yyyy',
+  'form.date.future': "The date can't be in the future",
+  'form.birthDate.tooOld': 'Date of birth is too far back',
+  'form.birthDate.tooYoung': 'You must be at least 10',
+  'form.goals.tooLong': 'Each goal must be under 200 characters',
   'form.measurement.tooLow': p => `Measurement is too low. Enter ${range(p)}`,
   'form.measurement.tooHigh': p => `Measurement is too high. Enter ${range(p)}`,
 } as const satisfies Record<string, Message>;

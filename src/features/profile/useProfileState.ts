@@ -8,13 +8,13 @@ import { showToast } from '../../toast';
 import { buildProfileView, type ProfileView } from './profileView';
 import { strings } from './strings';
 
-interface LoadedProfile {
+export interface LoadedProfile {
   athlete: string;
   profile: Profile;
 }
 
 /** Under `data`, so a completed sync, the window regaining focus and a legacy write all refetch it. */
-const profileKey = ['data', 'profile'] as const;
+export const profileKey = ['data', 'profile'] as const;
 
 /** What the state hook needs from the app. */
 export interface ProfileOptions {
@@ -42,17 +42,22 @@ export interface ProfileState {
 type Entries = Pick<Profile, 'weights' | 'measurements'>;
 const FIELD = { weight: 'weights', measurement: 'measurements' } as const satisfies Record<EntryKind, keyof Entries>;
 
-/** Loads the profile, and deletes a bodyweight or measurement entry with an Undo that puts it back. */
-export function useProfileState({ store }: ProfileOptions): ProfileState {
-  const client = useQueryClient();
-  const { units, leftHanded } = useSettings();
-  const query = useQuery<LoadedProfile, Error>({
+/** The default athlete's profile.md, read again whenever something invalidates it. */
+export function useProfileQuery(store: WritableStore) {
+  return useQuery<LoadedProfile, Error>({
     queryKey: profileKey,
     queryFn: async () => {
       const who = await store.defaultAthlete();
       return { athlete: who, profile: parseProfile(await store.readProfileMd(who)) };
     },
   });
+}
+
+/** Loads the profile, and deletes a bodyweight or measurement entry with an Undo that puts it back. */
+export function useProfileState({ store }: ProfileOptions): ProfileState {
+  const client = useQueryClient();
+  const { units, leftHanded } = useSettings();
+  const query = useProfileQuery(store);
   const [pending, setPending] = React.useState<ProfileState['pending']>(null);
   const [failure, setFailure] = React.useState<string | null>(null);
   const athlete = query.data?.athlete;

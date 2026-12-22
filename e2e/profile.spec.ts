@@ -175,6 +175,47 @@ test.describe("Profile, settings and units", { tag: "@profile" }, () => {
     });
   });
 
+  test.describe("Edit profile form", () => {
+    test("action row: 48 px buttons, 12 px between them, at least 20 px after the fields; Back and Cancel go to Profile", async ({ page }) => {
+      for (const width of [360, 600]) {
+        await page.setViewportSize({ width, height: 740 });
+        await page.goto("/#/profile/edit");
+        const save = (await page.getByRole("button", { name: "Save changes" }).boundingBox())!;
+        const cancel = (await page.getByRole("link", { name: "Cancel" }).boundingBox())!;
+        const goals = (await page.getByLabel("Goals").boundingBox())!;
+        expect(save.height).toBe(48);
+        expect(cancel.height).toBe(48);
+        const gap = width < 420 ? Math.abs(cancel.y - (save.y + save.height)) : Math.abs(save.x - (cancel.x + cancel.width));
+        expect(gap).toBe(12);
+        expect(Math.min(save.y, cancel.y) - (goals.y + goals.height)).toBeGreaterThanOrEqual(20);
+      }
+      await page.getByRole("link", { name: "Cancel" }).click();
+      await expect(page.getByRole("heading", { level: 1, name: "Profile" })).toBeVisible();
+      await page.goto("/#/profile/edit");
+      await expect(page.getByRole("link", { name: "Back" })).toHaveAttribute("href", "#/profile");
+    });
+
+    test("asks before leaving with unsaved changes, and not after saving", async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 740 });
+      await page.goto("/#/profile/edit");
+      await page.getByLabel("Goals").fill("Squat 140 kg");
+      await page.getByRole("link", { name: "Back" }).click();
+      await expect(page.getByRole("dialog")).toContainText("Discard your changes?");
+      await page.getByRole("button", { name: "Keep editing" }).click();
+      await expect(page.getByLabel("Goals")).toHaveValue("Squat 140 kg");
+      await page.getByRole("button", { name: "Save changes" }).click();
+      await expect(page.getByRole("region", { name: "About you" })).toContainText("Squat 140 kg");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+    });
+
+    test("the date picker fills the date of birth", async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 740 });
+      await page.goto("/#/profile/edit");
+      await page.locator('input[type="date"]').fill("1990-06-15");
+      await expect(page.getByLabel("Date of birth", { exact: true })).toHaveValue("15/06/1990");
+    });
+  });
+
   test.describe("Units setting", () => {
     test.beforeEach(async ({ page }) => { await page.setViewportSize({ width: 360, height: 740 }); });
     test("imperial converts Today, exercise detail and logging; files stay in kg", async ({ page }) => {
@@ -296,7 +337,7 @@ test.describe("Profile, settings and units", { tag: "@profile" }, () => {
       }
       await page.getByLabel("Height (ft and in)").fill("5 12"); // 12 inches is not a valid remainder
       await page.getByRole("button", { name: "Save changes" }).click();
-      await expect(page.getByRole("alert")).toContainText("Height must be");
+      await expect(page.getByRole("alert")).toContainText("Enter a number");
       await page.getByLabel("Height (ft and in)").fill("5'11\"");
       await page.getByRole("button", { name: "Save changes" }).click();
       await expect(about).toContainText("5'11\"");
@@ -329,12 +370,12 @@ test.describe("Profile, settings and units", { tag: "@profile" }, () => {
       {
         units: "metric", radio: /Metric/, w: "kg", l: "cm", weight: "80.5", height: "180.5", heightField: "Height (cm)", heightShown: "180.5 cm",
         sizes: ["38", "118.5", "100", "84.5", "99", "35.5", "36", "59", "60.5", "38"], filed: { weight: "80.5", height: "180.5", waist: "84.5" },
-        tooBig: { weight: ["400.5", "Weight must be 20 to 400 kg"], height: ["250.5", "Height must be 90 to 250 cm"], size: ["250.5", "Calf must be 10 to 250 cm"] },
+        tooBig: { weight: ["400.5", "Weight must be 20 to 400 kg"], height: ["250.5", "Height is too high. Enter 90 to 250 cm"], size: ["250.5", "Calf must be 10 to 250 cm"] },
       },
       {
         units: "imperial", radio: /Imperial/, w: "lb", l: "in", weight: "177.5", height: `5'11.5"`, heightField: "Height (ft and in)", heightShown: `5'11.5"`,
         sizes: ["15", "46.5", "39.4", "33.3", "39", "14", "14.2", "23.2", "23.8", "15"], filed: { weight: "80.51", height: "181.61", waist: "84.58" },
-        tooBig: { weight: ["881", "Weight must be 45 to 880 lb"], height: [`8'3"`, `Height must be 2'11" to 8'2"`], size: ["98.5", "Calf must be 4 to 98 in"] },
+        tooBig: { weight: ["881", "Weight must be 45 to 880 lb"], height: [`8'3"`, "Height is too high. Enter 35 to 98 in"], size: ["98.5", "Calf must be 4 to 98 in"] },
       },
     ] as const;
 
