@@ -40,7 +40,28 @@ Rust crate `tauri-plugin-keyring-store`, JS package `tauri-plugin-keyring-store-
 
 ## Check on a phone
 
-Not testable in CI. After #314 lands, step 4 of
-[`android-device-checklist.md`](android-device-checklist.md) covers connecting, closing, reopening, and syncing.
-For #313 alone, a trivial check is a debug build calling `setPasswords([{ account: 'tallylift.test', secret: 'x' }])`
-then `getPasswords(['tallylift.test'])` from the WebView console (`chrome://inspect`).
+Not testable in CI. For #313 alone, use a debug build (`pnpm android:build:debug`, install it, open
+`chrome://inspect` on the desktop and inspect the app's WebView). `setPasswords` and friends are module exports, not
+globals, and `withGlobalTauri` is off, so call the plugin's commands directly (the argument names are the Rust ones):
+
+```js
+const invoke = window.__TAURI_INTERNALS__.invoke;
+await invoke('plugin:keyring-store|set_passwords', { entries: [{ account: 'tallylift.test', secret: 'hello' }] });
+await invoke('plugin:keyring-store|get_passwords', { accounts: ['tallylift.test'] }); // ["hello"]
+```
+
+Then **force-stop the app and reopen it**, inspect again and run only the `get_passwords` line: it must still return
+`["hello"]`. Clean up with
+`await invoke('plugin:keyring-store|delete_passwords', { accounts: ['tallylift.test'] })`; a second `get_passwords`
+returns `[null]`. After #314 lands, step 4 of [`android-device-checklist.md`](android-device-checklist.md) covers the
+real flow (connect, close, reopen, sync).
+
+## Limits to know
+
+- **No per-key scope.** The plugin can't limit which accounts the web code reads, so any script running in the WebView
+  could read every stored secret. The real protection is the Content Security Policy (#246) that keeps foreign
+  scripts out of the WebView, plus one module owning the key names (#314). Treat #246 as a prerequisite for putting
+  real secrets in the store.
+- **The app id scopes the stored keys.** Android keeps them in the app's own `SharedPreferences` and Keystore, so a
+  different application id (for example the move to `app.tallylift`, #296) is a different app with an empty store.
+  Nothing is stored yet, so nothing is lost today; after #314 a changed id means entering the tokens again.

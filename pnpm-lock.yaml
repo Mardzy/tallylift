@@ -181,6 +181,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+overrides:
+  tauri-plugin-keyring-store-api>@tauri-apps/api: 2.13.0
+
 pnpmfileChecksum: sha256-TDdr2Cade3/ijPB6JDnBPpRroGEO/pof/2aTicEprOI=
 
 importers:
@@ -1816,9 +1819,6 @@ packages:
     peerDependenciesMeta:
       '@types/react':
         optional: true
-
-  '@tauri-apps/api@2.11.0':
-    resolution: {integrity: sha512-7CinYODhky9lmO23xHnUFv0Xt43fbtWMyxZcLcRBlFkcgXKuEirBvHpmtJ89YMhyeGcq20Wuc47Fa4XjyniywA==}
 
   '@tauri-apps/api@2.13.0':
     resolution: {integrity: sha512-O0uLpOZcFxbHMtkSv8sE6WNTuoUu4pOHtKQn0R6GPAFNJaOgaFa+LrR3emw1jRWA9ebVC8PZUS3Q2p881yFNrA==}
@@ -5175,8 +5175,6 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.3.4
 
-  '@tauri-apps/api@2.11.0': {}
-
   '@tauri-apps/api@2.13.0': {}
 
   '@tauri-apps/cli-darwin-arm64@2.13.1':
@@ -6772,7 +6770,7 @@ snapshots:
 
   tauri-plugin-keyring-store-api@0.3.2:
     dependencies:
-      '@tauri-apps/api': 2.11.0
+      '@tauri-apps/api': 2.13.0
 
   tinybench@6.2.5: {}
 
