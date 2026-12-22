@@ -133,6 +133,8 @@ export function useChatState(options: ChatOptions): ChatState {
     await run(signal => loop.resume(proposal, decision, signal));
     // An apply that reported no action did not go through: its failure is already in the transcript.
     setItems(list => failUnsettled(list, proposal));
+    // The pressed button left the page with its card: keep the person's place by going back to the composer.
+    composer.focusComposer();
   });
 
   const undo = useUndoState({ latest, generation, queryClient, setItems });

@@ -49,6 +49,27 @@ describe('proposalText', () => {
     ).toBe('Add bodyweight 82.4 kg?');
   });
 
+  it('shows what the person saw and what it becomes for a changed set, and a real minus', () => {
+    const text = proposalText(
+      [
+        {
+          tool: 'edit_set',
+          input: { exercise: 'Bench Press', set: 2, reps: 9, load: 60, expected: { load: 60, reps: 8 } },
+        },
+      ],
+      'untyped_numbers',
+      'metric',
+    );
+    expect(text.title).toBe('Change Bench Press set 2 to 60 kg × 9?');
+    expect(text.lines).toEqual(['− 60 kg × 8', '+ 60 kg × 9']);
+    const bw = proposalText(
+      [{ tool: 'log_sets', input: { sets: [{ bodyweight: true, load: -20, reps: 5 }] } }],
+      'untyped_numbers',
+      'metric',
+    );
+    expect(bw.title).toBe('Log BW−20 kg × 5?');
+  });
+
   it('folds several calls into one card with a line each', () => {
     const text = proposalText(
       [

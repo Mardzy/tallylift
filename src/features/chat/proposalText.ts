@@ -56,12 +56,20 @@ function describe(call: ProposalCall, units: Units): Described {
         apply: t.applyLog,
       };
     }
-    case 'edit_set':
+    case 'edit_set': {
+      const to = setText(input, units);
+      const seen = input.expected === undefined ? '' : setText(input.expected, units);
       return {
-        title: t.changeSet({ set: num(input.set) ?? 1, to: setText(input, units) }),
-        lines: [],
+        title: t.changeSet({
+          exercise: typeof input.exercise === 'string' ? input.exercise : '',
+          set: num(input.set) ?? 1,
+          to,
+        }),
+        // What the person saw, then what it becomes (the guard's `expected`, when the model sent it).
+        lines: seen ? [t.removedLine({ set: seen }), t.setLine({ set: to })] : [],
         apply: t.apply,
       };
+    }
     case 'add_bodyweight':
       return {
         title: t.addBodyweight({ weight: `${num(input.value) ?? ''} ${weightUnit(units)}`.trim() }),

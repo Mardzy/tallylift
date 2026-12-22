@@ -830,6 +830,7 @@ test.describe('AI coach confirm card', { tag: '@chat' }, () => {
     await page.getByRole('button', { name: 'Cancel' }).click();
     await expect(page.getByRole('log').getByText('Okay, left it.')).toBeVisible();
     await expect(page.getByRole('log').getByRole('status')).toContainText('Cancelled, nothing changed');
+    await expect(page.getByRole('textbox', { name: 'Message the AI coach' })).toBeFocused();
     await expect(page.getByRole('group')).toHaveCount(0);
     expect(await dayFile(page)).not.toContain('77');
     const requests = await mock.requests();

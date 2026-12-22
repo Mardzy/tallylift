@@ -128,7 +128,9 @@ export const confirmStrings = {
   // What a card asks, for each write it can hold.
   logSets: ({ exercise, sets }: { exercise: string; sets: string }) =>
     exercise ? `Log ${exercise} ${sets}?` : `Log ${sets}?`,
-  changeSet: ({ set, to }: { set: number; to: string }) => `Change set ${set} to ${to}?`,
+  changeSet: ({ exercise, set, to }: { exercise: string; set: number; to: string }) =>
+    exercise ? `Change ${exercise} set ${set} to ${to}?` : `Change set ${set} to ${to}?`,
+  removedLine: ({ set }: { set: string }) => `− ${set}`,
   addBodyweight: ({ weight }: { weight: string }) => `Add bodyweight ${weight}?`,
   startSession: 'Start the due session?',
   generic: 'Apply this change?',
@@ -137,7 +139,7 @@ export const confirmStrings = {
   callLine: ({ text }: { text: string }) => `+ ${text}`,
   loadUnit: ({ load, unit }: { load: number; unit: string }) => `${load} ${unit}`,
   bodyweightLoad: ({ load, unit }: { load: number; unit: string }) =>
-    `BW${load > 0 ? '+' : '-'}${Math.abs(load)} ${unit}`,
+    `BW${load > 0 ? '+' : '−'}${Math.abs(load)} ${unit}`,
   bodyweight: 'BW',
   repsOnly: ({ reps }: { reps: number }) => `${reps} reps`,
   times: ({ load, reps }: { load: string; reps: number }) => `${load} × ${reps}`,
