@@ -3,18 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <script>
-      try {
-        var v = JSON.parse(localStorage.getItem('tallylift.settings') || '{}') || {},
-          s = v.state || v,
-          r = document.documentElement,
-          d = s.theme === 'dark' || (s.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
-        r.dataset.theme = s.theme || 'light';
-        r.dataset.hand = s.leftHanded ? 'left' : 'right';
-        r.style.colorScheme = d ? 'dark' : 'light';
-        if (d) r.style.background = '#1f1f1f';
-      } catch (e) {}
-    </script>
+    <script src="/theme-init.js"></script>
     <style>
       body {
         padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
