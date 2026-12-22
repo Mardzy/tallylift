@@ -235,16 +235,26 @@ const SHOTS: Shot[] = [
       await page.getByRole('textbox', { name: 'Message the AI coach' }).fill('80 for 8');
       await page.getByRole('button', { name: 'Send' }).click();
       await expect(page.getByText('Ready for set 2.')).toBeVisible();
-      // The logged set moves Train behind the sheet (it scrolls to the next set): wait until it has stopped.
-      await page.waitForFunction(
-        () => {
-          const w = window as unknown as { __scrollY?: number };
-          const still = w.__scrollY === window.scrollY;
-          w.__scrollY = window.scrollY;
-          return still;
-        },
-        null,
-        { polling: 250 },
+      // The logged set shows in Train behind the chat. Where the chat is a side panel (1440 px and up) the window can
+      // scroll as that page grows, and how far depends on timing: wait for the row, then put the window at its top
+      // and check it stays there, so the shot never depends on when the browser scrolled.
+      await expect(page.getByText('80 × 8')).toBeVisible();
+      // Ten frames in a row at the top: a frame count, not a pause, so a slow runner simply takes longer.
+      await page.evaluate(
+        () =>
+          new Promise<void>(done => {
+            let still = 0;
+            const frame = () => {
+              if (window.scrollY === 0) still += 1;
+              else {
+                still = 0;
+                window.scrollTo(0, 0);
+              }
+              if (still >= 10) done();
+              else requestAnimationFrame(frame);
+            };
+            frame();
+          }),
       );
     },
   },
