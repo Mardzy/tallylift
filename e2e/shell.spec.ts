@@ -89,7 +89,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
     const enc = encodeURIComponent;
     // Every row of the route table: the hash, text its header shows, and the tab that stays highlighted.
     const ROUTES: [hash: string, header: string | RegExp, tab: 'Train' | 'Results' | 'More'][] = [
-      ['today', 'Friday 11 December', 'Train'],
+      ['today', 'Pull A', 'Train'],
       ['oneoff', 'Log a workout', 'Train'],
       ['history', 'Results', 'Results'],
       ['history/2026-12-08', 'Tuesday 8 December', 'Results'],
@@ -132,7 +132,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       for (const old of ['sessions', 'sessions/Pull%20A', 'nope', 'today/extra', 'history/2026-12-08/extra', '']) {
         await page.goto(`/#/${old}`);
         await expect(page, old).toHaveURL(/#\/today$/);
-        await expect(page.locator('header').first()).toContainText('Friday 11 December');
+        await expect(page.getByText('Friday 11 December')).toBeVisible(); // Train shows the day under its title
         await expect(current(page)).toHaveAccessibleName('Train');
       }
       await page.evaluate(() => {
@@ -455,7 +455,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       ['dark', 'right'],
       ['left-handed', 'left'],
     ] as const) {
-      test(`exercises, splits, session and bodyweight (${mode})`, async ({ page }) => {
+      test(`exercises, splits and session (${mode})`, async ({ page }) => {
         if (mode !== 'light') {
           await page.goto('/#/profile/settings');
           await page
@@ -469,8 +469,6 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
         await check(page, 'Add session', side);
         await page.getByRole('link', { name: 'Open Pull A' }).click();
         await check(page, 'Add exercise', side);
-        await page.goto('/#/profile');
-        await check(page, 'Add bodyweight', side);
       });
     }
   });

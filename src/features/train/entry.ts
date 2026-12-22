@@ -53,3 +53,20 @@ export const isValidEntry = (load: string, reps: string): boolean =>
 export function toStoredLoad(typed: string, shown: string, original: string, units: Units): string {
   return typed === shown && original ? original : storeLoad(normLoad(typed), units);
 }
+
+const round2 = (n: number): number => Math.round(n * 100) / 100;
+
+/**
+ * The typed value plus `delta`, never below 0, to two decimals: "62,5" + 2.5 -> "65". A bodyweight load steps its
+ * offset: "BW+10" + 2.5 -> "BW+12.5", "BW-2.5" + 2.5 -> "BW" (an offset of 0 is plain bodyweight).
+ */
+export function bumpValue(value: string, delta: number): string {
+  const text = normLoad(value);
+  const bw = /^BW(?:([+-])(\d+(?:\.\d+)?))?$/.exec(text);
+  if (bw) {
+    const offset = round2((bw[2] ? (bw[1] === '-' ? -1 : 1) * Number(bw[2]) : 0) + delta);
+    if (offset === 0) return 'BW';
+    return `BW${offset > 0 ? '+' : '-'}${Math.abs(offset)}`;
+  }
+  return String(Math.max(0, round2((parseFloat(text) || 0) + delta)));
+}

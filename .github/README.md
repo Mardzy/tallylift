@@ -10,7 +10,7 @@ Seven workflows and one shared setup step.
 | `workflows/agent-guard.yml` | every PR (runs main's copy of the script) | The `agent-guard` check: fails a PR labelled `agent` that changes a file only a human may change; for other PRs, passes and lists those files ([docs/factory.md](../docs/factory.md)) |
 | `workflows/scope.yml` | every PR (runs main's copy of the script) | The `scope` check: lists the files a PR changes outside the `## Scope` of the issue it closes; warns only, not required ([docs/conventions.md](../docs/conventions.md#guard-rails)) |
 | `workflows/factory-metrics.yml` | Mondays, manual | Agent loop numbers for the last week on the summary page ([docs/factory.md](../docs/factory.md#metrics)) |
-| `workflows/screenshots.yml` | manual, or the `update-screenshots` PR label | Regenerates visual baselines and commits them to the branch |
+| `workflows/screenshots.yml` | manual, or the `update-screenshots` PR label | Regenerates visual baselines and commits them to the scratch branch `screenshots/<branch>`; the PR's thread adopts them with `scripts/adopt-baselines.sh` ([Updating screenshots](#updating-screenshots)) |
 | `actions/setup/action.yml` | used by the jobs | Node from `.nvmrc`, pnpm from `package.json` via corepack, cached pnpm store, `pnpm install --frozen-lockfile` |
 
 A new push to a PR cancels that PR's run still in progress, so only the latest commit is checked. Runs on
@@ -121,14 +121,21 @@ an intended visual change on a PR:
 The manual run uses the branch's own copy of `screenshots.yml`, so a branch made before the manual trigger
 reached `main` fails with "does not have a workflow_dispatch trigger": merge `main` into it first, or use the label.
 
-It makes each size in its own job in the image, compares once more, commits only the images that differ to the branch
-in one commit as `github-actions[bot]` (refusing if the branch moved meanwhile) and removes the label. It refuses to
-run on `main` and on forks. Only the commit job gets a write token. GitHub does not start `check` for that bot push;
-the next push to the branch does (or run `check` by hand from Actions). Review the new images in the PR diff.
+It makes each size in its own job in the image, compares once more, and commits only the images that differ in one
+commit to the scratch branch `screenshots/<branch>` (refusing if the branch moved meanwhile), then removes the label.
+It refuses to run on `main` and on forks. Only the commit job gets a write token.
 
-The bot commit is unattributed, so the `main` ruleset asks for an extra approval: the PR shows as blocked and the
-`check` and `tauri` runs on that commit wait at "action required" until Paul approves them (Approve and run on the
-PR) or approves the PR. Expect this after every label or manual re-baseline.
+It does **not** push to the PR's branch: a `github-actions[bot]` commit there leaves the PR's runs at "action required"
+(the Actions approval policy and the `main` ruleset's extra approval both treat the bot as unattributed), and only
+Paul can click Approve and run. Instead the thread that owns the PR adopts the images, as itself:
+
+```
+scripts/adopt-baselines.sh <branch>   # on that branch: commits the scratch commit's PNGs as you, pushes, deletes the scratch
+```
+
+That push starts the normal `check`, `scope`, `agent-guard` and `tauri` runs. The script refuses if the branch changed
+since the baselines were made, even by a merge of `main` (run the workflow again), and adopts PNG files only. A run that
+finds nothing changed deletes the scratch branch, and closing a PR deletes it too. Review the new images in the PR diff.
 
 ## Branch protection for `main` (Paul)
 
@@ -141,8 +148,9 @@ binds admins too. It:
 - requires a pull request to change `main` (no approvals, since PRs are opened under Paul's account), which also
   blocks direct pushes;
 - requires an extra approval for unattributed changes (`require_extra_approval_for_unattributed_changes`), commits
-  no person made. A commit from the `update screenshots` workflow (`github-actions[bot]`) counts, so after it
-  the PR's runs wait as **action required** until Paul approves them on the PR;
+  no person made. A commit from a bot such as `github-actions[bot]` counts, and the PR's runs then wait as **action
+  required** until Paul approves them on the PR. That is why the `update screenshots` workflow never pushes to a PR
+  branch;
 - requires the `ci` and `agent-guard` checks, without requiring the branch to be up to date with `main` ("Require
   branches to be up to date" is off, so an open PR doesn't need `main` merged in each time `main` moves);
 - allows squash merge only;

@@ -1,0 +1,100 @@
+import { act, renderHook } from '@testing-library/react';
+import type * as React from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { SessionRow } from '../../../lib/types';
+import { TrainProvider } from './TrainContext';
+import type { TrainScreenState } from './useTrainScreenState';
+import { useSetEntryState } from './useSetEntryState';
+
+const showToast = vi.hoisted(() => vi.fn());
+vi.mock('../../toast', () => ({ showToast }));
+
+const row: SessionRow = {
+  id: 'bench',
+  name: 'Bench',
+  kit: '',
+  side: '',
+  previous: [],
+  previousDate: '',
+  goals: [{ load: '62.5', reps: '8+' }],
+  did: null,
+};
+
+function setup(train: Record<string, unknown> = {}) {
+  const save = vi.fn().mockResolvedValue(true);
+  const remove = vi.fn().mockResolvedValue(true);
+  const undo = vi.fn();
+  const state = {
+    units: 'metric',
+    train: {
+      row,
+      setIndex: 0,
+      editing: null,
+      busy: false,
+      hold: false,
+      save,
+      remove,
+      undo,
+      cancelEdit: vi.fn(),
+      ...train,
+    },
+  } as unknown as TrainScreenState;
+  const wrapper = ({ children }: { children: React.ReactNode }) => (
+    <TrainProvider value={state}>{children}</TrainProvider>
+  );
+  return { ...renderHook(() => useSetEntryState(), { wrapper }), save, remove, undo };
+}
+
+beforeEach(() => showToast.mockClear());
+
+describe('useSetEntryState', () => {
+  it('prefills from the target', () => {
+    const { result } = setup();
+    expect(result.current.load).toBe('62.5');
+    expect(result.current.reps).toBe('8');
+    expect(result.current.valid).toBe(true);
+    expect(result.current.n).toBe(1);
+  });
+
+  it('is invalid for a bad weight or empty reps, and accepts bodyweight', () => {
+    const { result } = setup();
+    act(() => result.current.setLoad('heavy'));
+    expect(result.current.valid).toBe(false);
+    act(() => result.current.setLoad('bw - 5'));
+    expect(result.current.valid).toBe(true);
+    act(() => result.current.setReps(''));
+    expect(result.current.valid).toBe(false);
+  });
+
+  it('saves the untouched weight as it was and toasts with Undo', async () => {
+    const { result, save, undo } = setup();
+    await act(async () => void (await result.current.onSubmit()));
+    expect(save).toHaveBeenCalledWith('62.5', '8');
+    expect(showToast).toHaveBeenCalledWith('Saved set 1: 62.5 × 8', { label: 'Undo', run: expect.any(Function) });
+    (showToast.mock.calls[0]![1] as { run: () => void }).run();
+    expect(undo).toHaveBeenCalled();
+  });
+
+  it('saves a normalised typed weight', async () => {
+    const { result, save } = setup();
+    act(() => result.current.setLoad('bw - 5'));
+    await act(async () => void (await result.current.onSubmit()));
+    expect(save).toHaveBeenCalledWith('BW-5', '8');
+  });
+
+  it('says nothing when the save is refused', async () => {
+    const { result, save } = setup();
+    save.mockResolvedValue(false);
+    await act(async () => void (await result.current.onSubmit()));
+    expect(showToast).not.toHaveBeenCalled();
+  });
+
+  it('toasts an update without Undo, and a delete', async () => {
+    const { result, remove } = setup({ editing: 0 });
+    await act(async () => void (await result.current.onSubmit()));
+    expect(showToast).toHaveBeenLastCalledWith('Updated set 1: 62.5 × 8', undefined);
+    await act(async () => void (await result.current.onDelete()));
+    expect(remove).toHaveBeenCalled();
+    expect(showToast).toHaveBeenLastCalledWith('Deleted set 1');
+  });
+});

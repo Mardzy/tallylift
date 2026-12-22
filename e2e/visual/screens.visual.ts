@@ -64,8 +64,9 @@ const SHOTS: Shot[] = [
     full: true,
     open: async page => {
       await page.getByRole('button', { name: 'Log set 1' }).click();
-      await expect(page.getByText(/Saved set 1/)).toBeVisible();
-      await page.getByText(/Saved set 1/).waitFor({ state: 'detached' });
+      const toast = page.getByRole('status', { name: 'Notification' }).filter({ hasText: 'Saved set 1' });
+      await expect(toast).toBeVisible();
+      await toast.waitFor({ state: 'detached', timeout: 15_000 }); // the toast stays 7 s
     },
   },
   {
@@ -169,6 +170,33 @@ const SHOTS: Shot[] = [
   },
   // Silo 6: profile and settings
   { name: 'profile', key: true, tag: '@profile', open: go('profile'), full: true },
+  {
+    name: 'profile-filled',
+    tag: '@profile',
+    full: true,
+    open: async page => {
+      const saved = async (text: string) => {
+        await expect(page.getByText(text).first()).toBeVisible();
+        await expect(page.getByText(text)).toHaveCount(0, { timeout: 15000 }); // the toast is announced and shown: two nodes
+      };
+      await goto(page, 'profile/edit');
+      await page.getByLabel('Date of birth', { exact: true }).fill('15/06/1990');
+      await page.getByLabel('Height').fill('180');
+      await page.getByLabel('Goals').fill('Pull-up x 10\nBench 100 kg');
+      await page.getByRole('button', { name: 'Save changes' }).click();
+      await saved('Profile saved');
+      await goto(page, 'profile/weight/new');
+      await page.getByLabel('Weight (kg)').fill('80');
+      await page.getByRole('button', { name: 'Add entry' }).click();
+      await saved('Entry added');
+      await goto(page, 'profile/measurements/new');
+      await page.getByLabel('Waist (cm)').fill('84.5');
+      await page.getByRole('button', { name: 'Add entry' }).click();
+      await saved('Measurements added');
+      await goto(page, 'profile');
+      await expect(page.getByRole('region', { name: 'Measurements' })).toContainText('Waist 84.5 cm');
+    },
+  },
   { name: 'profile-edit', tag: '@profile', open: go('profile/edit'), full: true },
   { name: 'settings', key: true, tag: '@profile', open: go('more/settings'), full: true },
   // Silo 7: shell
@@ -208,16 +236,26 @@ const SHOTS: Shot[] = [
       await page.getByRole('textbox', { name: 'Message the AI coach' }).fill('80 for 8');
       await page.getByRole('button', { name: 'Send' }).click();
       await expect(page.getByText('Ready for set 2.')).toBeVisible();
-      // The logged set moves Train behind the sheet (it scrolls to the next set): wait until it has stopped.
-      await page.waitForFunction(
-        () => {
-          const w = window as unknown as { __scrollY?: number };
-          const still = w.__scrollY === window.scrollY;
-          w.__scrollY = window.scrollY;
-          return still;
-        },
-        null,
-        { polling: 250 },
+      // The logged set shows in Train behind the chat. Where the chat is a side panel (1440 px and up) the window can
+      // scroll as that page grows, and how far depends on timing: wait for the row, then put the window at its top
+      // and check it stays there, so the shot never depends on when the browser scrolled.
+      await expect(page.getByText('80 × 8')).toBeVisible();
+      // Ten frames in a row at the top: a frame count, not a pause, so a slow runner simply takes longer.
+      await page.evaluate(
+        () =>
+          new Promise<void>(done => {
+            let still = 0;
+            const frame = () => {
+              if (window.scrollY === 0) still += 1;
+              else {
+                still = 0;
+                window.scrollTo(0, 0);
+              }
+              if (still >= 10) done();
+              else requestAnimationFrame(frame);
+            };
+            frame();
+          }),
       );
     },
   },
