@@ -155,7 +155,10 @@ describe("bump, don't skip (#29)", () => {
   });
   test('old repeats do not change today (made-up dates and sequence, no real data)', () => {
     const rot = ['Push A', 'Pull A', 'Push B', 'Pull B'];
-    const seq = 'Legs, Push B, Push A, Pull A, Pull B, Legs, Push A, Pull A, Push B, Pull A, Pull A, Push B, Pull B, Pull B, Push B, Legs, Push A, Pull A, Push B, Pull B, Legs, Push B, Push A, Pull A, Push B, Pull B, Legs, Push A, Pull A'.split(', ');
+    const seq =
+      'Legs, Push B, Push A, Pull A, Pull B, Legs, Push A, Pull A, Push B, Pull A, Pull A, Push B, Pull B, Pull B, Push B, Legs, Push A, Pull A, Push B, Pull B, Legs, Push B, Push A, Pull A, Push B, Pull B, Legs, Push A, Pull A'.split(
+        ', ',
+      );
     expect(nextAfter(rot, seq, [...rot, 'Legs'])).toBe('Push B');
   });
 });
