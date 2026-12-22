@@ -124,7 +124,9 @@ an intended visual change on a PR:
   laptop" -f screens=@train`. `fresh` remakes a size from scratch, dropping baselines of removed screens.
 
 A PR updates the **phone** baselines only. The other sizes are compared after a merge by the advisory `visual more`
-jobs, which turn red once a merged UI change has moved their screens. Refresh them in one PR when that happens, not
+jobs, which find a merged UI change has moved their screens. Those jobs show green in the checks list (they are
+advisory), so after a main run look at the run page: a failed `visual more` leaves a warning annotation, a summary that says
+what to do, and a `visual-report-more-N` artifact. Refresh them in one PR when that happens, not
 in every UI PR: run **update screenshots** on a branch with `sizes` = `rest` (all sizes but phone), adopt the scratch
 commit, and open the PR. `sizes` = `all` does phone and the rest at once.
 
@@ -169,7 +171,7 @@ binds admins too. It:
   check; confirm what it does on a PR before relying on it.
 
 `ci` is the only required build check (`agent-guard` is the other required check: [docs/factory.md](factory.md)). It waits for every job in `check.yml` and fails if one failed or was cancelled, so it
-stands in for all of them. Don't require a job such as `e2e (group-1)` or `visual (phones)` directly: a PR that doesn't need one
+stands in for all of them. Don't require a job such as `e2e (group-1)` or `visual (phone)` directly: a PR that doesn't need one
 never reports it, so GitHub would wait for it forever.
 
 **Not gated:** the Android `cargo-check` in `tauri.yml` is a separate workflow, so `ci` doesn't wait for it, and a PR can

@@ -240,6 +240,8 @@ jobs:
       - name: How to refresh the baselines
         if: failure()
         run: |
+          # The job shows green (continue-on-error), so say it loudly: a warning annotation on the run page too.
+          echo "::warning title=visual more (${{ matrix.group.name }}) is red::${{ matrix.group.sizes }} differ from their baselines on main (advisory). Open the run summary."
           {
             echo "### visual (${{ matrix.group.sizes }}) differs from its baselines on main"
             echo
