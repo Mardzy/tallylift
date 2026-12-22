@@ -59,7 +59,7 @@ jobs:
           ref: main
           fetch-depth: 50
       # The script uses Node built-ins only, so no install; it reads SHA, RUN_URL and GH_TOKEN from the job env.
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
 

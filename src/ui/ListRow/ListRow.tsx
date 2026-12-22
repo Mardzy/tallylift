@@ -6,6 +6,7 @@ import { useListRowStyles } from './useListRowStyles.styles';
 export interface ListRowProps {
   /** The row's name. A linked row is a link named by it. */
   title: string;
+  /** A second line under the title in `Caption1`, such as a short description. Used on More, Settings and Exercises rows. */
   secondary?: string;
   /** A value at the end of the row, such as a count or a setting. */
   trailing?: React.ReactNode;

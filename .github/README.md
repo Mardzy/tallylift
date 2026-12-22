@@ -56,7 +56,7 @@ component that only one silo uses, add it to `SILO_FILES` to get the faster run.
 | `e2e (@train)` … `e2e (@results)` | One silo's end-to-end tests: `@train`, `@shell`, `@profile`, `@library`, `@splits`, `@first-run`, `@results` | `pnpm e2e --grep @train` (any tag) |
 | `smoke` | The core journey on every PR, even a docs-only one: open the demo, log a set, it shows as logged and survives a reload (`e2e/smoke.spec.ts`, `@smoke`) | `pnpm e2e --grep @smoke` |
 | `e2e (untagged)` | Any e2e test without one of those tags or `@smoke`, so a new spec is never skipped | `pnpm e2e --grep-invert "@train\|@shell\|@profile\|@library\|@splits\|@first-run\|@results"` |
-| `visual (phone)` … `visual (wide)` | One form factor's screenshots against its baselines, in `mcr.microsoft.com/playwright:v1.63.0-noble` | `pnpm exec playwright test --project=visual-phone` (any size), or `pnpm visual` for all; matches CI only inside that image (see below) |
+| `visual (phone)` … `visual (wide)` | One form factor's screenshots against its baselines, in `mcr.microsoft.com/playwright:v1.66.0-noble` | `pnpm exec playwright test --project=visual-phone` (any size), or `pnpm visual` for all; matches CI only inside that image (see below) |
 | `cargo check` | The Rust shell in `src-tauri` compiles for desktop Linux | `pnpm build && cd src-tauri && cargo check` |
 | `ci` | Waits for every job above and fails if one failed or was cancelled (a skipped job is fine). The one check to require | runs on GitHub only |
 
@@ -102,7 +102,7 @@ per tag, so a red job names the silo. A spec with none of the tags runs in `e2e 
 own job, add its tag to `matrix.silo` and to `SILOS` in `check.yml`. `@smoke` is in `SILOS` but not in the matrix: the
 `smoke` job runs it on every PR. Keep it to one fast test; behaviour detail belongs in the silo specs.
 
-The e2e and visual jobs run in `mcr.microsoft.com/playwright:v1.63.0-noble`, which ships Chromium and its system
+The e2e and visual jobs run in `mcr.microsoft.com/playwright:v1.66.0-noble`, which ships Chromium and its system
 libraries, so nothing is downloaded or apt-installed per run (the image is the browser cache). When `@playwright/test`
 is bumped, bump the image tag in `check.yml` and `screenshots.yml` to the same version. The containers run with
 `--init` so the Vite dev server Playwright starts is reaped when it exits; without it the second Playwright run in a job

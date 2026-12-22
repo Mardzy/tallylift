@@ -66,7 +66,7 @@ scrolled to its top. Long pages grow the window to their full height, so the bot
 counts as different once its colour moves past a `threshold` of 0.02 (Playwright's default of 0.2 let a whole theme
 shift through, #135), and a screen may differ from its baseline by at most 0.1% of its pixels.
 
-**Baselines are made on Linux in the `mcr.microsoft.com/playwright:v1.63.0-noble` image**, the same image the `visual`
+**Baselines are made on Linux in the `mcr.microsoft.com/playwright:v1.66.0-noble` image**, the same image the `visual`
 CI job compares in. Fonts render slightly differently on a Mac, so don't commit baselines made on one.
 
 **Baselines change only through the `update screenshots` workflow.** In CI a missing baseline fails the test instead
