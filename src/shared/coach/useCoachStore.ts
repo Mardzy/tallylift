@@ -16,10 +16,12 @@ export interface CoachState {
   aboutSeen: boolean;
   /** Where to go after a key is checked (the screen the person started from). Memory only; null means AI coach settings. */
   returnTo: string | null;
+  /** The key flow started in the chat: open it again on return. Memory only. */
+  reopenChat: boolean;
 }
 
 /** Any saved shape (or none) to valid state: a blank key counts as none, an unknown model falls back to the default. */
-export function toCoachState(saved: unknown): Omit<CoachState, 'returnTo'> {
+export function toCoachState(saved: unknown): Omit<CoachState, 'returnTo' | 'reopenChat'> {
   const s = (typeof saved === 'object' && saved !== null ? saved : {}) as Record<string, unknown>;
   const key = typeof s.apiKey === 'string' ? s.apiKey.trim() : '';
   return {
@@ -30,7 +32,7 @@ export function toCoachState(saved: unknown): Omit<CoachState, 'returnTo'> {
 }
 
 export const useCoachStore = create<CoachState>()(
-  persist(() => ({ ...toCoachState(null), returnTo: null as string | null }), {
+  persist(() => ({ ...toCoachState(null), returnTo: null as string | null, reopenChat: false as boolean }), {
     name: COACH_KEY,
     version: 1,
     storage: createJSONStorage(() => localStorage),
@@ -58,8 +60,8 @@ export function markAboutSeen(): void {
 }
 
 /** Set by the chat's "Set up the AI coach" with the hash it started from, so a checked key returns there. */
-export function setReturnTo(hash: string | null): void {
-  useCoachStore.setState({ returnTo: hash });
+export function setReturnTo(hash: string | null, options: { reopenChat?: boolean } = {}): void {
+  useCoachStore.setState({ returnTo: hash, reopenChat: options.reopenChat === true });
 }
 
 /** The key's last four characters, for "key ending x7Qa". Empty when there is none. */

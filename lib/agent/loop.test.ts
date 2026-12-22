@@ -5,7 +5,7 @@ import { SAMPLE_CTX } from '../commands/test-helpers.ts';
 import { ChatClientError, DEFAULT_MODEL } from './client.ts';
 import { call, fakeClient, say, type Scripted } from './fake-client.ts';
 import { createAgentLoop, MAX_STEPS, type LoopEvent } from './loop.ts';
-import { getToday } from './tools/read.ts';
+import { exerciseHistory, getToday } from './tools/read.ts';
 import { createToolRegistry } from './tools/registry.ts';
 import { logSet, removeSplit, sampleWrites, TEST_TOOLS } from './tools/test-tools.ts';
 import { writeTool } from './tools/write.ts';
@@ -264,4 +264,69 @@ describe('ending', () => {
 it('uses the test tool set the other suites use', () => {
   expect(logSet.definition.strict).toBe(true);
   expect(removeSplit.tier).toBe('confirm');
+});
+
+describe('failures shown to the person', () => {
+  const finds = (candidates: string[], code: 'not_found' | 'stale' = 'not_found') =>
+    writeTool(
+      defineCommand({
+        name: 'find',
+        input: z.strictObject({}),
+        run: async () => fail(code, { candidates }),
+      }),
+      { tier: 'apply', description: 'Test only.' },
+    );
+
+  it('reports a failed write with its detail, so the screen can offer the candidates', async () => {
+    const { loop, events } = setup([call([['find', {}]]), say('ok')], [finds(['Incline Press'])]);
+    await loop.send('go');
+    expect(events).toContainEqual({
+      type: 'failed',
+      tool: 'find',
+      code: 'not_found',
+      detail: { candidates: ['Incline Press'] },
+    });
+  });
+
+  it('reports a failed read marked as a read and without its detail, which is for Claude only', async () => {
+    const { loop, events, requests } = setup(
+      [call([['exercise_history', { exercise: 'zzz' }]]), say('ok')],
+      [exerciseHistory],
+    );
+    await loop.send('go');
+    const failed = events.find(e => e.type === 'failed');
+    expect(failed).toMatchObject({ tool: 'exercise_history', code: 'not_found', read: true });
+    expect(failed).not.toHaveProperty('detail');
+    // Claude still gets the detail in the tool result.
+    expect(resultsAfter(requests, 1)[0]?.content).toMatchObject({ status: 'failed', code: 'not_found' });
+  });
+});
+
+describe('retry', () => {
+  it('asks again after an error without adding the message a second time', async () => {
+    const { loop, requests } = setup([new ChatClientError('overloaded'), say('Logged.')]);
+    expect(await loop.send('80 for 8')).toEqual({ status: 'error', code: 'overloaded' });
+    expect(await loop.retry()).toEqual({ status: 'done' });
+    expect(requests).toHaveLength(2);
+    expect(requests[1]?.messages).toEqual(requests[0]?.messages);
+    expect(requests[1]?.messages).toHaveLength(1);
+  });
+
+  it('after a write was applied, asks again from the tool result instead of repeating the request', async () => {
+    const { loop, requests, fs } = setup([call([['log_set', SET]]), new ChatClientError('overloaded'), say('Done.')]);
+    expect(await loop.send('80 for 8')).toEqual({ status: 'error', code: 'overloaded' });
+    expect(await loop.retry()).toEqual({ status: 'done' });
+    const texts = requests[2]?.messages.flatMap(m =>
+      Array.isArray(m.content) ? m.content.filter(b => b.type === 'text').map(b => String(b.text)) : [],
+    );
+    expect(texts).toEqual(['80 for 8']);
+    expect((fs.files[LOG] ?? '').match(/Bench Press/g)).toHaveLength(1);
+  });
+
+  it('does nothing when the conversation does not end with the person’s turn', async () => {
+    const { loop, requests } = setup([say('Hi.')]);
+    await loop.send('hello');
+    expect(await loop.retry()).toEqual({ status: 'done' });
+    expect(requests).toHaveLength(1);
+  });
 });

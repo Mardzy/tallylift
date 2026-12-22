@@ -34,7 +34,7 @@ export type LoopEvent =
   /** A write waits for Apply: show its card (`writes.proposal(id)`). */
   | { type: 'proposal'; id: string; reason: ProposalReason }
   /** A call failed; `code` is a tool failure code. */
-  | { type: 'failed'; tool: string; code: string };
+  | { type: 'failed'; tool: string; code: string; detail?: unknown; read?: true };
 
 export type LoopResult =
   | { status: 'done' }
@@ -66,6 +66,8 @@ export interface AgentLoop {
   send(text: string, signal?: AbortSignal): Promise<LoopResult>;
   /** The person tapped Apply or Not now on a proposal the loop paused for. */
   resume(proposal: string, decision: Decision, signal?: AbortSignal): Promise<LoopResult>;
+  /** Run the model again on the conversation as it stands, after an error: the last message is not added twice. */
+  retry(signal?: AbortSignal): Promise<LoopResult>;
   /** Forget the conversation. */
   reset(): void;
 }
@@ -129,6 +131,8 @@ interface Session {
   model: () => string;
   emit: (event: LoopEvent) => void;
   messages: ChatMessage[];
+  /** What the person last said, for the turn a retry starts. */
+  lastText: string;
   pending: Pending | null;
 }
 
@@ -136,7 +140,8 @@ interface Session {
 async function runRead(s: Session, tool: ReadTool, use: ToolUse, ctx: CommandContext): Promise<ToolResult> {
   const out = await callRead(tool, s.store, ctx, use.input);
   if (out.status === 'read') return result(use.id, out);
-  s.emit({ type: 'failed', tool: use.name, code: out.code });
+  // A read's detail is for Claude (file names, ids), not for the screen to offer as choices.
+  s.emit({ type: 'failed', tool: use.name, code: out.code, read: true });
   return failedResult(use.id, out.code, out.detail);
 }
 
@@ -160,7 +165,7 @@ async function runTool(s: Session, use: ToolUse, index: number, p: Pending): Pro
     }
     p.waiting.set(out.proposal, [...slots, index]);
   } else if (out.status === 'failed') {
-    s.emit({ type: 'failed', tool: use.name, code: out.code });
+    s.emit({ type: 'failed', tool: use.name, code: out.code, ...(out.detail ? { detail: out.detail } : {}) });
     p.slots[index] = failedResult(use.id, out.code, out.detail);
   } else {
     s.emit({ type: 'action', tool: use.name, input: use.input, action: out.action, files: out.files });
@@ -232,8 +237,16 @@ async function sendMessage(s: Session, text: string, signal?: AbortSignal): Prom
   const answers = s.pending ? cancelPending(s, s.pending) : [];
   s.pending = null;
   s.messages.push({ role: 'user', content: [...answers, { type: 'text', text }] });
+  s.lastText = text;
   const ctx = s.context();
   return runSteps(s, s.writes.beginTurn(text, ctx), ctx, signal);
+}
+
+/** After an error: ask the model again with the conversation as it stands, which still ends with the person's turn. */
+async function retryTurn(s: Session, signal?: AbortSignal): Promise<LoopResult> {
+  if (s.messages.at(-1)?.role !== 'user') return { status: 'done' };
+  const ctx = s.context();
+  return runSteps(s, s.writes.beginTurn(s.lastText, ctx), ctx, signal);
 }
 
 /** Apply a proposal and report it. A failed Apply drops the card: kept after a `partial_write`, it could be applied
@@ -282,6 +295,7 @@ export function createAgentLoop(options: AgentLoopOptions): AgentLoop {
     model: options.model ?? (() => DEFAULT_MODEL),
     emit: options.onEvent ?? (() => {}),
     messages: [],
+    lastText: '',
     pending: null,
   };
   let queue: Promise<unknown> = Promise.resolve();
@@ -292,6 +306,7 @@ export function createAgentLoop(options: AgentLoopOptions): AgentLoop {
   };
   return {
     send: (text, signal) => serial(() => sendMessage(s, text, signal)),
+    retry: signal => serial(() => retryTurn(s, signal)),
     resume: (proposal, decision, signal) => serial(() => resumeProposal(s, proposal, decision, signal)),
     reset: () => {
       if (s.pending) cancelPending(s, s.pending);

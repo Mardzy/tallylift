@@ -13,6 +13,12 @@ export interface CannedReply {
   stall?: boolean;
   /** Answer with this HTTP status and an Anthropic error body instead of a message. */
   status?: number;
+  /** With `status`: the `retry-after` header, in seconds. */
+  retryAfter?: number;
+  /** Fail like a device with no network. */
+  offline?: boolean;
+  /** How the reply ends instead of `end_turn` (`refusal`, `model_context_window_exceeded`). */
+  stopReason?: string;
 }
 
 export interface ChatMock {
@@ -26,16 +32,18 @@ const STORAGE = 'tallylift.coach';
  * Install the mock and a saved key, then reload so the app starts with both. Call after the page has loaded; the mock
  * keeps its place in the script across reloads, so a test reloads only before sending.
  */
-export async function mockChat(page: Page, replies: CannedReply[]): Promise<ChatMock> {
+export async function mockChat(page: Page, replies: CannedReply[], options: { key?: boolean } = {}): Promise<ChatMock> {
   await page.addInitScript(
-    ({ script, storage }) => {
-      localStorage.setItem(
-        storage,
-        JSON.stringify({
-          state: { apiKey: 'sk-ant-e2e-secret-x7Qa', model: 'claude-opus-5-5', aboutSeen: true },
-          version: 1,
-        }),
-      );
+    ({ script, storage, key }) => {
+      if (key) {
+        localStorage.setItem(
+          storage,
+          JSON.stringify({
+            state: { apiKey: 'sk-ant-e2e-secret-x7Qa', model: 'claude-opus-5-5', aboutSeen: true },
+            version: 1,
+          }),
+        );
+      }
       const w = window as unknown as { __chatRequests: unknown[]; __chatScript: typeof script };
       w.__chatRequests ??= [];
       w.__chatScript ??= script;
@@ -48,10 +56,14 @@ export async function mockChat(page: Page, replies: CannedReply[]): Promise<Chat
         w.__chatRequests.push(JSON.parse(String(init?.body ?? '{}')));
         const reply = w.__chatScript.shift();
         if (!reply) throw new Error('the e2e script ran out of replies');
+        if (reply.offline) throw new TypeError('Failed to fetch');
         if (reply.status) {
           return new Response(JSON.stringify({ type: 'error', error: { type: 'api_error', message: 'mock' } }), {
             status: reply.status,
-            headers: { 'content-type': 'application/json' },
+            headers: {
+              'content-type': 'application/json',
+              ...(reply.retryAfter ? { 'retry-after': String(reply.retryAfter) } : {}),
+            },
           });
         }
         const signal = init?.signal;
@@ -98,7 +110,10 @@ export async function mockChat(page: Page, replies: CannedReply[]): Promise<Chat
               index++;
             });
             push('message_delta', {
-              delta: { stop_reason: reply.tools?.length ? 'tool_use' : 'end_turn', stop_sequence: null },
+              delta: {
+                stop_reason: reply.tools?.length ? 'tool_use' : (reply.stopReason ?? 'end_turn'),
+                stop_sequence: null,
+              },
               usage: { output_tokens: 1 },
             });
             push('message_stop', {});
@@ -108,7 +123,7 @@ export async function mockChat(page: Page, replies: CannedReply[]): Promise<Chat
         return new Response(body, { status: 200, headers: { 'content-type': 'text/event-stream' } });
       };
     },
-    { script: replies, storage: STORAGE },
+    { script: replies, storage: STORAGE, key: options.key ?? true },
   );
   await page.reload();
   return {

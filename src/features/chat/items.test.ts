@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyEvent, appendText, markUndone, setProposalState, type ChatItem } from './items';
+import { applyEvent, appendText, markUndone, setProposalState, withoutNotices, type ChatItem } from './items';
 
 describe('appendText', () => {
   it('starts an answer, then grows it', () => {
@@ -40,5 +40,41 @@ describe('markUndone and setProposalState', () => {
     const p = applyEvent([], { type: 'proposal', id: 'p1', reason: 'confirm_tier' }, 'k');
     expect(setProposalState(p, 'p9', 'cancelled')).toEqual(p);
     expect(setProposalState(p, 'p1', 'cancelled')[0]).toMatchObject({ state: 'cancelled' });
+  });
+});
+
+describe('failed events', () => {
+  it('keeps the candidates of a write that failed, for the chips', () => {
+    const items = applyEvent(
+      [],
+      { type: 'failed', tool: 'log_sets', code: 'not_found', detail: { candidates: ['Incline Press'] } },
+      'k',
+    );
+    expect(items).toEqual([
+      { key: 'k', kind: 'failed', tool: 'log_sets', code: 'not_found', candidates: ['Incline Press'] },
+    ]);
+  });
+
+  it('marks a read failure and offers no candidates, even if its detail has some', () => {
+    const items = applyEvent(
+      [],
+      { type: 'failed', tool: 'get_split', code: 'not_found', detail: { candidates: ['program.md'] }, read: true },
+      'k',
+    );
+    expect(items).toEqual([{ key: 'k', kind: 'failed', tool: 'get_split', code: 'not_found', read: true }]);
+  });
+
+  it('withoutNotices drops errors, the step limit and guard refusals, and keeps everything else', () => {
+    const keep: ChatItem[] = [
+      { key: '1', kind: 'user', text: 'hi' },
+      { key: '2', kind: 'failed', tool: 'log_sets', code: 'invalid_input' },
+      { key: '3', kind: 'failed', tool: 'get_split', code: 'not_found', read: true },
+    ];
+    const notices: ChatItem[] = [
+      { key: '4', kind: 'error', code: 'offline' },
+      { key: '5', kind: 'stepLimit' },
+      { key: '6', kind: 'failed', tool: 'log_sets', code: 'stale' },
+    ];
+    expect(withoutNotices([...keep, ...notices])).toEqual(keep);
   });
 });
