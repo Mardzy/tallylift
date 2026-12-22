@@ -27,14 +27,14 @@ Change both together, in a human PR.
 Not on the list: visual baselines (`e2e/visual/__screenshots__/`). An agent's UI change needs new ones, and they
 change only through the `update screenshots` workflow. It pushes its images to a scratch branch and the PR's thread adopts
 them with `scripts/adopt-baselines.sh` as its own commit, so no bot commit waits for Paul's approval
-([Updating screenshots](../.github/README.md#updating-screenshots)).
+([Updating screenshots](ci.md#updating-screenshots)).
 
 ## How it is enforced
 
 | Rail | Stops | State today |
 |---|---|---|
 | `agent-guard` check | An agent PR that changes a protected file | Reports on every PR; blocks a merge only after Paul makes it a required check (step 1 below). The project chat's merge rule (`.claude/loop/dispatch.md#merge`) already waits for it |
-| Main ruleset | Any push to `main` without a PR and a green `ci` | Live ([Branch protection](../.github/README.md#branch-protection-for-main-paul)) |
+| Main ruleset | Any push to `main` without a PR and a green `ci` | Live ([Branch protection](ci.md#branch-protection-for-main-paul)) |
 | Session push limits | A Claude thread pushing anything but its own branch (so no tags, no `main`) | Live, in Claude's own git proxy |
 | Release tag ruleset | Creating, moving or deleting `v*` tags without admin rights | After Paul applies step 2 |
 | CODEOWNERS | Nothing by itself: it records who owns protected paths | Live; code owner review stays off (step 4) |

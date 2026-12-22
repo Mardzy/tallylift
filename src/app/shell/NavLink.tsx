@@ -11,17 +11,20 @@ export interface NavLinkProps {
   layout: NavLayout;
   /** The screen shown belongs to this link: it is marked, and announced as the current page. */
   current: boolean;
+  /** A count at the end of a sidebar link, such as the files that need a choice. */
+  badge?: React.ReactNode;
   onClick?: () => void;
   className?: string;
 }
 
 /** One link of the bottom bar, the rail or the sidebar. */
-export function NavLink({ href, label, glyph, layout, current, onClick, className }: NavLinkProps) {
+export function NavLink({ href, label, glyph, layout, current, badge, onClick, className }: NavLinkProps) {
   const classes = useNavLinkStyles({ layout, current, className });
   return (
     <Link href={href} className={classes.root} aria-current={current ? 'page' : undefined} onClick={onClick}>
       <span className={classes.glyph}>{glyph}</span>
       {label}
+      {badge !== undefined && <span className={classes.badge}>{badge}</span>}
     </Link>
   );
 }
