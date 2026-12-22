@@ -68,6 +68,3 @@ export const iconTileGlyphs: Record<IconTileColour, string> = {
   pink: tokens.colorNeutralForegroundInverted,
   teal: tokens.colorNeutralForegroundInverted,
 };
-
-/** How faint a row that can't be used yet looks. Fluent has no opacity token. */
-export const disabledOpacity = 0.5;

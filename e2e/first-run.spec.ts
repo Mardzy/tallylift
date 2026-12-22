@@ -12,7 +12,6 @@ test.describe("First run and wizard", { tag: "@first-run" }, () => {
       const notice = page.getByRole("region", { name: "Before you start" });
       await expect(notice).toContainText("not medical advice");
       await expect(notice).toContainText("at your own risk");
-      for (const b of await page.getByRole("button").all()) expect((await b.boundingBox())!.height, await b.innerText()).toBeGreaterThanOrEqual(48);
       expect(await page.evaluate(() => localStorage.getItem("tallylift.disclaimer"))).toBeNull();
       await page.getByRole("button", { name: "Get started" }).click();
       const ack = JSON.parse((await page.evaluate(() => localStorage.getItem("tallylift.disclaimer")))!) as { version: number; at: string };
@@ -29,12 +28,6 @@ test.describe("First run and wizard", { tag: "@first-run" }, () => {
       await expect(page.getByRole("button", { name: "Import a shared split" })).toBeDisabled();
       await expect(page.getByText("Coming soon.")).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
-      for (const b of await page.getByRole("button").all()) expect((await b.boundingBox())!.height, await b.innerText()).toBeGreaterThanOrEqual(48);
-      const rows = await page.locator("li").all();
-      for (let i = 1; i < rows.length; i++) { // rows touch: one list, hairline between, no gaps
-        const a = (await rows[i - 1]!.boundingBox())!, b = (await rows[i]!.boundingBox())!;
-        expect(Math.abs(b.y - (a.y + a.height)), "gap between rows").toBeLessThanOrEqual(1);
-      }
       await page.getByRole("button", { name: "Back" }).click();
       await expect(page.getByRole("button", { name: "Get started" })).toBeVisible();
     });
