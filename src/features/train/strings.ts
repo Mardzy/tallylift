@@ -2,6 +2,8 @@ import type { Units } from '../../../lib/units';
 import { weightUnit } from '../../../lib/units';
 
 export const strings = {
+  menu: 'More actions',
+  menuAiCoach: 'AI coach',
   quickAddTitle: 'Quick add',
   loading: "Loading today's workout",
   readError: (message: string) => `Couldn't read your data: ${message}`,

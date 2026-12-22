@@ -443,6 +443,31 @@ test.describe('AI coach button', { tag: '@chat' }, () => {
     });
   }
 
+  test("Train's … menu has an AI coach row that opens it", async ({ page }) => {
+    // By keyboard: Fluent's menu throws on a mouseover that lands on its popover as it unmounts, which the e2e hooks fail on.
+    await page.getByRole('button', { name: 'More actions' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('menuitem', { name: 'AI coach' })).toBeVisible();
+    await page.getByRole('menuitem', { name: 'AI coach' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog', { name: 'AI coach' })).toBeVisible();
+    await page.getByRole('button', { name: 'Close' }).click();
+    await expect(page.getByRole('button', { name: 'More actions' })).toBeFocused();
+  });
+
+  test('on Train it fades out while Log set is under it', async ({ page }) => {
+    const button = page.locator('.tl-FloatingButton');
+    // Scroll Log set to the height of the button.
+    await page.evaluate(() => {
+      const set = [...document.querySelectorAll('button')].find(b => /^Log set/.test(b.textContent ?? ''))!;
+      const ai = document.querySelector('.tl-FloatingButton')!;
+      scrollBy(0, set.getBoundingClientRect().top - ai.getBoundingClientRect().top);
+    });
+    await expect(button).toHaveAttribute('aria-hidden', 'true');
+    await page.evaluate(() => scrollTo(0, 0));
+    await expect(button).not.toHaveAttribute('aria-hidden', 'true');
+  });
+
   test('it is not on the AI coach settings screens', async ({ page }) => {
     await more(page, /AI coach/);
     await expect(page.getByRole('heading', { name: 'AI coach', level: 1 })).toBeVisible();

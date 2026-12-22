@@ -5,6 +5,7 @@ import { RotationCard } from '../../TodayPlan';
 import { ExerciseList } from './ExerciseList';
 import { RuleCards } from './RuleCards';
 import { strings } from './strings';
+import { TrainMenu } from './TrainMenu';
 import { useTrainContext } from './TrainContext';
 import { useTrainWorkoutStyles } from './useTrainWorkoutStyles.styles';
 
@@ -17,7 +18,7 @@ export function TrainWorkout({ className }: { className?: string }) {
   const { title, longDate, date, rows, doneCount, setCount } = useTrainContext(s => s.train);
   return (
     <main>
-      <TitleBar title={title} mirrored={mirrored} />
+      <TitleBar title={title} mirrored={mirrored} actions={[<TrainMenu key="menu" />]} />
       <div className={c.root}>
         <Body1>{longDate}</Body1>
         <FirstHint />
