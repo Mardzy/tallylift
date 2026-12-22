@@ -401,11 +401,11 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
     await expect(page).toHaveURL(/#\/history$/);
   });
 
-  test("T23 the title bar names the session and has a calendar; the … menu holds Different session, Log a workout and Overview", async ({ page }) => {
+  test("T23 the title bar names the session and has a calendar; the … menu holds Different session, Log a workout, Overview and AI coach", async ({ page }) => {
     await expect(page.locator("header h1")).toHaveText("Pull A");
     await expect(page.getByRole("button", { name: "Pick a day" })).toBeVisible();
     await page.getByRole("button", { name: "More actions" }).click();
-    await expect(page.getByRole("menuitem")).toHaveText(["Do a different session", "Log a workout", "Overview"]);
+    await expect(page.getByRole("menuitem")).toHaveText(["Do a different session", "Log a workout", "Overview", "AI coach"]);
     await expect(page.getByRole("menuitem", { name: "Do a different session" })).not.toHaveAttribute("aria-disabled", "true");
     await page.getByRole("menuitem", { name: "Do a different session" }).click();
     await sheet(page, "Do a different session").getByRole("button", { name: /Push A/ }).click();
