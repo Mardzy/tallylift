@@ -89,6 +89,16 @@ describe('checkApiKey', () => {
     return { baseURL: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, seen };
   }
 
+  it('rejects without bad_key or offline when the signal is already aborted', async () => {
+    const { baseURL, seen } = await serve(200);
+    const controller = new AbortController();
+    controller.abort();
+    const failure = await checkApiKey({ apiKey: 'sk-ant-good', baseURL }, controller.signal).catch((e: unknown) => e);
+    expect(failure).toBeInstanceOf(ChatClientError);
+    expect((failure as ChatClientError).code).not.toMatch(/^(bad_key|offline)$/);
+    expect(seen).toHaveLength(0);
+  });
+
   it('asks for one model and resolves when the key is accepted', async () => {
     const { baseURL, seen } = await serve(200);
     await expect(checkApiKey({ apiKey: ' sk-ant-good ', baseURL })).resolves.toBeUndefined();

@@ -26,6 +26,26 @@ const typeAndSubmit = async (key: string) => {
 };
 
 describe('useKeyScreenState', () => {
+  it('lets only the latest check save: a resubmitted first check is aborted', async () => {
+    const resolvers: (() => void)[] = [];
+    const signals: (AbortSignal | undefined)[] = [];
+    check.mockImplementation((_options, s) => {
+      signals.push(s);
+      return new Promise<void>(r => resolvers.push(r));
+    });
+    const hook = renderHook(() => useKeyScreenState());
+    act(() => hook.result.current.change('sk-ant-one'));
+    act(() => hook.result.current.submit());
+    act(() => hook.result.current.change('sk-ant-two'));
+    act(() => hook.result.current.submit());
+    expect(signals[0]?.aborted).toBe(true);
+    expect(signals[1]?.aborted).toBe(false);
+    hook.unmount();
+    await act(async () => resolvers.forEach(resolve => resolve()));
+    expect(getApiKey()).toBeNull();
+    expect(location.hash).toBe('#/more/coach/key');
+  });
+
   it('saves nothing and stays put when the screen is left while checking', async () => {
     let resolve!: () => void;
     let signal: AbortSignal | undefined;

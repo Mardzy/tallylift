@@ -43,6 +43,8 @@ export function useKeyScreenState(): KeyScreenState {
   const submit = React.useCallback(() => {
     if (!key || status === 'checking') return;
     setStatus('checking');
+    // Only the latest check may save: a resubmit abandons the one before it.
+    abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
     checkApiKey({ apiKey: key }, controller.signal).then(
