@@ -30,8 +30,8 @@ because merges are frequent and a design site a day behind costs nothing. For a 
 `gh workflow run storybook-pages.yml` (or Actions > storybook-pages > Run workflow); a manual run always builds.
 
 Setup, once: Settings > Pages > Source: **GitHub Actions**, and in Settings > Environments > `github-pages` allow
-deployments from `main` only. GitHub disables scheduled workflows after 60 days without repo activity; a manual run
-re-enables it. The site needs no base-path setting: Storybook's output uses relative paths. To check a build under the
+deployments from `main` only. GitHub disables scheduled workflows after 60 days without repo activity; re-enable it with the
+**Enable workflow** button on the workflow's Actions page (a manual run does not). The site needs no base-path setting: Storybook's output uses relative paths. To check a build under the
 subpath, serve a folder that holds `storybook-static` renamed to `tallylift`.
 
 The design docs live in Storybook: **Docs > Tokens** (every token value, computed from the theme in `src/theme.ts` and

@@ -47,4 +47,4 @@ This text is also in the app, under More > About > Health and safety.
 
 ---
 
-Building or contributing? See [docs/development.md](docs/development.md). The [component and design docs](https://mardzy.github.io/tallylift/) are published daily.
+Building or contributing? See [docs/development.md](docs/development.md). The [component and design docs](https://mardzy.github.io/tallylift/) are published daily (the link works after the first publish).

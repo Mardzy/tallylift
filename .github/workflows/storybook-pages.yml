@@ -40,7 +40,8 @@ jobs:
   deploy:
     name: deploy
     needs: stale
-    if: needs.stale.outputs.build == 'true'
+    # A manual run started from another branch still builds main (the checkout), but never deploys from a branch ref.
+    if: needs.stale.outputs.build == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -57,7 +58,9 @@ jobs:
       - uses: ./.github/actions/setup
       # Storybook writes relative asset paths, so the site works under the /tallylift/ subpath with no base setting.
       - run: pnpm build-storybook
-      - run: echo '{"sha":"${{ needs.stale.outputs.sha }}"}' > storybook-static/version.json
+      - env:
+          SHA: ${{ needs.stale.outputs.sha }}
+        run: echo "{\"sha\":\"$SHA\"}" > storybook-static/version.json
       - uses: actions/upload-pages-artifact@v3
         with:
           path: storybook-static

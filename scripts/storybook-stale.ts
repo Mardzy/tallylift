@@ -6,6 +6,9 @@
 import { appendFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
+/** Give up on the site after this long: a slow or missing site just means "build". */
+export const FETCH_TIMEOUT_MS = 10_000;
+
 /** Whether to build, given the published commit (undefined when none could be read) and the commit on main. */
 export function needsBuild(published: string | undefined, sha: string, manual: boolean): boolean {
   return manual || published !== sha;
@@ -14,7 +17,10 @@ export function needsBuild(published: string | undefined, sha: string, manual: b
 /** The commit the live site was built from, or undefined when the site or its version.json isn't there yet. */
 export async function publishedSha(siteUrl: string, fetchFn: typeof fetch = fetch): Promise<string | undefined> {
   try {
-    const res = await fetchFn(new URL('version.json', siteUrl), { headers: { 'Cache-Control': 'no-cache' } });
+    const res = await fetchFn(new URL('version.json', siteUrl), {
+      headers: { 'Cache-Control': 'no-cache' },
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    });
     if (!res.ok) return undefined;
     const body = (await res.json()) as { sha?: unknown };
     return typeof body.sha === 'string' ? body.sha : undefined;
