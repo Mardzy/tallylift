@@ -7,13 +7,16 @@ import { EMPTY_PROFILE, parseProfile, serializeProfile } from '../../../lib/prof
 import { createFsStore, type WritableStore } from '../../../lib/store/fs-store';
 import { memoryFs } from '../../../lib/store/memory-fs';
 import type { ExerciseNames } from '../../../lib/types';
+import { formMessage, type FormMessageKey } from '../../shared/forms';
 import { setSettings } from '../../shared/settings';
+import { profileKey } from './useProfileState';
 import { useEditProfileState } from './useEditProfileState';
 
 const toast = vi.hoisted(() => ({ showToast: vi.fn() }));
 vi.mock('../../toast', () => toast);
 
 let store: WritableStore;
+let client: QueryClient;
 beforeEach(() => {
   history.replaceState(null, '', '#/profile/edit');
   const profile = serializeProfile({
@@ -32,7 +35,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 function setup() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
@@ -95,5 +98,43 @@ describe('useEditProfileState', () => {
     await ready(r);
     expect(r.result.current.control._formValues.height).toBe(`5'10.9"`);
     expect(r.result.current.heightLimits).toMatchObject({ min: 35, max: 98, minText: `2'11"`, maxText: `8'2"` });
+  });
+
+  it('says the imperial height is too low, in feet and inches', async () => {
+    setSettings({ units: 'imperial' });
+    const r = setup();
+    await ready(r);
+    act(() => void (r.result.current.control._formValues.height = `1'0"`));
+    await act(async () => r.result.current.submit());
+    await waitFor(() => expect(r.result.current.control._formState.errors.height?.message).toBeDefined());
+    const key = r.result.current.control._formState.errors.height?.message as FormMessageKey;
+    expect(formMessage(key, r.result.current.heightLimits)).toBe(`Height is too low. Enter 2'11" to 8'2"`);
+  });
+
+  it('re-seeds from a refetch while the form is clean, and leaves typed text alone', async () => {
+    const r = setup();
+    await ready(r);
+    const other = serializeProfile({
+      ...EMPTY_PROFILE,
+      birthDate: '1990-06-15',
+      heightCm: 175,
+      goals: ['Squat 140 kg'],
+    });
+    await store.updateProfile('paul', () => other);
+    await act(async () => client.invalidateQueries({ queryKey: profileKey }));
+    await waitFor(() => expect(r.result.current.control._formValues.goals).toBe('Squat 140 kg'));
+    expect(r.result.current.control._formValues.height).toBe('175');
+
+    await act(async () =>
+      r.result.current.control
+        .register('goals')
+        .onChange({ target: { name: 'goals', value: 'Typed' }, type: 'change' }),
+    );
+    await store.updateProfile('paul', () =>
+      serializeProfile({ ...EMPTY_PROFILE, birthDate: '1990-06-15', heightCm: 170, goals: ['Deadlift'] }),
+    );
+    await act(async () => client.invalidateQueries({ queryKey: profileKey }));
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+    expect(r.result.current.control._formValues.goals).toBe('Typed');
   });
 });
