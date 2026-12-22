@@ -15,7 +15,8 @@ export function parseProperties(text: string): Record<string, string> {
   const result: Record<string, string> = {};
   for (const line of text.split(/\r?\n/)) {
     const match = /^\s*([^#!=\s][^=]*?)\s*=\s*(.*?)\s*$/.exec(line);
-    if (match) result[match[1]] = match[2];
+    const [, key, value] = match ?? [];
+    if (key !== undefined && value !== undefined) result[key] = value;
   }
   return result;
 }
