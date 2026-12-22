@@ -1,0 +1,27 @@
+# Groups the notes GitHub generates for a release (docs/releasing.md, "Release notes").
+changelog:
+  exclude:
+    labels:
+      - agent
+      - hold
+      - update-screenshots
+  categories:
+    - title: New
+      labels:
+        - type:feature
+    - title: Fixes
+      labels:
+        - type:bug
+        - bug
+    - title: Accessibility
+      labels:
+        - accessibility
+    - title: Docs
+      labels:
+        - documentation
+    - title: Updates
+      labels:
+        - dependencies
+    - title: Other changes
+      labels:
+        - '*'
