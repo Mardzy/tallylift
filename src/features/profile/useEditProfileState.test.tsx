@@ -94,6 +94,6 @@ describe('useEditProfileState', () => {
     const r = setup();
     await ready(r);
     expect(r.result.current.control._formValues.height).toBe(`5'10.9"`);
-    expect(r.result.current.heightLimits).toEqual({ min: 35, max: 98, unit: 'in' });
+    expect(r.result.current.heightLimits).toMatchObject({ min: 35, max: 98, minText: `2'11"`, maxText: `8'2"` });
   });
 });

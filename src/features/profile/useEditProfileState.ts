@@ -49,15 +49,13 @@ export function useEditProfileState({ store }: EditProfileOptions): EditProfileS
     resolver,
     defaultValues: { birthDate: '', height: '', goals: '' },
   });
-  // The saved profile fills the form once. Later reads (a save, the window regaining focus) must not touch what is typed.
-  const seeded = React.useRef(false);
+  const dirty = form.formState.isDirty;
+  // The saved profile fills the form, and fills it again whenever it is read afresh (a sync, the window regaining
+  // focus) while nothing is typed. Typed text is never replaced, so a save can't change the form under its own leave.
   React.useEffect(() => {
-    if (initial && !seeded.current) {
-      seeded.current = true;
-      form.reset(initial);
-    }
-  }, [initial, form]);
-  const guard = useDirtyGuard(form.formState.isDirty);
+    if (initial && !dirty) form.reset(initial);
+  }, [initial, dirty, form]);
+  const guard = useDirtyGuard(dirty);
   const [failure, setFailure] = React.useState<string | null>(null);
   const [saving, setSaving] = React.useState(false);
   const athlete = query.data?.athlete;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { profileSchema } from './profileSchema';
+import { heightRange, profileSchema } from './profileSchema';
 
 const check = (
   values: { birthDate?: string; height?: string; goals?: string },
@@ -34,7 +34,13 @@ describe('profileSchema', () => {
     expect(check({ height: `5'11"` }, 'imperial')).toEqual([]);
     expect(check({ height: '5 8' }, 'imperial')).toEqual([]);
     expect(check({ height: `1'0"` }, 'imperial')).toEqual(['height: form.height.tooLow']);
-    expect(check({ height: `5'12"` }, 'imperial')).toEqual(['height: form.number.invalid']);
+    expect(check({ height: `5'12"` }, 'imperial')).toEqual(['height: form.height.imperialFormat']);
+    expect(check({ height: 'tall' }, 'imperial')).toEqual(['height: form.height.imperialFormat']);
+  });
+
+  it('speaks of feet and inches when imperial', () => {
+    expect(heightRange('metric')).toEqual({ min: 90, max: 250, unit: 'cm' });
+    expect(heightRange('imperial')).toMatchObject({ minText: `2'11"`, maxText: `8'2"` });
   });
 
   it('limits each goal to 200 characters', () => {

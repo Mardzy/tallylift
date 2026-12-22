@@ -176,23 +176,43 @@ test.describe("Profile, settings and units", { tag: "@profile" }, () => {
   });
 
   test.describe("Edit profile form", () => {
-    test("action row: 48 px buttons, 12 px between them, at least 20 px after the fields; Back and Cancel go to Profile", async ({ page }) => {
-      for (const width of [360, 600]) {
-        await page.setViewportSize({ width, height: 740 });
+    for (const left of [false, true]) {
+      test(`action row${left ? " (left-handed)" : ""}: 48 px buttons, 12 px between them, at least 20 px after the fields; Back and Cancel go to Profile`, async ({ page }) => {
+        await page.evaluate(settings => localStorage.setItem("tallylift.settings", JSON.stringify(settings)), { theme: "light", leftHanded: left, units: "metric" });
+        await page.reload();
+        for (const width of [360, 600]) {
+          await page.setViewportSize({ width, height: 740 });
+          await page.goto("/#/profile/edit");
+          const save = (await page.getByRole("button", { name: "Save changes" }).boundingBox())!;
+          const cancel = (await page.getByRole("link", { name: "Cancel" }).boundingBox())!;
+          const goals = (await page.getByLabel("Goals").boundingBox())!;
+          expect(save.height).toBe(48);
+          expect(cancel.height).toBe(48);
+          if (width < 420) {
+            expect(cancel.y - (save.y + save.height)).toBe(12); // Save first, Cancel beneath it
+          } else if (left) {
+            expect(cancel.x - (save.x + save.width)).toBe(12); // mirrored: Save on the left
+          } else {
+            expect(save.x - (cancel.x + cancel.width)).toBe(12); // Cancel, then Save
+          }
+          expect(Math.min(save.y, cancel.y) - (goals.y + goals.height)).toBeGreaterThanOrEqual(20);
+        }
+        await page.getByRole("link", { name: "Cancel" }).click();
+        await expect(page.getByRole("heading", { level: 1, name: "Profile" })).toBeVisible();
         await page.goto("/#/profile/edit");
-        const save = (await page.getByRole("button", { name: "Save changes" }).boundingBox())!;
-        const cancel = (await page.getByRole("link", { name: "Cancel" }).boundingBox())!;
-        const goals = (await page.getByLabel("Goals").boundingBox())!;
-        expect(save.height).toBe(48);
-        expect(cancel.height).toBe(48);
-        const gap = width < 420 ? Math.abs(cancel.y - (save.y + save.height)) : Math.abs(save.x - (cancel.x + cancel.width));
-        expect(gap).toBe(12);
-        expect(Math.min(save.y, cancel.y) - (goals.y + goals.height)).toBeGreaterThanOrEqual(20);
-      }
-      await page.getByRole("link", { name: "Cancel" }).click();
-      await expect(page.getByRole("heading", { level: 1, name: "Profile" })).toBeVisible();
+        await expect(page.getByRole("link", { name: "Back" })).toHaveAttribute("href", "#/profile");
+      });
+    }
+
+    test("Cancel with unsaved changes asks, and Discard leaves without saving", async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 740 });
       await page.goto("/#/profile/edit");
-      await expect(page.getByRole("link", { name: "Back" })).toHaveAttribute("href", "#/profile");
+      await page.getByLabel("Goals").fill("Never saved");
+      await page.getByRole("link", { name: "Cancel" }).click();
+      await expect(page.getByRole("dialog")).toContainText("Discard your changes?");
+      await page.getByRole("button", { name: "Discard changes" }).click();
+      await expect(page.getByRole("heading", { level: 1, name: "Profile" })).toBeVisible();
+      await expect(page.getByRole("region", { name: "About you" })).not.toContainText("Never saved");
     });
 
     test("asks before leaving with unsaved changes, and not after saving", async ({ page }) => {
@@ -294,6 +314,8 @@ test.describe("Profile, settings and units", { tag: "@profile" }, () => {
       const box = (await page.getByRole("link", { name: "Add measurements" }).boundingBox())!;
       expect(box.x + box.width / 2).toBeLessThan(page.viewportSize()!.width / 2); // mirrored to the left half
       const half = page.viewportSize()!.width / 2;
+      const secondary = (await page.getByRole("region", { name: "Measurements" }).getByText("Waist 80 cm").boundingBox())!;
+      expect(secondary.x + secondary.width).toBeGreaterThan(half * 1.6); // a mirrored row's second line is flush right too
       await page.goto("/#/profile/weight/new");
       await page.getByLabel("Weight (kg)").fill("80");
       await page.getByRole("button", { name: "Add entry" }).click();
@@ -337,7 +359,7 @@ test.describe("Profile, settings and units", { tag: "@profile" }, () => {
       }
       await page.getByLabel("Height (ft and in)").fill("5 12"); // 12 inches is not a valid remainder
       await page.getByRole("button", { name: "Save changes" }).click();
-      await expect(page.getByRole("alert")).toContainText("Enter a number");
+      await expect(page.getByRole("alert")).toContainText("Enter feet and inches");
       await page.getByLabel("Height (ft and in)").fill("5'11\"");
       await page.getByRole("button", { name: "Save changes" }).click();
       await expect(about).toContainText("5'11\"");
@@ -375,7 +397,7 @@ test.describe("Profile, settings and units", { tag: "@profile" }, () => {
       {
         units: "imperial", radio: /Imperial/, w: "lb", l: "in", weight: "177.5", height: `5'11.5"`, heightField: "Height (ft and in)", heightShown: `5'11.5"`,
         sizes: ["15", "46.5", "39.4", "33.3", "39", "14", "14.2", "23.2", "23.8", "15"], filed: { weight: "80.51", height: "181.61", waist: "84.58" },
-        tooBig: { weight: ["881", "Weight must be 45 to 880 lb"], height: [`8'3"`, "Height is too high. Enter 35 to 98 in"], size: ["98.5", "Calf must be 4 to 98 in"] },
+        tooBig: { weight: ["881", "Weight must be 45 to 880 lb"], height: [`8'3"`, `Height is too high. Enter 2'11" to 8'2"`], size: ["98.5", "Calf must be 4 to 98 in"] },
       },
     ] as const;
 
