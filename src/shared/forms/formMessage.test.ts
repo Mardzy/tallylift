@@ -26,4 +26,14 @@ describe('formMessage', () => {
   it('has text for every key', () => {
     for (const key of Object.keys(formMessages)) expect(formMessage(key, { min: 1, max: 2, unit: 'kg' })).toBeTruthy();
   });
+
+  it('writes limits as people read them when given, such as feet and inches', () => {
+    expect(
+      formMessage('form.height.tooHigh', { min: 35, max: 98, unit: 'in', minText: `2'11"`, maxText: `8'2"` }),
+    ).toBe(`Height is too high. Enter 2'11" to 8'2"`);
+    expect(formMessage('form.height.tooLow', { min: 35, max: 98, unit: 'in', minText: `2'11"`, maxText: `8'2"` })).toBe(
+      `Height is too low. Enter 2'11" to 8'2"`,
+    );
+    expect(formMessage('form.height.imperialFormat')).toBe(`Enter feet and inches, like 5'8"`);
+  });
 });

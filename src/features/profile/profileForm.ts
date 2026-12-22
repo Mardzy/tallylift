@@ -1,0 +1,47 @@
+import { dmyToIso, isoToDmy, todayIso, ageOn } from '../../../lib/dates';
+import type { Profile } from '../../../lib/profile';
+import { formatHeight, fromCm, parseImperialHeight, toCm, type Units } from '../../../lib/units';
+
+/** What the Edit profile form holds: the text as typed. */
+export interface ProfileFormValues {
+  birthDate: string;
+  height: string;
+  goals: string;
+}
+
+/** The form's starting text from the saved profile: dd/mm/yyyy, cm or feet and inches, one goal per line. */
+export function valuesFromProfile(profile: Profile, units: Units): ProfileFormValues {
+  return {
+    birthDate: profile.birthDate ? isoToDmy(profile.birthDate) : '',
+    height: profile.heightCm
+      ? units === 'metric'
+        ? String(fromCm(profile.heightCm, units))
+        : formatHeight(profile.heightCm, units)
+      : '',
+    goals: profile.goals.join('\n'),
+  };
+}
+
+/** The height typed, as a number in the unit the range is checked in (cm or inches), or null when it is blank or unreadable. */
+export function heightNumber(text: string, units: Units): string {
+  return units === 'metric' ? text : parseImperialHeight(text);
+}
+
+/** What goes into profile.md: a valid form's text as the file holds it (ISO date, cm, trimmed goals). */
+export function profileFieldsFrom(values: ProfileFormValues, units: Units) {
+  const height = heightNumber(values.height, units).trim().replace(',', '.');
+  return {
+    birthDate: values.birthDate.trim() ? dmyToIso(values.birthDate) : null,
+    heightCm: height ? toCm(Number(height), units) : null,
+    goals: values.goals
+      .split('\n')
+      .map(g => g.trim())
+      .filter(Boolean),
+  };
+}
+
+/** The age for a typed date of birth, or null while it isn't a real date. */
+export function ageFromText(birthDate: string): number | null {
+  const iso = dmyToIso(birthDate);
+  return iso ? ageOn(iso, todayIso()) : null;
+}

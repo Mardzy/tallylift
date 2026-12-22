@@ -3,11 +3,17 @@ export interface FormMessageParams {
   min?: number;
   max?: number;
   unit?: string;
+  /** The limits as people read them, such as 2'11" and 8'2". Replace `min`, `max` and `unit` in the text. */
+  minText?: string;
+  maxText?: string;
 }
 
 type Message = string | ((params: FormMessageParams) => string);
 
-const range = ({ min, max, unit }: FormMessageParams) => `${min} to ${max}${unit ? ` ${unit}` : ''}`;
+const range = ({ min, max, unit, minText, maxText }: FormMessageParams) =>
+  minText !== undefined && maxText !== undefined
+    ? `${minText} to ${maxText}`
+    : `${min} to ${max}${unit ? ` ${unit}` : ''}`;
 
 export const formMessages = {
   'form.required': 'Required',
@@ -17,6 +23,12 @@ export const formMessages = {
   'form.weight.tooHigh': p => `Weight is too high. Enter ${range(p)}`,
   'form.height.tooLow': p => `Height is too low. Enter ${range(p)}`,
   'form.height.tooHigh': p => `Height is too high. Enter ${range(p)}`,
+  'form.height.imperialFormat': `Enter feet and inches, like 5'8"`,
+  'form.date.invalid': 'Enter a real date as dd/mm/yyyy',
+  'form.date.future': "The date can't be in the future",
+  'form.birthDate.tooOld': 'Date of birth is too far back',
+  'form.birthDate.tooYoung': 'You must be at least 10',
+  'form.goals.tooLong': 'Each goal must be under 200 characters',
   'form.measurement.tooLow': p => `Measurement is too low. Enter ${range(p)}`,
   'form.measurement.tooHigh': p => `Measurement is too high. Enter ${range(p)}`,
 } as const satisfies Record<string, Message>;
