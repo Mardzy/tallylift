@@ -1,14 +1,14 @@
 import { Caption1, mergeClasses } from '@fluentui/react-components';
 import { Button } from '../../ui';
 import { strings } from './strings';
-import { useTrainContext } from './TrainContext';
+import { useTrainScreenContext } from './TrainContext';
 import { useTrainHomeStyles } from './useTrainHomeStyles.styles';
 import type { WeekDay } from './weekDays';
 
 /** One day of the week: today closes the sheet, a logged day opens in Results, any other day can't be opened. */
 export function WeekDayButton({ day }: { day: WeekDay }) {
   const c = useTrainHomeStyles();
-  const closeSheet = useTrainContext(s => s.closeSheet);
+  const closeSheet = useTrainScreenContext(s => s.closeSheet);
   const label = strings.weekDay({
     weekday: strings.weekdayName(day.weekdayIndex),
     day: day.day,
