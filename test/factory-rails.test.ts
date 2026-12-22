@@ -22,6 +22,7 @@ describe('agent guard', () => {
       'scripts/scope-check.ts',
       'scripts/pr-files.ts',
       'scripts/auto-revert.ts',
+      'scripts/adopt-baselines.sh',
       'src-tauri/tauri.conf.json',
       'src-tauri/tauri.android.conf.json',
       'src-tauri/capabilities/default.json',
