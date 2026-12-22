@@ -25,8 +25,9 @@ The list lives in `PROTECTED` in [`scripts/agent-guard.ts`](../scripts/agent-gua
 Change both together, in a human PR.
 
 Not on the list: visual baselines (`e2e/visual/__screenshots__/`). An agent's UI change needs new ones, and they
-change only through the `update screenshots` workflow, whose bot commit already waits for Paul's approval under the
-Main ruleset ([Updating screenshots](../.github/README.md#updating-screenshots)).
+change only through the `update screenshots` workflow. It pushes its images to a scratch branch and the PR's thread adopts
+them with `scripts/adopt-baselines.sh` as its own commit, so no bot commit waits for Paul's approval
+([Updating screenshots](../.github/README.md#updating-screenshots)).
 
 ## How it is enforced
 

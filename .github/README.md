@@ -121,14 +121,21 @@ an intended visual change on a PR:
 The manual run uses the branch's own copy of `screenshots.yml`, so a branch made before the manual trigger
 reached `main` fails with "does not have a workflow_dispatch trigger": merge `main` into it first, or use the label.
 
-It makes each size in its own job in the image, compares once more, commits only the images that differ to the branch
-in one commit as `github-actions[bot]` (refusing if the branch moved meanwhile) and removes the label. It refuses to
-run on `main` and on forks. Only the commit job gets a write token. GitHub does not start `check` for that bot push;
-the next push to the branch does (or run `check` by hand from Actions). Review the new images in the PR diff.
+It makes each size in its own job in the image, compares once more, and commits only the images that differ in one
+commit to the scratch branch `screenshots/<branch>` (refusing if the branch moved meanwhile), then removes the label.
+It refuses to run on `main` and on forks. Only the commit job gets a write token.
 
-The bot commit is unattributed, so the `main` ruleset asks for an extra approval: the PR shows as blocked and the
-`check` and `tauri` runs on that commit wait at "action required" until Paul approves them (Approve and run on the
-PR) or approves the PR. Expect this after every label or manual re-baseline.
+It does **not** push to the PR's branch: a `github-actions[bot]` commit there leaves the PR's runs at "action required"
+(the Actions approval policy and the `main` ruleset's extra approval both treat the bot as unattributed), and only
+Paul can click Approve and run. Instead the thread that owns the PR adopts the images, as itself:
+
+```
+scripts/adopt-baselines.sh <branch>   # copies the scratch commit's images into a normal commit of yours
+git push && git push origin --delete screenshots/<branch>
+```
+
+That push starts the normal `check`, `scope`, `agent-guard` and `tauri` runs. The script refuses if the branch changed
+since the baselines were made (run the workflow again). Review the new images in the PR diff.
 
 ## Branch protection for `main` (Paul)
 

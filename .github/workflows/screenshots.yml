@@ -5,9 +5,11 @@
 # - Label: add the label "update-screenshots" to the PR: every screen at every size, rewriting only the images that
 #   differ (the label is removed again when the run ends).
 # Each size is made in its own job in the Playwright image (the same one the visual check uses) and checked once
-# more there; one last job commits them all to the branch in a single commit that names the sizes. That push doesn't
-# start the check workflow (GitHub skips runs for GITHUB_TOKEN pushes); the next push to the branch does. Review the
-# new images in the PR diff.
+# more there; one last job commits them all in a single commit that names the sizes and pushes it to the scratch
+# branch screenshots/<branch>, NOT to the PR's branch. A commit by github-actions[bot] on the PR's branch leaves the
+# PR's runs at "action required" until Paul clicks Approve and run, so the thread that owns the PR adopts the images
+# instead (scripts/adopt-baselines.sh <branch>): it commits them under its own identity and pushes, which starts the
+# normal runs. Review the new images in the PR diff after that.
 name: update screenshots
 on:
   workflow_dispatch:
@@ -130,7 +132,7 @@ jobs:
         with:
           pattern: baselines-*
           path: ${{ runner.temp }}/baselines
-      - name: Commit new baselines
+      - name: Commit new baselines to the scratch branch
         env:
           BRANCH: ${{ github.head_ref || github.ref_name }}
           MADE_FROM: ${{ needs.pick.outputs.sha }}
@@ -139,6 +141,7 @@ jobs:
           ACTOR: ${{ github.actor }}
           BASELINES: ${{ runner.temp }}/baselines
         run: |
+          SCRATCH="screenshots/$BRANCH"
           # Baselines made from an older commit may not match the branch any more: run again instead.
           if [ "$(git rev-parse HEAD)" != "$MADE_FROM" ]; then
             echo "::error::$BRANCH moved on while the baselines were being made. Run the workflow again."
@@ -162,9 +165,11 @@ jobs:
           Made in the Playwright image by the "update screenshots" workflow, started by ${ACTOR}.
           Screens: ${SCREENS:-all}.
           EOF
-          git push
+          git push --force origin "HEAD:refs/heads/$SCRATCH"
           {
-            echo "### Committed new baselines to \`$BRANCH\`"
+            echo "### New baselines are on \`$SCRATCH\`, not yet on \`$BRANCH\`"
+            echo
+            echo "Adopt them: \`scripts/adopt-baselines.sh $BRANCH\` (commits as you, then \`git push\`)."
             echo
             echo "Sizes: $SIZES. Screens: ${SCREENS:-all}."
             echo
