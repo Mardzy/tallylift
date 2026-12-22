@@ -134,7 +134,7 @@ test.describe("First run and wizard", { tag: "@first-run" }, () => {
       await page.getByRole("link", { name: "Log a workout" }).click();
       await expect(page.locator("header")).toContainText("Log a workout");
       await page.goto("/#/history");
-      await expect(page.getByRole("link", { name: "Log your first set" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Go to Train" })).toBeVisible();
       await page.goto("/#/splits/new");
       await page.getByLabel("Name", { exact: true }).fill("Day one");
       await page.getByRole("button", { name: "Add session" }).click();

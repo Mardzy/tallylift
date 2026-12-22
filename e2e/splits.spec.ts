@@ -214,7 +214,7 @@ test.describe("Splits and rotation", { tag: "@splits" }, () => {
       await page.goto("/#/splits");
       await expect(page.getByRole("region", { name: "Split" })).not.toContainText("Legs with a friend");
       await page.goto("/#/history");
-      await expect(page.getByRole("button", { name: /^Open \d{4}-\d{2}-\d{2}$/ }).first()).toContainText("Legs with a friend");
+      await expect(page.getByRole("main").locator('a[href^="#/history/20"]').first()).toContainText("Legs with a friend");
     });
 
     test("pause the split, see the no-active-split Today, resume it", async ({ page }) => {
