@@ -1,7 +1,3 @@
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { exportZip, exportZipName } from '../lib/export-zip.ts';
 import { memoryFs } from '../lib/store/memory-fs.ts';
@@ -39,20 +35,18 @@ describe('exportZip', () => {
     for (const [path, md] of Object.entries(files)) expect(back[path]).toEqual(new TextEncoder().encode(md));
   });
 
-  test('reads a real folder on disk, and a standard unzip accepts it', async () => {
-    const { bytes } = await exportZip(nodeFs(SAMPLE));
-    const dir = mkdtempSync(join(tmpdir(), 'zip-'));
-    const file = join(dir, 'x.zip');
-    writeFileSync(file, bytes);
-    const listing = execFileSync('python3', [
-      '-I',
-      '-c',
-      'import sys,zipfile;z=zipfile.ZipFile(sys.argv[1]);print(z.testzip());print("\\n".join(z.namelist()))',
-      file,
-    ]).toString();
-    expect(listing.split('\n')[0]).toBe('None');
-    expect(listing).toContain('athletes/sam/program.md');
-    expect(readFileSync(file).length).toBe(bytes.length);
+  test('reads a real folder on disk, byte for byte', async () => {
+    const back = unzip((await exportZip(nodeFs(SAMPLE))).bytes);
+    const files = readTree(SAMPLE);
+    expect(Object.keys(back).sort()).toEqual(Object.keys(files).sort());
+    for (const [path, md] of Object.entries(files)) expect(text(back[path]!)).toBe(md);
+  });
+
+  test('every entry carries the CRC-32 of its bytes', async () => {
+    const { bytes } = await exportZip(memoryFs({ 'a.md': '123456789' }));
+    // 0xCBF43926 is the standard CRC-32 check value of "123456789"; the central directory starts after the entry.
+    const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    expect(v.getUint32(14, true)).toBe(0xcbf43926);
   });
 
   test('the name is tallylift-YYYY-MM-DD.zip', async () => {
