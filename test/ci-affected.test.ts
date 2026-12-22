@@ -3,7 +3,15 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { affected, githubOutputs, SILO_FILES, SILO_TAGS, SMOKE_SPEC, summary } from '../scripts/ci-affected.ts';
+import {
+  affected,
+  FEATURE_DIRS,
+  githubOutputs,
+  SILO_FILES,
+  SILO_TAGS,
+  SMOKE_SPEC,
+  summary,
+} from '../scripts/ci-affected.ts';
 
 const ALL = [...SILO_TAGS, 'untagged'];
 
@@ -263,10 +271,15 @@ describe('silo files are only used inside their silo', () => {
   // breaks the whole app, which the @shell job (always run next to a silo's job) catches.
   const ROUTERS = ['src/routes.tsx', 'src/main.tsx'];
   const isRouter = (file: string) => ROUTERS.includes(file) || /^src\/features\/[^/]+\/routes\.tsx$/.test(file);
+  // A feature folder is part of its silo (FEATURE_DIRS), so it may still import the silo's legacy files until they move in.
+  const inFeature = (file: string, tag: string) =>
+    Object.entries(FEATURE_DIRS).some(([dir, t]) => t === tag && file.startsWith(dir));
   for (const [tag, files] of Object.entries(SILO_FILES)) {
     it(tag, () => {
       const leaks = files.flatMap(file =>
-        (importers.get(file) ?? []).filter(i => !files.includes(i) && !isRouter(i)).map(i => `${file} <- ${i}`),
+        (importers.get(file) ?? [])
+          .filter(i => !files.includes(i) && !inFeature(i, tag) && !isRouter(i))
+          .map(i => `${file} <- ${i}`),
       );
       expect(leaks).toEqual([]);
     });

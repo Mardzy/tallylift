@@ -1,0 +1,40 @@
+import { makeResetStyles, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
+import { contentMaxWidth } from '../../ui/tokens';
+
+export const trainWorkoutClassNames = { root: 'tl-TrainWorkout' };
+
+const useRootBaseClassName = makeResetStyles({
+  display: 'flex',
+  flexDirection: 'column',
+  rowGap: tokens.spacingVerticalM,
+  width: '100%',
+  maxWidth: contentMaxWidth,
+  marginInline: 'auto',
+  boxSizing: 'border-box',
+  paddingInline: tokens.spacingHorizontalM,
+  paddingBottom: tokens.spacingVerticalXXL,
+});
+
+const useStyles = makeStyles({
+  summary: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    columnGap: tokens.spacingHorizontalS,
+    color: tokens.colorNeutralForeground3,
+  },
+  list: {
+    display: 'flex',
+    flexDirection: 'column',
+    rowGap: tokens.spacingVerticalS,
+    margin: tokens.spacingHorizontalNone,
+    padding: tokens.spacingHorizontalNone,
+    listStyleType: 'none',
+  },
+  foot: { color: tokens.colorNeutralForeground3 },
+});
+
+export function useTrainWorkoutStyles(props: { className?: string | undefined }) {
+  const root = useRootBaseClassName();
+  const classes = useStyles();
+  return { ...classes, root: mergeClasses(trainWorkoutClassNames.root, root, props.className) };
+}

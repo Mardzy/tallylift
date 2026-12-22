@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SessionRow } from '../../../lib/types';
-import { isDone, isValidEntry, normLoad, prefill, shownSet, toStoredLoad } from './entry';
+import { bumpValue, isDone, isValidEntry, normLoad, prefill, shownSet, toStoredLoad } from './entry';
 
 const row = (over: Partial<SessionRow> = {}): SessionRow => ({
   id: 'bench',
@@ -57,4 +57,27 @@ describe('toStoredLoad', () => {
   it('gives back an untouched weight as it was', () =>
     expect(toStoredLoad('137.8', '137.8', '62.5', 'imperial')).toBe('62.5'));
   it('converts a typed weight', () => expect(toStoredLoad('80', '62.5', '62.5', 'metric')).toBe('80'));
+});
+
+describe('bumpValue', () => {
+  it('steps up and down', () => {
+    expect(bumpValue('62.5', 2.5)).toBe('65');
+    expect(bumpValue('8', -1)).toBe('7');
+  });
+  it('never goes below 0 and reads text as 0', () => {
+    expect(bumpValue('1', -2.5)).toBe('0');
+  });
+  it('reads a decimal comma', () => {
+    expect(bumpValue('62,5', 2.5)).toBe('65');
+    expect(bumpValue('62,5', -2.5)).toBe('60');
+  });
+  it('steps a bodyweight offset', () => {
+    expect(bumpValue('BW', 2.5)).toBe('BW+2.5');
+    expect(bumpValue('BW+10', 2.5)).toBe('BW+12.5');
+    expect(bumpValue('BW+10', -2.5)).toBe('BW+7.5');
+    expect(bumpValue('bw - 5', 2.5)).toBe('BW-2.5');
+    expect(bumpValue('bw - 5', -2.5)).toBe('BW-7.5');
+    expect(bumpValue('BW+2.5', -2.5)).toBe('BW');
+  });
+  it('keeps two decimals', () => expect(bumpValue('0.1', 0.2)).toBe('0.3'));
 });

@@ -5,15 +5,8 @@ import type { SessionRow } from '../../../lib/types';
 import { markSetLogged } from '../../shared/onboarding';
 import { shownSet } from './entry';
 import { useRestTimer } from './restTimer';
+import { useLastLogged } from './useLastLogged';
 import { useSaveHold } from './useSaveHold';
-
-/** The set that Undo takes back: the last one logged on this screen. */
-export interface LoggedSet {
-  exercise: string;
-  index: number;
-  load: string;
-  reps: string;
-}
 
 interface Inputs {
   store: WritableStore;
@@ -26,6 +19,8 @@ interface Inputs {
   refetch: () => void;
   select: (id: string) => void;
   endEdit: () => void;
+  /** Called after every write, so screens that read by revision (the rotation card) read again. */
+  onChanged?: (() => void) | undefined;
 }
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -36,9 +31,7 @@ export function useSetWritesState(i: Inputs) {
   const saving = React.useRef(false);
   const [busy, setBusy] = React.useState(false);
   const [saveError, setSaveError] = React.useState<string | null>(null);
-  const [logged, setLastLogged] = React.useState<(LoggedSet & { date: string }) | null>(null);
-  // A new day has no sets to undo.
-  const lastLogged = logged?.date === date ? logged : null;
+  const { lastLogged, current, remember } = useLastLogged(date);
   const { hold, holdUntilRead } = useSaveHold(shown);
 
   const run = async (
@@ -55,6 +48,7 @@ export function useSetWritesState(i: Inputs) {
     try {
       await job(await store.defaultAthlete());
       after();
+      i.onChanged?.();
       holdUntilRead();
       markSetLogged();
       return true;
@@ -83,7 +77,7 @@ export function useSetWritesState(i: Inputs) {
       () => {
         i.endEdit();
         if (updating) return;
-        setLastLogged({ date, exercise, index: at, load, reps });
+        remember({ date, exercise, index: at, load, reps });
         // The exercise is finished when this was its last goal: no more rest to count.
         if (at + 1 >= row.goals.length) rest.stop();
         else rest.start();
@@ -101,13 +95,13 @@ export function useSetWritesState(i: Inputs) {
   };
 
   const undo = () => {
-    const last = lastLogged;
+    const last = current();
     if (!last) return Promise.resolve(false);
     const { exercise, index, load, reps } = last;
     return run(
       a => store.updateSet(a, last.date, exercise, index, null, { load, reps }),
       () => {
-        setLastLogged(null);
+        remember(null);
         rest.stop();
       },
       { exercise, ignoreHold: true },
