@@ -14,10 +14,10 @@ export interface ListRowProps {
   tile?: React.ReactNode;
   /** Makes the row a link and shows a chevron. Without it the row is plain content. */
   href?: string;
+  /** The row is the open one of a list beside its detail: `aria-current` and a selected background. Linked rows only. */
+  current?: boolean;
   /** Left-handed mode: the row reads from the right. */
   mirrored?: boolean;
-  /** Marks the row as the one open beside the list (list and detail). Only for a linked row. */
-  current?: boolean;
   className?: string;
 }
 
@@ -28,8 +28,8 @@ export function ListRow({
   trailing,
   tile,
   href,
-  mirrored = false,
   current = false,
+  mirrored = false,
   className,
 }: ListRowProps) {
   const titleId = React.useId();
@@ -56,8 +56,8 @@ export function ListRow({
           href={href}
           className={classes.link}
           aria-labelledby={titleId}
-          aria-describedby={secondary ? secondaryId : undefined}
           aria-current={current ? 'page' : undefined}
+          aria-describedby={secondary ? secondaryId : undefined}
         >
           {content}
         </Link>

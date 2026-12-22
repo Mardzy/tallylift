@@ -24,6 +24,7 @@ export const strings = {
   emptyTitle: 'No exercises match',
   emptyText: 'Try a different search or remove a filter.',
   emptyAction: 'Clear search and filters',
+  pickExercise: 'Pick an exercise to see it here.',
   loggedOn: (n: number) => `logged on ${n} ${n === 1 ? 'day' : 'days'}`,
 
   detail: {

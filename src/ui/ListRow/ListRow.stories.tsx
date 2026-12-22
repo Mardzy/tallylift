@@ -44,9 +44,6 @@ export const WithTile: Story = {
   },
 };
 
-/** The row open beside the list, in list and detail. */
-export const Current: Story = { args: { secondary: 'Secondary text', href: '#', current: true } };
-
 export const WithTrailingValue: Story = { args: { href: '#', trailing: 'Value' } };
 
 /** Left-handed mode: the row reads from the right. */

@@ -25,8 +25,8 @@ describe('ListRow', () => {
   });
 
   it('marks the open row with aria-current', () => {
-    row({ title: 'Dec. 8', href: '#/history/2026-12-08', current: true });
-    expect(screen.getByRole('link', { name: 'Dec. 8' }).getAttribute('aria-current')).toBe('page');
+    row({ title: 'Splits', href: '#/splits', current: true });
+    expect(screen.getByRole('link', { name: 'Splits' }).getAttribute('aria-current')).toBe('page');
   });
 
   it('without an href is plain content with no link and no chevron', () => {

@@ -21,6 +21,8 @@ export interface ExerciseDetailProps {
   id: string;
   /** Where Back goes, or null when the shell shows none. */
   back: string | null;
+  /** Beside the list (from 1024 px): no page of its own, so no `main`, no h1 and no Back. */
+  embedded?: boolean;
 }
 
 interface Loaded {
@@ -36,7 +38,7 @@ async function readDetail(store: WritableStore, id: string): Promise<Loaded> {
   return { logs, exercise: names[id] };
 }
 
-export function useExerciseDetailState({ store, id, back }: ExerciseDetailProps) {
+export function useExerciseDetailState({ store, id, back, embedded = false }: ExerciseDetailProps) {
   const { units, leftHanded } = useSettings();
   // Starts with `data`, so a write to a log or the exercises refetches it.
   const query = useQuery<Loaded, Error>({
@@ -59,6 +61,7 @@ export function useExerciseDetailState({ store, id, back }: ExerciseDetailProps)
     id,
     exercise,
     back,
+    embedded,
     mirrored: leftHanded,
     used,
     rule,

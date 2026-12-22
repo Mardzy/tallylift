@@ -1,4 +1,5 @@
-import { MessageBar, MessageBarBody } from '@fluentui/react-components';
+import * as React from 'react';
+import { MessageBar, MessageBarBody, Title3 } from '@fluentui/react-components';
 import { Button, EmptyState, SkeletonRows, TitleBar } from '../../ui';
 import { EditGlyph } from './EditGlyph';
 import { ExerciseActions } from './ExerciseActions';
@@ -22,8 +23,10 @@ export function ExerciseDetailScreen({ className }: { className?: string }) {
   const exercise = useExerciseDetailContext(s => s.exercise);
   const id = useExerciseDetailContext(s => s.id);
   const back = useExerciseDetailContext(s => s.back);
+  const embedded = useExerciseDetailContext(s => s.embedded);
   const mirrored = useExerciseDetailContext(s => s.mirrored);
-  const classes = useExerciseDetailStyles({ className });
+  const headingId = React.useId();
+  const classes = useExerciseDetailStyles({ className, mirrored });
   const text = strings.detail;
   const backProps = back === null ? {} : { backHref: back, backLabel: strings.back };
   const edit = (
@@ -36,14 +39,24 @@ export function ExerciseDetailScreen({ className }: { className?: string }) {
       icon={<EditGlyph />}
     />
   );
+  const Page = embedded ? 'section' : 'main';
   return (
-    <main>
-      <TitleBar
-        title={exercise?.name ?? strings.title}
-        mirrored={mirrored}
-        {...(exercise && { actions: [edit] as [React.ReactNode] })}
-        {...backProps}
-      />
+    <Page aria-labelledby={embedded ? headingId : undefined}>
+      {embedded ? (
+        <div className={classes.heading}>
+          <Title3 as="h2" id={headingId}>
+            {exercise?.name ?? strings.title}
+          </Title3>
+          {exercise && edit}
+        </div>
+      ) : (
+        <TitleBar
+          title={exercise?.name ?? strings.title}
+          mirrored={mirrored}
+          {...(exercise && { actions: [edit] as [React.ReactNode] })}
+          {...backProps}
+        />
+      )}
       <div className={classes.root}>
         {status === 'loading' && <SkeletonRows count={SKELETON_ROWS} label={text.loading} />}
         {status === 'failed' && (
@@ -56,9 +69,11 @@ export function ExerciseDetailScreen({ className }: { className?: string }) {
             title={text.notFoundTitle}
             text={text.notFoundText}
             action={
-              <Button as="a" href={LIST_HREF}>
-                {text.notFoundAction}
-              </Button>
+              embedded ? undefined : (
+                <Button as="a" href={LIST_HREF}>
+                  {text.notFoundAction}
+                </Button>
+              )
             }
           />
         )}
@@ -74,6 +89,6 @@ export function ExerciseDetailScreen({ className }: { className?: string }) {
         )}
       </div>
       <ExerciseConfirm />
-    </main>
+    </Page>
   );
 }
