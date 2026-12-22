@@ -11,8 +11,9 @@ export const strings = {
   weekTitle: 'Pick a day',
   weekHint: 'Past days open in Results.',
   weekOlder: 'Older days: open Results',
-  weekDay: ({ weekday, day, logged }: { weekday: string; day: number; logged: boolean }) =>
-    `${weekday} ${day}${logged ? ', logged' : ''}`,
+  weekDay: ({ weekday, day, note }: { weekday: string; day: number; note: string }) => `${weekday} ${day}${note}`,
+  weekLogged: ', logged',
+  weekNothing: ', no workout logged',
   weekdayLetter: (index: number) => ['M', 'T', 'W', 'T', 'F', 'S', 'S'][index] ?? '',
   weekdayName: (index: number) => ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][index] ?? '',
   overviewTitle: 'Overview',

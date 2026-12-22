@@ -112,7 +112,7 @@ describe('TrainScreen', () => {
     const logged = await screen.findByRole('link', { name: 'Tue 8, logged' });
     expect(logged.getAttribute('href')).toBe('#/history/2026-12-08');
     expect(screen.getByRole('button', { name: 'Fri 11, logged' }).getAttribute('aria-current')).toBe('date');
-    expect((screen.getByRole('button', { name: 'Mon 7' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Mon 7, no workout logged' }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByRole('link', { name: 'Older days: open Results' }).getAttribute('href')).toBe('#/history');
   });
 });

@@ -12,7 +12,7 @@ export function WeekDayButton({ day }: { day: WeekDay }) {
   const label = strings.weekDay({
     weekday: strings.weekdayName(day.weekdayIndex),
     day: day.day,
-    logged: day.logged,
+    note: day.logged ? strings.weekLogged : day.today ? '' : strings.weekNothing,
   });
   const content = (
     <span className={c.weekCell}>
