@@ -16,8 +16,9 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** The appearance for the one main action: it differs from the others by colour only. */
 export const Primary: Story = { args: { appearance: 'primary', children: 'Primary' } };
-/** Fluent's default appearance. */
+/** No appearance given: Fluent's default, for actions next to the primary one. */
 export const Default: Story = { args: { children: 'Default' } };
 export const Outline: Story = { args: { appearance: 'outline', children: 'Outline' } };
 export const Subtle: Story = { args: { appearance: 'subtle', children: 'Subtle' } };

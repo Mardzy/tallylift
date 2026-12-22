@@ -5,7 +5,7 @@ import { ActionRow } from './ActionRow';
 
 const cancelLabel = 'Cancel';
 const saveLabel = 'Save';
-const longLabel = 'Save this change to every exercise in the session';
+const longLabel = 'Save this change to every item in the list';
 const cancel = <Button>{cancelLabel}</Button>;
 const save = <Button appearance="primary">{saveLabel}</Button>;
 
