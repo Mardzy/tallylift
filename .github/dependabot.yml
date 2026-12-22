@@ -8,7 +8,7 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 3
-    # Match pnpm-workspace.yaml's minimumReleaseAge (7 days).
+    # Matches pnpm-workspace.yaml's minimumReleaseAge (7 days). Security updates ignore cooldown.
     cooldown:
       default-days: 7
     labels: [dependencies]

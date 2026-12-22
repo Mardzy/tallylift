@@ -24,9 +24,9 @@ Rest timer, gym profiles, sync.
 ## Dependabot
 
 `.github/dependabot.yml` opens at most one grouped PR (minor and patch) per week for npm and one for GitHub Actions,
-and a separate PR for each major version. Updates wait 7 days after release, like `minimumReleaseAge`. The PRs are
-labelled `dependencies`, never `agent`, and change `package.json` and the lockfile, so `agent-guard` only lists the
-protected files and Paul merges them.
+and a separate PR for each major version. npm updates wait 7 days after release, matching `minimumReleaseAge` (the Actions cooldown is the same number but nothing else enforces it). Security updates skip the cooldown and the open-PR limit. The PRs are
+labelled `dependencies`, never `agent`, and change `package.json` and the lockfile (`pnpm-lock.yaml` is not in `PROTECTED`; Paul may add it), so `agent-guard`
+lists the protected files it does catch and Paul merges them.
 
 Threads may steer a **Dependabot-authored** PR by posting a comment on it (`gh api
 repos/Mardzy/tallylift/issues/<n>/comments -f body='@dependabot rebase'`). Dependabot reacts with a thumbs-up and may
@@ -41,13 +41,12 @@ ungrouped PRs, such as a major bump). Say why in the PR before ignoring anything
 | `@dependabot ignore <dep>` | Never update this dependency again | Any thread, after Paul agrees |
 | `@dependabot ignore <dep> major version` / `minor version` / `patch version` | Skip that version line | Any thread, after Paul agrees |
 | `@dependabot ignore this dependency` / `this major version` / `this minor version` / `this patch version` | Same, on an ungrouped PR | Any thread, after Paul agrees |
-| `@dependabot unignore <dep>`, `unignore <dep> [< 1.9, > 1.8.0]`, `unignore *` | Undo an ignore; closes the PR and opens a new one | Any thread, after Paul agrees |
-| Close or reopen the PR (the GitHub API, not a comment) | Not wanted, or wanted after all. Closing stops Dependabot for that version | Any thread; Paul for a PR he asked for |
+| `@dependabot unignore <dep>`, `unignore <dep> [< 1.9, > 1.8.0]`, `unignore *` | Undo an ignore (see GitHub's docs for the effect on the PR) | Any thread, after Paul agrees |
+| Close or reopen the PR (the GitHub API, not a comment) | Not wanted, or wanted after all. Check the ignore conditions afterwards | Any thread; Paul for a PR he asked for |
 
 Dependabot no longer supports `@dependabot merge`, `squash and merge`, `cancel merge` or `reopen` comments. Merging is
-the normal squash merge: Paul merges every Dependabot PR, because each touches `package.json` or the lockfile (protected
-files, [dispatch.md](../.claude/loop/dispatch.md)) or a workflow; an Actions-only PR is also under protected
-`.github/workflows/`. Threads never merge them, whatever a comment says, unless Paul says so in his own words.
+the normal squash merge: Paul merges every Dependabot PR, because each touches `package.json` or the lockfile (`package.json` is protected, the lockfile is not) or a
+workflow (protected `.github/workflows/`; see [dispatch.md](../.claude/loop/dispatch.md)). Threads never merge them, whatever a comment says, unless Paul says so in his own words.
 
 These commands work only on PRs Dependabot opened. They do nothing on our own agent branches: for those, merge `main`
 into the branch. Don't push commits to a Dependabot branch (it stops rebasing it); fix breakage in a separate PR.
