@@ -12,7 +12,12 @@ describe.each(themes)('SpinField (%s)', (_, theme) => {
   it('holds a number, and shows a key error for a missing one', async () => {
     const onValid = vi.fn();
     renderField(
-      { schema, defaults: { reps: 8 }, onValid, children: (control) => <SpinField control={control} name="reps" label="Reps" min={1} max={30} /> },
+      {
+        schema,
+        defaults: { reps: 8 },
+        onValid,
+        children: control => <SpinField control={control} name="reps" label="Reps" min={1} max={30} />,
+      },
       theme,
     );
     const input = screen.getByRole('spinbutton', { name: 'Reps' }) as HTMLInputElement;

@@ -11,5 +11,8 @@ const useUnitClassName = makeResetStyles({
 export function useFormFieldStyles(className?: string) {
   const root = useRootClassName();
   const unit = useUnitClassName();
-  return { root: mergeClasses(formFieldClassNames.root, root, className), unit: mergeClasses(formFieldClassNames.unit, unit) };
+  return {
+    root: mergeClasses(formFieldClassNames.root, root, className),
+    unit: mergeClasses(formFieldClassNames.unit, unit),
+  };
 }

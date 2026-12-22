@@ -14,7 +14,14 @@ export interface NumberFieldProps<TValues extends FieldValues> extends FormField
  * A number typed with a decimal comma or point, and its unit. The form holds the typed text; the schema reads it with
  * `parseNumber`, so "82,5" is never rewritten under the person's fingers.
  */
-export function NumberField<TValues extends FieldValues>({ control, name, label, messageParams, className, unit }: NumberFieldProps<TValues>) {
+export function NumberField<TValues extends FieldValues>({
+  control,
+  name,
+  label,
+  messageParams,
+  className,
+  unit,
+}: NumberFieldProps<TValues>) {
   const classes = useFormFieldStyles(className);
   const render = React.useCallback(
     (args: Pick<FieldViewProps<TValues>, 'field' | 'fieldState'>) => (

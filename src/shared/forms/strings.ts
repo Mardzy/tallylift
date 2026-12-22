@@ -13,12 +13,12 @@ export const formMessages = {
   'form.required': 'Required',
   'form.number.invalid': 'Enter a number',
   'form.number.decimals': 'Use at most one decimal place',
-  'form.weight.tooLow': (p) => `Weight is too low. Enter ${range(p)}`,
-  'form.weight.tooHigh': (p) => `Weight is too high. Enter ${range(p)}`,
-  'form.height.tooLow': (p) => `Height is too low. Enter ${range(p)}`,
-  'form.height.tooHigh': (p) => `Height is too high. Enter ${range(p)}`,
-  'form.measurement.tooLow': (p) => `Measurement is too low. Enter ${range(p)}`,
-  'form.measurement.tooHigh': (p) => `Measurement is too high. Enter ${range(p)}`,
+  'form.weight.tooLow': p => `Weight is too low. Enter ${range(p)}`,
+  'form.weight.tooHigh': p => `Weight is too high. Enter ${range(p)}`,
+  'form.height.tooLow': p => `Height is too low. Enter ${range(p)}`,
+  'form.height.tooHigh': p => `Height is too high. Enter ${range(p)}`,
+  'form.measurement.tooLow': p => `Measurement is too low. Enter ${range(p)}`,
+  'form.measurement.tooHigh': p => `Measurement is too high. Enter ${range(p)}`,
 } as const satisfies Record<string, Message>;
 
 export type FormMessageKey = keyof typeof formMessages;

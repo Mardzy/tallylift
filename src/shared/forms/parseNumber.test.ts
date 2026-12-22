@@ -17,7 +17,7 @@ describe('parseNumber', () => {
 
   it.each(['', '  ', 'abc', '8 2abc', '1e3', '1.2.3', '1,2,3', '1,000', '1.000', '--5', '82,5kg', 'NaN', 'Infinity'])(
     'gives null for %j',
-    (text) => {
+    text => {
       expect(parseNumber(text)).toBeNull();
     },
   );

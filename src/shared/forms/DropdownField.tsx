@@ -15,11 +15,24 @@ export interface DropdownFieldProps<TValues extends FieldValues> extends FormFie
 }
 
 /** A single-choice list. The form holds the chosen option's `value`. */
-export function DropdownField<TValues extends FieldValues>({ control, name, label, messageParams, className, options }: DropdownFieldProps<TValues>) {
+export function DropdownField<TValues extends FieldValues>({
+  control,
+  name,
+  label,
+  messageParams,
+  className,
+  options,
+}: DropdownFieldProps<TValues>) {
   const classes = useFormFieldStyles(className);
   const render = React.useCallback(
     (args: Pick<FieldViewProps<TValues>, 'field' | 'fieldState'>) => (
-      <DropdownFieldView {...args} label={label} messageParams={messageParams} className={classes.root} options={options} />
+      <DropdownFieldView
+        {...args}
+        label={label}
+        messageParams={messageParams}
+        className={classes.root}
+        options={options}
+      />
     ),
     [label, messageParams, classes.root, options],
   );

@@ -12,7 +12,12 @@ describe.each(themes)('SwitchField (%s)', (_, theme) => {
   it('is named by its label and holds a boolean', async () => {
     const onValid = vi.fn();
     renderField(
-      { schema, defaults: { left: false }, onValid, children: (control) => <SwitchField control={control} name="left" label="Left-handed" /> },
+      {
+        schema,
+        defaults: { left: false },
+        onValid,
+        children: control => <SwitchField control={control} name="left" label="Left-handed" />,
+      },
       theme,
     );
     const toggle = screen.getByRole('switch', { name: 'Left-handed' }) as HTMLInputElement;

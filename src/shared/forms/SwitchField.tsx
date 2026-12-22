@@ -8,7 +8,13 @@ import { useFormFieldStyles } from './useFormFieldStyles.styles';
 export type SwitchFieldProps<TValues extends FieldValues> = FormFieldProps<TValues>;
 
 /** An on/off switch whose label is the field's label. The form holds a boolean. */
-export function SwitchField<TValues extends FieldValues>({ control, name, label, messageParams, className }: SwitchFieldProps<TValues>) {
+export function SwitchField<TValues extends FieldValues>({
+  control,
+  name,
+  label,
+  messageParams,
+  className,
+}: SwitchFieldProps<TValues>) {
   const classes = useFormFieldStyles(className);
   const render = React.useCallback(
     (args: Pick<FieldViewProps<TValues>, 'field' | 'fieldState'>) => (

@@ -9,7 +9,15 @@ export interface TextFieldViewProps<TValues extends FieldValues> extends FieldVi
   autoComplete: string | undefined;
 }
 
-export function TextFieldView<TValues extends FieldValues>({ field, fieldState, label, messageParams, className, placeholder, autoComplete }: TextFieldViewProps<TValues>) {
+export function TextFieldView<TValues extends FieldValues>({
+  field,
+  fieldState,
+  label,
+  messageParams,
+  className,
+  placeholder,
+  autoComplete,
+}: TextFieldViewProps<TValues>) {
   const { ref, name, value, onChange, onBlur } = field;
   const change = React.useCallback((_: unknown, data: InputOnChangeData) => onChange(data.value), [onChange]);
   return (

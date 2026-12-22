@@ -22,7 +22,15 @@ describe.each(themes)('NumberField (%s)', (_, theme) => {
         schema,
         defaults: { weight: '' },
         onValid: () => undefined,
-        children: (control) => <NumberField control={control} name="weight" label="Weight" unit="kg" messageParams={{ min: 20, max: 400, unit: 'kg' }} />,
+        children: control => (
+          <NumberField
+            control={control}
+            name="weight"
+            label="Weight"
+            unit="kg"
+            messageParams={{ min: 20, max: 400, unit: 'kg' }}
+          />
+        ),
       },
       theme,
     );

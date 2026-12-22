@@ -9,14 +9,30 @@ export interface DropdownFieldViewProps<TValues extends FieldValues> extends Fie
   options: readonly DropdownOption[];
 }
 
-export function DropdownFieldView<TValues extends FieldValues>({ field, fieldState, label, messageParams, className, options }: DropdownFieldViewProps<TValues>) {
+export function DropdownFieldView<TValues extends FieldValues>({
+  field,
+  fieldState,
+  label,
+  messageParams,
+  className,
+  options,
+}: DropdownFieldViewProps<TValues>) {
   const { ref, value, onChange, onBlur } = field;
-  const select = React.useCallback((_: unknown, data: OptionOnSelectData) => onChange(data.optionValue ?? ''), [onChange]);
-  const selected = options.find((o) => o.value === value);
+  const select = React.useCallback(
+    (_: unknown, data: OptionOnSelectData) => onChange(data.optionValue ?? ''),
+    [onChange],
+  );
+  const selected = options.find(o => o.value === value);
   return (
     <Field label={label} className={className} {...fieldErrorProps(fieldState.error, messageParams)}>
-      <Dropdown ref={ref} value={selected?.label ?? ''} selectedOptions={selected ? [selected.value] : []} onOptionSelect={select} onBlur={onBlur}>
-        {options.map((o) => (
+      <Dropdown
+        ref={ref}
+        value={selected?.label ?? ''}
+        selectedOptions={selected ? [selected.value] : []}
+        onOptionSelect={select}
+        onBlur={onBlur}
+      >
+        {options.map(o => (
           <Option key={o.value} value={o.value}>
             {o.label}
           </Option>

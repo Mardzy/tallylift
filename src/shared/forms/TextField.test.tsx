@@ -11,7 +11,15 @@ const schema = z.object({ name: z.string().min(1, 'form.required') });
 describe.each(themes)('TextField (%s)', (_, theme) => {
   it('shows the error text for the schema key, announced as an alert, and clears it', async () => {
     const onValid = vi.fn();
-    renderField({ schema, defaults: { name: '' }, onValid, children: (control) => <TextField control={control} name="name" label="Name" /> }, theme);
+    renderField(
+      {
+        schema,
+        defaults: { name: '' },
+        onValid,
+        children: control => <TextField control={control} name="name" label="Name" />,
+      },
+      theme,
+    );
     const input = screen.getByRole('textbox', { name: 'Name' });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     const alert = await screen.findByRole('alert');

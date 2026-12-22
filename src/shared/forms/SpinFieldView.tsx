@@ -11,7 +11,16 @@ export interface SpinFieldViewProps<TValues extends FieldValues> extends FieldVi
   max: number | undefined;
 }
 
-export function SpinFieldView<TValues extends FieldValues>({ field, fieldState, label, messageParams, className, step, min, max }: SpinFieldViewProps<TValues>) {
+export function SpinFieldView<TValues extends FieldValues>({
+  field,
+  fieldState,
+  label,
+  messageParams,
+  className,
+  step,
+  min,
+  max,
+}: SpinFieldViewProps<TValues>) {
   const { ref, name, value, onChange, onBlur } = field;
   const change = React.useCallback(
     (_: unknown, data: SpinButtonOnChangeData) =>

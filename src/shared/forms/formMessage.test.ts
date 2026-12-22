@@ -8,7 +8,9 @@ describe('formMessage', () => {
   });
 
   it('puts the params into text that has values', () => {
-    expect(formMessage('form.weight.tooHigh', { min: 45, max: 880, unit: 'lb' })).toBe('Weight is too high. Enter 45 to 880 lb');
+    expect(formMessage('form.weight.tooHigh', { min: 45, max: 880, unit: 'lb' })).toBe(
+      'Weight is too high. Enter 45 to 880 lb',
+    );
   });
 
   it('gives a generic line for a key it does not know, never the key', () => {

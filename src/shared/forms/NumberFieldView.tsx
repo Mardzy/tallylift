@@ -9,7 +9,14 @@ export interface NumberFieldViewProps<TValues extends FieldValues> extends Field
   unit: string | undefined;
 }
 
-export function NumberFieldView<TValues extends FieldValues>({ field, fieldState, label, messageParams, className, unit }: NumberFieldViewProps<TValues>) {
+export function NumberFieldView<TValues extends FieldValues>({
+  field,
+  fieldState,
+  label,
+  messageParams,
+  className,
+  unit,
+}: NumberFieldViewProps<TValues>) {
   const classes = useFormFieldStyles();
   const { ref, name, value, onChange, onBlur } = field;
   const change = React.useCallback((_: unknown, data: InputOnChangeData) => onChange(data.value), [onChange]);

@@ -16,7 +16,12 @@ describe.each(themes)('DropdownField (%s)', (_, theme) => {
   it('shows the key error until an option is chosen, then holds its value', async () => {
     const onValid = vi.fn();
     renderField(
-      { schema, defaults: { split: '' }, onValid, children: (control) => <DropdownField control={control} name="split" label="Split" options={options} /> },
+      {
+        schema,
+        defaults: { split: '' },
+        onValid,
+        children: control => <DropdownField control={control} name="split" label="Split" options={options} />,
+      },
       theme,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));

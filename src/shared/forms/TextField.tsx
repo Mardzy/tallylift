@@ -11,11 +11,26 @@ export interface TextFieldProps<TValues extends FieldValues> extends FormFieldPr
 }
 
 /** A text box bound to the form, with its error shown under the label. */
-export function TextField<TValues extends FieldValues>({ control, name, label, messageParams, className, placeholder, autoComplete }: TextFieldProps<TValues>) {
+export function TextField<TValues extends FieldValues>({
+  control,
+  name,
+  label,
+  messageParams,
+  className,
+  placeholder,
+  autoComplete,
+}: TextFieldProps<TValues>) {
   const classes = useFormFieldStyles(className);
   const render = React.useCallback(
     (args: Pick<FieldViewProps<TValues>, 'field' | 'fieldState'>) => (
-      <TextFieldView {...args} label={label} messageParams={messageParams} className={classes.root} placeholder={placeholder} autoComplete={autoComplete} />
+      <TextFieldView
+        {...args}
+        label={label}
+        messageParams={messageParams}
+        className={classes.root}
+        placeholder={placeholder}
+        autoComplete={autoComplete}
+      />
     ),
     [label, messageParams, classes.root, placeholder, autoComplete],
   );
