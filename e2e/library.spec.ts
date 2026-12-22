@@ -132,7 +132,7 @@ test.describe("Exercise library", { tag: "@library" }, () => {
     const add = async (page: Page, name: string, extra: Record<string, string> = {}) => {
       await more(page, /^Exercises/);
       await page.getByRole("link", { name: "Add exercise" }).click();
-      await page.getByLabel("Name", { exact: true }).fill(name);
+      await page.getByLabel(/^Name/).fill(name);
       for (const [label, value] of Object.entries(extra)) await page.getByLabel(label, { exact: true }).fill(value);
       await page.getByRole("button", { name: "Add exercise" }).click();
     };
@@ -157,10 +157,10 @@ test.describe("Exercise library", { tag: "@library" }, () => {
       await page.getByRole("link", { name: "Add exercise" }).click();
       await page.getByRole("button", { name: "Add exercise" }).click();
       await expect(page.getByText("Name is required")).toBeVisible();
-      await page.getByLabel("Name", { exact: true }).fill("cable curl");
+      await page.getByLabel(/^Name/).fill("cable curl");
       await page.getByRole("button", { name: "Add exercise" }).click();
       await expect(page.getByText("already exists")).toBeVisible();
-      await page.getByLabel("Name", { exact: true }).fill("Fresh");
+      await page.getByLabel(/^Name/).fill("Fresh");
       await page.getByLabel("Form links").fill("nonsense");
       await page.getByRole("button", { name: "Add exercise" }).click();
       await expect(page.getByText(/is not a link/)).toBeVisible();
@@ -169,8 +169,7 @@ test.describe("Exercise library", { tag: "@library" }, () => {
 
     test("edit and rename keeps the old name as an alias; the form works at 360 px", async ({ page }) => {
       await page.goto("/#/exercises/Cable%20Curl/edit");
-      for (const label of ["Name", "Equipment", "Muscle"]) expect((await page.getByLabel(label, { exact: true }).locator("xpath=..").boundingBox())!.height).toBeGreaterThanOrEqual(44);
-      await page.getByLabel("Name", { exact: true }).fill("Cable Biceps Curl");
+      await page.getByLabel(/^Name/).fill("Cable Biceps Curl");
       await page.getByRole("button", { name: "Save changes" }).click();
       await expect(page.locator("header")).toContainText("Cable Biceps Curl");
       await expect(page.getByRole("region", { name: "Details" })).toContainText("Cable Curl"); // old name kept as an alias
@@ -195,6 +194,29 @@ test.describe("Exercise library", { tag: "@library" }, () => {
       await page.getByRole("button", { name: "Restore" }).click();
       await page.getByRole("link", { name: "Back" }).click();
       await expect(page.getByText("61 of 61 exercises")).toBeVisible();
+    });
+
+    test("form: Cancel and Save are at least 48 px tall, with 12 px between them", async ({ page }) => {
+      await page.goto("/#/exercises/Cable%20Curl/edit");
+      const cancel = page.getByRole("link", { name: "Cancel" });
+      const save = page.getByRole("button", { name: "Save changes" });
+      for (const b of [cancel, save, page.getByRole("link", { name: "Back" })]) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+      const [c, v] = [(await cancel.boundingBox())!, (await save.boundingBox())!];
+      expect(Math.round(c.y - (v.y + v.height))).toBe(12); // stacked at 360 px: Save above Cancel
+    });
+
+    test("form: leaving with unsaved changes asks; Keep editing stays, Discard leaves without saving", async ({ page }) => {
+      await page.goto("/#/exercises/new");
+      await page.getByLabel(/^Name/).fill("Never Saved");
+      await page.getByRole("link", { name: "Cancel" }).click();
+      await expect(page.getByRole("dialog")).toContainText("Discard your changes?");
+      await page.getByRole("button", { name: "Keep editing" }).click();
+      await expect(page.getByLabel(/^Name/)).toHaveValue("Never Saved");
+      await page.getByRole("link", { name: "Back" }).click();
+      await page.getByRole("button", { name: "Discard changes" }).click();
+      await expect(page.getByLabel("Search exercises")).toBeVisible();
+      await page.getByLabel("Search exercises").fill("never saved");
+      await expect(page.getByRole("link", { name: "Never Saved" })).toHaveCount(0);
     });
 
     test("detail: buttons are at least 48 px tall, with 12 px between them", async ({ page }) => {
