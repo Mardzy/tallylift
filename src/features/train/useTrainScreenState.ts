@@ -5,9 +5,13 @@ import { isComplete, planNext } from '../../../lib/active';
 import { todayIso } from '../../../lib/dates';
 import type { WritableStore } from '../../../lib/store/fs-store';
 import { useSettingsStore } from '../../shared/settings';
-import { useSplitInfo } from '../../TodayPlan';
+import { useSessionSwapState } from './useSessionSwapState';
+import { useSplitActionsState } from './useSplitActionsState';
+import { useSplitInfoState } from './useSplitInfoState';
 import { useTrainState } from './useTrainState';
+import { weekDays } from './weekDays';
 
+export type TrainSheet = 'week' | 'session' | 'save';
 export type TrainMode = 'loading' | 'error' | 'upnext' | 'nosplit' | 'workout';
 
 export interface TrainScreenOptions {
@@ -18,7 +22,7 @@ export interface TrainScreenOptions {
 
 export function useTrainScreenState({ store, revision, onChanged }: TrainScreenOptions) {
   const train = useTrainState(store, undefined, onChanged);
-  const split = useSplitInfo(store, revision);
+  const split = useSplitInfoState(store, revision);
   const units = useSettingsStore(s => s.units);
   const mirrored = useSettingsStore(s => s.leftHanded);
   // Nothing active (the newest day is finished and older than today): offer the split's next session. It is only
@@ -42,6 +46,21 @@ export function useTrainScreenState({ store, revision, onChanged }: TrainScreenO
     setProposal(null);
     onChanged();
   };
+  const [sheet, setSheet] = React.useState<TrainSheet | null>(null);
+  const closeSheet = React.useCallback(() => setSheet(null), []);
+  const onSheetChange = React.useCallback((open: boolean) => setSheet(s => (open ? s : null)), []);
+  const openWeek = React.useCallback(() => setSheet('week'), []);
+  const openSession = React.useCallback(() => setSheet('session'), []);
+  const openSave = React.useCallback(() => setSheet('save'), []);
+  const swap = useSessionSwapState({
+    store,
+    info: split,
+    date: proposal?.date ?? todayIso(),
+    onClose: closeSheet,
+    onDone: reset,
+  });
+  const actions = useSplitActionsState({ store, split, proposal, reset });
+  const week = weekDays(todayIso(), Object.keys(split?.logs ?? {}));
   const newestDay = split ? Object.keys(split.logs).sort().at(-1) : undefined;
   const splitOff = !!split?.program && split.program.status !== 'active' && split.program.sessions.length > 0;
   const finishedSplit = splitOff && !!newestDay && isComplete(split?.logs[newestDay]) && train.date === newestDay;
@@ -51,7 +70,27 @@ export function useTrainScreenState({ store, revision, onChanged }: TrainScreenO
   else if (train.loading) mode = 'loading';
   else if (proposal && split) mode = 'upnext';
   else if (!train.date || finishedSplit) mode = 'nosplit';
-  return { mode, train, split, proposal, units, mirrored, reset, store, revision, onChanged };
+  return {
+    mode,
+    train,
+    split,
+    proposal,
+    units,
+    mirrored,
+    reset,
+    store,
+    revision,
+    onChanged,
+    sheet,
+    closeSheet,
+    onSheetChange,
+    openWeek,
+    openSession,
+    openSave,
+    swap,
+    actions,
+    week,
+  };
 }
 
 export type TrainScreenState = ReturnType<typeof useTrainScreenState>;

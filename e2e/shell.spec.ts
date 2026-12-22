@@ -105,7 +105,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       ['splits/~popular', 'Popular workout splits', 'More'],
       ['exercises', 'Exercises', 'More'],
       ['exercises/new', 'Add exercise', 'More'],
-      [`exercises/${enc('Underhand Lat Pulldown')}`, 'machine', 'More'],
+      [`exercises/${enc('Underhand Lat Pulldown')}`, 'Underhand Lat Pulldown', 'More'],
       [`exercises/${enc('Underhand Lat Pulldown')}/edit`, 'Edit exercise', 'More'],
       ['profile', 'Profile', 'More'],
       ['profile/edit', 'Edit profile', 'More'],
@@ -221,6 +221,15 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       await expect(nav(page).getByRole('link', { name: 'More', exact: true })).toHaveAttribute('aria-current', 'page');
       await page.getByRole('link', { name: 'Back', exact: true }).click();
       await expect(page).toHaveURL(/#\/more$/);
+    });
+
+    test('About shows the health and safety text', async ({ page }) => {
+      await more(page, /^About/);
+      const text = page.getByRole('region', { name: 'Health and safety' });
+      await expect(text).toBeVisible();
+      await expect(text).toContainText('Not medical or professional advice');
+      await expect(text).toContainText('Talk to a doctor first');
+      await expect(text).toContainText('at your own risk');
     });
 
     test("deep links to More's screens still work and keep More active", async ({ page }) => {

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { more, heading, appHooks } from "./helpers";
+import { more, heading, sheet, appHooks } from "./helpers";
 
 // Silo: Splits and rotation. Run alone with `pnpm e2e --grep @splits`.
 appHooks();
@@ -76,8 +76,9 @@ test.describe("Splits and rotation", { tag: "@splits" }, () => {
       await page.reload();
       await expect(page.locator("header")).toContainText("Push A copy");
       await nav(page).getByRole("link", { name: "Train" }).click();
-      await page.getByRole("region", { name: "Rotation" }).getByRole("button", { name: "Do a different session" }).click();
-      await expect(page.getByRole("dialog", { name: "Do a different session" }).getByRole("button", { name: /Push A copy/ })).toBeVisible(); // the new session reaches Train
+      await page.getByRole("button", { name: "More actions" }).click();
+      await page.getByRole("menuitem", { name: "Do a different session" }).click();
+      await expect(sheet(page, "Do a different session").getByRole("button", { name: /Push A copy/ })).toBeVisible(); // the new session reaches Train
     });
   });
 
@@ -134,7 +135,7 @@ test.describe("Splits and rotation", { tag: "@splits" }, () => {
       await page.goto("/#/splits");
       await expect(page.getByRole("region", { name: "Unfinished split" })).toBeVisible();
       await page.getByRole("region", { name: "Unfinished split" }).getByRole("button", { name: "Discard draft" }).click();
-      await page.getByRole("alertdialog").getByRole("button", { name: "Discard" }).click();
+      await page.getByRole("dialog", { name: "Discard this draft?" }).getByRole("button", { name: "Discard" }).click();
       await expect(page.getByRole("region", { name: "Unfinished split" })).toHaveCount(0);
     });
 
@@ -191,10 +192,10 @@ test.describe("Splits and rotation", { tag: "@splits" }, () => {
 
     test("Do a different session, then the rotation continues from it", async ({ page }) => {
       await page.goto("/#/today");
-      const rot = page.getByRole("region", { name: "Rotation" });
-      await expect(rot).toContainText("Next up");
-      await rot.getByRole("button", { name: "Do a different session" }).click();
-      const dlg = page.getByRole("dialog", { name: "Do a different session" });
+      await expect(page.getByRole("region", { name: "Rotation" })).toContainText("Next up");
+      await page.getByRole("button", { name: "More actions" }).click();
+      await page.getByRole("menuitem", { name: "Do a different session" }).click();
+      const dlg = sheet(page, "Do a different session");
       await expect(dlg).toBeVisible();
       await dlg.getByRole("button", { name: /Push A/ }).click();
       await expect(page.locator("header")).toContainText("Push A");
@@ -202,8 +203,8 @@ test.describe("Splits and rotation", { tag: "@splits" }, () => {
 
     test("logging a workout on the spot: build it, log it, it shows in Results, the split stays as it was", async ({ page }) => {
       await page.goto("/#/today");
-      await page.getByRole("button", { name: "Do a different session" }).waitFor();
-      await page.getByRole("link", { name: "Log a workout" }).click();
+      await page.getByRole("button", { name: "More actions" }).click();
+      await page.getByRole("menuitem", { name: "Log a workout" }).click();
       await expect(page).toHaveURL(/#\/oneoff$/);
       await page.getByLabel("Workout name").fill("Legs with a friend");
       await page.getByLabel("Add an exercise").selectOption({ index: 1 });
