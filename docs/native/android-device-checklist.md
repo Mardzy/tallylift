@@ -3,6 +3,8 @@
 Run this on your phone after any change to `src-tauri/`, the fs plugin or its scope. Tick each box (copy this list into
 the PR or issue and tick it there). Anything that fails: note the step and what you saw, plus `adb logcat` output if it crashed.
 
+For a release candidate, run the full [MVP smoke checklist](mvp-smoke.md) instead.
+
 App id: `app.tallylift`. Commands run from the repo root on your Mac with the phone plugged in (`adb devices` lists it).
 
 Upgrading from an older debug build? Its id ended in `.spike`, which Android treats as a different app. Sync your data first, then uninstall that app (`adb shell pm list packages | grep tallylift` shows the old id, `adb uninstall <that id>` removes it).
