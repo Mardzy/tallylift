@@ -56,6 +56,26 @@ demand). Visual regression covers the app's screens only: there are no story bas
 `ui-button--disabled`). Open it in `pnpm storybook` at `?path=/story/<id>`, or run `pnpm stories:run <id>` to see it fail
 without a browser. With "none, add one", the fix adds a story that reproduces the bug first, then makes it pass.
 
+**Write a flow story.** A flow story drives the real app (providers, router and screens) on the sample data. It lives in
+`Flows/<area>` and starts from `.storybook/flow/` (see `Harness.stories.tsx`):
+
+```tsx
+const meta = { title: 'Flows/Train', decorators: flowDecorators, parameters: { ...flowParameters, flow: { route: 'today' } },
+  render: () => <></> } satisfies Meta;
+const steps: Step[] = [{ name: 'log a set', run: async ({ canvas }) => { /* userEvent, expect from storybook/test */ } }];
+export const LogASet: Story = { play: ({ canvasElement }) => replay(canvasElement, steps, 'log a set') };
+```
+
+`flowDecorators` seed the browser demo with the bundled sample data (athlete Sam) for every story, freeze the clock at
+2026-12-11 09:00 (the same day as the screen screenshots) and open the app at `parameters.flow.route`. `replay` runs all
+the steps up to the named one, so each story reproduces its step alone. A story may touch only what is on `main`.
+
+**Chat stories.** The AI coach talks to Claude, so a flow story that uses it gets the e2e tests' mocked Claude: no request
+leaves the page. `decorators: flowDecoratorsWith(withChatMock([{ text: 'Logged.' }, { tools: [['log_set', {...}]] }]))`
+(from `.storybook/flow/`) answers each request with the next canned reply, streamed like the API streams, and saves a
+(fake) key so the coach opens ready; `{ key: false }` leaves it out for the no-key screens. The mock and the reply shape
+(`CannedReply`) live in `src/shared/testing/chatMock.ts`, shared with `e2e/chat-mock.ts`; do not copy them.
+
 ## Not yet built
 
 Gym profiles.

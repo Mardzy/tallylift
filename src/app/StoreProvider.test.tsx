@@ -2,14 +2,15 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, renderHook } from '@testing-library/react';
 import type * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { BROWSER_DIR, DATA_DIR_KEY } from './dataFolder';
+import { BROWSER_DIR } from './dataFolder';
 import { createQueryClient } from './queryClient';
 import { StoreProvider } from './StoreProvider';
 import { useStore, useStoreContext } from './storeContext';
+import { useDataFolderStore } from '../shared/storage/useDataFolderStore';
 
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem(DATA_DIR_KEY, BROWSER_DIR);
+  useDataFolderStore.setState({ dir: BROWSER_DIR, demoFiles: null });
 });
 afterEach(cleanup);
 
@@ -27,7 +28,7 @@ describe('StoreProvider', () => {
   });
 
   it('throws from useStore while no folder is open', () => {
-    localStorage.clear();
+    useDataFolderStore.setState({ dir: null });
     expect(() => renderHook(() => useStore(), { wrapper })).toThrow('no data folder');
   });
 

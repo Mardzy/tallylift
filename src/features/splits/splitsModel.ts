@@ -128,3 +128,29 @@ export function slotKeys(slots: readonly { slot: Slot }[]): string[] {
     return `${slot.exercise}#${count}`;
   });
 }
+
+/** Where a slot address points: `new-<section>` adds to a section, `<section>-<index>` edits one slot. */
+export type SlotAddress = { si: number; ki: number | null };
+
+/** Reads `new-0` or `1-2`. Anything else is not an address. */
+export function parseSlotAddress(address: string): SlotAddress | null {
+  const m = /^(new|\d+)-(\d+)$/.exec(address);
+  if (!m) return null;
+  return m[1] === 'new' ? { si: Number(m[2]), ki: null } : { si: Number(m[1]), ki: Number(m[2]) };
+}
+
+/** The slot an address edits, or null for an add. `undefined` when the address points at nothing. */
+export function slotAtAddress(session: ProgramSession, at: SlotAddress): Slot | null | undefined {
+  if (at.ki === null) return at.si === 0 || session.sections[at.si] ? null : undefined;
+  return session.sections[at.si]?.slots[at.ki];
+}
+
+/** The session with `slot` saved at the address: replaced in its place, or added at the end of its section. */
+export function withSlotSaved(session: ProgramSession, at: SlotAddress, slot: Slot): ProgramSession {
+  const sections = session.sections.length ? copySections(session) : [{ name: '', slots: [] as Slot[] }];
+  const target = sections[at.si];
+  if (!target) return session;
+  if (at.ki === null) target.slots.push(slot);
+  else target.slots[at.ki] = slot;
+  return { ...session, sections };
+}

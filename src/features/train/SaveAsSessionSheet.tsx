@@ -1,7 +1,8 @@
-import { Field, Input, Radio, RadioGroup } from '@fluentui/react-components';
+import { TextField } from '../../shared/forms';
 import { Button, Sheet } from '../../ui';
 import { strings } from './strings';
 import { useTrainScreenContext } from './TrainContext';
+import { WhereField } from './WhereField';
 import { useSaveAsSessionState } from './useSaveAsSessionState';
 import { useTrainHomeStyles } from './useTrainHomeStyles.styles';
 
@@ -36,21 +37,8 @@ export function SaveAsSessionSheet() {
       }}
     >
       <div className={c.stack}>
-        <Field
-          label={strings.saveNameLabel}
-          validationState={form.error ? 'error' : 'none'}
-          validationMessage={form.error}
-        >
-          <Input aria-label={strings.saveName} value={form.name} onChange={form.onNameChange} />
-        </Field>
-        <RadioGroup
-          aria-label={strings.saveWhere}
-          value={form.inRotation ? 'rotation' : 'spare'}
-          onChange={form.onWhereChange}
-        >
-          <Radio value="spare" label={strings.saveSpare} />
-          <Radio value="rotation" label={strings.saveRotation} />
-        </RadioGroup>
+        <TextField control={form.control} name="name" label={strings.saveNameLabel} />
+        <WhereField control={form.control} />
       </div>
     </Sheet>
   );

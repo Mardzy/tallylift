@@ -9,6 +9,7 @@ import { sampleFiles } from '../data/sample';
 import { BROWSER_DIR, DATA_DIR_KEY } from './dataFolder';
 import { createQueryClient } from './queryClient';
 import { useStoreProviderState } from './useStoreProviderState';
+import { useDataFolderStore } from '../shared/storage/useDataFolderStore';
 
 let client: QueryClient;
 const wrapper = ({ children }: { children: React.ReactNode }) => (
@@ -17,7 +18,7 @@ const wrapper = ({ children }: { children: React.ReactNode }) => (
 
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem(DATA_DIR_KEY, BROWSER_DIR);
+  useDataFolderStore.setState({ dir: BROWSER_DIR, demoFiles: null });
   client = createQueryClient();
 });
 afterEach(cleanup);
@@ -39,7 +40,7 @@ describe('useStoreProviderState', () => {
   });
 
   it('has no store while no folder is open', () => {
-    localStorage.clear();
+    useDataFolderStore.setState({ dir: null });
     const { result } = renderHook(() => useStoreProviderState(), { wrapper });
     expect(result.current.dir).toBeNull();
     expect(result.current.store).toBeNull();
@@ -123,7 +124,7 @@ describe('useStoreProviderState', () => {
   });
 
   it('resetSampleData says so when no folder is open', async () => {
-    localStorage.clear();
+    useDataFolderStore.setState({ dir: null });
     const { result } = renderHook(() => useStoreProviderState(), { wrapper });
     await expect(result.current.resetSampleData()).rejects.toThrow('no data folder is open');
   });

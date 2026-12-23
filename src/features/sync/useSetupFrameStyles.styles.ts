@@ -11,7 +11,6 @@ export const useSetupFrameGlobalStyles = makeStaticStyles({
 
 const useRootBaseClassName = makeResetStyles({
   minHeight: '100dvh',
-  backgroundColor: tokens.colorNeutralBackground3,
   color: tokens.colorNeutralForeground1,
   fontFamily: tokens.fontFamilyBase,
 });
