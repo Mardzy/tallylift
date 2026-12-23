@@ -69,13 +69,14 @@ const useStyles = makeStyles({
   rail: {
     position: 'fixed',
     top: '0',
-    insetInlineStart: '0',
+    // The body is padded by the safe-area insets, so the fixed rail starts inside the side inset as the in-flow one did.
+    insetInlineStart: 'env(safe-area-inset-left)',
     zIndex: navLayer,
     width: railWidth,
     paddingTop: `calc(${tokens.spacingVerticalS} + env(safe-area-inset-top))`,
     paddingBottom: `calc(${tokens.spacingVerticalS} + env(safe-area-inset-bottom))`,
   },
-  railMirrored: { insetInlineStart: 'auto', insetInlineEnd: '0' },
+  railMirrored: { insetInlineStart: 'auto', insetInlineEnd: 'env(safe-area-inset-right)' },
   sidebar: { width: sidebarWidth },
   // The nav is on the right in left-handed mode, so its edge faces the other way.
   sideMirrored: {

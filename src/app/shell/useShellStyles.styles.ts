@@ -31,9 +31,9 @@ const useStyles = makeStyles({
   lane: {
     paddingBottom: `calc(${tapTarget} + ${tokens.spacingVerticalXXL} + ${tokens.spacingVerticalXXL} + env(safe-area-inset-bottom))`,
   },
-  // The rail is fixed, so the content makes room for it on its side.
-  railGap: { marginInlineStart: railWidth },
-  railGapMirrored: { marginInlineEnd: railWidth },
+  // The rail is fixed, so the page makes room for it on its side; the column stays centred in what is left.
+  railGap: { paddingInlineStart: railWidth },
+  railGapMirrored: { paddingInlineEnd: railWidth },
   laneWithBar: {
     paddingBottom: `calc(${bottomBarHeight} + env(safe-area-inset-bottom) + ${tapTarget} + ${tokens.spacingVerticalL} + ${tokens.spacingVerticalL})`,
   },
@@ -53,14 +53,19 @@ export function useShellStyles(props: {
   const content = useContentBaseClassName();
   const classes = useStyles();
   return {
-    root: mergeClasses(shellClassNames.root, root, props.mirrored && classes.mirrored, props.className),
+    root: mergeClasses(
+      shellClassNames.root,
+      root,
+      props.mirrored && classes.mirrored,
+      props.layout === 'rail' && (props.mirrored ? classes.railGapMirrored : classes.railGap),
+      props.className,
+    ),
     content: mergeClasses(
       shellClassNames.content,
       content,
       props.layout === 'bar' && classes.withBar,
       props.coachButton && (props.layout === 'bar' ? classes.laneWithBar : classes.lane),
       props.layout === 'rail' && classes.column,
-      props.layout === 'rail' && (props.mirrored ? classes.railGapMirrored : classes.railGap),
     ),
   };
 }
