@@ -32,7 +32,16 @@ export default defineConfig({
     },
   },
   projects: [
-    { name: 'e2e', testMatch: /.*\.spec\.ts/ },
+    { name: 'e2e', testMatch: /.*\.spec\.ts/, testIgnore: /a11y\// },
+    // Accessibility: axe on every screen the visual spec opens, at phone size. Run by `pnpm a11y`, not by `pnpm e2e`.
+    {
+      name: 'a11y',
+      testDir: 'e2e/a11y',
+      testMatch: /.*\.spec\.ts/,
+      retries: 0,
+      timeout: 60_000,
+      use: { viewport: SIZES.phone },
+    },
     ...Object.entries(SIZES).map(([size, viewport]) => ({
       name: `visual-${size}`,
       testDir: 'e2e/visual',

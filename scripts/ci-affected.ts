@@ -102,7 +102,8 @@ const isLintConfig = (f: string) =>
   f === 'eslint.config.js' || f.startsWith('eslint-rules/') || f === 'prettier.config.js' || f === '.prettierignore';
 const isCargo = (f: string) => f.startsWith('src-tauri/') || f === 'scripts/with-cargo.sh';
 const isUnitOnly = (f: string) => f.startsWith('test/');
-const isVisualOnly = (f: string) => f.startsWith('e2e/visual/');
+// The accessibility scan (e2e/a11y/) runs as a step of the visual job, so it goes with it.
+const isVisualOnly = (f: string) => f.startsWith('e2e/visual/') || f.startsWith('e2e/a11y/');
 // The `smoke` job runs it on every PR anyway; typecheck still needs to see it.
 export const SMOKE_SPEC = 'e2e/smoke.spec.ts';
 // The CI definition itself and the tool versions: everything runs, cargo included.

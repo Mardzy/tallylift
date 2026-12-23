@@ -27,6 +27,7 @@
     "android:init": "sh scripts/with-cargo.sh tauri android init",
     "android:build": "node scripts/check-android-signing.ts && sh scripts/with-cargo.sh tauri android build --apk",
     "android:build:debug": "sh scripts/with-cargo.sh tauri android build --debug --apk",
+    "a11y": "playwright test --project=a11y",
     "visual": "playwright test --project=visual-*",
     "visual:update": "playwright test --project=visual-* --update-snapshots",
     "storybook": "storybook dev -p 6006",
@@ -53,6 +54,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@eslint/compat": "^2.1.1",
     "@eslint/js": "^10.0.1",
     "@griffel/eslint-plugin": "^3.0.2",
