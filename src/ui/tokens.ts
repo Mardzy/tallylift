@@ -35,6 +35,9 @@ export const iconTileSize = '32px';
 export const listPaneWidth = '360px';
 export const detailMaxWidth = '960px';
 /** Stories only: a short scroll box and the tall filler inside it, to show a sticky child sticking. */
+/** The tallest the crash screen's diagnostics box grows before it scrolls. */
+export const diagnosticsMaxHeight = '192px';
+
 export const storyScrollHeight = '240px';
 export const storyFillerHeight = '480px';
 

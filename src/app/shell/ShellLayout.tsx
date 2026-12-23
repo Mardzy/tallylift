@@ -1,6 +1,7 @@
 import { FluentProvider } from '@fluentui/react-components';
 import { FloatingButton } from '../../features/chat';
 import { appTheme } from '../../theme';
+import { CrashBoundary, CrashScreen } from '../crash';
 import { BackBar } from './BackBar';
 import { NavBar } from './NavBar';
 import { NavRail } from './NavRail';
@@ -9,12 +10,15 @@ import { ScreenOutlet } from './ScreenOutlet';
 import { useShellContext } from './shellContext';
 import { useShellGlobalStyles, useShellStyles } from './useShellStyles.styles';
 
+const renderCrash = (error: Error) => <CrashScreen error={error} />;
+
 /** The app's frame: the bottom bar, the rail or the sidebar for this width, and the open screen beside or above it. */
 export function ShellLayout({ className }: { className?: string }) {
   const layout = useShellContext(s => s.layout);
   const leftHanded = useShellContext(s => s.leftHanded);
   const dark = useShellContext(s => s.dark);
   const coachButton = useShellContext(s => s.coachButton);
+  const routePath = useShellContext(s => s.screen.entry.path);
   useShellGlobalStyles();
   const classes = useShellStyles({ layout, mirrored: leftHanded, coachButton, className });
   return (
@@ -23,7 +27,9 @@ export function ShellLayout({ className }: { className?: string }) {
       {layout === 'sidebar' && <NavSidebar />}
       <div className={classes.content}>
         <BackBar />
-        <ScreenOutlet />
+        <CrashBoundary resetKey={routePath} fallback={renderCrash}>
+          <ScreenOutlet />
+        </CrashBoundary>
       </div>
       {layout === 'bar' && <NavBar />}
       {coachButton && <FloatingButton bar={layout === 'bar'} mirrored={leftHanded} />}

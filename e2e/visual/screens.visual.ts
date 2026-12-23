@@ -5,7 +5,7 @@
 // (the "update screenshots" workflow), never on a Mac: font rendering differs between systems.
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { mockChat } from '../chat-mock';
-import { filterSheet, fitWindowToPage, heading, startSample } from '../helpers';
+import { filterSheet, fitWindowToPage, forceCrash, heading, startSample } from '../helpers';
 
 const MODES = {
   light: {},
@@ -247,6 +247,15 @@ const SHOTS: Shot[] = [
   },
   { name: 'more', key: true, tag: '@shell', open: go('more'), skipFrom: 1024 },
   { name: 'about', key: true, tag: '@shell', open: go('more/about') },
+  {
+    name: 'crash',
+    key: true,
+    tag: '@shell',
+    open: async page => {
+      await forceCrash(page);
+      await expect(page.getByRole('heading', { name: 'Something went wrong' })).toBeVisible();
+    },
+  },
   // The AI coach (#168, #174): the empty chat, and a short conversation over a mocked Claude. Opened through the
   // store (the button comes with #130).
   {
