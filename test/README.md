@@ -25,7 +25,7 @@ in `<name>.test.ts`, hooks and components in `<name>.test.tsx`. `.tsx` tests run
 | `plan-helpers.ts` | 2 | Shared helpers for the `plan-*` tests |
 | `code-rules.test.ts` | 0 | A feature never imports another; every `strings.ts` holds only strings and functions |
 | `code-metrics.test.ts` | 0 | The size and style counts on CI's summary page |
-| `stories-render.test.tsx` | 0 | Every story under `src/` renders (Storybook portable stories, play functions not run) |
+| `stories-render.test.tsx` | 0 | Every story under `src/` renders (Storybook portable stories in happy-dom: a smoke test, no layout or CSS, play functions not run) |
 | `dom-env.test.tsx` | 0 | React Testing Library and happy-dom work |
 
 A silo adds its own files with its prefix (for example `test/store*` for silo 1, `test/units*` for silo 6) and leaves
