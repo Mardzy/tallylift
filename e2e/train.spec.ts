@@ -1,7 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
-import { makeBigSample } from "../scripts/make-big-sample.ts";
-import { BUDGET_MS, CPU_SLOWDOWN } from "./perf-budgets";
-import { chip, more, openEx, heading, setRow, sheet, appHooks } from "./helpers";
+import { expect, test, type Page } from '@playwright/test';
+import { makeBigSample } from '../scripts/make-big-sample.ts';
+import { BUDGET_MS, CPU_SLOWDOWN } from './perf-budgets';
+import { chip, more, openEx, heading, setRow, sheet, appHooks } from './helpers';
 
 // Silo: Train: log a workout. Run alone with `pnpm e2e --grep @train`.
 //
@@ -39,207 +39,216 @@ import { chip, more, openEx, heading, setRow, sheet, appHooks } from "./helpers"
 appHooks();
 
 /** The `## Actual` section of the sample session's day (2026-12-11), as written to the browser demo's files. */
-const actual = (page: import("@playwright/test").Page) =>
+const actual = (page: import('@playwright/test').Page) =>
   page.evaluate(() => {
-    const files = JSON.parse(localStorage.getItem("tallylift.demoFiles") ?? "{}") as Record<string, string>;
-    const file = Object.entries(files).find(([k]) => k.endsWith("/log/2026-12-11.md"))?.[1] ?? "";
-    return file.split("## Actual")[1]?.split(/^## /m)[0] ?? "";
+    const files = JSON.parse(localStorage.getItem('tallylift.demoFiles') ?? '{}') as Record<string, string>;
+    const file = Object.entries(files).find(([k]) => k.endsWith('/log/2026-12-11.md'))?.[1] ?? '';
+    return file.split('## Actual')[1]?.split(/^## /m)[0] ?? '';
   });
 
-test.describe("Train: log a workout", { tag: "@train" }, () => {
-  test("T2 looks like the app: session header, Last/Today/Did table, rules, credit", async ({ page }) => {
-    await expect(page.locator("header")).toBeVisible();
+test.describe('Train: log a workout', { tag: '@train' }, () => {
+  test('T2 looks like the app: session header, Last/Today/Did table, rules, credit', async ({ page }) => {
+    await expect(page.locator('header')).toBeVisible();
     await expect(heading(page)).toBeVisible();
-    for (const col of ["Set", "Last", "Today"]) await expect(page.getByRole("columnheader", { name: new RegExp(col) })).toBeVisible();
-    await expect(page.locator("table thead th")).toHaveCount(3); // Set | Last | Today, no separate tiny "Did" column
-    await expect(page.locator("ol[aria-label=Exercises]").getByText("30 s rest")).toBeVisible();
-    await expect(page.getByText("Top set, max effort")).toBeVisible(); // rule cards
-    await expect(page.getByText("Inspired by")).toHaveCount(0); // the credit lives in About and credits
+    for (const col of ['Set', 'Last', 'Today'])
+      await expect(page.getByRole('columnheader', { name: new RegExp(col) })).toBeVisible();
+    await expect(page.locator('table thead th')).toHaveCount(3); // Set | Last | Today, no separate tiny "Did" column
+    await expect(page.locator('ol[aria-label=Exercises]').getByText('30 s rest')).toBeVisible();
+    await expect(page.getByText('Top set, max effort')).toBeVisible(); // rule cards
+    await expect(page.getByText('Inspired by')).toHaveCount(0); // the credit lives in About and credits
     await expect(page.getByText(/\d\/2 done/)).toBeVisible();
   });
 
-  test("T2 no empty Last column when there is no history; Done tag instead of Now once finished", async ({ page }) => {
-    await page.goto("/#/history/2026-12-04"); // oldest day: nothing before it
-    await expect(page.locator("table thead th")).toHaveCount(2);
-    await expect(page.getByRole("columnheader", { name: /Last/ })).toHaveCount(0);
-    await expect(page.getByText("✓ Done")).toBeVisible(); // 12-04 was fully logged
-    await expect(page.getByText("Now", { exact: true })).toHaveCount(0);
-    await page.goto("/#/today");
-    await expect(page.getByText("Now", { exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Mark exercise done" }).click();
-    await expect(page.getByText("✓ Done")).toBeVisible();
-    await expect(page.getByText("Now", { exact: true })).toHaveCount(0);
+  test('T2 no empty Last column when there is no history; Done tag instead of Now once finished', async ({ page }) => {
+    await page.goto('/#/history/2026-12-04'); // oldest day: nothing before it
+    await expect(page.locator('table thead th')).toHaveCount(2);
+    await expect(page.getByRole('columnheader', { name: /Last/ })).toHaveCount(0);
+    await expect(page.getByText('✓ Done')).toBeVisible(); // 12-04 was fully logged
+    await expect(page.getByText('Now', { exact: true })).toHaveCount(0);
+    await page.goto('/#/today');
+    await expect(page.getByText('Now', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Mark exercise done' }).click();
+    await expect(page.getByText('✓ Done')).toBeVisible();
+    await expect(page.getByText('Now', { exact: true })).toHaveCount(0);
   });
 
   test("T1 opens on today's session with targets prefilled and number keypads", async ({ page }) => {
-    await expect(page.getByRole("heading", { name: "Pull A" })).toBeVisible();
-    await expect(chip(page, 1)).toContainText("0/3");
-    await expect(page.getByLabel("Weight (kg)", { exact: true })).toHaveValue("62.5");
-    await expect(page.getByLabel("Reps", { exact: true })).toHaveValue("8");
-    await expect(page.getByLabel("Weight (kg)", { exact: true })).toHaveAttribute("inputmode", "decimal");
-    await expect(page.getByLabel("Reps", { exact: true })).toHaveAttribute("inputmode", "numeric");
+    await expect(page.getByRole('heading', { name: 'Pull A' })).toBeVisible();
+    await expect(chip(page, 1)).toContainText('0/3');
+    await expect(page.getByLabel('Weight (kg)', { exact: true })).toHaveValue('62.5');
+    await expect(page.getByLabel('Reps', { exact: true })).toHaveValue('8');
+    await expect(page.getByLabel('Weight (kg)', { exact: true })).toHaveAttribute('inputmode', 'decimal');
+    await expect(page.getByLabel('Reps', { exact: true })).toHaveAttribute('inputmode', 'numeric');
   });
 
-  test("T3 logging a set stays on the exercise and advances to its next set", async ({ page }) => {
-    await page.getByRole("button", { name: "Log set 1" }).click();
-    await expect(page.getByRole("status")).toContainText("Saved set 1: 62.5 × 8");
-    await expect(heading(page)).toContainText("Underhand Lat Pulldown");
-    await expect(setRow(page, 1)).toContainText("62.5 × 8");
-    await expect(page.getByText("Set 2 · target 50 × 10")).toBeVisible();
-    await expect(chip(page, 1)).toContainText("1/3");
+  test('T3 logging a set stays on the exercise and advances to its next set', async ({ page }) => {
+    await page.getByRole('button', { name: 'Log set 1' }).click();
+    await expect(page.getByRole('status')).toContainText('Saved set 1: 62.5 × 8');
+    await expect(heading(page)).toContainText('Underhand Lat Pulldown');
+    await expect(setRow(page, 1)).toContainText('62.5 × 8');
+    await expect(page.getByText('Set 2 · target 50 × 10')).toBeVisible();
+    await expect(chip(page, 1)).toContainText('1/3');
     // Finishing every set still keeps you here, offers "Next", and allows an extra set.
-    await page.getByRole("button", { name: "Log set 2" }).click();
-    await page.getByRole("button", { name: "Log set 3" }).click();
-    await expect(heading(page)).toContainText("Underhand Lat Pulldown");
-    await expect(chip(page, 1)).toContainText("✓");
-    await expect(page.getByRole("button", { name: /Next: Cable Curl/ })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Log set 4" })).toBeVisible();
+    await page.getByRole('button', { name: 'Log set 2' }).click();
+    await page.getByRole('button', { name: 'Log set 3' }).click();
+    await expect(heading(page)).toContainText('Underhand Lat Pulldown');
+    await expect(chip(page, 1)).toContainText('✓');
+    await expect(page.getByRole('button', { name: /Next: Cable Curl/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Log set 4' })).toBeVisible();
   });
 
   test("T13 finishing the last exercise shows a quiet 'Session complete', no emoji", async ({ page }) => {
-    await page.getByRole("button", { name: "Mark exercise done" }).click();
+    await page.getByRole('button', { name: 'Mark exercise done' }).click();
     await openEx(page, 2);
-    await page.getByRole("button", { name: "Mark exercise done" }).click();
-    await expect(page.getByText("Session complete")).toBeVisible();
-    expect(await page.locator("main").innerText()).not.toMatch(/\p{Extended_Pictographic}(?<![✓✎⚙])/u);
+    await page.getByRole('button', { name: 'Mark exercise done' }).click();
+    await expect(page.getByText('Session complete')).toBeVisible();
+    expect(await page.locator('main').innerText()).not.toMatch(/\p{Extended_Pictographic}(?<![✓✎⚙])/u);
   });
 
-  test("T11 can switch between exercises freely, in any order", async ({ page }) => {
+  test('T11 can switch between exercises freely, in any order', async ({ page }) => {
     await openEx(page, 2);
-    await expect(heading(page)).toContainText("Cable Curl");
-    await page.getByRole("button", { name: "Log set 1" }).click();
+    await expect(heading(page)).toContainText('Cable Curl');
+    await page.getByRole('button', { name: 'Log set 1' }).click();
     await openEx(page, 1);
-    await expect(heading(page)).toContainText("Underhand Lat Pulldown");
-    await expect(chip(page, 1)).toContainText("0/3");
-    await expect(chip(page, 2)).toContainText("1/2");
+    await expect(heading(page)).toContainText('Underhand Lat Pulldown');
+    await expect(chip(page, 1)).toContainText('0/3');
+    await expect(chip(page, 2)).toContainText('1/2');
     await openEx(page, 2);
-    await expect(setRow(page, 1)).toContainText("20 × 10");
+    await expect(setRow(page, 1)).toContainText('20 × 10');
   });
 
-  test("T9 edit, then delete, a logged set", async ({ page }) => {
-    await page.getByRole("button", { name: "Log set 1" }).click();
-    await page.getByRole("button", { name: "Edit set 1" }).click();
-    await expect(page.getByText("Editing set 1")).toBeVisible();
-    await page.getByLabel("Reps", { exact: true }).fill("12");
-    await page.getByRole("button", { name: "Update set 1" }).click();
-    await expect(setRow(page, 1)).toContainText("62.5 × 12");
-    await page.getByRole("button", { name: "Edit set 1" }).click();
-    await page.getByRole("button", { name: "Delete set" }).click();
-    await expect(page.getByRole("status")).toContainText("Deleted set 1");
-    await expect(chip(page, 1)).toContainText("0/3");
-    await expect(page.getByRole("button", { name: "Log set 1" })).toBeVisible();
+  test('T9 edit, then delete, a logged set', async ({ page }) => {
+    await page.getByRole('button', { name: 'Log set 1' }).click();
+    await page.getByRole('button', { name: 'Edit set 1' }).click();
+    await expect(page.getByText('Editing set 1')).toBeVisible();
+    await page.getByLabel('Reps', { exact: true }).fill('12');
+    await page.getByRole('button', { name: 'Update set 1' }).click();
+    await expect(setRow(page, 1)).toContainText('62.5 × 12');
+    await page.getByRole('button', { name: 'Edit set 1' }).click();
+    await page.getByRole('button', { name: 'Delete set' }).click();
+    await expect(page.getByRole('status')).toContainText('Deleted set 1');
+    await expect(chip(page, 1)).toContainText('0/3');
+    await expect(page.getByRole('button', { name: 'Log set 1' })).toBeVisible();
   });
 
-  test("T6 rejects a bad entry instead of saving it", async ({ page }) => {
-    await page.getByLabel("Reps", { exact: true }).fill("");
-    await expect(page.getByRole("button", { name: "Log set 1" })).toBeDisabled();
-    await page.getByLabel("Weight (kg)", { exact: true }).fill("heavy");
-    await expect(page.getByText("Weight like 62.5")).toBeVisible();
+  test('T6 rejects a bad entry instead of saving it', async ({ page }) => {
+    await page.getByLabel('Reps', { exact: true }).fill('');
+    await expect(page.getByRole('button', { name: 'Log set 1' })).toBeDisabled();
+    await page.getByLabel('Weight (kg)', { exact: true }).fill('heavy');
+    await expect(page.getByText('Weight like 62.5')).toBeVisible();
   });
 
-  test("T12 mark an exercise done by hand, and reopen it", async ({ page }) => {
-    await page.getByRole("button", { name: "Mark exercise done" }).click();
-    await expect(chip(page, 1)).toContainText("✓");
-    await expect(page.getByRole("button", { name: /Next: Cable Curl/ })).toBeVisible();
-    await page.getByRole("button", { name: "Reopen" }).click();
-    await expect(chip(page, 1)).toContainText("0/3");
+  test('T12 mark an exercise done by hand, and reopen it', async ({ page }) => {
+    await page.getByRole('button', { name: 'Mark exercise done' }).click();
+    await expect(chip(page, 1)).toContainText('✓');
+    await expect(page.getByRole('button', { name: /Next: Cable Curl/ })).toBeVisible();
+    await page.getByRole('button', { name: 'Reopen' }).click();
+    await expect(chip(page, 1)).toContainText('0/3');
   });
 
-  test("T5 steppers adjust weight and reps", async ({ page }) => {
-    await page.getByRole("button", { name: "Weight (kg) plus" }).click();
-    await page.getByRole("button", { name: "Reps minus" }).click();
-    await expect(page.getByLabel("Weight (kg)", { exact: true })).toHaveValue("65");
-    await expect(page.getByLabel("Reps", { exact: true })).toHaveValue("7");
+  test('T5 steppers adjust weight and reps', async ({ page }) => {
+    await page.getByRole('button', { name: 'Weight (kg) plus' }).click();
+    await page.getByRole('button', { name: 'Reps minus' }).click();
+    await expect(page.getByLabel('Weight (kg)', { exact: true })).toHaveValue('65');
+    await expect(page.getByLabel('Reps', { exact: true })).toHaveValue('7');
   });
 
-  test("T14 data, tab and selected exercise survive a reload", async ({ page }) => {
+  test('T14 data, tab and selected exercise survive a reload', async ({ page }) => {
     await openEx(page, 2);
-    await page.getByRole("button", { name: "Log set 1" }).click();
+    await page.getByRole('button', { name: 'Log set 1' }).click();
     await page.reload();
-    await expect(heading(page)).toContainText("Cable Curl");
-    await expect(setRow(page, 1)).toContainText("20 × 10");
+    await expect(heading(page)).toContainText('Cable Curl');
+    await expect(setRow(page, 1)).toContainText('20 × 10');
     await more(page, /^Exercises/);
     await page.reload();
-    await expect(page.getByRole("link", { name: "More", exact: true })).toHaveAttribute("aria-current", "page");
-    await expect(page.getByLabel("Search exercises")).toBeVisible(); // the tab survives a reload
+    await expect(page.getByRole('link', { name: 'More', exact: true })).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByLabel('Search exercises')).toBeVisible(); // the tab survives a reload
   });
 
-  test("T20 quick add logs a set on a past day, and Results shows it", async ({ page }) => {
+  test('T20 quick add logs a set on a past day, and Results shows it', async ({ page }) => {
     await more(page, /Quick add/);
-    await expect(page.locator("header")).toContainText("Quick add");
-    await page.getByLabel("Day").fill("2026-12-08");
-    await page.getByLabel("Exercise").selectOption("Cable Curl");
-    await page.getByLabel("Weight (kg)", { exact: true }).fill("21");
-    await page.getByLabel("Reps", { exact: true }).fill("9");
-    await page.getByRole("button", { name: "Save set" }).click();
-    await expect(page.getByRole("status")).toContainText("Saved Cable Curl: 21 × 9 on 2026-12-08");
-    await page.goto("/#/history/2026-12-08");
-    await expect(page.getByRole("main")).toContainText("21×9");
+    await expect(page.locator('header')).toContainText('Quick add');
+    await page.getByLabel('Day').fill('2026-12-08');
+    await page.getByLabel('Exercise').selectOption('Cable Curl');
+    await page.getByLabel('Weight (kg)', { exact: true }).fill('21');
+    await page.getByLabel('Reps', { exact: true }).fill('9');
+    await page.getByRole('button', { name: 'Save set' }).click();
+    await expect(page.getByRole('status')).toContainText('Saved Cable Curl: 21 × 9 on 2026-12-08');
+    await page.goto('/#/history/2026-12-08');
+    await expect(page.getByRole('main')).toContainText('21×9');
   });
 
-  test("T20 quick add: Back and Cancel go to More, and every button is 48 px tall", async ({ page }) => {
+  test('T20 quick add: Back and Cancel go to More, and every button is 48 px tall', async ({ page }) => {
     await more(page, /Quick add/);
-    for (const name of ["Weight (kg) minus", "Weight (kg) plus", "Reps minus", "Reps plus", "Cancel", "Save set"]) {
-      const box = (await page.getByRole(name === "Cancel" ? "link" : "button", { name, exact: true }).boundingBox())!;
+    for (const name of ['Weight (kg) minus', 'Weight (kg) plus', 'Reps minus', 'Reps plus', 'Cancel', 'Save set']) {
+      const box = (await page.getByRole(name === 'Cancel' ? 'link' : 'button', { name, exact: true }).boundingBox())!;
       expect(box.height, name).toBeGreaterThanOrEqual(48);
     }
-    await page.getByRole("link", { name: "Cancel" }).click();
+    await page.getByRole('link', { name: 'Cancel' }).click();
     await expect(page).toHaveURL(/#\/more$/);
-    await page.getByRole("link", { name: /Quick add/ }).click();
-    await page.getByRole("link", { name: "Back", exact: true }).click();
+    await page.getByRole('link', { name: /Quick add/ }).click();
+    await page.getByRole('link', { name: 'Back', exact: true }).click();
     await expect(page).toHaveURL(/#\/more$/);
   });
 
-  test("T29 Log a workout: Back and Cancel go to Train, a copy fills the rows, every button is 48 px tall", async ({ page }) => {
-    await page.goto("/#/oneoff");
-    await expect(page.locator("header")).toContainText("Log a workout");
-    await page.getByLabel("Copy a session").selectOption({ index: 1 });
-    await expect(page.getByRole("group", { name: "Exercise 1" })).toBeVisible();
-    for (const name of ["Exercise 1: fewer sets", "Exercise 1: more sets", "Move exercise 1 down", "Remove exercise 1", "Start logging"]) {
-      const box = (await page.getByRole("button", { name, exact: true }).boundingBox())!;
+  test('T29 Log a workout: Back and Cancel go to Train, a copy fills the rows, every button is 48 px tall', async ({
+    page,
+  }) => {
+    await page.goto('/#/oneoff');
+    await expect(page.locator('header')).toContainText('Log a workout');
+    await page.getByLabel('Copy a session').selectOption({ index: 1 });
+    await expect(page.getByRole('group', { name: 'Exercise 1' })).toBeVisible();
+    for (const name of [
+      'Exercise 1: fewer sets',
+      'Exercise 1: more sets',
+      'Move exercise 1 down',
+      'Remove exercise 1',
+      'Start logging',
+    ]) {
+      const box = (await page.getByRole('button', { name, exact: true }).boundingBox())!;
       expect(box.height, name).toBeGreaterThanOrEqual(48);
     }
-    expect((await page.getByRole("link", { name: "Cancel" }).boundingBox())!.height).toBeGreaterThanOrEqual(48);
-    await page.getByRole("link", { name: "Back", exact: true }).click();
+    expect((await page.getByRole('link', { name: 'Cancel' }).boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    await page.getByRole('link', { name: 'Back', exact: true }).click();
     await expect(page).toHaveURL(/#\/today$/);
   });
 
   test("T20 a double tap on Quick add's Save logs one set", async ({ page }) => {
     await more(page, /Quick add/);
-    await expect(page.locator("header")).toContainText("Quick add");
-    await page.getByLabel("Day").fill("2026-12-08");
-    await page.getByLabel("Exercise").selectOption("Cable Curl");
-    await page.getByLabel("Weight (kg)", { exact: true }).fill("20,5"); // a decimal comma is read as a point
-    await page.getByLabel("Reps", { exact: true }).fill("9");
-    const save = page.getByRole("button", { name: "Save set" });
+    await expect(page.locator('header')).toContainText('Quick add');
+    await page.getByLabel('Day').fill('2026-12-08');
+    await page.getByLabel('Exercise').selectOption('Cable Curl');
+    await page.getByLabel('Weight (kg)', { exact: true }).fill('20,5'); // a decimal comma is read as a point
+    await page.getByLabel('Reps', { exact: true }).fill('9');
+    const save = page.getByRole('button', { name: 'Save set' });
     await save.scrollIntoViewIfNeeded();
     const box = (await save.boundingBox())!;
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
     await page.waitForTimeout(150);
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-    await expect(page.getByRole("status")).toContainText("20.5 × 9");
+    await expect(page.getByRole('status')).toContainText('20.5 × 9');
     await page.waitForTimeout(600);
-    await page.goto("/#/history/2026-12-08");
-    await expect(page.getByRole("main")).toContainText("20.5×9");
-    expect((await page.getByRole("main").innerText()).match(/20\.5×9/g)).toHaveLength(1);
+    await page.goto('/#/history/2026-12-08');
+    await expect(page.getByRole('main')).toContainText('20.5×9');
+    expect((await page.getByRole('main').innerText()).match(/20\.5×9/g)).toHaveLength(1);
   });
 
-  test("T16 set-entry controls are thumb-sized, in order and on screen (360 px wide)", async ({ page }) => {
+  test('T16 set-entry controls are thumb-sized, in order and on screen (360 px wide)', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await expect(async () => {
-      const box = async (name: string | RegExp) => (await page.getByRole("button", { name }).first().boundingBox())!;
-      const wMinus = await box("Weight (kg) minus");
-      const wPlus = await box("Weight (kg) plus");
-      const rMinus = await box("Reps minus");
-      const rPlus = await box("Reps plus");
-      const log = await box("Log set 1");
+      const box = async (name: string | RegExp) => (await page.getByRole('button', { name }).first().boundingBox())!;
+      const wMinus = await box('Weight (kg) minus');
+      const wPlus = await box('Weight (kg) plus');
+      const rMinus = await box('Reps minus');
+      const rPlus = await box('Reps plus');
+      const log = await box('Log set 1');
       for (const b of [wMinus, wPlus, rMinus, rPlus]) {
         expect(b.width).toBeGreaterThanOrEqual(48);
         expect(b.height).toBeGreaterThanOrEqual(48);
       }
       expect(log.height).toBeGreaterThanOrEqual(48);
       // − and + sit at opposite ends of the input, with the value between them
-      const input = (await page.getByLabel("Weight (kg)", { exact: true }).boundingBox())!;
+      const input = (await page.getByLabel('Weight (kg)', { exact: true }).boundingBox())!;
       expect(input.x).toBeGreaterThanOrEqual(wMinus.x + wMinus.width);
       expect(wPlus.x).toBeGreaterThanOrEqual(input.x + input.width);
       // weight and reps are separate rows; Save sits below the steppers, not over them
@@ -250,351 +259,399 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
     }).toPass(); // layout may still be settling right after the resize
   });
 
-  test("T3 a logged set replaces its target, is clearly marked, and the next set is highlighted", async ({ page }) => {
+  test('T3 a logged set replaces its target, is clearly marked, and the next set is highlighted', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
-    await expect(setRow(page, 1)).toHaveAttribute("aria-current", "step");
-    await page.getByRole("button", { name: "Log set 1" }).click();
-    await expect(setRow(page, 2)).toHaveAttribute("aria-current", "step");
-    await expect(setRow(page, 1)).not.toHaveAttribute("aria-current", "step");
-    const logged = page.getByRole("button", { name: "Edit set 1" });
-    await expect(logged).toContainText("✓");
-    await expect(logged).toContainText("62.5 × 8");
-    await expect(setRow(page, 1)).toContainText("target 62.5 × 8+"); // the target stays as a muted second line
-    await expect(logged).not.toContainText("8+"); // the big value is what was done
+    await expect(setRow(page, 1)).toHaveAttribute('aria-current', 'step');
+    await page.getByRole('button', { name: 'Log set 1' }).click();
+    await expect(setRow(page, 2)).toHaveAttribute('aria-current', 'step');
+    await expect(setRow(page, 1)).not.toHaveAttribute('aria-current', 'step');
+    const logged = page.getByRole('button', { name: 'Edit set 1' });
+    await expect(logged).toContainText('✓');
+    await expect(logged).toContainText('62.5 × 8');
+    await expect(setRow(page, 1)).toContainText('target 62.5 × 8+'); // the target stays as a muted second line
+    await expect(logged).not.toContainText('8+'); // the big value is what was done
     expect((await logged.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     // One tap target to edit, and the table never overflows a 360 px screen.
-    const table = (await page.locator("table").boundingBox())!;
+    const table = (await page.locator('table').boundingBox())!;
     expect(table.x + table.width).toBeLessThanOrEqual(360);
   });
 
-  test("T21 after Log set the rest timer counts up next to the next set, and Undo takes the set back", async ({ page }) => {
+  test('T21 after Log set the rest timer counts up next to the next set, and Undo takes the set back', async ({
+    page,
+  }) => {
     await expect(page.getByText(/^Rest \d:\d\d$/)).toHaveCount(0);
-    await page.getByRole("button", { name: "Log set 1" }).click();
+    await page.getByRole('button', { name: 'Log set 1' }).click();
     await expect(page.getByText(/^Rest 0:0\d$/)).toBeVisible();
-    await expect(page.getByText("Set 2 · target 50 × 10")).toBeVisible();
-    await page.getByRole("button", { name: "Undo" }).click();
-    await expect(chip(page, 1)).toContainText("0/3");
-    await expect(page.getByRole("button", { name: "Log set 1" })).toBeVisible();
+    await expect(page.getByText('Set 2 · target 50 × 10')).toBeVisible();
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(chip(page, 1)).toContainText('0/3');
+    await expect(page.getByRole('button', { name: 'Log set 1' })).toBeVisible();
     await expect(page.getByText(/^Rest \d:\d\d$/)).toHaveCount(0);
-    expect(await actual(page)).not.toContain("Underhand Lat Pulldown");
+    expect(await actual(page)).not.toContain('Underhand Lat Pulldown');
   });
 
-  test("T22 every button on Train is 48 px tall", async ({ page }) => {
-    await page.getByRole("button", { name: "Log set 1" }).click();
-    await page.getByRole("button", { name: "Edit set 1" }).waitFor();
-    for (const button of await page.getByRole("main").getByRole("button").all()) {
+  test('T22 every button on Train is 48 px tall', async ({ page }) => {
+    await page.getByRole('button', { name: 'Log set 1' }).click();
+    await page.getByRole('button', { name: 'Edit set 1' }).waitFor();
+    for (const button of await page.getByRole('main').getByRole('button').all()) {
       if (!(await button.isVisible())) continue;
       expect((await button.boundingBox())!.height, await button.innerText()).toBeGreaterThanOrEqual(48);
     }
   });
 
   test("T4 a logged set is written to the day's log file under ## Actual", async ({ page }) => {
-    await page.getByRole("button", { name: "Log set 1" }).click();
-    await expect(setRow(page, 1)).toContainText("62.5 × 8");
+    await page.getByRole('button', { name: 'Log set 1' }).click();
+    await expect(setRow(page, 1)).toContainText('62.5 × 8');
     const file = await page.evaluate(() => {
-      const files = JSON.parse(localStorage.getItem("tallylift.demoFiles")!) as Record<string, string>;
-      return Object.entries(files).find(([k]) => k.endsWith("/log/2026-12-11.md"))?.[1] ?? "";
+      const files = JSON.parse(localStorage.getItem('tallylift.demoFiles')!) as Record<string, string>;
+      return Object.entries(files).find(([k]) => k.endsWith('/log/2026-12-11.md'))?.[1] ?? '';
     });
-    const actual = file.split("## Actual")[1] ?? "";
+    const actual = file.split('## Actual')[1] ?? '';
     expect(actual).toMatch(/Underhand Lat Pulldown: 62\.5 ?x ?8\b/);
-    expect(actual).not.toContain("Cable Curl"); // nothing logged there yet
+    expect(actual).not.toContain('Cable Curl'); // nothing logged there yet
   });
 
-  test("T6 bodyweight loads are accepted", async ({ page }) => {
-    for (const load of ["BW", "BW+10", "bw - 5"]) {
-      await page.getByLabel("Weight (kg)", { exact: true }).fill(load);
-      await expect(page.getByText("Weight like 62.5")).toHaveCount(0);
-      await expect(page.getByRole("button", { name: "Log set 1" })).toBeEnabled();
+  test('T6 bodyweight loads are accepted', async ({ page }) => {
+    for (const load of ['BW', 'BW+10', 'bw - 5']) {
+      await page.getByLabel('Weight (kg)', { exact: true }).fill(load);
+      await expect(page.getByText('Weight like 62.5')).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Log set 1' })).toBeEnabled();
     }
-    await page.getByRole("button", { name: "Log set 1" }).click();
-    await expect(setRow(page, 1)).toContainText("BW-5 × 8"); // written in the log's own form
+    await page.getByRole('button', { name: 'Log set 1' }).click();
+    await expect(setRow(page, 1)).toContainText('BW-5 × 8'); // written in the log's own form
   });
 
-  test("T7 a quick double tap on Log set logs one set, not two", async ({ page }) => {
-    await page.getByRole("button", { name: "Log set 1" }).dblclick();
-    await expect(setRow(page, 1)).toContainText("62.5 × 8");
-    await expect(page.getByText("Set 2 · target 50 × 10")).toBeVisible();
-    await expect(chip(page, 1)).toContainText("1/3");
-    await expect(page.getByRole("button", { name: "Edit set 2" })).toHaveCount(0);
+  test('T7 a quick double tap on Log set logs one set, not two', async ({ page }) => {
+    await page.getByRole('button', { name: 'Log set 1' }).dblclick();
+    await expect(setRow(page, 1)).toContainText('62.5 × 8');
+    await expect(page.getByText('Set 2 · target 50 × 10')).toBeVisible();
+    await expect(chip(page, 1)).toContainText('1/3');
+    await expect(page.getByRole('button', { name: 'Edit set 2' })).toHaveCount(0);
   });
 
-  test("T8 an extra set after the plan, prefilled from the set before", async ({ page }) => {
-    for (const n of [1, 2, 3]) await page.getByRole("button", { name: `Log set ${n}` }).click();
-    await expect(page.getByText("Set 4 · extra set")).toBeVisible();
-    await expect(page.getByLabel("Weight (kg)", { exact: true })).toHaveValue("50");
-    await expect(page.getByLabel("Reps", { exact: true })).toHaveValue("10");
-    await page.getByLabel("Reps", { exact: true }).fill("7");
-    await page.getByRole("button", { name: "Log set 4" }).click();
-    await expect(setRow(page, 4)).toContainText("50 × 7");
-    await expect(page.getByRole("button", { name: "Log set 5" })).toBeVisible();
+  test('T8 an extra set after the plan, prefilled from the set before', async ({ page }) => {
+    for (const n of [1, 2, 3]) await page.getByRole('button', { name: `Log set ${n}` }).click();
+    await expect(page.getByText('Set 4 · extra set')).toBeVisible();
+    await expect(page.getByLabel('Weight (kg)', { exact: true })).toHaveValue('50');
+    await expect(page.getByLabel('Reps', { exact: true })).toHaveValue('10');
+    await page.getByLabel('Reps', { exact: true }).fill('7');
+    await page.getByRole('button', { name: 'Log set 4' }).click();
+    await expect(setRow(page, 4)).toContainText('50 × 7');
+    await expect(page.getByRole('button', { name: 'Log set 5' })).toBeVisible();
   });
 
-  test("T9 cancel an edit leaves the set as it was", async ({ page }) => {
-    await page.getByRole("button", { name: "Log set 1" }).click();
-    await page.getByRole("button", { name: "Edit set 1" }).click();
-    await page.getByLabel("Reps", { exact: true }).fill("3");
-    await page.getByRole("button", { name: "Cancel" }).click();
-    await expect(page.getByText("Editing set 1")).toHaveCount(0);
-    await expect(setRow(page, 1)).toContainText("62.5 × 8");
-    await expect(page.getByText("Set 2 · target 50 × 10")).toBeVisible();
+  test('T9 cancel an edit leaves the set as it was', async ({ page }) => {
+    await page.getByRole('button', { name: 'Log set 1' }).click();
+    await page.getByRole('button', { name: 'Edit set 1' }).click();
+    await page.getByLabel('Reps', { exact: true }).fill('3');
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByText('Editing set 1')).toHaveCount(0);
+    await expect(setRow(page, 1)).toContainText('62.5 × 8');
+    await expect(page.getByText('Set 2 · target 50 × 10')).toBeVisible();
   });
 
   test("T10 a failed save says 'Not saved', keeps what you typed and writes nothing", async ({ page }) => {
-    await page.getByLabel("Reps", { exact: true }).fill("0"); // the form takes it, the store refuses it (a set has at least one rep)
-    await page.getByRole("button", { name: "Log set 1" }).click();
-    await expect(page.getByRole("alert")).toContainText("Not saved");
-    await expect(page.getByLabel("Reps", { exact: true })).toHaveValue("0");
-    await expect(page.getByRole("button", { name: "Log set 1" })).toBeEnabled();
-    expect(await actual(page)).not.toContain("Underhand Lat Pulldown");
+    await page.getByLabel('Reps', { exact: true }).fill('0'); // the form takes it, the store refuses it (a set has at least one rep)
+    await page.getByRole('button', { name: 'Log set 1' }).click();
+    await expect(page.getByRole('alert')).toContainText('Not saved');
+    await expect(page.getByLabel('Reps', { exact: true })).toHaveValue('0');
+    await expect(page.getByRole('button', { name: 'Log set 1' })).toBeEnabled();
+    expect(await actual(page)).not.toContain('Underhand Lat Pulldown');
   });
 
-  test("T10 a failed edit stays an edit, so a retry updates the set instead of logging a new one", async ({ page }) => {
-    await page.getByRole("button", { name: "Log set 1" }).click();
-    await page.getByRole("button", { name: "Edit set 1" }).click();
-    await page.getByLabel("Reps", { exact: true }).fill("0");
-    await page.getByRole("button", { name: "Update set 1" }).click();
-    await expect(page.getByRole("alert")).toContainText("Not saved");
-    await expect(page.getByText("Editing set 1")).toBeVisible();
-    await expect(page.getByLabel("Reps", { exact: true })).toHaveValue("0");
-    await page.getByLabel("Reps", { exact: true }).fill("6");
-    await page.getByRole("button", { name: "Update set 1" }).click();
-    await expect(setRow(page, 1)).toContainText("62.5 × 6");
+  test('T10 a failed edit stays an edit, so a retry updates the set instead of logging a new one', async ({ page }) => {
+    await page.getByRole('button', { name: 'Log set 1' }).click();
+    await page.getByRole('button', { name: 'Edit set 1' }).click();
+    await page.getByLabel('Reps', { exact: true }).fill('0');
+    await page.getByRole('button', { name: 'Update set 1' }).click();
+    await expect(page.getByRole('alert')).toContainText('Not saved');
+    await expect(page.getByText('Editing set 1')).toBeVisible();
+    await expect(page.getByLabel('Reps', { exact: true })).toHaveValue('0');
+    await page.getByLabel('Reps', { exact: true }).fill('6');
+    await page.getByRole('button', { name: 'Update set 1' }).click();
+    await expect(setRow(page, 1)).toContainText('62.5 × 6');
     expect(await actual(page)).toMatch(/Underhand Lat Pulldown: 62\.5 ?x ?6\s*$/m);
   });
 
-  test("T7 a second tap just after the save logs nothing more", async ({ page }) => {
-    const log = page.getByRole("button", { name: "Log set 1" });
-    await log.evaluate((el) => el.scrollIntoView({ block: "center" })); // clear of the fixed bottom bar
+  test('T7 a second tap just after the save logs nothing more', async ({ page }) => {
+    const log = page.getByRole('button', { name: 'Log set 1' });
+    await log.evaluate(el => el.scrollIntoView({ block: 'center' })); // clear of the fixed bottom bar
     const box = (await log.boundingBox())!;
     const x = box.x + box.width / 2;
     const y = box.y + box.height / 2;
     await page.mouse.click(x, y);
     await page.waitForTimeout(150); // the second tap lands where "Log set 2" appears
     await page.mouse.click(x, y);
-    await expect(page.getByRole("button", { name: "Edit set 1" })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Edit set 1' })).toBeVisible();
     await page.waitForTimeout(600);
     expect((await actual(page)).match(/62\.5 ?x ?8/g)).toHaveLength(1);
   });
 
-  test("T4 in lb, a set keeps its exact kg weight, and saving it unchanged leaves the file as it was", async ({ page }) => {
-    await page.evaluate(() => localStorage.setItem("tallylift.settings", JSON.stringify({ units: "imperial" })));
+  test('T4 in lb, a set keeps its exact kg weight, and saving it unchanged leaves the file as it was', async ({
+    page,
+  }) => {
+    await page.evaluate(() => localStorage.setItem('tallylift.settings', JSON.stringify({ units: 'imperial' })));
     await page.reload();
-    await page.getByRole("button", { name: "Log set 1" }).click();
-    await expect(setRow(page, 1)).toContainText("× 8");
+    await page.getByRole('button', { name: 'Log set 1' }).click();
+    await expect(setRow(page, 1)).toContainText('× 8');
     const before = await actual(page);
     expect(before).toMatch(/Underhand Lat Pulldown: 62\.5 ?x ?8\b/);
-    await page.getByRole("button", { name: "Edit set 1" }).click();
-    await page.getByRole("button", { name: "Update set 1" }).click();
-    await expect(page.getByText("Editing set 1")).toHaveCount(0);
+    await page.getByRole('button', { name: 'Edit set 1' }).click();
+    await page.getByRole('button', { name: 'Update set 1' }).click();
+    await expect(page.getByText('Editing set 1')).toHaveCount(0);
     expect(await actual(page)).toBe(before);
   });
 
   test("T13 logging every set of every exercise ends on 'Session complete'", async ({ page }) => {
-    await page.clock.setFixedTime(new Date("2026-12-11T18:00:00")); // the sample session's own day
+    await page.clock.setFixedTime(new Date('2026-12-11T18:00:00')); // the sample session's own day
     await page.reload();
-    for (const n of [1, 2, 3]) await page.getByRole("button", { name: `Log set ${n}` }).click();
-    await page.getByRole("button", { name: /Next: Cable Curl/ }).click();
-    await expect(heading(page)).toContainText("Cable Curl");
-    for (const n of [1, 2]) await page.getByRole("button", { name: `Log set ${n}` }).click();
-    await expect(page.getByText("Session complete")).toBeVisible();
-    await expect(page.getByText("2/2 done")).toBeVisible();
-    await expect(page.getByRole("button", { name: /^Next:/ })).toHaveCount(0);
+    for (const n of [1, 2, 3]) await page.getByRole('button', { name: `Log set ${n}` }).click();
+    await page.getByRole('button', { name: /Next: Cable Curl/ }).click();
+    await expect(heading(page)).toContainText('Cable Curl');
+    for (const n of [1, 2]) await page.getByRole('button', { name: `Log set ${n}` }).click();
+    await expect(page.getByText('Session complete')).toBeVisible();
+    await expect(page.getByText('2/2 done')).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Next:/ })).toHaveCount(0);
   });
 
   test("T15 the 'Saved' message goes away on its own", async ({ page }) => {
-    await page.getByRole("button", { name: "Log set 1" }).click();
-    const toast = page.getByRole("status").filter({ hasText: "Saved set 1" });
+    await page.getByRole('button', { name: 'Log set 1' }).click();
+    const toast = page.getByRole('status').filter({ hasText: 'Saved set 1' });
     await expect(toast).toBeVisible();
     await expect(toast).toHaveCount(0, { timeout: 12000 });
   });
 
-  test("T16 left-handed mirrors Reopen and Next", async ({ page }) => {
+  test('T16 left-handed mirrors Reopen and Next', async ({ page }) => {
     await page.setViewportSize({ width: 500, height: 800 }); // from 420 px the action row sits side by side; under it, it stacks
     const order = async () => {
-      await page.getByRole("button", { name: "Mark exercise done" }).click();
-      const reopen = (await page.getByRole("button", { name: "Reopen" }).boundingBox())!;
-      const next = (await page.getByRole("button", { name: /Next: Cable Curl/ }).boundingBox())!;
-      await page.getByRole("button", { name: "Reopen" }).click();
-      return reopen.x < next.x ? "reopen first" : "next first";
+      await page.getByRole('button', { name: 'Mark exercise done' }).click();
+      const reopen = (await page.getByRole('button', { name: 'Reopen' }).boundingBox())!;
+      const next = (await page.getByRole('button', { name: /Next: Cable Curl/ }).boundingBox())!;
+      await page.getByRole('button', { name: 'Reopen' }).click();
+      return reopen.x < next.x ? 'reopen first' : 'next first';
     };
-    expect(await order()).toBe("reopen first");
-    await page.evaluate(() => localStorage.setItem("tallylift.settings", JSON.stringify({ leftHanded: true })));
+    expect(await order()).toBe('reopen first');
+    await page.evaluate(() => localStorage.setItem('tallylift.settings', JSON.stringify({ leftHanded: true })));
     await page.reload();
-    expect(await order()).toBe("next first");
+    expect(await order()).toBe('next first');
   });
 
-  test("T17 an earlier day opened from Results is a past workout whose sets can be logged, with a way back to Results", async ({ page }) => {
+  test('T17 an earlier day opened from Results is a past workout whose sets can be logged, with a way back to Results', async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 360, height: 740 });
-    await page.goto("/#/history/2026-12-08");
-    const past = page.getByRole("region", { name: "Past workout" });
+    await page.goto('/#/history/2026-12-08');
+    const past = page.getByRole('region', { name: 'Past workout' });
     await expect(past).toContainText("Dec. 8 '26");
-    await expect(page.getByRole("link", { name: "Back to today's workout" })).toHaveCount(0);
-    await expect(past.getByRole("button", { name: /^Log set/ })).toBeVisible();
-    await page.getByRole("link", { name: "Back", exact: true }).click();
+    await expect(page.getByRole('link', { name: "Back to today's workout" })).toHaveCount(0);
+    await expect(past.getByRole('button', { name: /^Log set/ })).toBeVisible();
+    await page.getByRole('link', { name: 'Back', exact: true }).click();
     await expect(page).toHaveURL(/#\/history$/);
   });
 
-  test("T17b a day with no workout says so and links back to Results", async ({ page }) => {
-    await page.goto("/#/history/2020-01-01");
-    await expect(page.getByRole("heading", { name: "No workout logged" })).toBeVisible();
-    await page.getByRole("link", { name: "Back to Results" }).click();
+  test('T17b a day with no workout says so and links back to Results', async ({ page }) => {
+    await page.goto('/#/history/2020-01-01');
+    await expect(page.getByRole('heading', { name: 'No workout logged' })).toBeVisible();
+    await page.getByRole('link', { name: 'Back to Results' }).click();
     await expect(page).toHaveURL(/#\/history$/);
   });
 
-  test("T23 the title bar names the session and has a calendar; the … menu holds Different session, Log a workout, Overview and AI coach", async ({ page }) => {
-    await expect(page.locator("header h1")).toHaveText("Pull A");
-    await expect(page.getByRole("button", { name: "Pick a day" })).toBeVisible();
-    await page.getByRole("button", { name: "More actions" }).click();
-    await expect(page.getByRole("menuitem")).toHaveText(["Do a different session", "Log a workout", "Overview", "AI coach"]);
-    await expect(page.getByRole("menuitem", { name: "Do a different session" })).not.toHaveAttribute("aria-disabled", "true");
-    await page.getByRole("menuitem", { name: "Do a different session" }).click();
-    await sheet(page, "Do a different session").getByRole("button", { name: /Push A/ }).click();
-    await expect(page.locator("header h1")).toHaveText("Push A");
+  test('T23 the title bar names the session and has a calendar; the … menu holds Different session, Log a workout, Overview and AI coach', async ({
+    page,
+  }) => {
+    await expect(page.locator('header h1')).toHaveText('Pull A');
+    await expect(page.getByRole('button', { name: 'Pick a day' })).toBeVisible();
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await expect(page.getByRole('menuitem')).toHaveText([
+      'Do a different session',
+      'Log a workout',
+      'Overview',
+      'AI coach',
+    ]);
+    await expect(page.getByRole('menuitem', { name: 'Do a different session' })).not.toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    await page.getByRole('menuitem', { name: 'Do a different session' }).click();
+    await sheet(page, 'Do a different session')
+      .getByRole('button', { name: /Push A/ })
+      .click();
+    await expect(page.locator('header h1')).toHaveText('Push A');
   });
 
-  test("T24 the calendar shows the week; a logged past day opens in Results, and there is no day picker in Train", async ({ page }) => {
-    await expect(page.getByLabel("Day", { exact: true })).toHaveCount(0);
-    await page.clock.setFixedTime(new Date("2026-12-11T10:00:00")); // the sample data's week
+  test('T24 the calendar shows the week; a logged past day opens in Results, and there is no day picker in Train', async ({
+    page,
+  }) => {
+    await expect(page.getByLabel('Day', { exact: true })).toHaveCount(0);
+    await page.clock.setFixedTime(new Date('2026-12-11T10:00:00')); // the sample data's week
     await page.reload();
-    await page.getByRole("button", { name: "Pick a day" }).click();
-    await expect(sheet(page, "Pick a day")).toBeVisible();
-    await sheet(page, "Pick a day").getByRole("link", { name: "Tue 8, logged" }).click();
+    await page.getByRole('button', { name: 'Pick a day' }).click();
+    await expect(sheet(page, 'Pick a day')).toBeVisible();
+    await sheet(page, 'Pick a day').getByRole('link', { name: 'Tue 8, logged' }).click();
     await expect(page).toHaveURL(/#\/history\/2026-12-08$/);
-    await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Results" })).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Results' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
   });
 
-  test("T25 Overview lists every exercise and the rules, and Back returns to Train", async ({ page }) => {
-    await page.getByRole("button", { name: "More actions" }).click();
-    await page.getByRole("menuitem", { name: "Overview" }).click();
+  test('T25 Overview lists every exercise and the rules, and Back returns to Train', async ({ page }) => {
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await page.getByRole('menuitem', { name: 'Overview' }).click();
     await expect(page).toHaveURL(/#\/today\/overview$/);
-    await expect(page.locator("header h1")).toHaveText("Overview");
-    await expect(page.getByText("Underhand Lat Pulldown")).toBeVisible();
-    await expect(page.getByText("Cable Curl")).toBeVisible();
-    await expect(page.getByText("Top set, max effort")).toBeVisible();
-    await page.getByRole("link", { name: "Back to Train" }).click();
+    await expect(page.locator('header h1')).toHaveText('Overview');
+    await expect(page.getByText('Underhand Lat Pulldown')).toBeVisible();
+    await expect(page.getByText('Cable Curl')).toBeVisible();
+    await expect(page.getByText('Top set, max effort')).toBeVisible();
+    await page.getByRole('link', { name: 'Back to Train' }).click();
     await expect(page).toHaveURL(/#\/today$/);
   });
 
-  test("T26 from 1024 px the exercises are on the left and the open one, with its entry and timer, on the right", async ({ page }) => {
+  test('T26 from 1024 px the exercises are on the left and the open one, with its entry and timer, on the right', async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    const list = page.locator("ol[aria-label=Exercises]");
+    const list = page.locator('ol[aria-label=Exercises]');
     const open = page.locator("ol[aria-label='Open exercise']");
-    await expect(list.getByRole("button")).toHaveCount(2);
-    await expect(open.getByRole("heading", { name: "Underhand Lat Pulldown" })).toBeVisible();
+    await expect(list.getByRole('button')).toHaveCount(2);
+    await expect(open.getByRole('heading', { name: 'Underhand Lat Pulldown' })).toBeVisible();
     const listBox = await list.boundingBox();
     const openBox = await open.boundingBox();
     expect(listBox!.x + listBox!.width).toBeLessThanOrEqual(openBox!.x);
-    await expect(chip(page, 1)).toHaveAttribute("aria-current", "step");
-    await page.getByRole("button", { name: "Log set 1" }).click();
+    await expect(chip(page, 1)).toHaveAttribute('aria-current', 'step');
+    await page.getByRole('button', { name: 'Log set 1' }).click();
     await expect(page.getByText(/^Rest \d+:\d\d$/)).toBeVisible(); // the timer is in the open exercise, the list stays put
     await openEx(page, 2);
-    await expect(open.getByRole("heading", { name: "Cable Curl" })).toBeVisible();
-    await expect(chip(page, 2)).toHaveAttribute("aria-current", "step");
-    await expect(list.getByRole("button")).toHaveCount(2);
+    await expect(open.getByRole('heading', { name: 'Cable Curl' })).toBeVisible();
+    await expect(chip(page, 2)).toHaveAttribute('aria-current', 'step');
+    await expect(list.getByRole('button')).toHaveCount(2);
   });
 
-  test("T27 in phone landscape the title bar is compact and the entry sits beside the set table", async ({ page }) => {
+  test('T27 in phone landscape the title bar is compact and the entry sits beside the set table', async ({ page }) => {
     await page.setViewportSize({ width: 740, height: 360 });
-    const table = await page.locator("table").boundingBox();
-    const entry = await page.getByLabel("Weight (kg)", { exact: true }).boundingBox();
+    const table = await page.locator('table').boundingBox();
+    const entry = await page.getByLabel('Weight (kg)', { exact: true }).boundingBox();
     expect(table!.x + table!.width).toBeLessThanOrEqual(entry!.x);
     expect(entry!.y).toBeLessThan(table!.y + table!.height); // side by side, not one above the other
-    const bar = await page.locator("header").first().boundingBox();
+    const bar = await page.locator('header').first().boundingBox();
     expect(bar!.height).toBeLessThanOrEqual(64);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.setViewportSize({ width: 390, height: 800 });
-    const stacked = await page.getByRole("button", { name: "Log set 1" }).boundingBox();
-    const tableAbove = await page.locator("table").boundingBox();
+    const stacked = await page.getByRole('button', { name: 'Log set 1' }).boundingBox();
+    const tableAbove = await page.locator('table').boundingBox();
     expect(stacked!.y).toBeGreaterThan(tableAbove!.y + tableAbove!.height - 1);
   });
 
-  test.describe("Today is the one place for the active workout", () => {
-    test.beforeEach(async ({ page }) => { await page.setViewportSize({ width: 360, height: 740 }); });
-
-    test("T1 the bar is Train, Results and More; the old Sessions link lands on Train", async ({ page }) => {
-      const nav = page.getByRole("navigation", { name: "Main" });
-      await expect(nav.getByRole("link")).toHaveText(["Train", "Results", "More"]);
-      await expect(nav.getByRole("link", { name: "Sessions" })).toHaveCount(0);
-      await page.goto("/#/exercises");
-      await page.goto("/#/sessions");
-      await expect(page).toHaveURL(/#\/today$/);
-      await expect(heading(page)).toContainText("Underhand Lat Pulldown");
-      await expect(page.getByText("Weights in kg")).toBeVisible(); // the rules and notes under the list are still there
+  test.describe('Today is the one place for the active workout', () => {
+    test.beforeEach(async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 740 });
     });
 
-    test("T18 the day after a finished session, Today offers the next one in the rotation and writes it only on a tap", async ({ page }) => {
+    test('T1 the bar is Train, Results and More; the old Sessions link lands on Train', async ({ page }) => {
+      const nav = page.getByRole('navigation', { name: 'Main' });
+      await expect(nav.getByRole('link')).toHaveText(['Train', 'Results', 'More']);
+      await expect(nav.getByRole('link', { name: 'Sessions' })).toHaveCount(0);
+      await page.goto('/#/exercises');
+      await page.goto('/#/sessions');
+      await expect(page).toHaveURL(/#\/today$/);
+      await expect(heading(page)).toContainText('Underhand Lat Pulldown');
+      await expect(page.getByText('Weights in kg')).toBeVisible(); // the rules and notes under the list are still there
+    });
+
+    test('T18 the day after a finished session, Today offers the next one in the rotation and writes it only on a tap', async ({
+      page,
+    }) => {
       await page.evaluate(() => localStorage.clear());
-      await page.goto("/");
-      await page.getByRole("button", { name: "Get started" }).click();
-      await page.getByRole("button", { name: "Build my split" }).click();
-      await page.getByRole("radio", { name: /not sure yet/ }).click();
-      await page.getByRole("button", { name: "Next" }).click();
-      await page.getByRole("button", { name: "Start this split" }).click();
-      await expect(page.locator("header")).toContainText("Full body");
+      await page.goto('/');
+      await page.getByRole('button', { name: 'Get started' }).click();
+      await page.getByRole('button', { name: 'Build my split' }).click();
+      await page.getByRole('radio', { name: /not sure yet/ }).click();
+      await page.getByRole('button', { name: 'Next' }).click();
+      await page.getByRole('button', { name: 'Start this split' }).click();
+      await expect(page.locator('header')).toContainText('Full body');
       // pretend that session was finished yesterday
       await page.evaluate(() => {
-        const files = JSON.parse(localStorage.getItem("tallylift.demoFiles")!) as Record<string, string>;
+        const files = JSON.parse(localStorage.getItem('tallylift.demoFiles')!) as Record<string, string>;
         const [path, text] = Object.entries(files).find(([k]) => /\/log\/\d{4}-\d{2}-\d{2}\.md$/.test(k))!;
         const d = new Date(Date.now() - 864e5);
-        const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-        const actual = text.split("\n").filter((l) => l.startsWith("- ")).map((l) => l.replace(/ x (\d+)(-\d+)?/g, "x$1")).join("\n");
+        const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const actual = text
+          .split('\n')
+          .filter(l => l.startsWith('- '))
+          .map(l => l.replace(/ x (\d+)(-\d+)?/g, 'x$1'))
+          .join('\n');
         delete files[path];
-        files[`athletes/me/log/${iso}.md`] = text.replace(/date: .*/, `date: ${iso}`).replace("status: planned", "status: done") + `\n## Actual\n${actual}\n`;
-        localStorage.setItem("tallylift.demoFiles", JSON.stringify(files));
+        files[`athletes/me/log/${iso}.md`] =
+          text.replace(/date: .*/, `date: ${iso}`).replace('status: planned', 'status: done') +
+          `\n## Actual\n${actual}\n`;
+        localStorage.setItem('tallylift.demoFiles', JSON.stringify(files));
       });
       await page.reload();
-      await expect(page.getByRole("heading", { name: "Up next: Full body" })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Up next: Full body' })).toBeVisible();
       // nothing is written until the tap, so opening the app on a rest day leaves no planned day behind
-      const logs = () => page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("tallylift.demoFiles")!) as Record<string, string>).filter((k) => k.includes("/log/")).length);
+      const logs = () =>
+        page.evaluate(
+          () =>
+            Object.keys(JSON.parse(localStorage.getItem('tallylift.demoFiles')!) as Record<string, string>).filter(k =>
+              k.includes('/log/'),
+            ).length,
+        );
       expect(await logs()).toBe(1);
-      await page.getByRole("button", { name: "Start Full body" }).click();
-      await expect(page.locator("header")).toContainText("Full body");
+      await page.getByRole('button', { name: 'Start Full body' }).click();
+      await expect(page.locator('header')).toContainText('Full body');
       expect(await logs()).toBe(2);
-      await expect(heading(page)).toContainText("Leg Press");
+      await expect(heading(page)).toContainText('Leg Press');
     });
 
-    test("T28 doing a different session leaves the one that was due as Next up (bump, don't skip)", async ({ page }) => {
+    test("T28 doing a different session leaves the one that was due as Next up (bump, don't skip)", async ({
+      page,
+    }) => {
       await page.evaluate(() => localStorage.clear());
-      await page.goto("/");
-      await page.getByRole("button", { name: "Get started" }).click();
-      await page.getByRole("button", { name: "Build my split" }).click();
-      await page.getByRole("link", { name: "View popular workout splits" }).click();
-      await page.getByRole("button", { name: /^Upper \/ lower/ }).click();
-      await page.getByRole("button", { name: "Select Upper / lower" }).click();
-      await page.getByRole("button", { name: "Next" }).click();
-      await page.getByRole("button", { name: "Start this split" }).click();
-      await expect(page.locator("header")).toContainText("Upper A");
-      await page.getByRole("button", { name: "More actions" }).click();
-      await page.getByRole("menuitem", { name: "Do a different session" }).click();
-      await sheet(page, "Do a different session").getByRole("button", { name: /Lower A/ }).click();
-      await expect(page.locator("header")).toContainText("Lower A");
-      await expect(page.getByRole("heading", { name: "Next up: Upper A" })).toBeVisible();
-      await page.getByRole("button", { name: /^Log set 1/ }).click();
-      await expect(page.getByRole("button", { name: "Edit set 1" })).toBeVisible();
-      await expect(page.getByRole("heading", { name: "Next up: Upper A" })).toBeVisible();
+      await page.goto('/');
+      await page.getByRole('button', { name: 'Get started' }).click();
+      await page.getByRole('button', { name: 'Build my split' }).click();
+      await page.getByRole('link', { name: 'View popular workout splits' }).click();
+      await page.getByRole('button', { name: /^Upper \/ lower/ }).click();
+      await page.getByRole('button', { name: 'Select Upper / lower' }).click();
+      await page.getByRole('button', { name: 'Next' }).click();
+      await page.getByRole('button', { name: 'Start this split' }).click();
+      await expect(page.locator('header')).toContainText('Upper A');
+      await page.getByRole('button', { name: 'More actions' }).click();
+      await page.getByRole('menuitem', { name: 'Do a different session' }).click();
+      await sheet(page, 'Do a different session')
+        .getByRole('button', { name: /Lower A/ })
+        .click();
+      await expect(page.locator('header')).toContainText('Lower A');
+      await expect(page.getByRole('heading', { name: 'Next up: Upper A' })).toBeVisible();
+      await page.getByRole('button', { name: /^Log set 1/ }).click();
+      await expect(page.getByRole('button', { name: 'Edit set 1' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Next up: Upper A' })).toBeVisible();
     });
 
     test("T19 once sets are logged today, the session can't be swapped or replaced by a one-off", async ({ page }) => {
       await page.evaluate(() => localStorage.clear());
-      await page.goto("/");
-      await page.getByRole("button", { name: "Get started" }).click();
-      await page.getByRole("button", { name: "Build my split" }).click();
-      await page.getByRole("link", { name: "View popular workout splits" }).click();
-      await page.getByRole("button", { name: /^Upper \/ lower/ }).click();
-      await page.getByRole("button", { name: "Select Upper / lower" }).click();
-      await page.getByRole("button", { name: "Next" }).click();
-      await page.getByRole("button", { name: "Start this split" }).click();
-      await expect(page.locator("header")).toContainText("Upper A");
-      await page.getByRole("button", { name: /^Log set 1/ }).click();
-      await expect(page.getByRole("button", { name: "Edit set 1" })).toBeVisible();
-      await page.getByRole("button", { name: "More actions" }).click();
-      await expect(page.getByRole("menuitem", { name: "Do a different session" })).toHaveAttribute("aria-disabled", "true");
-      await page.getByRole("menuitem", { name: "Log a workout" }).click();
-      await expect(page.getByRole("alert")).toContainText("Today already has logged sets");
-      await expect(page.getByRole("button", { name: "Start logging" })).toBeDisabled();
-      await page.goto("/#/today");
-      await expect(page.locator("header")).toContainText("Upper A");
-      await expect(page.getByRole("button", { name: "Edit set 1" })).toBeVisible();
+      await page.goto('/');
+      await page.getByRole('button', { name: 'Get started' }).click();
+      await page.getByRole('button', { name: 'Build my split' }).click();
+      await page.getByRole('link', { name: 'View popular workout splits' }).click();
+      await page.getByRole('button', { name: /^Upper \/ lower/ }).click();
+      await page.getByRole('button', { name: 'Select Upper / lower' }).click();
+      await page.getByRole('button', { name: 'Next' }).click();
+      await page.getByRole('button', { name: 'Start this split' }).click();
+      await expect(page.locator('header')).toContainText('Upper A');
+      await page.getByRole('button', { name: /^Log set 1/ }).click();
+      await expect(page.getByRole('button', { name: 'Edit set 1' })).toBeVisible();
+      await page.getByRole('button', { name: 'More actions' }).click();
+      await expect(page.getByRole('menuitem', { name: 'Do a different session' })).toHaveAttribute(
+        'aria-disabled',
+        'true',
+      );
+      await page.getByRole('menuitem', { name: 'Log a workout' }).click();
+      await expect(page.getByRole('alert')).toContainText('Today already has logged sets');
+      await expect(page.getByRole('button', { name: 'Start logging' })).toBeDisabled();
+      await page.goto('/#/today');
+      await expect(page.locator('header')).toContainText('Upper A');
+      await expect(page.getByRole('button', { name: 'Edit set 1' })).toBeVisible();
     });
   });
 });

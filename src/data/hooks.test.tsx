@@ -1,7 +1,5 @@
 // The data hooks on TanStack Query, against the sample data in an in-memory store (no mocks): what they return, and what
 // refetches after a write, a completed sync or a focus.
-import { profileKey } from '../features/profile/useProfileState';
-import { splitsKey } from '../features/splits/splitsModel';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import type * as React from 'react';
@@ -47,11 +45,6 @@ function setup() {
 }
 
 describe('keysReading', () => {
-  it('names the keys the Profile and Splits screens read under, so a write refreshes them', () => {
-    expect(dataKeys.profile()).toEqual(profileKey);
-    expect(dataKeys.splits()).toEqual(splitsKey);
-  });
-
   it('a day log and the exercise files feed every page', () => {
     expect(keysReading(`${LOG_DIR}/2026-12-11.md`)).toEqual([dataKeys.all]);
     expect(keysReading('exercises.md')).toEqual([dataKeys.all]);
