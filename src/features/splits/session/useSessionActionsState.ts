@@ -56,8 +56,8 @@ export function useSessionActionsState(
   const removeSlot = React.useCallback(
     async (si: number, ki: number) => {
       const slot = session?.sections[si]?.slots[ki];
-      if (!session || !slot || name === undefined) return;
-      if (!(await attempt(() => replace(withoutSlot(session, si, ki))))) return;
+      if (!session || !slot || name === undefined) return false;
+      if (!(await attempt(() => replace(withoutSlot(session, si, ki))))) return false;
       const undo = () =>
         void attempt(() =>
           change(md => {
@@ -67,6 +67,7 @@ export function useSessionActionsState(
         );
       const label = data?.names[slot.exercise]?.name ?? slot.exercise;
       showToast(strings.removed({ name: label }), { label: strings.undo, run: undo });
+      return true;
     },
     [session, name, data, attempt, replace, change],
   );

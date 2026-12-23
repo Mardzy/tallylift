@@ -1,4 +1,6 @@
+import { ADD_ATTR } from './focusAfterRemove';
 import { Button, EmptyState, ListGroup, SectionHeader } from '../../../ui';
+import { slotKeys } from '../splitsModel';
 import { sessionStrings as strings } from '../strings';
 import { useSessionContext } from './SessionContext';
 import { SlotRow } from './SlotRow';
@@ -14,7 +16,12 @@ export function SlotRows() {
         title={strings.noExercisesTitle}
         text={strings.noExercisesText}
         action={
-          <Button as="a" href={`#/splits/${encodeURIComponent(name)}/slot/new-${added}`} appearance="primary">
+          <Button
+            as="a"
+            href={`#/splits/${encodeURIComponent(name)}/slot/new-${added}`}
+            appearance="primary"
+            {...{ [ADD_ATTR]: '' }}
+          >
             {strings.addFirstExercise}
           </Button>
         }
@@ -22,8 +29,8 @@ export function SlotRows() {
     );
   return (
     <ListGroup header={<SectionHeader>{strings.exercises}</SectionHeader>}>
-      {slots.map((_, n) => (
-        <SlotRow key={n} n={n} />
+      {slotKeys(slots).map((key, n) => (
+        <SlotRow key={key} n={n} />
       ))}
     </ListGroup>
   );

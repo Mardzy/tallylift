@@ -118,3 +118,13 @@ export const slotParts = (slot: Slot): { sets: string; rpe: string; notes: strin
 
 /** The first line of a text, for a row that has room for one. */
 export const firstLine = (text: string): string => text.split('\n')[0] ?? '';
+
+/** A stable key per slot, `exercise#occurrence`, so a row keeps its identity (and its focus) when it moves. */
+export function slotKeys(slots: readonly { slot: Slot }[]): string[] {
+  const seen = new Map<string, number>();
+  return slots.map(({ slot }) => {
+    const count = (seen.get(slot.exercise) ?? 0) + 1;
+    seen.set(slot.exercise, count);
+    return `${slot.exercise}#${count}`;
+  });
+}

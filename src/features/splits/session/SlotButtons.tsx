@@ -2,6 +2,7 @@ import * as React from 'react';
 import { Glyph } from '../../../shared/plan-editor';
 import { Button } from '../../../ui';
 import { sessionStrings as strings } from '../strings';
+import { REMOVE_ATTR, focusAfterRemove } from './focusAfterRemove';
 import { PencilGlyph } from './PencilGlyph';
 import { useSessionContext } from './SessionContext';
 import { useSessionStyles } from './useSessionStyles.styles';
@@ -20,7 +21,10 @@ export function SlotButtons({ n }: { n: number }) {
   const ki = slot?.ki ?? 0;
   const up = React.useCallback(() => void move(n, -1), [move, n]);
   const down = React.useCallback(() => void move(n, 1), [move, n]);
-  const remove = React.useCallback(() => void removeSlot(si, ki), [removeSlot, si, ki]);
+  const remove = React.useCallback(() => {
+    const before = document.querySelectorAll(`[${REMOVE_ATTR}]`).length;
+    void removeSlot(si, ki).then(removed => removed && focusAfterRemove(document, n, before));
+  }, [removeSlot, si, ki, n]);
   if (!slot) return null;
   const name = names[slot.slot.exercise]?.name ?? slot.slot.exercise;
   return (
@@ -29,14 +33,14 @@ export function SlotButtons({ n }: { n: number }) {
         appearance="subtle"
         aria-label={strings.moveUp({ name })}
         icon={<Glyph kind="up" />}
-        disabled={n === 0}
+        disabledFocusable={n === 0}
         onClick={up}
       />
       <Button
         appearance="subtle"
         aria-label={strings.moveDown({ name })}
         icon={<Glyph kind="down" />}
-        disabled={n === last}
+        disabledFocusable={n === last}
         onClick={down}
       />
       <Button
@@ -51,6 +55,7 @@ export function SlotButtons({ n }: { n: number }) {
         aria-label={strings.removeSlot({ name })}
         icon={<Glyph kind="remove" />}
         onClick={remove}
+        {...{ [REMOVE_ATTR]: '' }}
       />
     </div>
   );
