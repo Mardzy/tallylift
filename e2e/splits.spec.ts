@@ -51,10 +51,7 @@ test.describe('Splits and rotation', { tag: '@splits' }, () => {
       await more(page, /^Splits/);
       await page.getByRole('link', { name: 'Pull A', exact: true }).click();
       await page.getByRole('link', { name: 'Add exercise' }).click();
-      // Keyboard, not a click: a mouse click on the Fluent dropdown does not open it in Playwright (see the PR).
-      const exercise = page.getByRole('combobox', { name: 'Exercise' });
-      await exercise.focus();
-      await exercise.press('Enter');
+      await page.getByRole('combobox', { name: 'Exercise' }).click();
       await page.getByRole('option', { name: 'Cable Curl', exact: true }).click();
       await page.getByLabel('Sets x reps').fill('');
       await page.getByRole('button', { name: 'Add exercise' }).click();
@@ -176,6 +173,17 @@ test.describe('Splits and rotation', { tag: '@splits' }, () => {
       await expect(page.getByRole('heading', { level: 2, name: 'Push A' })).toBeVisible();
       await expect(page.getByRole('link', { name: 'Push A', exact: true })).toBeVisible(); // the list stays
       await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1); // one h1 per page
+    });
+
+    test.describe('on a touch screen', () => {
+      test.use({ hasTouch: true });
+      test('the exercise dropdown opens on a tap and picks an option', async ({ page }) => {
+        await page.setViewportSize({ width: 360, height: 740 });
+        await page.goto('/#/splits/Pull%20A/slot/new-0');
+        await page.getByRole('combobox', { name: 'Exercise' }).tap();
+        await page.getByRole('option', { name: 'Cable Curl', exact: true }).tap();
+        await expect(page.getByRole('combobox', { name: 'Exercise' })).toContainText('Cable Curl');
+      });
     });
 
     test('the slot form: every button is 48px tall and the action row keeps 12px between its buttons', async ({
