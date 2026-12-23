@@ -21,4 +21,17 @@ describe('ExternalLinkButton', () => {
     expect(fireEvent.click(link)).toBe(false);
     expect(opener.openUrl).toHaveBeenCalledWith('https://example.com/r');
   });
+  it('takes the primary look by default and the secondary one when asked', () => {
+    render(
+      <>
+        <ExternalLinkButton href="https://example.com/a">Primary</ExternalLinkButton>
+        <ExternalLinkButton href="https://example.com/b" appearance="secondary">
+          Secondary
+        </ExternalLinkButton>
+      </>,
+    );
+    const primary = screen.getByRole('link', { name: 'Primary' }).className;
+    const secondary = screen.getByRole('link', { name: 'Secondary' }).className;
+    expect(primary).not.toBe(secondary);
+  });
 });
