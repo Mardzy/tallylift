@@ -120,6 +120,23 @@ test.describe("Profile, settings and units", { tag: "@profile" }, () => {
       await expect(page.getByRole("radio", { name: "Dark" })).toHaveAttribute("aria-checked", "true");
     });
 
+    test("Settings has a Health and safety row that opens the full text in About", async ({ page }) => {
+      await page.getByRole("link", { name: /Health and safety/ }).click();
+      await expect(page).toHaveURL(/#\/more\/about$/);
+      await expect(page.getByRole("region", { name: "Health and safety" })).toBeVisible();
+    });
+
+    test("an older agreed Health and safety version asks again on launch; I understand saves the current one", async ({ page }) => {
+      await page.evaluate(() => localStorage.setItem("tallylift.disclaimer", JSON.stringify({ version: 0, at: "2026-01-01T00:00:00.000Z" })));
+      await page.reload();
+      const dialog = page.getByRole("dialog", { name: "Health and safety has changed" });
+      await expect(dialog).toBeVisible();
+      await dialog.getByRole("button", { name: "I understand" }).click();
+      await expect(dialog).toBeHidden();
+      const ack = JSON.parse((await page.evaluate(() => localStorage.getItem("tallylift.disclaimer")))!) as { version: number };
+      expect(ack.version).toBe(1);
+    });
+
     test("on the sample data, Settings shows Reset and Stop and no folder row", async ({ page }) => {
       await expect(page.getByRole("button", { name: "Reset sample data" })).toBeVisible();
       await expect(page.getByRole("button", { name: "Stop using sample data" })).toBeVisible();
