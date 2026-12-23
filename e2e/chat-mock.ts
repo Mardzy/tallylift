@@ -1,5 +1,5 @@
 // A mocked Claude for the AI coach's e2e tests (#174): `api.anthropic.com` never sees a request, no key is real.
-// `mockChat` installs the shared stand-in for `fetch` (src/shared/testing/chatMock.ts, which the flow stories use too)
+// `mockChat` installs the shared stand-in for `fetch` (src/shared/testing/chatMock.ts, which the screen stories use too)
 // and keeps every request body so a test can check what was sent.
 import type { Page } from '@playwright/test';
 import {

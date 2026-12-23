@@ -52,33 +52,29 @@ fails without one. Stories are exempt from rule 3 (UI text) only.
 Stories are documentation and the way agents see and run a component (`pnpm stories:run`, `pnpm stories:shots`, on
 demand). Visual regression covers the app's screens only: there are no story baselines.
 
-**Reproduce a bug from a flow story.** (Bugs outside the UI say "none (not a UI bug)".) A bug report's **Flow story** field names the story that shows it (for example
-`ui-button--disabled`). Open it in `pnpm storybook` at `?path=/story/<id>`, or run `pnpm stories:run <id>` to see it fail
-without a browser. With "none, add one", the fix adds a story that reproduces the bug first, then makes it pass.
+**Reproduce a bug from a story.** A bug report's **Story** field names the story that shows it (for example
+`ui-button--disabled` or `screens-train--set-logged`; bugs outside the UI say "none (not a UI bug)"). Open it in
+`pnpm storybook` at `?path=/story/<id>`, or run `pnpm stories:run <id>` to see it fail without a browser. With "none,
+add one", the fix adds a story that reproduces the bug first, then makes it pass. A bug that needs several steps across
+screens belongs in an e2e test instead (`e2e/README.md`): it then guards the fix in CI.
 
-**Write a flow story.** A flow story drives the real app (providers, router and screens) on the sample data. It lives in
-`Flows/<area>` and starts from `.storybook/flow/` (see `Harness.stories.tsx`):
+**Screen stories.** One story per state of a screen, in `src/features/<area>/<Screen>.stories.tsx` with the title
+`Screens/<Area>` (for example `screens-train--set-logged`). A story opens straight on its state, with no steps to replay;
+flow stories, which chained a journey's steps, were dropped (epic #226 section 5 is superseded) and journeys live in
+Playwright only. Use `withScreen(options)` from `.storybook/scene/screen.tsx`: the story's own render inside
+`AppProviders`, on the sample data (athlete Sam), with the clock frozen at 2026-12-11 09:00, the same day as the screen
+screenshots. Options: `route`, `chat` (mocked Claude), `freshInstall`, `longHistory`, `files` (the data folder's files,
+for a state that is data). A screen takes `store` as a prop: `WithStore` (`.storybook/scene/withStore.tsx`) hands it to
+the story's render. Put a TSDoc comment on each story. A `play` function may do the few clicks that reach the state
+(open a dialog, type a message), using the helpers in `.storybook/scene/` (`screenSteps.ts`, `chatScreen.ts`); it
+is never a journey. `test/stories-render.test.tsx` renders every story in the unit job, so a screen that stops rendering
+on the sample data fails CI (play functions are not run there).
 
-```tsx
-const meta = { title: 'Flows/Train', decorators: flowDecorators, parameters: { ...flowParameters, flow: { route: 'today' } },
-  render: () => <></> } satisfies Meta;
-const steps: Step[] = [{ name: 'log a set', run: async ({ canvas }) => { /* userEvent, expect from storybook/test */ } }];
-export const LogASet: Story = { play: ({ canvasElement }) => replay(canvasElement, steps, 'log a set') };
-```
-
-`flowDecorators` seed the browser demo with the bundled sample data (athlete Sam) for every story, freeze the clock at
-2026-12-11 09:00 (the same day as the screen screenshots) and open the app at `parameters.flow.route`. `replay` runs all
-the steps up to the named one, so each story reproduces its step alone. A story may touch only what is on `main`.
-
-**Screen stories.** Plain per-screen state stories (the direction after the flow stories, epic #226) use one decorator,
-`withScreen(options)` from `.storybook/flow/screen.tsx`: the story's own render inside `AppProviders`, on the sample data,
-with the clock frozen at 2026-12-11 09:00. Options: `route`, `chat` (mocked Claude), `freshInstall`, `longHistory`, `files` (the data folder's files, for a state that is data). A screen takes `store` as a prop: `WithStore` (`.storybook/flow/withStore.tsx`) hands it to the story's render.
-
-**Chat stories.** The AI coach talks to Claude, so a flow story that uses it gets the e2e tests' mocked Claude: no request
-leaves the page. `decorators: flowDecoratorsWith(withChatMock([{ text: 'Logged.' }, { tools: [['log_set', {...}]] }]))`
-(from `.storybook/flow/`) answers each request with the next canned reply, streamed like the API streams, and saves a
-(fake) key so the coach opens ready; `{ key: false }` leaves it out for the no-key screens. The mock and the reply shape
-(`CannedReply`) live in `src/shared/testing/chatMock.ts`, shared with `e2e/chat-mock.ts`; do not copy them.
+**Chat stories.** The AI coach talks to Claude, so a story that uses it gets the e2e tests' mocked Claude: no request
+leaves the page. `withScreen({ chat: { replies: [{ text: 'Logged.' }, { tools: [['log_set', {...}]] }] } })` answers each
+request with the next canned reply, streamed like the API streams, and saves a (fake) key so the coach opens ready;
+`key: false` leaves it out for the no-key screens. The mock and the reply shape (`CannedReply`) live in
+`src/shared/testing/chatMock.ts`, shared with `e2e/chat-mock.ts`; do not copy them.
 
 ## Performance check
 

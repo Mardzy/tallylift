@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { makeLongHistory } from '../.storybook/flow/longHistory';
+import { makeLongHistory } from '../.storybook/scene/longHistory';
 
 describe('makeLongHistory', () => {
   const history = makeLongHistory();

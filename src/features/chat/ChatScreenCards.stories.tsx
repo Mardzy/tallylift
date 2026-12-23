@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { coachPlay } from '../../../.storybook/flow/chatScreen';
-import { withScreen } from '../../../.storybook/flow/screen';
-import { noHistory } from '../../../.storybook/flow/screenData';
+import { coachPlay } from '../../../.storybook/scene/chatScreen';
+import { withScreen } from '../../../.storybook/scene/screen';
+import { noHistory } from '../../../.storybook/scene/screenData';
 import { FloatingButton } from './FloatingButton';
 
 /**

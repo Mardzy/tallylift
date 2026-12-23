@@ -1,5 +1,5 @@
-/** The flow stories' "now": the sample data's planned day, the same as `e2e/visual/screens.visual.ts`. */
-export const FLOW_NOW = '2026-12-11T09:00:00';
+/** The screen stories' "now": the sample data's planned day, the same as `e2e/visual/screens.visual.ts`. */
+export const SCREEN_NOW = '2026-12-11T09:00:00';
 
 const RealDate = Date;
 let holders = 0;
@@ -9,7 +9,7 @@ let holders = 0;
  * number) is unchanged. Returns the undo. Calls are counted, so StrictMode's mount, unmount, mount leaves the clock
  * frozen, and the real `Date` comes back only when the last holder lets go.
  */
-export function freezeClock(iso: string = FLOW_NOW): () => void {
+export function freezeClock(iso: string = SCREEN_NOW): () => void {
   const frozen = new RealDate(iso).getTime();
   class FrozenDate extends RealDate {
     constructor(...args: unknown[]) {

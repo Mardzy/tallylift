@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { renderApp } from '../../../.storybook/flow/appScreens';
-import { openDialogFrom } from '../../../.storybook/flow/screenSteps';
-import { withScreen } from '../../../.storybook/flow/screen';
+import { renderApp } from '../../../.storybook/scene/appScreens';
+import { openDialogFrom } from '../../../.storybook/scene/screenSteps';
+import { withScreen } from '../../../.storybook/scene/screen';
 
 /**
  * GitHub sync on a device connected to a fake GitHub repository (`me/training`) that holds the sample data (athlete

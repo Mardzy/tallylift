@@ -1,6 +1,19 @@
-import { expect, userEvent, waitFor } from 'storybook/test';
-import { coach, send } from './chat.steps';
-import { flowContext } from './steps';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { sceneContext } from './steps';
+
+/** The whole page: the AI coach is a drawer, drawn outside the story's canvas, in a portal. */
+const page = (canvasElement: HTMLElement) => within(canvasElement.ownerDocument.body);
+
+/** The AI coach's drawer, found by name. */
+export const coach = async (canvasElement: HTMLElement) =>
+  within(await page(canvasElement).findByRole('dialog', { name: 'AI coach' }));
+
+/** Type a message and send it. */
+export async function send(canvasElement: HTMLElement, text: string): Promise<void> {
+  const drawer = await coach(canvasElement);
+  await userEvent.type(await drawer.findByRole('textbox', { name: 'Message the AI coach' }), text);
+  await userEvent.click(drawer.getByRole('button', { name: 'Send' }));
+}
 
 const EMPTY_HEADING = 'What did you do, or what do you need?';
 
@@ -25,7 +38,7 @@ export interface CoachState {
  */
 export function coachPlay(state: CoachState = {}) {
   return async ({ canvasElement }: { canvasElement: HTMLElement }): Promise<void> => {
-    const { canvas } = flowContext(canvasElement);
+    const { canvas } = sceneContext(canvasElement);
     await userEvent.click(await canvas.findByRole('button', { name: 'AI coach' }));
     const drawer = await coach(canvasElement);
     if (!state.message) return;

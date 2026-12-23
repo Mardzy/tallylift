@@ -1,8 +1,8 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { withScreen, type ScreenOptions } from '../.storybook/flow/screen';
-import { FLOW_NOW } from '../.storybook/flow/clock';
+import { withScreen, type ScreenOptions } from '../.storybook/scene/screen';
+import { SCREEN_NOW } from '../.storybook/scene/clock';
 import { DATA_DIR_KEY, BROWSER_DIR } from '../src/app/dataFolder';
 import { DISCLAIMER_KEY } from '../src/shared/storage/disclaimerAck';
 import { COACH_KEY_SLOT } from '../src/shared/testing/chatMock';
@@ -29,7 +29,7 @@ describe('withScreen', () => {
   it('draws the screen inside the providers on the sample data, with the clock frozen and the route set', async () => {
     drawn({ route: 'today' });
     await waitFor(() => expect(screen.getByText(/^2026-12-11\|#\/today$/)).toBeTruthy());
-    expect(new Date().getTime()).toBe(new Date(FLOW_NOW).getTime());
+    expect(new Date().getTime()).toBe(new Date(SCREEN_NOW).getTime());
     expect(localStorage.getItem(DATA_DIR_KEY)).toBe(BROWSER_DIR);
     expect(localStorage.getItem(DISCLAIMER_KEY)).toBeTruthy();
   });
