@@ -13,8 +13,8 @@ beforeAll(stubNoAnimation);
 beforeEach(() => setSettings({ units: 'metric', leftHanded: false }));
 afterEach(cleanup);
 
-function show() {
-  const fs = memoryFs({ '.coach.json': JSON.stringify({ default_athlete: 'paul' }) });
+function show(files: Record<string, string> = {}) {
+  const fs = memoryFs({ '.coach.json': JSON.stringify({ default_athlete: 'paul' }), ...files });
   const store = createFsStore(fs, {});
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
@@ -56,5 +56,21 @@ describe('AddActivityScreen', () => {
     await waitFor(() => expect(fs.files[`athletes/paul/log/${todayIso()}.md`]).toBeTruthy());
     expect(fs.files[`athletes/paul/log/${todayIso()}.md`]).toContain('- Spin 45min — 520 kcal, hard class');
     expect(activitiesOf(fs.files[`athletes/paul/log/${todayIso()}.md`] ?? '')).toHaveLength(1);
+  });
+
+  it('shows no "Used before" until an activity has been logged', () => {
+    show();
+    expect(screen.queryByText('Used before')).toBeNull();
+  });
+
+  it('offers past activities as buttons; a tap fills the form', async () => {
+    show({
+      'athletes/paul/log/2026-12-01.md':
+        '---\ndate: 2026-12-01\nsession: Cardio\nstatus: done\n---\n\n## Cardio\n- Hockey 60min — 700 kcal\n',
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Hockey, 60 minutes last time' }));
+    expect((screen.getByRole('textbox', { name: 'Activity' }) as HTMLInputElement).value).toBe('Hockey');
+    expect((screen.getByRole('textbox', { name: 'Minutes' }) as HTMLInputElement).value).toBe('60');
+    expect((screen.getByRole('textbox', { name: 'Calories (optional)' }) as HTMLInputElement).value).toBe('700');
   });
 });

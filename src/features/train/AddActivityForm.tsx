@@ -1,5 +1,6 @@
 import { Body1, Field, Input, MessageBar, MessageBarBody, Textarea } from '@fluentui/react-components';
 import { ActionRow, Button } from '../../ui';
+import { ActivityChips } from './ActivityChips';
 import { useAddActivityContext } from './AddActivityContext';
 import { strings } from './strings';
 import { useAddActivityStyles } from './useAddActivityStyles.styles';
@@ -25,6 +26,7 @@ export function AddActivityForm() {
   return (
     <div className={classes.root}>
       <Body1>{text.intro}</Body1>
+      <ActivityChips />
       <Field label={text.nameLabel} validationState={nameProblem ? 'error' : 'none'} validationMessage={nameProblem}>
         <Input value={form.name} onChange={onName} autoComplete="off" className={classes.input} />
       </Field>

@@ -11,10 +11,17 @@ const useRootBaseClassName = makeResetStyles({
   paddingInline: tokens.spacingHorizontalM,
 });
 
-const useStyles = makeStyles({ input: { minHeight: tapTarget } });
+const useStyles = makeStyles({
+  input: { minHeight: tapTarget },
+  chips: { display: 'flex', flexWrap: 'wrap', gap: tokens.spacingHorizontalS },
+});
 
 export function useAddActivityStyles(props: { className?: string | undefined }) {
   const root = useRootBaseClassName();
   const classes = useStyles();
-  return { root: mergeClasses(addActivityClassNames.root, root, props.className), input: classes.input };
+  return {
+    root: mergeClasses(addActivityClassNames.root, root, props.className),
+    input: classes.input,
+    chips: classes.chips,
+  };
 }

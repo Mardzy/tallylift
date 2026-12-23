@@ -69,6 +69,8 @@ export const strings = {
   addActivity: {
     title: 'Add activity',
     intro: 'A run, a ride, a spin class or a game, for today. It does not change your rotation.',
+    chipsLabel: 'Used before',
+    chip: (name: string, minutes: number) => `${name}, ${minutes} minutes last time`,
     nameLabel: 'Activity',
     minutesLabel: 'Minutes',
     caloriesLabel: 'Calories (optional)',
