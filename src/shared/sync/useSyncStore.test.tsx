@@ -31,7 +31,7 @@ describe('sync status store', () => {
     const { disconnect } = await import('../../data/github-sync');
     const { setSyncState, useSyncStore } = await import('./useSyncStore');
     act(() => setSyncState(state));
-    act(() => disconnect());
+    await act(async () => disconnect());
     expect(useSyncStore.getState().state).toBeNull();
   });
 });
