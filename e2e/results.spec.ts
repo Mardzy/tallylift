@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { makeBigSample } from '../scripts/make-big-sample.ts';
+import { DISCLAIMER_VERSION } from '../src/shared/storage/disclaimerAck';
 import { appHooks } from './helpers';
 
 // Silo: Results and past days. Run alone with `pnpm e2e --grep @results`.
@@ -224,11 +225,14 @@ test.describe('Results and past days', { tag: '@results' }, () => {
         .getByRole('list')
         .filter({ has: page.locator("a[href^='#/history/20']") });
     const seed = (page: Page) =>
-      page.addInitScript(demo => {
-        localStorage.setItem('tallylift.disclaimer', JSON.stringify({ version: 1, at: '2026-12-01T00:00:00.000Z' }));
-        localStorage.setItem('tallylift.dataDir', '(browser demo, in memory)');
-        localStorage.setItem('tallylift.demoFiles', JSON.stringify(demo));
-      }, files);
+      page.addInitScript(
+        ({ demo, ack }) => {
+          localStorage.setItem('tallylift.disclaimer', ack);
+          localStorage.setItem('tallylift.dataDir', '(browser demo, in memory)');
+          localStorage.setItem('tallylift.demoFiles', JSON.stringify(demo));
+        },
+        { demo: files, ack: JSON.stringify({ version: DISCLAIMER_VERSION, at: '2026-12-01T00:00:00.000Z' }) },
+      );
     test.beforeEach(async ({ page }) => {
       await page.setViewportSize({ width: 360, height: 740 });
       await seed(page);

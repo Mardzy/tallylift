@@ -10,9 +10,13 @@ const ORDER = [
   'doctor',
   'body',
   'risk',
+  'coach',
   'guarantee',
   'liability',
   'data',
+  'age',
+  'who',
+  'changes',
 ] as const satisfies readonly (keyof typeof strings.sections)[];
 
 /** The full disclaimer, in reading order. */

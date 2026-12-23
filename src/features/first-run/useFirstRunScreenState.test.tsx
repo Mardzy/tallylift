@@ -1,5 +1,6 @@
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DISCLAIMER_VERSION } from '../../shared/disclaimer';
 import { useFirstRunScreenState } from './useFirstRunScreenState';
 import type { FirstRunProps } from './types';
 
@@ -22,7 +23,7 @@ describe('useFirstRunScreenState', () => {
     expect(localStorage.getItem('tallylift.disclaimer')).toBeNull();
     act(() => result.current.getStarted());
     expect(result.current.screen).toBe('start');
-    expect(JSON.parse(localStorage.getItem('tallylift.disclaimer')!).version).toBe(1);
+    expect(JSON.parse(localStorage.getItem('tallylift.disclaimer')!).version).toBe(DISCLAIMER_VERSION);
   });
 
   it('goes to GitHub and back to the start choices from the GitHub screen', () => {

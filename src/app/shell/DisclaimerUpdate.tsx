@@ -9,7 +9,7 @@ export function DisclaimerUpdate() {
     <ConfirmDialog
       open={open}
       title={disclaimerStrings.updatedTitle}
-      text={disclaimerStrings.noticeText}
+      text={`${disclaimerStrings.noticeText} ${disclaimerStrings.updatedChanged}`}
       cancelLabel={disclaimerStrings.updatedRead}
       confirmLabel={disclaimerStrings.updatedAgree}
       onCancel={read}

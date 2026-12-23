@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { DISCLAIMER_VERSION } from '../src/shared/storage/disclaimerAck';
 import { startSample, appHooks, heading } from './helpers';
 
 // Silo: First run and wizard. Run alone with `pnpm e2e --grep @first-run`.
@@ -24,7 +25,7 @@ test.describe('First run and wizard', { tag: '@first-run' }, () => {
         version: number;
         at: string;
       };
-      expect(ack.version).toBe(1);
+      expect(ack.version).toBe(DISCLAIMER_VERSION);
       expect(Number.isNaN(Date.parse(ack.at))).toBe(false);
     });
 

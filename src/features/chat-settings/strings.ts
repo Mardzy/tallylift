@@ -51,7 +51,8 @@ export const strings = {
   addKeyTitle: 'Add your API key',
   replaceKeyTitle: 'Replace API key',
   keyLabel: 'Anthropic API key',
-  keyHint: 'Starts with sk-ant-. It stays on this device and is never synced.',
+  keyHint:
+    'Starts with sk-ant-. It is stored only on this device, never in your data or synced, and sent only to Anthropic.',
   checkAndSave: 'Check and save',
   checking: 'Checking…',
   cancel: 'Cancel',
@@ -79,9 +80,9 @@ export const strings = {
   keyNotPlanRest: ", and a claude.ai subscription doesn't cover it.",
   costTitle: 'What it costs',
   costText:
-    'You pay Anthropic for each message, as you go. What a message costs depends on the model you pick and on how much it has to read and write, so a long task such as building a split costs more than logging a set. Opus costs the most, Haiku the least. Anthropic shows your actual spend in its Console.',
+    'You pay Anthropic for each message, as you go. What a message costs depends on the model you pick and on how much it has to read and write, so a long task such as building a split costs more than logging a set. Opus costs the most, Haiku the least. Anthropic shows your actual spend in its Console. TallyLift cannot tell you the cost before you send a message, and it does not read or cap your spend. Set a spend limit in the Claude Console before you start.',
   optionalTitle: "It's optional",
-  optionalText: 'Everything else in TallyLift works without a key, and offline.',
+  optionalText: 'Everything else in TallyLift works without a key.',
   getKeyTitle: 'How to get a key',
   /** The three steps to a key, in order: the text around each link. */
   getKeyStep: (n: 0 | 1 | 2) => KEY_STEPS[n],
@@ -92,5 +93,5 @@ export const strings = {
   limitPost: ' when credits run low.',
   privacyTitle: 'Privacy',
   privacyText:
-    'Your messages, and the training data the AI coach looks up to answer them, are sent to Anthropic. The key stays on this device: it never goes into your data folder or to GitHub. Remove it at any time in AI coach settings.',
+    "Your messages are sent to Anthropic, together with what the AI coach looks up to answer them: your logged sets and notes, splits and exercises, and, when it needs them, your profile (birth date, age, height, goals), bodyweight, body measurements and weekly reviews. Do not type anything you do not want Anthropic to receive. Anthropic is a separate company with its own terms and privacy policy. The conversation is not saved in TallyLift once you close the app. The key is kept in this device's protected key storage, never in your data folder or on GitHub, and is sent only to Anthropic. Remove it at any time in AI coach settings.",
 };

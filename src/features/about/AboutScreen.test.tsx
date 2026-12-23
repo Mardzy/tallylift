@@ -56,7 +56,7 @@ describe('AboutScreen', () => {
     const region = screen.getByRole('region', { name: 'What leaves your device' });
     expect(region.textContent).toMatch(/GitHub repository you choose/);
     expect(region.textContent).toMatch(/your own Anthropic key/);
-    expect(region.textContent).toMatch(/secure storage of your device/);
+    expect(region.textContent).toMatch(/protected key storage/);
     expect(region.textContent).toMatch(/no analytics/);
   });
 });
