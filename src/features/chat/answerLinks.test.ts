@@ -52,3 +52,31 @@ describe('parseAnswer', () => {
     expect(parseAnswer('[](#/today)')).toEqual([]);
   });
 });
+
+describe('parseAnswer on odd input', () => {
+  it('parses a long run of brackets in linear time', () => {
+    const start = performance.now();
+    const parts = parseAnswer('['.repeat(100_000) + ' [Open](#/today)');
+    expect(performance.now() - start).toBeLessThan(500);
+    expect(parts.at(-1)).toEqual({ kind: 'link', label: 'Open', hash: '#/today' });
+  });
+  it('leaves a label over 120 characters as text', () => {
+    const label = 'x'.repeat(121);
+    expect(parseAnswer(`[${label}](#/today)`)).toEqual([{ kind: 'text', text: `[${label}](#/today)` }]);
+  });
+  it('uses the innermost brackets for nested ones', () => {
+    expect(parseAnswer('[a [b](#/today)')).toEqual([
+      { kind: 'text', text: '[a ' },
+      { kind: 'link', label: 'b', hash: '#/today' },
+    ]);
+  });
+  it('never makes a button of an image', () => {
+    expect(parseAnswer('![chart](#/today)')).toEqual([{ kind: 'text', text: 'chart' }]);
+  });
+  it('leaves a link with a title as typed', () => {
+    expect(parseAnswer('[a](#/today "t")')).toEqual([{ kind: 'text', text: '[a](#/today "t")' }]);
+  });
+  it('waits for the closing parenthesis while streaming', () => {
+    expect(parseAnswer('[Open Wed 16 Dec](#/hist')).toEqual([{ kind: 'text', text: '[Open Wed 16 Dec](#/hist' }]);
+  });
+});

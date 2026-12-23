@@ -13,7 +13,7 @@ describe('Answer', () => {
     stubMatchMedia(360);
     location.hash = '#/today';
     render(<Answer text="Bench was 80 for 8. [Open Wed 16 Dec](#/results/2026-12-16)" />);
-    fireEvent.click(screen.getByRole('button', { name: 'Open Wed 16 Dec' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open Wed 16 Dec, opens a screen' }));
     expect(location.hash).toBe('#/history/2026-12-16');
   });
   it('shows an external link and an unknown route as plain text', () => {

@@ -1072,6 +1072,19 @@ test.describe('AI coach answer links', { tag: '@chat' }, () => {
     await expect(page.getByRole('log')).toBeVisible();
   });
 
+  test('a long label wraps inside the sheet at 360 px', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    const label = 'Open the Wednesday session where the bench press went really well and the log notes ran long';
+    await mockChat(page, [{ text: `Here. [${label}](#/results/2026-12-16)` }]);
+    await openChat(page);
+    await send(page, 'where');
+    const button = page.getByRole('log').getByRole('button', { name: `${label}, opens a screen` });
+    await expect(button).toBeVisible();
+    const box = (await button.boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(360);
+    expect(box.height).toBeGreaterThan(48);
+  });
+
   test('an external link shows only its label', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await mockChat(page, [{ text: 'See [this page](https://example.com).' }]);

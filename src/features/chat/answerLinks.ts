@@ -1,7 +1,8 @@
 /** A piece of an answer: words, or a button to a screen of the app. */
 export type AnswerPart = { kind: 'text'; text: string } | { kind: 'link'; label: string; hash: string };
 
-const LINK = /\[([^\]\n]*)\]\(([^()\s]*)\)/g;
+/** Bounded label and target, and no `[` inside a label, so a long run of brackets parses in linear time. */
+const LINK = /\[([^[\]\n]{0,120})\]\(([^()\s]{0,200})\)/g;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 const isRealDay = (day: string): boolean => {
@@ -42,11 +43,13 @@ export function parseAnswer(text: string): AnswerPart[] {
     else parts.push({ kind: 'text', text: value });
   };
   for (const match of text.matchAll(LINK)) {
-    pushText(text.slice(last, match.index));
+    // An image (`![alt](…)`) is never a button: its alt text stays, the `!` goes.
+    const image = match.index > last && text[match.index - 1] === '!';
+    pushText(text.slice(last, image ? match.index - 1 : match.index));
     last = match.index + match[0].length;
     const [, label = '', target = ''] = match;
     const hash = answerRoute(target);
-    if (hash && label.trim()) parts.push({ kind: 'link', label: label.trim(), hash });
+    if (!image && hash && label.trim()) parts.push({ kind: 'link', label: label.trim(), hash });
     else pushText(label);
   }
   pushText(text.slice(last));
