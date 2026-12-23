@@ -40,9 +40,12 @@ export function useTrainScreenState({ store }: TrainScreenOptions) {
     },
   });
 
-  // Hide the proposal at once; the write that came first has already refetched it through `watchWrites`. It is only
+  // Hide the proposal at once, then read it again in case the refetch from the write landed first. It is only
   // recomputed on a write, a sync or a window focus, not on every mount.
-  const reset = () => client.setQueryData(dataKeys.proposal(), null);
+  const reset = () => {
+    client.setQueryData(dataKeys.proposal(), null);
+    void client.invalidateQueries({ queryKey: dataKeys.proposal() });
+  };
   const [sheet, setSheet] = React.useState<TrainSheet | null>(null);
   const closeSheet = React.useCallback(() => setSheet(null), []);
   const onSheetChange = React.useCallback((open: boolean) => setSheet(s => (open ? s : null)), []);
