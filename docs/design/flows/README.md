@@ -90,7 +90,7 @@ Entry, steps, branches and exit for each journey, as drawn in the prototype.
 | Different session, one-off, past day | #49 | Train | Up next, session picker, `…` menu, Log a workout, week strip | Different session blocked once sets are logged | Results day, or back to Train |
 | Results and a review | #50 | Results | Done day, edit a set, not-done day, weekly review. Stories: `flows-results--see-the-list`, `--open-a-done-day`, `--edit-a-set`, `--open-a-day-not-done`, `--open-the-weekly-review`. On a long history (`flows-results-long-history--`): `see-the-newest-three-months`, `show-earlier-months`, `show-the-oldest-month`, `show-earlier-reviews` | Log it now | Back to Results |
 | Splits | #51 | More | Splits, session, slot, edit split, pause, saved split | New session, remove (confirm), popular, Build a new split (confirm) | Train paused with Resume, or the builder |
-| Exercise library | #52 | More | Search, Filter sheet, detail, new or edit | No results; archive | Back to the list |
+| Exercise library | #52 | More | Search, Filter sheet, detail, new or edit. Stories (`flows-exercises-library--`): `see-the-list`, `search`, `filter`, `open-an-exercise`, `archive-it`, `undo-the-archive`, `add-an-exercise` | No results; archive | Back to the list |
 | Profile | #53 | More | Profile, bodyweight entry, measurements, edit | Imperial height in feet and inches; validation errors | Back to Profile |
 | Settings | #54 | More | Theme, left-handed, units, data folder | Change data folder (confirm); Reset or Stop sample data | Welcome |
 | Sync | #55 | More | Synced, waiting, unreachable, conflict, set-aside copy | Keep mine or Keep GitHub's; Put back or Delete | Disconnect (confirm), Welcome |
