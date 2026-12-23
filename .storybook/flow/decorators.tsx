@@ -6,16 +6,16 @@ import { freezeClock } from './clock';
 import { seedSampleData } from './seed';
 
 /** Run `setup` once, during the first render of this story, before any child mounts; `key` remounts it per story. */
-function useOnce(setup: () => void) {
+export function useOnce(setup: () => void) {
   useState(setup);
 }
 
-function SampleData({ children }: { children: React.ReactNode }) {
+export function SampleData({ children }: { children: React.ReactNode }) {
   useOnce(seedSampleData);
   return <>{children}</>;
 }
 
-function FrozenClock({ children }: { children: React.ReactNode }) {
+export function FrozenClock({ children }: { children: React.ReactNode }) {
   // Frozen in the first render, before any child reads the time, and again after StrictMode's unmount and remount.
   const undo = useRef<(() => void) | undefined>(undefined);
   useOnce(() => {

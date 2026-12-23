@@ -28,7 +28,7 @@ function useOnce(setup: () => void) {
   useState(setup);
 }
 
-function ChatMock({
+export function ChatMock({
   replies,
   withKey,
   children,

@@ -70,6 +70,10 @@ export const LogASet: Story = { play: ({ canvasElement }) => replay(canvasElemen
 2026-12-11 09:00 (the same day as the screen screenshots) and open the app at `parameters.flow.route`. `replay` runs all
 the steps up to the named one, so each story reproduces its step alone. A story may touch only what is on `main`.
 
+**Screen stories.** Plain per-screen state stories (the direction after the flow stories, epic #226) use one decorator,
+`withScreen(options)` from `.storybook/flow/screen.tsx`: the story's own render inside `AppProviders`, on the sample data,
+with the clock frozen at 2026-12-11 09:00. Options: `route`, `chat` (mocked Claude), `freshInstall`, `longHistory`.
+
 **Chat stories.** The AI coach talks to Claude, so a flow story that uses it gets the e2e tests' mocked Claude: no request
 leaves the page. `decorators: flowDecoratorsWith(withChatMock([{ text: 'Logged.' }, { tools: [['log_set', {...}]] }]))`
 (from `.storybook/flow/`) answers each request with the next canned reply, streamed like the API streams, and saves a

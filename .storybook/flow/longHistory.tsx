@@ -93,7 +93,7 @@ export function makeLongHistory(): LongHistory {
 /** The history the stories count against, made once. */
 export const longHistory = makeLongHistory();
 
-function LongHistory({ children }: { children: React.ReactNode }) {
+export function LongHistory({ children }: { children: React.ReactNode }) {
   // Saved in the first render, after the seed and before the app reads its files. Saving again is harmless, so
   // StrictMode's second run changes nothing.
   useState(() => saveDemoFiles(longHistory.files));
