@@ -6,8 +6,7 @@ export const KNOWN: Record<string, string> = {
   // heading-order: a heading level skipped.
   'heading-order results-past-day dark-left': '#41',
   'heading-order results-past-day light': '#41',
-  // label-content-name-mismatch: an aria-label that replaces the visible text (WCAG 2.5.3).
-  // label-content-name-mismatch: the Edit set button's name leaves out the tick and the Edit hint it shows (Train rebuild).
+  // label-content-name-mismatch: the Edit set button's aria-label leaves out the tick and Edit hint it shows (WCAG 2.5.3; goes with the Train rebuild).
   'label-content-name-mismatch results-past-day dark-left': '#41',
   'label-content-name-mismatch results-past-day light': '#41',
   'label-content-name-mismatch train-set-logged dark-left': '#41',

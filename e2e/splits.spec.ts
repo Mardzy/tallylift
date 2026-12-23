@@ -142,7 +142,9 @@ test.describe('Splits and rotation', { tag: '@splits' }, () => {
       await page.getByRole('button', { name: 'Save split' }).click();
       await expect(page.getByRole('region', { name: 'Split' })).toContainText("Sam's two-day split");
       await expect(page.getByRole('region', { name: 'Split' })).toContainText('Pull then push.');
-      await expect(page.getByRole('link', { name: /^(Push A|Pull A)/ }).first()).toHaveAccessibleName(/^Push A/);
+      await expect(page.getByRole('link', { name: /^(Push A|Pull A)/ }).first()).toHaveAccessibleName(
+        /^Push A .*\d+ exercises?$/,
+      );
       await page.reload();
       await expect(page.getByRole('region', { name: 'Split' })).toContainText("Sam's two-day split");
     });

@@ -28,7 +28,7 @@ const status = async () => parseProgram((await store.readProgramMd('paul')) ?? '
 describe('SplitsScreen', () => {
   it('is titled Splits, with Add session and a Back to More', async () => {
     show();
-    expect(screen.getByRole('heading', { level: 1, name: /^Splits/ })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'Splits' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Add session' }).getAttribute('href')).toBe('#/splits/new');
     expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('#/more');
     await screen.findByRole('region', { name: 'Split' });
@@ -45,7 +45,7 @@ describe('SplitsScreen', () => {
 
   it('lists each session as a link with its exercises and count', async () => {
     show();
-    const link = await screen.findByRole('link', { name: /^Pull\ A/ });
+    const link = await screen.findByRole('link', { name: /^Pull A/ });
     expect(link.getAttribute('href')).toBe('#/splits/Pull%20A');
     expect(link.textContent).toContain('Cable Curl');
     expect(link.textContent).toContain('1 exercise');
@@ -53,7 +53,7 @@ describe('SplitsScreen', () => {
 
   it('offers the builder and the popular splits', async () => {
     show();
-    expect((await screen.findByRole('link', { name: /^Build\ my\ split/ })).getAttribute('href')).toBe('#/build');
+    expect((await screen.findByRole('link', { name: /^Build my split/ })).getAttribute('href')).toBe('#/build');
     expect(screen.getByRole('link', { name: 'View popular workout splits' }).getAttribute('href')).toBe(
       '#/splits/~popular',
     );
