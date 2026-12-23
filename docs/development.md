@@ -88,7 +88,7 @@ the app has to stay quick on. `scripts/make-big-sample.ts` makes it, the same ev
 | `PERF_WEEKS=2 pnpm e2e --grep @perf` | The same timings on a two-week folder: what the data costs, apart from what the app costs |
 | `pnpm test test/sync-perf` | The GitHub sync's tree compare on 1,000 files against an in-memory GitHub |
 
-The budgets are in `e2e/perf-budgets.ts` (screens) and at the top of `test/sync-perf.test.ts` (sync). A budget is 2.5 times
+The budgets are in `e2e/perf-budgets.ts` (screens) and at the top of `test/sync-perf.test.ts` (sync). A budget is 3 to 5 times
 today's quiet measurement, because it runs on main and a busy CI runner must not turn it red, so it catches an order-of-magnitude regression, not noise. Lower a budget when a fix
 lands; raise one only with the reason in the PR. Each timing is also written to the test's annotations (`perf`), so the HTML
 report shows the numbers. The e2e timings run against `pnpm dev`, so a cold start includes Vite compiling modules; the spec
