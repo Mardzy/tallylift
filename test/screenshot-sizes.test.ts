@@ -34,6 +34,10 @@ describe('pickSizes', () => {
     expect(pickSizes('phone', ALL, { fresh: false, screens: '@train' }).ok).toBe(true);
   });
 
+  it('drops a size named twice, keeping the first place', () => {
+    expect(pickSizes('phone laptop phone', ALL)).toEqual({ ok: true, sizes: ['phone', 'laptop'] });
+  });
+
   it('refuses an empty pick', () => {
     expect(pickSizes('  ', ALL)).toEqual({ ok: false, code: 'no-sizes' });
   });
@@ -72,6 +76,11 @@ describe('summaryTable', () => {
         '| laptop | 0 | 0 | 0 |',
       ].join('\n'),
     );
+  });
+
+  it('counts a path git quoted (non-ASCII) and one with plain non-ASCII characters', () => {
+    const quoted = `A\t"${dir('phone')}/caf\\303\\251.png"\nA\t${dir('phone')}/café.png\n`;
+    expect(summaryTable(['phone'], quoted)).toContain('| phone | 2 | 0 | 0 |');
   });
 
   it('handles empty git output', () => {

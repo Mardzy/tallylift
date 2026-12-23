@@ -41,7 +41,7 @@ export function pickSizes(
   const unknown = picked.find(s => !all.includes(s));
   if (unknown !== undefined) return { ok: false, code: 'unknown-size', size: unknown };
   if (picked.length === 0) return { ok: false, code: 'no-sizes' };
-  return { ok: true, sizes: picked };
+  return { ok: true, sizes: [...new Set(picked)] };
 }
 
 /** The `::error::` line GitHub shows for a refused pick. */
@@ -55,10 +55,11 @@ export function errorMessage(error: PickError, all: string[]): string {
 
 /**
  * The markdown table of added, changed and removed baselines per size, from `git show --name-status --format= HEAD`
- * (lines of `A<TAB>path`, `M<TAB>path`, `D<TAB>path`). Renames and copies are not counted, as before.
+ * (read with `core.quotePath=false`; lines of `A<TAB>path`, `M<TAB>path`, `D<TAB>path`). Renames and copies are not counted, as before.
  */
 export function summaryTable(sizes: string[], nameStatus: string): string {
-  const lines = nameStatus.split('\n').map(l => l.split('\t'));
+  // git quotes a path with odd characters (`"a b.png"`); the CLI asks for plain paths, this covers what is left.
+  const lines = nameStatus.split('\n').map(l => l.split('\t').map(f => f.replace(/^"/, '')));
   const count = (size: string, status: string) =>
     lines.filter(([s, path]) => s === status && path?.startsWith(baselineDir(size))).length;
   return [
@@ -90,7 +91,10 @@ export async function run(
   }
   if (command === 'summary') {
     const sizes = (env.SIZES ?? '').split(/\s+/).filter(Boolean);
-    return { print: [summaryTable(sizes, git(['show', '--name-status', '--format=', 'HEAD']))], code: 0 };
+    return {
+      print: [summaryTable(sizes, git(['-c', 'core.quotePath=false', 'show', '--name-status', '--format=', 'HEAD']))],
+      code: 0,
+    };
   }
   return { print: ['usage: node scripts/screenshot-sizes.ts pick | summary'], code: 2 };
 }

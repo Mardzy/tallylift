@@ -200,7 +200,8 @@ jobs:
             echo
             echo "Sizes: $SIZES. Screens: ${SCREENS:-all}."
             echo
-            node .base/scripts/screenshot-sizes.ts summary
+            # The images are already pushed: a table that can't be made must not fail the job.
+            node .base/scripts/screenshot-sizes.ts summary || echo '(The table could not be made; see the commit.)'
           } >> "$GITHUB_STEP_SUMMARY"
 
   # A PR closed without merging leaves no use for its scratch branch (merged PRs: the thread deletes it on adopting).
