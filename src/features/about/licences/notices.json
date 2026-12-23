@@ -506,6 +506,18 @@
       "licence": "MIT OR Apache-2.0",
       "homepage": "https://github.com/tauri-apps/plugins-workspace#readme"
     },
+    {
+      "name": "@tauri-apps/plugin-process",
+      "version": "2.4.0",
+      "licence": "MIT OR Apache-2.0",
+      "homepage": "https://github.com/tauri-apps/plugins-workspace#readme"
+    },
+    {
+      "name": "@tauri-apps/plugin-updater",
+      "version": "2.14.1",
+      "licence": "MIT OR Apache-2.0",
+      "homepage": "https://github.com/tauri-apps/plugins-workspace#readme"
+    },
     { "name": "embla-carousel", "version": "8.6.0", "licence": "MIT", "homepage": "https://www.embla-carousel.com" },
     {
       "name": "embla-carousel-autoplay",
