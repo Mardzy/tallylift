@@ -4,7 +4,7 @@ export const strings = {
   credits: 'Credits',
   appName: 'TallyLift',
   appText:
-    'A training log that keeps your data in plain files. TallyLift is open source under the MIT licence. It is an independent project, not made, endorsed or supported by Anthropic, GitHub or Google. Claude is a trademark of Anthropic; GitHub is a trademark of GitHub, Inc.; Android is a trademark of Google LLC. It includes software from other projects; the licences of its web packages are listed under Open-source licences.',
+    'A training log that keeps your data in plain files. TallyLift is open source under the MIT licence. It is an independent project, not made, endorsed or supported by Anthropic, GitHub or Google. Claude is a trademark of Anthropic; GitHub is a trademark of GitHub, Inc.; Android is a trademark of Google LLC. It includes software from other projects; their licences are listed under Open-source licences.',
   version: ({ version }: { version: string }) => `Version ${version}`,
   issues: 'Report a problem or ask a question',
   issuesText:

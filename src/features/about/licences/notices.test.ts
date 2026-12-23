@@ -11,6 +11,7 @@ import {
   FILE,
   licenceText,
   linkedCrates,
+  normaliseLicence,
   lockfileHash,
 } from '../../../../scripts/gen-notices.ts';
 import { notices } from './notices';
@@ -87,7 +88,10 @@ describe('freshness', () => {
   }, 60_000);
 
   it('was generated from the current src-tauri/Cargo.lock (run node scripts/gen-notices.ts)', () => {
-    expect(notices.cargoLockSha256).toBe(lockfileHash(root));
+    expect(
+      notices.cargoLockSha256,
+      'src-tauri/Cargo.lock changed: run `node scripts/gen-notices.ts` (needs cargo) and commit notices.json',
+    ).toBe(lockfileHash(root));
   });
 
   it('lists the crates the app links, with the licence texts of its direct dependencies', () => {
@@ -108,6 +112,18 @@ describe('fallback licence texts', () => {
   it('leaves no listed package without a licence text', () => {
     expect(notices.withoutFile).toEqual([]);
   });
+});
+
+describe('normaliseLicence', () => {
+  it.each([
+    ['MIT/Apache-2.0', 'Apache-2.0 OR MIT'],
+    ['Apache-2.0 / MIT', 'Apache-2.0 OR MIT'],
+    ['MIT OR Apache-2.0', 'Apache-2.0 OR MIT'],
+    ['Unlicense/MIT', 'MIT OR Unlicense'],
+    ['MIT', 'MIT'],
+    ['(MIT OR Apache-2.0) AND Unicode-3.0', '(MIT OR Apache-2.0) AND Unicode-3.0'],
+    [null, 'unknown'],
+  ])('%s becomes %s', (input, expected) => expect(normaliseLicence(input)).toBe(expected));
 });
 
 describe('linkedCrates', () => {

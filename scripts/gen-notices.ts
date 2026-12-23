@@ -149,7 +149,8 @@ export function licenceText(dir: string): string {
 export function buildNotices(listed: Record<string, ListedPackage[]>): Notices {
   const byText = new Map<string, Notice>();
   const withoutFile: MissingNotice[] = [];
-  for (const [licence, packages] of Object.entries(listed)) {
+  for (const [declared, packages] of Object.entries(listed)) {
+    const licence = normaliseLicence(declared);
     for (const pkg of packages) {
       // One entry per installed version, so a package present twice is listed twice.
       pkg.paths.forEach((path, i) => {
@@ -235,7 +236,7 @@ function crateListing(root: string): Record<string, ListedPackage[]> {
   );
   const listed: Record<string, ListedPackage[]> = {};
   for (const p of linkedCrates(metas)) {
-    const licence = p.license ?? 'unknown';
+    const licence = normaliseLicence(p.license);
     (listed[licence] ??= []).push({
       name: p.name,
       versions: [p.version],
@@ -245,6 +246,16 @@ function crateListing(root: string): Record<string, ListedPackage[]> {
     });
   }
   return listed;
+}
+
+/** One spelling per licence expression: "MIT/Apache-2.0" and "Apache-2.0 OR MIT" both become "Apache-2.0 OR MIT". */
+export function normaliseLicence(licence: string | null): string {
+  if (!licence) return 'unknown';
+  if (/\bAND\b|\bWITH\b|\(/.test(licence)) return licence;
+  return licence
+    .split(/\s*(?:\sOR\s|\/)\s*/)
+    .sort()
+    .join(' OR ');
 }
 
 /** Fingerprint of the Rust lockfile the notices were generated from; a unit test compares it. */
