@@ -14,10 +14,12 @@ const HOME = '#/today';
 export interface BuilderOptions {
   store: WritableStore;
   library: ExerciseNames;
+  /** The hash the title bar's Back goes up to, or null when the route has none. */
+  parent?: string | null;
 }
 
 /** What the split builder remembers: the draft (saved on every change) and whether Discard is asking. */
-export function useBuilderState({ store, library }: BuilderOptions) {
+export function useBuilderState({ store, library, parent = null }: BuilderOptions) {
   const [draft, setDraft] = React.useState<Draft>(() => loadDraft() ?? freshDraft());
   const [discarding, setDiscarding] = React.useState(false);
   const mirrored = useSettingsStore(s => s.leftHanded);
@@ -56,6 +58,7 @@ export function useBuilderState({ store, library }: BuilderOptions) {
     finish,
     discarding,
     home: HOME,
+    parent,
     pick,
     next,
     back,

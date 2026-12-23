@@ -17,6 +17,13 @@ afterEach(() => {
 const header = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name}`) });
 
 describe('PopularSplits', () => {
+  it('draws Back to Splits inside the page when its route has a parent', () => {
+    render(<PopularSplits parent="#/splits" />);
+    const up = screen.getByRole('link', { name: 'Back to Splits' });
+    expect(up.getAttribute('href')).toBe('#/splits');
+    expect(up.closest('main')).not.toBeNull();
+  });
+
   it('shows the title, the lead, the way back and four folded examples', () => {
     render(<PopularSplits />);
     expect(screen.getByRole('heading', { level: 1, name: 'Popular workout splits' })).toBeTruthy();
