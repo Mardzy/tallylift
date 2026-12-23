@@ -114,7 +114,7 @@ Every route in `src/routes.tsx` and every screen outside the router, with its sc
 | `#/build` | `wiz` | 3 or 4 steps |
 | `#/exercises` and its sub-routes | `exercises`, `exnew`, `exdetail`, `exedit` | Filter sheet as decided in [exercises.md](exercises.md#exercise-filters) |
 | `#/profile` and its sub-routes | `profile`, `profileedit`, `weight`, `measure` | |
-| `#/profile/quick-add` (`LogSet.tsx`, Quick add) | `quickadd` | |
+| `#/profile/quick-add` (Quick add) | `quickadd` | |
 | `#/more` | `more` | New |
 | `#/more/about` | `about` | |
 | `#/more/settings` (was `#/profile/settings`) | `settings` | |

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Accordion, AccordionHeader, AccordionItem, AccordionPanel, Button, tokens } from '@fluentui/react-components';
 import { TEMPLATES, type ExampleId } from '../lib/templates';
 import ConfirmDialog from './ConfirmDialog';
-import { exampleDraft, loadDraft, saveDraft } from './draft';
+import { exampleDraft, loadDraft, saveDraft } from './shared/onboarding';
 import Page, { useCards } from './Page';
 
 const row = { margin: '6px 0 0' } as const;

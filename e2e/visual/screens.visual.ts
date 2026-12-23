@@ -108,6 +108,17 @@ const SHOTS: Shot[] = [
     },
   },
   { name: 'quick-add', tag: '@train', open: go('profile/quick-add') },
+  { name: 'log-workout', tag: '@train', open: go('oneoff') },
+  {
+    name: 'log-workout-copied',
+    tag: '@train',
+    full: true,
+    open: async page => {
+      await goto(page, 'oneoff');
+      await page.getByLabel('Copy a session').selectOption({ index: 1 });
+      await expect(page.getByRole('group', { name: 'Exercise 1' })).toBeVisible();
+    },
+  },
   {
     // The planned day is gone and the last one is finished: Train offers the next session and writes nothing yet.
     name: 'train-up-next',

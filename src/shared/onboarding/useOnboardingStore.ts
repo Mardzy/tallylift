@@ -3,6 +3,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { legacyJsonStorage } from '../storage/legacyJsonStorage';
+import { DRAFT_KEY, stepNumber, toDraft, type Draft } from './draft';
 
 export interface OnboardingState {
   /** "wizard" or "empty", set by the first-run flow. Never set for sample data. */
@@ -52,4 +53,32 @@ export function setFirstRun(kind: string | null): void {
 export function markSetLogged(): void {
   const { firstRun, firstSetDone } = useOnboardingStore.getState();
   if (firstRun && !firstSetDone) useOnboardingStore.setState({ firstSetDone: true });
+}
+
+// The split builder autosaves its draft here, so it can be left at any step and picked up again.
+export const useDraftStore = create<{ draft: Draft | null }>()(
+  persist(() => ({ draft: null as Draft | null }), {
+    name: DRAFT_KEY,
+    version: 1,
+    storage: legacyJsonStorage<{ draft: Draft | null }>(),
+    // Version 0 is the bare draft saved before zustand.
+    migrate: saved => ({ draft: toDraft(saved) }),
+    merge: (saved, current) => ({ ...current, draft: toDraft((saved as { draft?: unknown } | null)?.draft) }),
+  }),
+);
+
+export function loadDraft(): Draft | null {
+  return useDraftStore.getState().draft;
+}
+export function saveDraft(d: Draft): void {
+  useDraftStore.setState({ draft: d });
+}
+export function clearDraft(): void {
+  useDraftStore.setState({ draft: null });
+  void useDraftStore.persist.clearStorage();
+}
+/** Whether a draft is waiting, and which step it is on. */
+export function useDraftStep(): { n: number; of: number } | null {
+  const d = useDraftStore(s => s.draft);
+  return d && stepNumber(d);
 }

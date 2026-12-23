@@ -54,6 +54,25 @@ describe('Sheet', () => {
     expect(drawer.getAttribute('aria-hidden')).toBeNull();
   });
 
+  it('gives focus back to what had it when the sheet closes', async () => {
+    stubMatchMedia(360);
+    const trigger = document.createElement('button');
+    document.body.appendChild(trigger);
+    trigger.focus();
+    const view = (open: boolean) => (
+      <FluentProvider theme={webLightTheme}>
+        <Sheet open={open} onOpenChange={vi.fn()} title="Pick a day" actions={{ primary: <Button>Done</Button> }}>
+          <p>Body text</p>
+        </Sheet>
+      </FluentProvider>
+    );
+    const { rerender } = render(view(true));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('dialog')));
+    rerender(view(false));
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
+    trigger.remove();
+  });
+
   it('shows nothing when closed', () => {
     sheet(360, false);
     expect(screen.queryByRole('dialog')).toBeNull();

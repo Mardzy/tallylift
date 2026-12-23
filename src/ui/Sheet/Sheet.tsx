@@ -26,12 +26,34 @@ export interface SheetProps {
 
 /**
  * A ref callback that moves focus to the element when it mounts. Fluent's focus manager only exposes a modal surface
- * to assistive technology once focus is inside it, and the bottom drawer and the dialog do not always take focus by itself (#218).
+ * to assistive technology once focus is inside it, and the bottom drawer and the dialog do not always take focus by
+ * themselves (#218). A child that took focus itself is left alone.
  */
 function useFocusOnMount() {
   return React.useCallback((node: HTMLElement | null) => {
-    if (node) requestAnimationFrame(() => node.focus({ preventScroll: true }));
+    if (!node) return;
+    const frame = requestAnimationFrame(() => {
+      if (!node.contains(document.activeElement)) node.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
   }, []);
+}
+
+/**
+ * Remembers what had focus when the sheet was asked to open, and gives focus back there when it closes. It reads the
+ * focus while rendering because Fluent can move focus into the surface before any effect of ours runs.
+ */
+function useRestoreFocus(open: boolean) {
+  const [before, setBefore] = React.useState<Element | null>(null);
+  if (open && !before) setBefore(document.activeElement);
+  if (!open && before) setBefore(null);
+  React.useEffect(
+    () => () => {
+      if (before instanceof HTMLElement && before !== document.body && before.isConnected)
+        before.focus({ preventScroll: true });
+    },
+    [before],
+  );
 }
 
 /**
@@ -45,6 +67,7 @@ export function Sheet({ open, onOpenChange, title, children, actions, mirrored =
   const [host] = React.useState(() => document.createElement('div'));
   const change = React.useCallback((_: unknown, data: { open: boolean }) => onOpenChange(data.open), [onOpenChange]);
   const focusSurface = useFocusOnMount();
+  useRestoreFocus(open);
   const body = (
     <>
       <h2 className={classes.title}>{title}</h2>
