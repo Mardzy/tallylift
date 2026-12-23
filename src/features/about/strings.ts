@@ -1,5 +1,5 @@
 export const strings = {
-  title: 'About X',
+  title: 'About',
   back: 'Back',
   credits: 'Credits',
   appName: 'TallyLift',
