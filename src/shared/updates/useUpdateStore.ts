@@ -3,6 +3,8 @@
 // Saved on the device. Nothing here is sent anywhere.
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { compareVersions } from '../../../lib/releases';
+import { APP_VERSION } from '../version';
 
 export interface UpdateState {
   /** Look for a new release after a GitHub sync. On unless the person turns it off in Settings. */
@@ -15,6 +17,11 @@ export interface UpdateState {
 
 export const UPDATE_KEY = 'tallylift.updates';
 
+/** A release newer than the installed app. A saved one that the app has since caught up with is not news. */
+export function isNewer(version: string, installed: string = APP_VERSION): boolean {
+  return (compareVersions(version, installed) ?? 0) > 0;
+}
+
 /** Any saved shape (or none) to valid state; unknown or missing values fall back to the defaults. */
 export function toUpdateState(saved: unknown): UpdateState {
   const s = (typeof saved === 'object' && saved !== null ? saved : {}) as Partial<Record<keyof UpdateState, unknown>>;
@@ -23,7 +30,9 @@ export function toUpdateState(saved: unknown): UpdateState {
     checkOnSync: s.checkOnSync !== false,
     lastAttemptAt: typeof s.lastAttemptAt === 'string' ? s.lastAttemptAt : null,
     available:
-      a && typeof a.version === 'string' && typeof a.url === 'string' ? { version: a.version, url: a.url } : null,
+      a && typeof a.version === 'string' && typeof a.url === 'string' && isNewer(a.version)
+        ? { version: a.version, url: a.url }
+        : null,
   };
 }
 

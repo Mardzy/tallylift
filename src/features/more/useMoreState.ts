@@ -1,5 +1,5 @@
 import { useSettingsStore } from '../../shared/settings';
-import { useUpdateStore, type UpdateState } from '../../shared/updates';
+import { isNewer, useUpdateStore, type UpdateState } from '../../shared/updates';
 import type { MoreGroup, MoreItemId } from './moreItems';
 import { useMoreCounts } from './useMoreCounts';
 import { useMoreGroups } from './useMoreGroups';
@@ -18,6 +18,8 @@ export function useMoreState(): MoreState {
   const groups = useMoreGroups();
   const counts = useMoreCounts();
   const mirrored = useSettingsStore(s => s.leftHanded);
-  const update = useUpdateStore(s => s.available);
+  const found = useUpdateStore(s => s.available);
+  // Checked again here: the app may have been updated since the release was saved.
+  const update = found && isNewer(found.version) ? found : null;
   return { groups, counts, mirrored, update };
 }

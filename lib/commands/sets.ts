@@ -222,7 +222,7 @@ async function readSplit(store: WritableStore, athlete: string) {
 /** Why no session is due: the day already has one, or an earlier workout is still open (`already_exists`), or none is. */
 function whyNotDue(logs: Logs, athlete: string, day: string): CommandFailure {
   if (logs[day]) return fail('already_exists', { path: logPath(athlete, day) });
-  const open = plannedDates(logs).at(-1);
+  const open = plannedDates(logs, day).at(-1);
   return open && open < day && !isComplete(logs[open])
     ? fail('already_exists', { path: logPath(athlete, open) })
     : fail('not_found');

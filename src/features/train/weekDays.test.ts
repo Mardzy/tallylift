@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { weekDays } from './weekDays';
+import { datesUpTo, weekDays } from './weekDays';
 
 describe('weekDays', () => {
   it('starts on Monday and holds seven days', () => {
@@ -34,5 +34,16 @@ describe('weekDays', () => {
   it('marks the days that have a log', () => {
     const days = weekDays('2026-12-11', ['2026-12-08', '2026-12-11', '2026-11-01']);
     expect(days.filter(d => d.logged).map(d => d.date)).toEqual(['2026-12-08', '2026-12-11']);
+  });
+});
+
+describe('datesUpTo', () => {
+  it('leaves out a plan dated after today', () => {
+    expect(datesUpTo({ '2026-12-10': 1, '2026-12-11': 1, '2026-12-12': 1 }, '2026-12-11')).toEqual([
+      '2026-12-10',
+      '2026-12-11',
+    ]);
+    const days = weekDays('2026-12-11', datesUpTo({ '2026-12-11': 1, '2026-12-12': 1 }, '2026-12-11'));
+    expect(days.filter(d => d.logged).map(d => d.date)).toEqual(['2026-12-11']);
   });
 });

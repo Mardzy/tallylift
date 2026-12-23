@@ -1,4 +1,5 @@
 // Where the page gets its data from. Components never call this directly: they use the hooks in ./hooks.tsx.
+import { todayIso } from '../../lib/dates';
 import { readData, reviewPage, sessionIndex } from '../../lib/api';
 import { buildSession } from '../../lib/session';
 import type { TrainingStore } from '../../lib/store/types';
@@ -16,7 +17,7 @@ export function storeSource(store: TrainingStore): SessionSource {
   return {
     index: async () => {
       const [logs, names, reviews] = await readData(options);
-      return sessionIndex(logs, names, reviews);
+      return sessionIndex(logs, names, reviews, todayIso());
     },
     session: async date => {
       const [logs, names] = await readData(options);
