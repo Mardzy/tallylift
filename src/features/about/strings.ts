@@ -30,7 +30,7 @@ export const privacy = {
   sections: {
     files: {
       heading: 'Your data stays in files',
-      text: 'Your workouts, splits and measurements are plain files on your device, or in the folder you pick. Nothing is sent anywhere unless you turn on one of the two features below, or tap Check for updates, which only asks GitHub for the list of releases. Like any web request, those services can see your IP address and device type.',
+      text: 'Your workouts, splits and measurements are plain files on your device, or in the folder you pick. Nothing is sent anywhere unless you turn on one of the two features below, or tap Check for updates (see App updates below). Like any web request, those services can see your IP address and device type.',
     },
     github: {
       heading: 'GitHub sync',
@@ -39,6 +39,10 @@ export const privacy = {
     coach: {
       heading: 'AI coach',
       text: 'If you add your own Anthropic key and use the AI coach, TallyLift sends your messages to Anthropic, together with what the coach looks up to answer them: your logged sets and notes, splits and exercises, and, when it needs them, your profile (birth date, age, height, goals), bodyweight and body measurements, and weekly reviews. Do not type anything you do not want Anthropic to receive. Anthropic is a separate company: it handles this under your account and its own terms and privacy policy, including how long it keeps it. The conversation is not saved in TallyLift once you close the app. You pay Anthropic with your own key. Without a key nothing is sent. Your key is sent to Anthropic only to use the AI coach.',
+    },
+    updates: {
+      heading: 'App updates',
+      text: 'Check for updates asks GitHub for the list of this project\'s releases. It is a public list: TallyLift sends no login and nothing from your phone, no training data, keys or tokens. If GitHub sync is on, TallyLift also asks as part of a sync, at most once a day, at the same GitHub address that sync uses, and shows "Update available" in More if there is a newer version. It checks only as part of a sync (the app syncs when it opens, shortly after you save changes and when you come back online), never on a timer of its own, and without sync it never checks by itself. This is on by default; you can turn it off in More > Settings. TallyLift has no analytics. GitHub can see your IP address and device type, as with any web request.',
     },
     secrets: {
       heading: 'Your token and key',

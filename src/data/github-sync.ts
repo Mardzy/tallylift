@@ -13,7 +13,7 @@ import { memoryFs } from '../../lib/store/memory-fs';
 import { syncedFs, type Sync, type SyncState } from '../../lib/store/synced-fs';
 import { getSecretStore, type SecretStore } from '../shared/secrets';
 import { setSyncState, useSyncStore } from '../shared/sync';
-import { checkAfterSync } from '../shared/updates';
+import { checkAfterSync, setUpdateState } from '../shared/updates';
 import { tauriFs } from './tauri-fs';
 
 export interface GitHubConfig extends RepoRef {
@@ -169,6 +169,8 @@ export async function disconnect(): Promise<void> {
   active?.stop();
   active = null;
   setSyncState(null);
+  // The Update available row came from syncing; without sync it goes (About's manual check can bring it back).
+  setUpdateState({ available: null });
   await getSecretStore().remove('githubToken');
 }
 

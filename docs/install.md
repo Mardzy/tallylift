@@ -87,6 +87,11 @@ In the app, **More > About > Check for updates** looks up the newest release on 
 newer version than yours. It installs nothing. **Open release page** takes you to the download. The check is the only
 thing it sends: a request to GitHub for the list of releases.
 
+While GitHub sync is on, the app also looks once after a sync, at most once a day, and shows **Update available** at the
+top of More if there is a newer version (tap it to open the release page). It checks only as part of a sync, never on a
+timer of its own. Turn it off in **More > Settings > Check for updates when syncing**. When you disconnect sync, the
+Update available row goes away; Check for updates in About still works.
+
 ## What survives what
 
 | | Your data on the phone | Your data on GitHub |
@@ -122,7 +127,7 @@ the phone's protected key storage (the Android Keystore) and go with the app.
 
 ## What leaves your device
 
-Nothing, unless you turn on GitHub sync or the AI coach, or tap Check for updates. The full list is in the app under
+Nothing, unless you turn on GitHub sync or the AI coach, or tap Check for updates. With GitHub sync on, a sync also asks GitHub for the release list, at most once a day (you can turn that off in Settings). The full list is in the app under
 **More > About > What leaves your device**, and in the [README's Privacy section](../README.md#privacy).
 
 ## Troubleshooting

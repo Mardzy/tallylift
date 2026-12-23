@@ -52,4 +52,17 @@ describe('GitHub sync and the update check', () => {
     expect(fetchFn).not.toHaveBeenCalled();
     syncResult.value = { ok: true, pushed: 0, pulled: 0, conflicts: [] };
   });
+
+  it('forgets the found release when sync is disconnected', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(NEWER)),
+    );
+    const { store } = await start();
+    await vi.waitFor(() => expect(store.getState().available).not.toBeNull());
+    const { disconnect } = await import('./github-sync');
+    vi.doMock('../shared/secrets', () => ({ getSecretStore: () => ({ remove: async () => undefined }) }));
+    await disconnect().catch(() => undefined);
+    expect(store.getState().available).toBeNull();
+  });
 });
