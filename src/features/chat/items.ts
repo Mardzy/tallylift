@@ -4,7 +4,15 @@ import { noticeFor } from './notices';
 import type { ErrorCode } from '../../../lib/agent/client';
 import type { LoopEvent, LoopResult } from '../../../lib/agent/loop';
 import type { Proposal, ProposalReason } from '../../../lib/agent/tools/write';
+import type { SetOut } from '../../../lib/agent/tools/read';
 import type { Units } from '../../../lib/units';
+
+/** What a delete would remove, looked up when its card appears (#177): data and codes, never sentences. */
+export type DeleteDetail =
+  | { kind: 'set'; exercise: string; set: SetOut }
+  | { kind: 'split'; title: string; sessions: string[] }
+  | { kind: 'weight'; value: number; unit: string }
+  | { kind: 'measurements'; unit: string; values: { name: string; value: number }[] };
 
 export type ProposalState = 'waiting' | 'applied' | 'cancelled' | 'failed';
 /** One write a confirm card holds: the tool and its input, as the model sent them. */
@@ -45,7 +53,11 @@ export type ChatItem =
       reason: ProposalReason;
       state: ProposalState;
       calls: ProposalCall[];
+      /** For a delete card: what each call would remove, in the order of `calls` (null where it could not be found). */
+      details?: (DeleteDetail | null)[];
       units: Units;
+      /** The person's today when it was asked, so a delete card says "today" for it. */
+      today?: string;
     }
   /** A call that failed; `code` is a tool failure code. */
   | { key: string; kind: 'failed'; tool: string; code: string; candidates?: string[]; read?: true }
@@ -82,6 +94,14 @@ export function withCalls(items: ChatItem[], lookup: (id: string) => Proposal | 
       ? { ...item, calls: lookup(item.proposal)?.calls ?? item.calls }
       : item,
   );
+}
+
+/** Add what the waiting delete proposals would remove (`found` has their details by proposal id). */
+export function withDetails(items: ChatItem[], found: Map<string, (DeleteDetail | null)[]>): ChatItem[] {
+  return items.map(item => {
+    const details = item.kind === 'proposal' ? found.get(item.proposal) : undefined;
+    return item.kind === 'proposal' && details ? { ...item, details } : item;
+  });
 }
 
 /** One loop event into the transcript. `key` is for the item it may add. */
@@ -129,6 +149,7 @@ export function applyEvent(
           state: 'waiting',
           calls: [],
           units: seen.units,
+          today: seen.today,
         },
       ];
     case 'failed': {

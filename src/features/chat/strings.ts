@@ -144,3 +144,31 @@ export const confirmStrings = {
   repsOnly: ({ reps }: { reps: number }) => `${reps} reps`,
   times: ({ load, reps }: { load: string; reps: number }) => `${load} × ${reps}`,
 };
+
+/** The delete card (#177): the confirm card in the danger style, for every write that removes something. */
+export const deleteStrings = {
+  pill: 'Delete · needs your OK',
+  delete: 'Delete',
+  setTitle: ({ set }: { set: number }) => `Delete set ${set}?`,
+  /** "Underhand Lat Pulldown: 50 kg × 7, today." */
+  setBody: ({ exercise, set, date }: { exercise: string; set: string; date: string }) =>
+    `${exercise}: ${set}, ${date}.`,
+  setBodyUnknown: ({ exercise, date }: { exercise: string; date: string }) => `${exercise}, ${date}.`,
+  splitTitle: ({ split }: { split: string }) => `Delete the ${split} split?`,
+  splitBody: "A saved split, not the one you're on. Past logs keep its sessions.",
+  splitSessions: ({ sessions }: { sessions: string }) => `Sessions: ${sessions}.`,
+  exerciseTitle: ({ exercise }: { exercise: string }) => `Delete ${exercise}?`,
+  exerciseBody: 'An exercise you made, which no day plans or logs.',
+  weightTitleToday: "Delete today's bodyweight?",
+  weightTitle: ({ date }: { date: string }) => `Delete the bodyweight on ${date}?`,
+  measurementsTitleToday: ({ what }: { what: string }) => `Delete today's ${what}?`,
+  measurementsTitle: ({ what, date }: { what: string; date: string }) => `Delete the ${what} on ${date}?`,
+  measurements: 'measurements',
+  /** "86 cm, today." */
+  entryBody: ({ values, date }: { values: string; date: string }) => `${values}, ${date}.`,
+  valueUnit: ({ value, unit }: { value: number; unit: string }) => `${value} ${unit}`,
+  namedValue: ({ name, value }: { name: string; value: string }) => `${name} ${value}`,
+  today: 'today',
+  generic: 'Delete this?',
+  many: ({ count }: { count: number }) => `Make ${count} changes, with deletes?`,
+};

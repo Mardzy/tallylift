@@ -1,5 +1,6 @@
 import { Body1 } from '@fluentui/react-components';
 import { CloseIcon } from './CloseIcon';
+import { deleteText, isDelete } from './deleteText';
 import type { ChatItem } from './items';
 import { proposalText } from './proposalText';
 import { confirmStrings } from './strings';
@@ -16,7 +17,9 @@ export function CancelledLine({
   item: Extract<ChatItem, { kind: 'proposal' }>;
   className?: string;
 }) {
-  const { title } = proposalText(item.calls, item.reason, item.units);
+  const { title } = isDelete(item.calls)
+    ? deleteText(item.calls, item.details, item.today ?? '')
+    : proposalText(item.calls, item.reason, item.units);
   const classes = useConfirmCardStyles({ className });
   const say = item.state === 'failed' ? confirmStrings.notApplied : confirmStrings.cancelled;
   return (
