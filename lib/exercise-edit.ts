@@ -40,7 +40,7 @@ export function parseLinks(text: string): { links: { title: string; url: string 
   const errors: string[] = [];
   for (const l of lines(text)) {
     const [a, b] = l.includes("|") ? [l.slice(0, l.indexOf("|")).trim(), l.slice(l.indexOf("|") + 1).trim()] : ["", l];
-    if (!/^https?:\/\/[^\s]+$/i.test(b)) errors.push(`"${l}" is not a link: use https://... or "Title | https://..."`);
+    if (!/^https:\/\/[^\s]+$/i.test(b)) errors.push(`"${l}" is not a link: use https://... or "Title | https://..."`);
     else links.push({ title: a || b, url: b });
   }
   return { links, errors };

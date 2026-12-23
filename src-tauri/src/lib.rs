@@ -1,7 +1,7 @@
 // All app logic lives in the web UI (src/, lib/). Rust only registers the plugins it needs:
-// dialog (pick the data folder), opener (open links in the system browser), fs (read/write the markdown files), persisted-scope (remember
-// the folder's permission across restarts). On Android (and macOS later) it also registers keyring-store, the
-// secret store for the GitHub token and the Anthropic key (Android Keystore, macOS Keychain).
+// dialog (pick the data folder), fs (read/write the markdown files), persisted-scope (remember
+// the folder's permission across restarts), opener (open https links in the system browser). On Android (and
+// macOS later) it also registers keyring-store, the secret store for the GitHub token and the Anthropic key (Android Keystore, macOS Keychain).
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = tauri::Builder::default()

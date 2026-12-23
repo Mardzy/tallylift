@@ -1,3 +1,4 @@
+import { useExternalOpener } from '../../shared/external-link';
 import { disclaimerSections, disclaimerStrings } from '../../shared/disclaimer';
 import { APP_VERSION } from '../../shared/version';
 import { ListGroup, ListRow, SectionHeader, TitleBar } from '../../ui';
@@ -19,6 +20,7 @@ const INSPIRED_BY = 'https://www.instagram.com/pathradecha/';
 /** About and credits, at #/more/about. */
 export function AboutScreen({ back, className }: AboutScreenProps) {
   const { mirrored, update } = useAboutState();
+  const { open: openInspired } = useExternalOpener(INSPIRED_BY);
   const classes = useAboutStyles({ className });
   const backProps = back === null ? {} : { backHref: back, backLabel: strings.back };
   return (
@@ -29,7 +31,12 @@ export function AboutScreen({ back, className }: AboutScreenProps) {
           <ListRow title={strings.appName} secondary={strings.appText} mirrored={mirrored} />
           <ListRow title={strings.version({ version: APP_VERSION })} mirrored={mirrored} />
           <UpdateCheckRow update={update} mirrored={mirrored} />
-          <ListRow title={strings.inspired} secondary={strings.inspiredText} href={INSPIRED_BY} mirrored={mirrored} />
+          <ListRow
+            title={strings.inspired}
+            secondary={strings.inspiredText}
+            onClick={openInspired}
+            mirrored={mirrored}
+          />
         </ListGroup>
         <UpdateCheckStatus update={update} />
       </section>
