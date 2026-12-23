@@ -7,8 +7,7 @@ import { withChatParameters } from '../../../../.storybook/flow/withChatMock';
 /**
  * What the AI coach says when Claude can't answer, one story per error, on the sample data with a mocked Claude. Each
  * sends "Bench 80 for 8" and checks the message and its action; the replies are what Claude would have said.
- * Reproduce one with
- * `pnpm stories:run flows-ai-coach-errors--<story>`.
+ * Reproduce one with `pnpm stories:run flows-ai-coach-errors--<story>`.
  */
 const meta = {
   title: 'Flows/AI coach errors',
