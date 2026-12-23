@@ -36,13 +36,11 @@ src/FirstRun.tsx
 src/HistoryScreen.tsx
 src/LogSet.tsx
 src/OneOff.tsx
-src/Page.tsx
 src/TodayPlan.tsx
 src/Wizard.tsx
 src/Workout.tsx
 src/components/Analysis.tsx
 src/components/ExerciseRow.tsx
-src/components/Header.tsx
 src/components/PhoneSession.tsx
 src/components/Proposals.tsx
 src/components/ReviewLifts.tsx
