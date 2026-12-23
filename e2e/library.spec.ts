@@ -197,6 +197,23 @@ test.describe("Exercise library", { tag: "@library" }, () => {
       await expect(page.getByLabel("Exercise").locator("option", { hasText: "Face Pull" })).toHaveCount(1);
     });
 
+    // Fluent copies the provider's class onto a popup's portal; a full-height layout class there made a click on the list close it at once.
+    for (const how of ["click", "tap"] as const) {
+      test(`a dropdown opens on a ${how} and picks an option`, async ({ page }) => {
+        await more(page, /^Exercises/);
+        await page.getByRole("link", { name: "Add exercise" }).click();
+        const equipment = page.getByRole("combobox", { name: "Equipment" });
+        await (how === "tap" ? equipment.tap() : equipment.click());
+        const options = page.getByRole("option");
+        await expect(options.first()).toBeVisible();
+        expect(await options.count()).toBeGreaterThan(1);
+        const picked = ((await options.nth(1).textContent()) ?? "").trim();
+        await options.nth(1).click();
+        await expect(options.first()).toBeHidden();
+        await expect(equipment).toContainText(picked);
+      });
+    }
+
     test("validation: name required, duplicate names and bad links are rejected with clear messages", async ({ page }) => {
       await more(page, /^Exercises/);
       await page.getByRole("link", { name: "Add exercise" }).click();

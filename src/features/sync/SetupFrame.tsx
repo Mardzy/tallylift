@@ -11,8 +11,11 @@ export function SetupFrame({ dark, children }: { dark: boolean; children: React.
   useSetupFrameGlobalStyles();
   const classes = useSetupFrameStyles({});
   return (
-    <FluentProvider theme={appTheme(dark)} className={classes.root}>
-      <div className={classes.column}>{children}</div>
+    <FluentProvider theme={appTheme(dark)}>
+      {/* The layout class sits on this div, not the provider: Fluent copies the provider's class onto every popup's portal. */}
+      <div className={classes.root}>
+        <div className={classes.column}>{children}</div>
+      </div>
     </FluentProvider>
   );
 }

@@ -23,18 +23,21 @@ export function ShellLayout({ className }: { className?: string }) {
   useShellGlobalStyles();
   const classes = useShellStyles({ layout, mirrored: leftHanded, coachButton, className });
   return (
-    <FluentProvider theme={appTheme(dark)} className={classes.root}>
-      {layout === 'rail' && <NavRail />}
-      {layout === 'sidebar' && <NavSidebar />}
-      <div className={classes.content}>
-        <BackBar />
-        <CrashBoundary resetKey={routePath} fallback={renderCrash}>
-          <ScreenOutlet />
-        </CrashBoundary>
+    <FluentProvider theme={appTheme(dark)}>
+      {/* The layout class sits on this div, not the provider: Fluent copies the provider's class onto every popup's portal. */}
+      <div className={classes.root}>
+        {layout === 'rail' && <NavRail />}
+        {layout === 'sidebar' && <NavSidebar />}
+        <div className={classes.content}>
+          <BackBar />
+          <CrashBoundary resetKey={routePath} fallback={renderCrash}>
+            <ScreenOutlet />
+          </CrashBoundary>
+        </div>
+        {layout === 'bar' && <NavBar />}
+        {coachButton && <FloatingButton bar={layout === 'bar'} mirrored={leftHanded} />}
+        <DisclaimerUpdate />
       </div>
-      {layout === 'bar' && <NavBar />}
-      {coachButton && <FloatingButton bar={layout === 'bar'} mirrored={leftHanded} />}
-      <DisclaimerUpdate />
     </FluentProvider>
   );
 }
