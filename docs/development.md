@@ -54,7 +54,7 @@ demand). Visual regression covers the app's screens only: there are no story bas
 
 **Reproduce a bug from a story.** A bug report's **Story** field names the story that shows it (for example
 `ui-button--disabled` or `screens-train--set-logged`; bugs outside the UI say "none (not a UI bug)"). Open it in
-`pnpm storybook` at `?path=/story/<id>`, or run `pnpm stories:run <id>` to see it fail without a browser. With "none,
+`pnpm storybook` at `?path=/story/<id>`, or run `pnpm stories:run <id>` to see it fail in headless Chromium, with no dev server. With "none,
 add one", the fix adds a story that reproduces the bug first, then makes it pass. A bug that needs several steps across
 screens belongs in an e2e test instead (`e2e/README.md`): it then guards the fix in CI.
 
