@@ -43,4 +43,36 @@ describe.each(themes)('TextField (%s)', (_, theme) => {
     );
     expect((screen.getByRole('textbox', { name: /Name/ }) as HTMLInputElement).required).toBe(true);
   });
+
+  it('can be a password box, with help text under it', () => {
+    renderField(
+      {
+        schema,
+        defaults: { name: '' },
+        onValid: vi.fn(),
+        children: control => (
+          <TextField control={control} name="name" label="Name" type="password" hint="Where to find it" />
+        ),
+      },
+      theme,
+    );
+    expect(screen.getByLabelText(/Name/).getAttribute('type')).toBe('password');
+    expect(screen.getByText('Where to find it')).toBeTruthy();
+  });
+
+  it('turns off capitals, autocorrect and spell check for something typed exactly', () => {
+    renderField(
+      {
+        schema,
+        defaults: { name: '' },
+        onValid: vi.fn(),
+        children: control => <TextField control={control} name="name" label="Name" literal />,
+      },
+      theme,
+    );
+    const input = screen.getByRole('textbox', { name: 'Name' });
+    expect(input.getAttribute('autocapitalize')).toBe('off');
+    expect(input.getAttribute('autocorrect')).toBe('off');
+    expect(input.getAttribute('spellcheck')).toBe('false');
+  });
 });
