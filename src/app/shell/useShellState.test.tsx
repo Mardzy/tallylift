@@ -6,10 +6,11 @@ import type * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { stubMatchMedia } from '../../ui/ListDetail/stubMatchMedia';
 import { setSettings } from '../../shared/settings';
-import { BROWSER_DIR, DATA_DIR_KEY } from '../dataFolder';
+import { BROWSER_DIR } from '../dataFolder';
 import { createQueryClient } from '../queryClient';
 import { StoreProvider } from '../StoreProvider';
 import { useShellState } from './useShellState';
+import { useDataFolderStore } from '../../shared/storage/useDataFolderStore';
 
 const wrapper = ({ children }: { children: React.ReactNode }) => (
   <QueryClientProvider client={createQueryClient()}>
@@ -25,7 +26,7 @@ const shellAt = (hash: string, width = 360) => {
 
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem(DATA_DIR_KEY, BROWSER_DIR);
+  useDataFolderStore.setState({ dir: BROWSER_DIR, demoFiles: null });
 });
 afterEach(() => {
   cleanup();
