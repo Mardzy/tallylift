@@ -1,6 +1,7 @@
 import { disclaimerSections, disclaimerStrings } from '../../shared/disclaimer';
 import { APP_VERSION } from '../../shared/version';
 import { ListGroup, ListRow, SectionHeader, TitleBar } from '../../ui';
+import { privacySections } from './privacySections';
 import { privacy, strings } from './strings';
 import { useAboutState } from './useAboutState';
 import { useAboutStyles } from './useAboutStyles.styles';
@@ -37,7 +38,7 @@ export function AboutScreen({ back, className }: AboutScreenProps) {
       </section>
       <section className={classes.root} aria-label={privacy.title}>
         <ListGroup header={<SectionHeader>{privacy.title}</SectionHeader>}>
-          {privacy.sections.map(({ heading, text }) => (
+          {privacySections.map(({ heading, text }) => (
             <ListRow key={heading} title={heading} secondary={text} mirrored={mirrored} />
           ))}
         </ListGroup>
