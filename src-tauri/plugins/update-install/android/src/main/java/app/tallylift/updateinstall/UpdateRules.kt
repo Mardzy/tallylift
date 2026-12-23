@@ -39,6 +39,14 @@ object UpdateRules {
     const val RELEASE_HOST = "github.com"
     const val MAX_REDIRECTS = 5
 
+    /** GitHub's own hosts: where a release download starts and where it is served from. A redirect to any other host is refused. */
+    val REDIRECT_HOSTS = setOf(
+        "github.com",
+        "objects.githubusercontent.com",
+        "release-assets.githubusercontent.com",
+        "github-releases.githubusercontent.com",
+    )
+
     private val VERSION = Regex("""\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?""")
     private val HEX_64 = Regex("""[0-9a-fA-F]{64}""")
 
@@ -75,14 +83,14 @@ object UpdateRules {
         return null
     }
 
-    /** A redirect may only go to another https URL without credentials in it. */
+    /** A redirect may only go to https on one of [REDIRECT_HOSTS], with no credentials or port in it. */
     fun checkRedirect(location: String): UpdateError? {
         val uri = try {
             URI(location)
         } catch (e: Exception) {
             return UpdateError.RedirectNotAllowed
         }
-        val ok = uri.scheme == "https" && !uri.host.isNullOrEmpty() && uri.rawUserInfo == null
+        val ok = uri.scheme == "https" && uri.host in REDIRECT_HOSTS && uri.port == -1 && uri.rawUserInfo == null
         return if (ok) null else UpdateError.RedirectNotAllowed
     }
 

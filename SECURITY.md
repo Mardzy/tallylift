@@ -20,7 +20,7 @@ This matches the privacy text in the app (More > About):
 
 - Your training data (workouts, splits, bodyweight, measurements, profile) is plain files on your device, or in the GitHub repository you choose if you turn on GitHub sync. TallyLift has no server of its own, and no analytics or tracking.
 - A GitHub token (for sync) and an Anthropic key (for the AI coach) are kept in the Android Keystore, or the macOS Keychain on a Mac, never in your training files, export or sync repository.
-- Today the app's web code talks only to `api.github.com` (sync and update check) and `api.anthropic.com` (AI coach, only with your own key), and its content security policy allows no other hosts. The Android app also holds Android's `REQUEST_INSTALL_PACKAGES` permission, for its own update piece (`src-tauri/plugins/update-install`). That native code can download `https://github.com/Mardzy/tallylift/releases/download/v<version>/TallyLift-<version>.apk` (GitHub may redirect the download; every redirect must stay on HTTPS), outside the content security policy. It installs only a file that is package `app.tallylift`, has a higher version code than the installed app and carries the same signing certificate, and Android asks you to confirm. Nothing calls it yet: the Update now button is #527, and its privacy wording ([docs/privacy-update-wording.md](docs/privacy-update-wording.md)) ships with that button.
+- Today the app's web code talks only to `api.github.com` (sync and update check) and `api.anthropic.com` (AI coach, only with your own key), and its content security policy allows no other hosts. Any future in-app update will download from GitHub's release hosts from native code, outside that policy; this file will be updated when it ships.
 
 ## What counts
 

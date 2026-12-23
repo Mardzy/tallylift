@@ -84,10 +84,19 @@ class UpdateRulesTest {
     // Redirects
 
     @Test
-    fun followsRedirectsToHttpsOnly() {
+    fun followsRedirectsToGithubHostsOnHttpsOnly() {
         assertNull(UpdateRules.checkRedirect("https://release-assets.githubusercontent.com/x?y=1"))
+        for (host in UpdateRules.REDIRECT_HOSTS) assertNull(host, UpdateRules.checkRedirect("https://$host/x"))
+        for (url in listOf(
+            "https://evil.example/x",
+            "https://githubusercontent.com.evil.example/x",
+            "https://evil.githubusercontent.com/x",
+            "https://objects.githubusercontent.com:8443/x",
+        )) {
+            assertEquals(url, UpdateError.RedirectNotAllowed, UpdateRules.checkRedirect(url))
+        }
         assertEquals(UpdateError.RedirectNotAllowed, UpdateRules.checkRedirect("http://release-assets.githubusercontent.com/x"))
-        assertEquals(UpdateError.RedirectNotAllowed, UpdateRules.checkRedirect("https://user:pw@example.com/x"))
+        assertEquals(UpdateError.RedirectNotAllowed, UpdateRules.checkRedirect("https://user:pw@github.com/x"))
         assertEquals(UpdateError.RedirectNotAllowed, UpdateRules.checkRedirect("file:///data/x"))
         assertEquals(UpdateError.RedirectNotAllowed, UpdateRules.checkRedirect("https:///nohost"))
     }
