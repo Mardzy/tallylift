@@ -71,7 +71,7 @@ const useStyles = makeStyles({
     top: '0',
     // The body is padded by the safe-area insets, so the fixed rail starts inside the side inset as the in-flow one did.
     insetInlineStart: 'env(safe-area-inset-left)',
-    zIndex: navLayer,
+    // No z-index (as the sticky rail had none): sheets and dialogs, which sit above the screens, cover it too.
     width: railWidth,
     paddingTop: `calc(${tokens.spacingVerticalS} + env(safe-area-inset-top))`,
     paddingBottom: `calc(${tokens.spacingVerticalS} + env(safe-area-inset-bottom))`,

@@ -486,6 +486,18 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     await expect(page.locator('header h1')).toHaveText('Push A');
   });
 
+  test('an open sheet covers the fixed rail at 820 px: the rail is not drawn above it (#589)', async ({ page }) => {
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await page.getByRole('button', { name: 'Pick a day' }).click();
+    await expect(sheet(page, 'Pick a day')).toBeVisible();
+    const rail = (await page.getByRole('navigation', { name: 'Main' }).boundingBox())!;
+    const topIsRail = await page.evaluate(
+      ([x, y]) => !!document.elementFromPoint(x!, y!)?.closest('nav[aria-label="Main"]'),
+      [rail.x + rail.width / 2, rail.y + 20],
+    );
+    expect(topIsRail).toBe(false); // the sheet's overlay is on top, so the rail cannot be tapped through it
+  });
+
   test('T24 the calendar shows the week; a logged past day opens in Results, and there is no day picker in Train', async ({
     page,
   }) => {
