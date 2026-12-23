@@ -33,7 +33,7 @@ function logOf(date: string, n: number): string {
   ].join('\n');
 }
 
-/** One made-up weekly review, named `<year>-W<week>`; the name is a simple count of weeks, which nothing parses. */
+/** One made-up weekly review's text. `makeLongHistory` names the file `<year>-W<week>`, a simple count of weeks that nothing parses. */
 function reviewOf(from: string, to: string): string {
   return [
     '---',
