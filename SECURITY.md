@@ -12,7 +12,7 @@ TallyLift is a free, open-source project with no account, no server and no suppo
 
 ## Supported versions
 
-TallyLift is in alpha. Only the latest [release](https://github.com/Mardzy/tallylift/releases) gets security fixes. If you are on an older build, update first (More > Check for updates).
+TallyLift is in alpha. Only the latest [release](https://github.com/Mardzy/tallylift/releases) gets security fixes. If you are on an older build, update first (More > About > Check for updates).
 
 ## What the app holds
 
@@ -20,10 +20,10 @@ This matches the privacy text in the app (More > About):
 
 - Your training data (workouts, splits, bodyweight, measurements, profile) is plain files on your device, or in the GitHub repository you choose if you turn on GitHub sync. TallyLift has no server of its own, and no analytics or tracking.
 - A GitHub token (for sync) and an Anthropic key (for the AI coach) are kept in the Android Keystore, or the macOS Keychain on a Mac, never in your training files, export or sync repository.
-- The app talks only to `api.github.com` (sync and update check) and `api.anthropic.com` (AI coach, only with your own key). The content security policy allows no other hosts.
+- Today the app's web code talks only to `api.github.com` (sync and update check) and `api.anthropic.com` (AI coach, only with your own key), and its content security policy allows no other hosts. Any future in-app update will download from GitHub's release hosts from native code, outside that policy; this file will be updated when it ships.
 
 ## What counts
 
-In scope: leaking or exposing the stored token or key, data sent anywhere other than the hosts above, bypassing the content security policy, and code or script injection through data the app reads (for example a synced repository).
+In scope: leaking or exposing the stored token or key, data sent anywhere other than the hosts the app is meant to call, bypassing the content security policy, and code or script injection through data the app reads (for example a synced repository).
 
 Out of scope: problems that need a rooted device or physical access to an unlocked phone, and issues in GitHub or Anthropic themselves (report those to them).
