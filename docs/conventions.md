@@ -198,10 +198,14 @@ Three rules. Each says why and where the code already follows it.
 
 1. **Keys and tokens live only in the secret store.** The GitHub token and the Anthropic key are read and written
    through `src/shared/secrets` (Android Keystore in the app). They never appear in source, logs, error messages, the
-   data folder (it syncs to GitHub), test fixtures or CI secrets (the agent loop runs as threads, not as Actions with
-   an Anthropic key). Why: anything in the repo or the data folder is copied to GitHub, and the WebView can read
-   whatever sits in `localStorage`. Followed by: `lib/store/github-api.ts` builds its error text without the token;
-   `no-console` is an ESLint error; [secret storage](native/secret-storage.md).
+   data folder (it syncs to GitHub) or test fixtures. No Anthropic key or GitHub data token goes in CI secrets (the
+   agent loop runs as threads, not as Actions); the only CI secrets are the Android signing keystore values in
+   `release.yml`. One temporary exception: if the secret store fails, an older Anthropic key stays in `localStorage`
+   until it can move (`keepLegacyKey` in `src/shared/coach/useCoachStore.ts`). Why: anything in the repo or the data
+   folder is copied to GitHub, and the WebView can read whatever sits in `localStorage`. Followed by:
+   `lib/store/github-api.ts` builds its error text without the token; [secret storage](native/secret-storage.md).
+   Checked by: `no-console` (ESLint error) for logging; the rest, such as a token in a thrown message, is judgement in
+   review.
 2. **Data from outside is checked when it is read.** Synced files, GitHub and release responses, and the AI coach's
    tool input are parsed against a schema (zod) or guard before use; a value that doesn't fit is refused or held, and
    its shape is never assumed. A link taken from a response is used only if it starts with a URL we expect. Why: a
@@ -211,7 +215,7 @@ Three rules. Each says why and where the code already follows it.
 3. **The WebView talks only to the hosts the app calls.** The content security policy in `src-tauri/tauri.conf.json`
    allows scripts from the app only (no inline, no `eval`) and connections only to GitHub and Anthropic. Adding a host
    or a script source is a change to that policy and to `test/csp.test.ts`, with the reason in
-   [src-tauri/README.md](../src-tauri/README.md#content-security-policy), and Paul approves it. Why: the secret store
+   [src-tauri/README.md](../src-tauri/README.md#content-security-policy), and the repository owner approves it. Why: the secret store
    has no per-key scope, so keeping foreign scripts out is what protects the keys. Followed by: `test/csp.test.ts`.
 
 ## Guard rails
