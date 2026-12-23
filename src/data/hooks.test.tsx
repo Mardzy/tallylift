@@ -1,5 +1,5 @@
 // The data hooks on TanStack Query, against the sample data in an in-memory store (no mocks): what they return, and what
-// refetches after a write, a completed sync, a focus or a legacy bump.
+// refetches after a write, a completed sync or a focus.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import type * as React from 'react';
@@ -36,15 +36,12 @@ function setup() {
     review: id => (calls.review++, real.review(id)),
   };
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
-  let revision = 0;
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={client}>
-      <DataProvider source={source} revision={revision}>
-        {children}
-      </DataProvider>
+      <DataProvider source={source}>{children}</DataProvider>
     </QueryClientProvider>
   );
-  return { fs, client, calls, wrapper, bump: () => revision++ };
+  return { fs, client, calls, wrapper };
 }
 
 describe('keysReading', () => {
@@ -158,15 +155,5 @@ describe('what a write refetches', () => {
     await waitFor(() => expect(index.result.current.isSuccess && session.result.current.isSuccess).toBe(true));
     await act(() => invalidateAll(client));
     await waitFor(() => expect(calls).toMatchObject({ index: 2, session: 2 }));
-  });
-
-  it('a revision bump (legacy screens after a write) refetches everything, but the first render does not', async () => {
-    const { wrapper, calls, bump } = setup();
-    const { result, rerender } = renderHook(() => useSessionIndex(), { wrapper });
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(calls.index).toBe(1);
-    bump();
-    rerender();
-    await waitFor(() => expect(calls.index).toBe(2));
   });
 });

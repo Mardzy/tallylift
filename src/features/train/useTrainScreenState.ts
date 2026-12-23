@@ -19,12 +19,11 @@ export type TrainMode = 'loading' | 'error' | 'upnext' | 'nosplit' | 'workout';
 
 export interface TrainScreenOptions {
   store: WritableStore;
-  onChanged: () => void;
 }
 
-export function useTrainScreenState({ store, onChanged }: TrainScreenOptions) {
+export function useTrainScreenState({ store }: TrainScreenOptions) {
   const client = useQueryClient();
-  const train = useTrainState(store, undefined, onChanged);
+  const train = useTrainState(store);
   const split = useSplitInfoState(store);
   const units = useSettingsStore(s => s.units);
   const mirrored = useSettingsStore(s => s.leftHanded);
@@ -41,12 +40,9 @@ export function useTrainScreenState({ store, onChanged }: TrainScreenOptions) {
     },
   });
 
-  // Hide the proposal at once; the write that follows refetches it through `watchWrites` (and the bump from
-  // `onChanged`, until #431). It is only recomputed on a write, a sync or a window focus, not on every mount.
-  const reset = () => {
-    client.setQueryData(dataKeys.proposal(), null);
-    onChanged();
-  };
+  // Hide the proposal at once; the write that came first has already refetched it through `watchWrites`. It is only
+  // recomputed on a write, a sync or a window focus, not on every mount.
+  const reset = () => client.setQueryData(dataKeys.proposal(), null);
   const [sheet, setSheet] = React.useState<TrainSheet | null>(null);
   const closeSheet = React.useCallback(() => setSheet(null), []);
   const onSheetChange = React.useCallback((open: boolean) => setSheet(s => (open ? s : null)), []);
@@ -82,7 +78,6 @@ export function useTrainScreenState({ store, onChanged }: TrainScreenOptions) {
     compact,
     reset,
     store,
-    onChanged,
     sheet,
     closeSheet,
     onSheetChange,

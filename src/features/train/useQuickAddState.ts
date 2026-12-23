@@ -13,8 +13,6 @@ import { strings } from './strings';
 
 export interface QuickAddOptions {
   store: WritableStore;
-  /** Called after the set is written, so screens that read by revision read again. */
-  onChanged?: (() => void) | undefined;
   /** Where Back goes. */
   back: string | null;
 }
@@ -23,7 +21,7 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 /** Keeps a second tap just after a save from logging the set twice. */
 const COOLDOWN_MS = 400;
 
-export function useQuickAddState({ store, onChanged, back }: QuickAddOptions) {
+export function useQuickAddState({ store, back }: QuickAddOptions) {
   const units = useSettingsStore(s => s.units);
   const mirrored = useSettingsStore(s => s.leftHanded);
   // Starts with `data`, so a write to a log or the exercises reads it again.
@@ -64,7 +62,6 @@ export function useQuickAddState({ store, onChanged, back }: QuickAddOptions) {
       setCooling(true);
       // The weight stays for the next set of the exercise; the reps are typed fresh.
       setReps('');
-      onChanged?.();
       markSetLogged();
       const name = options.find(o => o.id === exercise)?.name ?? exercise;
       showToast(

@@ -14,8 +14,6 @@ import { strings } from './strings';
 
 export interface EditSplitOptions {
   store: WritableStore;
-  /** Call after a write, so the screens that read by revision read again. */
-  onChanged: () => void;
 }
 
 export const PARENT = '#/splits';
@@ -39,7 +37,7 @@ export interface EditSplitState {
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 /** Edit split: the name and description form, the rotation and the order of the sessions, saved together. */
-export function useEditSplitState({ store, onChanged }: EditSplitOptions): EditSplitState {
+export function useEditSplitState({ store }: EditSplitOptions): EditSplitState {
   const client = useQueryClient();
   const query = useSplitsQuery(store);
   const mirrored = useSettingsStore(s => s.leftHanded);
@@ -73,7 +71,6 @@ export function useEditSplitState({ store, onChanged }: EditSplitOptions): EditS
         await store.updateProgram(data.athlete, md =>
           applySessionOrder(setRotation(setSplitInfo(md, values.name.trim(), values.description), rotation), order),
         );
-        onChanged();
         await client.invalidateQueries({ queryKey: ['data'] });
         showToast(strings.edit.saved);
         guard.navigate(PARENT);
@@ -83,7 +80,7 @@ export function useEditSplitState({ store, onChanged }: EditSplitOptions): EditS
         setSaving(false);
       }
     },
-    [data, store, rotation, order, onChanged, client, guard],
+    [data, store, rotation, order, client, guard],
   );
   const submit = React.useMemo(() => form.handleSubmit(save), [form, save]);
   const moveSession = React.useCallback((index: number, by: -1 | 1) => setOrderEdit(moved(order, index, by)), [order]);

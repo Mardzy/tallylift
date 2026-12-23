@@ -5,9 +5,8 @@
 // shape they had, so screens written against them don't change. What refetches, and when:
 //   - a write to a file invalidates the queries that read that file (`invalidateForPath`, called from the store);
 //   - a completed GitHub sync, and the window regaining focus, invalidate everything (`invalidateAll`);
-//   - bumping `revision` (what legacy screens do after a write) invalidates everything too.
-import { useQuery, useQueryClient, type QueryClient, type QueryKey } from '@tanstack/react-query';
-import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useQuery, type QueryClient, type QueryKey } from '@tanstack/react-query';
+import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import type { ReviewData, SessionData, SessionIndex } from '../../lib/types';
 import type { SessionSource } from './source';
 
@@ -48,33 +47,15 @@ export async function invalidateForPath(client: QueryClient, path: string): Prom
   await Promise.all(keysReading(path).map(queryKey => client.invalidateQueries({ queryKey })));
 }
 
-/** After a completed sync, a focus, or a legacy bump: refetch everything on screen. */
+/** After a completed sync or a focus: refetch everything on screen. */
 export async function invalidateAll(client: QueryClient): Promise<void> {
   await client.invalidateQueries();
 }
 
 const DataContext = createContext<SessionSource | null>(null);
 
-/**
- * Gives the hooks a source. Bump `revision` (after writing a log) and every query fetches again; a new `source`
- * (another data folder) is the caller's cue to clear the cache.
- */
-export function DataProvider({
-  source,
-  revision,
-  children,
-}: {
-  source: SessionSource;
-  revision: number;
-  children: ReactNode;
-}) {
-  const client = useQueryClient();
-  const seen = useRef(revision);
-  useEffect(() => {
-    if (seen.current === revision) return;
-    seen.current = revision;
-    void invalidateAll(client);
-  }, [client, revision]);
+/** Gives the hooks a source. A new `source` (another data folder) is the caller's cue to clear the cache. */
+export function DataProvider({ source, children }: { source: SessionSource; children: ReactNode }) {
   const value = useMemo(() => source, [source]);
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }

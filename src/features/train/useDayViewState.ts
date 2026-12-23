@@ -7,13 +7,12 @@ export interface DayViewOptions {
   store: WritableStore;
   /** The day, as `YYYY-MM-DD`. */
   day: string;
-  onChanged: () => void;
 }
 
 export type DayMode = 'loading' | 'error' | 'none' | 'workout';
 
-export function useDayViewState({ store, day, onChanged }: DayViewOptions) {
-  const train = useTrainState(store, day, onChanged);
+export function useDayViewState({ store, day }: DayViewOptions) {
+  const train = useTrainState(store, day);
   const units = useSettingsStore(s => s.units);
   const mirrored = useSettingsStore(s => s.leftHanded);
   let mode: DayMode = 'workout';

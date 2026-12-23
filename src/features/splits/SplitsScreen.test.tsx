@@ -21,7 +21,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 function show(back: string | null = '#/more') {
-  return render(<SplitsContainer store={store} onChanged={vi.fn()} back={back} />, { wrapper: withClient });
+  return render(<SplitsContainer store={store} back={back} />, { wrapper: withClient });
 }
 const status = async () => parseProgram((await store.readProgramMd('paul')) ?? '').status;
 

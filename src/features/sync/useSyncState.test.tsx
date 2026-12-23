@@ -1,10 +1,15 @@
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as github from '../../data/github-sync';
+import { invalidateAll } from '../../data/hooks';
 import { setSettings } from '../../shared/settings';
 import { fakeSyncFs, queryWrapper, syncState } from './syncTestKit';
 import { useSyncState } from './useSyncState';
 
+vi.mock('../../data/hooks', async importOriginal => ({
+  ...(await importOriginal<typeof import('../../data/hooks')>()),
+  invalidateAll: vi.fn(async () => undefined),
+}));
 vi.mock('../../data/github-sync', async importOriginal => ({
   ...(await importOriginal<typeof import('../../data/github-sync')>()),
   useSync: vi.fn(),
@@ -13,9 +18,8 @@ vi.mock('../../data/github-sync', async importOriginal => ({
 
 const DIR = 'github:me/training@main';
 let fs = fakeSyncFs();
-const onChanged = vi.fn();
 const changeFolder = vi.fn();
-const options = { dir: DIR, onChanged, changeFolder, back: '#/more' };
+const options = { dir: DIR, changeFolder, back: '#/more' };
 
 function running(state = syncState()) {
   vi.mocked(github.useSync).mockReturnValue({ fs: fs as never, state });
@@ -23,7 +27,7 @@ function running(state = syncState()) {
 
 beforeEach(() => {
   fs = fakeSyncFs();
-  onChanged.mockClear();
+  vi.mocked(invalidateAll).mockClear();
   changeFolder.mockClear();
   vi.mocked(github.disconnect).mockClear();
   github.useGitHubConfigStore.setState({ config: { owner: 'me', repo: 'training', branch: 'main', token: 't' } });
@@ -64,14 +68,14 @@ describe('useSyncState', () => {
     const { result } = renderHook(() => useSyncState(options), { wrapper: queryWrapper });
     await act(async () => result.current.syncNow());
     expect(fs.sync).toHaveBeenCalledOnce();
-    expect(onChanged).toHaveBeenCalledOnce();
+    expect(invalidateAll).toHaveBeenCalledOnce();
     expect(result.current.busy).toBe(false);
   });
 
   it('does not read the data again when nothing was pulled', async () => {
     const { result } = renderHook(() => useSyncState(options), { wrapper: queryWrapper });
     await act(async () => result.current.syncNow());
-    expect(onChanged).not.toHaveBeenCalled();
+    expect(invalidateAll).not.toHaveBeenCalled();
   });
 
   it('keeping mine settles the file and then syncs it', async () => {
@@ -79,7 +83,7 @@ describe('useSyncState', () => {
     await act(async () => result.current.keep('exercises.md', 'mine'));
     expect(fs.resolve).toHaveBeenCalledWith('exercises.md', 'mine');
     expect(fs.sync).toHaveBeenCalledOnce();
-    expect(onChanged).toHaveBeenCalled();
+    expect(invalidateAll).toHaveBeenCalled();
   });
 
   it("keeping GitHub's settles the file without syncing", async () => {
@@ -93,10 +97,10 @@ describe('useSyncState', () => {
     const { result } = renderHook(() => useSyncState(options), { wrapper: queryWrapper });
     await act(async () => result.current.putBack('f1'));
     expect(fs.restoreCopy).toHaveBeenCalledWith('f1');
-    expect(onChanged).toHaveBeenCalledOnce();
+    expect(invalidateAll).toHaveBeenCalledOnce();
     await act(async () => result.current.deleteCopy('f2'));
     expect(fs.deleteCopy).toHaveBeenCalledWith('f2');
-    expect(onChanged).toHaveBeenCalledOnce();
+    expect(invalidateAll).toHaveBeenCalledOnce();
   });
 
   it('says so when a choice does not work, and clears it on the next try', async () => {
