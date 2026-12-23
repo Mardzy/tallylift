@@ -140,7 +140,7 @@ brew install --cask mardzy/tallylift/tallylift
 ```
 
 The long name tells Homebrew which tap to use, so you don't need `brew tap` first. Then open TallyLift from
-Applications or Spotlight. TallyLift needs macOS 10.15 (Catalina) or newer. Because the dmg is signed and notarized, macOS should open it without a Gatekeeper warning.
+Applications or Spotlight. TallyLift needs macOS 11 (Big Sur) or newer. Because the dmg is signed and notarized, macOS should open it without a Gatekeeper warning.
 
 The shorter `brew install tallylift` only works once TallyLift is in Homebrew's official cask list
 ([#522](https://github.com/Mardzy/tallylift/issues/522)). That is a separate request to the Homebrew project, and it
