@@ -5,6 +5,8 @@ import { CancelledLine } from './CancelledLine';
 import { ChatNotice } from './ChatNotice';
 import { ConfirmCard } from './ConfirmCard';
 import { DeleteCard } from './DeleteCard';
+import { DiffCard } from './DiffCard';
+import { isEdit } from './editText';
 import { isDelete } from './deleteText';
 import type { ChatItem } from './items';
 import { UserMessage } from './UserMessage';
@@ -22,8 +24,9 @@ export function renderItem(item: ChatItem): React.ReactNode {
       return <ActionLine key={item.key} item={item} />;
     case 'proposal':
       if (item.state === 'waiting') {
-        return isDelete(item.calls) ? (
-          <DeleteCard key={item.key} item={item} />
+        if (isDelete(item.calls)) return <DeleteCard key={item.key} item={item} />;
+        return isEdit(item.calls) ? (
+          <DiffCard key={item.key} item={item} />
         ) : (
           <ConfirmCard key={item.key} item={item} />
         );

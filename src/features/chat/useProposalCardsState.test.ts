@@ -84,4 +84,19 @@ describe('lookupDetails', () => {
     );
     expect(found).toEqual([{ kind: 'weight', value: 80, unit: 'kg' }]);
   });
+
+  it('reads the session and the rotation a structure change would touch, from the active split', async () => {
+    const found = await lookupDetails(
+      [
+        { tool: 'upsert_session', input: { session: 'pull a', name: 'Pull A' } },
+        { tool: 'upsert_session', input: { name: 'Legs' } },
+        { tool: 'set_rotation', input: { sessions: ['push a', 'Pull A'] } },
+      ],
+      store(),
+      SAMPLE_CTX,
+    );
+    expect(found?.[0]).toMatchObject({ kind: 'session', before: { name: 'Pull A', inRotation: true } });
+    expect(found?.[1]).toEqual({ kind: 'session', before: null });
+    expect(found?.[2]).toMatchObject({ kind: 'rotation', before: ['Pull A', 'Push A'], after: ['Push A', 'Pull A'] });
+  });
 });

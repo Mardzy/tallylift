@@ -115,6 +115,15 @@ export function actionText(item: Action): ActionText {
     case 'edit_entry':
     case 'delete_entry':
       return entryText(item, input);
+    case 'upsert_session': {
+      const session = str(value.session) || str(input.name);
+      return {
+        text: value.added === true ? t.addedSession({ session }) : t.changedSession({ session }),
+        undoName: t.undoSession({ session }),
+      };
+    }
+    case 'set_rotation':
+      return { text: t.changedRotation, undoName: t.undoRotation };
     case 'edit_profile':
       return { text: t.changedProfile, undoName: t.undoProfile };
     default:
