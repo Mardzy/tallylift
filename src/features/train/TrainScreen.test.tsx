@@ -84,7 +84,7 @@ describe('TrainScreen', () => {
   it('logs a set, writes it to the day, moves to the next set and starts the rest timer', async () => {
     show();
     fireEvent.click(await screen.findByRole('button', { name: 'Log set 1' }));
-    expect(await screen.findByRole('button', { name: 'Edit set 1' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: '62.5 × 8 Edit set 1' })).toBeTruthy();
     await waitFor(() => expect(screen.getByRole('button', { name: 'Log set 2' })).toBeTruthy());
     expect(screen.getByText('Rest 0:00')).toBeTruthy();
     const files = await store.readLogs('sam');
@@ -117,7 +117,7 @@ describe('TrainScreen', () => {
   it('Different session is disabled once a set is logged', async () => {
     show();
     fireEvent.click(await screen.findByRole('button', { name: 'Log set 1' }));
-    await screen.findByRole('button', { name: 'Edit set 1' });
+    await screen.findByRole('button', { name: '62.5 × 8 Edit set 1' });
     await waitFor(async () => expect((await store.readLogs('sam'))['2026-12-11']?.actual.length).toBeGreaterThan(0));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Log set 2' })).toBeTruthy());
     fireEvent.click(screen.getByRole('button', { name: 'More actions' }));

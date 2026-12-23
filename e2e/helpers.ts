@@ -20,7 +20,8 @@ export const filterSheet = (page: Page) => page.getByRole('dialog', { name: 'Fil
 /** Any sheet or dialog by its title. */
 export const sheet = (page: Page, title: string) => page.getByRole('dialog', { name: title });
 export const openEx = (page: Page, n: number) => chip(page, n).getByRole('button').first().click();
-export const heading = (page: Page) => page.locator('h3');
+/** The current exercise's name: the h2 inside the current-step row, so the h2 cards never match. */
+export const heading = (page: Page) => page.locator('[aria-current="step"] h2');
 export const setRow = (page: Page, n: number) => page.locator('table tbody tr').nth(n - 1);
 
 /** Welcome, Get started, then the sample data. */

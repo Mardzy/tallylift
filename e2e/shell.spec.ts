@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { appHooks, clearErrors, forceCrash, more } from './helpers';
+import { appHooks, clearErrors, forceCrash, more, heading } from './helpers';
 
 type BoundingBox = NonNullable<Awaited<ReturnType<Locator['boundingBox']>>>;
 /** A visible element's box. `boundingBox()` alone is null while the layout is still settling after a resize or reload. */
@@ -28,7 +28,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       expect((await box(page.getByRole('button', { name: 'Try with sample data' }))).height).toBeGreaterThanOrEqual(48);
       expect(await page.locator('body').innerText()).not.toMatch(/\p{Extended_Pictographic}/u);
       await page.getByRole('button', { name: 'Try with sample data' }).click();
-      await expect(page.locator('h3')).toContainText('Underhand Lat Pulldown');
+      await expect(heading(page)).toContainText('Underhand Lat Pulldown');
       await expect(page).toHaveURL(/#\/today$|\/$/);
     });
 

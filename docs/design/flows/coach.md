@@ -219,8 +219,8 @@ From #118; the build issues #127 to #131 check their part against these.
 | AI coach: edit structure | Splits, a session | Session diff card, rotation card | Delete split (red), Cancel | Action line with Open |
 | AI coach: bodyweight and measurements | Profile | "Weighed 82.4, waist 86", "That was 82.1" | Delete an entry (red card) | Action lines with Undo |
 | AI coach: ask | Any screen | Question, answer from the log | none | **Open Wed 16 Dec**: Results day (sheet closes on a phone) |
-| AI coach: first use and the key | The button with no key, or More → AI coach | No-key sheet, About, key form, Check and save | Bad key, offline; Back goes up into More | The starting screen with the AI coach open; Remove key (confirm). Stories (`flows-ai-coach-setup--`): `see-the-pitch`, `read-about-it`, `open-the-key-form`; the key check calls Anthropic, so no story runs it |
-| AI coach: errors | A message | `bad_key`, `no_credit`, `offline`, `rate_limited`, `overloaded`, `refused`, `too_long`, `unknown`, `step_limit`, `not_found`, `stale`; past 20 writes | Fix the key; Try again; New conversation; a candidate chip; the rest on one confirm card | The conversation, nothing half written. Stories (`flows-ai-coach-errors--`): `bad-key`, `no-credit`, `offline`, `overloaded`, `refused`, `too-long` |
+| AI coach: first use and the key | The button with no key, or More → AI coach | No-key sheet, About, key form, Check and save | Bad key, offline; Back goes up into More | The starting screen with the AI coach open; Remove key (confirm). Story: `screens-ai-coach--no-key`; the key check calls Anthropic, so no story runs it |
+| AI coach: errors | A message | `bad_key`, `no_credit`, `offline`, `rate_limited`, `overloaded`, `refused`, `too_long`, `unknown`, `step_limit`, `not_found`, `stale`; past 20 writes | Fix the key; Try again; New conversation; a candidate chip; the rest on one confirm card | The conversation, nothing half written. Stories (`screens-ai-coach--`): `bad-key`, `no-credit`, `offline`, `overloaded`, `rate-limited`, `refused`, `too-long`; `unknown`, `step-limit`, `stale` and `not-found` are in `screens-ai-coach-notices--` |
 
 ## Route coverage
 

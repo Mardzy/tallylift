@@ -8,7 +8,12 @@ export function LoggedSet({ index, text, onEdit }: { index: number; text: string
   const c = useSetTableStyles({});
   const edit = React.useCallback(() => onEdit(index), [onEdit, index]);
   return (
-    <Button appearance="transparent" aria-label={strings.editSet(index + 1)} className={c.logged} onClick={edit}>
+    <Button
+      appearance="transparent"
+      aria-label={strings.editSet({ n: index + 1, text })}
+      className={c.logged}
+      onClick={edit}
+    >
       <span aria-hidden>{strings.tick}</span> {text}{' '}
       <span aria-hidden className={c.edit}>
         {strings.editHint}

@@ -140,7 +140,8 @@ export const strings = {
   tableLast: 'Last',
   tableToday: 'Today',
   tableLogged: 'Logged',
-  editSet: (n: number) => `Edit set ${n}`,
+  /** The accessible name starts with the visible text (WCAG 2.5.3): the set as shown, then what the button does. */
+  editSet: ({ n, text }: { n: number; text: string }) => `${text} Edit set ${n}`,
   editHint: '✎ Edit',
   target: ({ load, reps }: { load: string; reps: string }) => `target ${load} × ${reps}`,
   editing: (n: number) => `Editing set ${n}`,
