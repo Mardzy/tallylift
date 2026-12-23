@@ -148,6 +148,7 @@ export const confirmStrings = {
 /** The delete card (#177): the confirm card in the danger style, for every write that removes something. */
 export const deleteStrings = {
   pill: 'Delete · needs your OK',
+  changed: 'This changed since the card was shown. Check it, then Delete again.',
   delete: 'Delete',
   setTitle: ({ set }: { set: number }) => `Delete set ${set}?`,
   /** "Underhand Lat Pulldown: 50 kg × 7, today." */

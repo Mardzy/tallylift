@@ -70,4 +70,25 @@ describe('a delete the AI coach asks for', () => {
     await act(() => cancelled.result.current.resume(other?.kind === 'proposal' ? other.proposal : '', 'cancel'));
     expect(cancelled.fs.files[LOG]).toBe(before);
   });
+
+  it('does not delete a different row than the card showed: it refreshes the card, and the next Delete applies', async () => {
+    const { result, fs } = setup([call([['delete_set', DELETE]])]);
+    await act(() => result.current.send('delete the second curl set'));
+    const card = result.current.items.find(i => i.kind === 'proposal');
+    const id = card?.kind === 'proposal' ? card.proposal : '';
+    // The log moves on while the card is open: set 2 is now 12 x 9, not the 15 x 10 the card showed.
+    const moved = DAY.replace('15x10', '12x9');
+    fs.files[LOG] = moved;
+    await act(() => result.current.resume(id, 'apply'));
+    expect(fs.files[LOG]).toBe(moved);
+    expect(result.current.status).toBe('paused');
+    expect(result.current.items.find(i => i.kind === 'proposal')).toMatchObject({
+      state: 'waiting',
+      changed: true,
+      details: [{ kind: 'set', exercise: 'Cable Curl', set: { load: 12, unit: 'kg', reps: 9 } }],
+    });
+    await act(() => result.current.resume(id, 'apply'));
+    expect(fs.files[LOG]).not.toContain('12x9');
+    expect(result.current.items.find(i => i.kind === 'action')).toMatchObject({ tool: 'delete_set' });
+  });
 });

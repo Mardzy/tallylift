@@ -1,4 +1,4 @@
-import { Badge, Body1, Body1Strong } from '@fluentui/react-components';
+import { Badge, Body1, Body1Strong, Caption1 } from '@fluentui/react-components';
 import * as React from 'react';
 import { Button } from '../../ui';
 import { useChatContext } from './ChatContext';
@@ -40,6 +40,7 @@ export function DeleteCard({ item, className }: { item: Proposal; className?: st
           ))}
         </ul>
       )}
+      {item.changed && <Caption1 role="status">{deleteStrings.changed}</Caption1>}
       <div className={classes.buttons}>
         <Button
           appearance="outline"

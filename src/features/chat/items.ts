@@ -58,6 +58,8 @@ export type ChatItem =
       units: Units;
       /** The person's today when it was asked, so a delete card says "today" for it. */
       today?: string;
+      /** What the card showed no longer matched the file when Delete was tapped: it was refreshed and waits again. */
+      changed?: true;
     }
   /** A call that failed; `code` is a tool failure code. */
   | { key: string; kind: 'failed'; tool: string; code: string; candidates?: string[]; read?: true }
@@ -102,6 +104,13 @@ export function withDetails(items: ChatItem[], found: Map<string, (DeleteDetail 
     const details = item.kind === 'proposal' ? found.get(item.proposal) : undefined;
     return item.kind === 'proposal' && details ? { ...item, details } : item;
   });
+}
+
+/** A waiting card whose delete no longer matched: show what is there now, and say it changed. */
+export function withRefreshed(items: ChatItem[], proposal: string, details: (DeleteDetail | null)[]): ChatItem[] {
+  return items.map(item =>
+    item.kind === 'proposal' && item.proposal === proposal ? { ...item, details, changed: true as const } : item,
+  );
 }
 
 /** One loop event into the transcript. `key` is for the item it may add. */

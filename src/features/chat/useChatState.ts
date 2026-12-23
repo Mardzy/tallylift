@@ -90,7 +90,7 @@ export function useChatState(options: ChatOptions): ChatState {
 
   const getLoop = useChatLoop({ latest, generation, loopRef, setItems, nextKey, queryClient });
 
-  const fillCards = useProposalCardsState({ latest, generation, setItems });
+  const { fill: fillCards, recheck } = useProposalCardsState({ latest, generation, setItems });
   const add = (item: NewItem) => setItems(list => [...list, { ...item, key: nextKey() } as ChatItem]);
 
   /** Run one loop call and show how it ended. */
@@ -130,6 +130,9 @@ export function useChatState(options: ChatOptions): ChatState {
   const resume = useEventCallback(async (proposal: string, decision: Decision) => {
     if (abort.current) return;
     const loop = getLoop();
+    const card = itemsRef.current.find(i => i.kind === 'proposal' && i.proposal === proposal);
+    // Delete removes what the file holds now: if that isn't what the card showed, the card is refreshed instead.
+    if (decision === 'apply' && card?.kind === 'proposal' && !(await recheck(card, generation.current))) return;
     if (decision === 'cancel') setItems(list => setProposalState(list, proposal, 'cancelled'));
     await run(signal => loop.resume(proposal, decision, signal));
     // An apply that reported no action did not go through: its failure is already in the transcript.

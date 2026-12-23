@@ -945,4 +945,27 @@ test.describe('AI coach delete card', { tag: '@chat' }, () => {
       expect(box!.height).toBeGreaterThanOrEqual(48);
     }
   });
+
+  test('a set that changed while the card was open is not deleted: the card refreshes, and the next Delete applies', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await askToDelete(page, 'Deleted it.');
+    // The log moves on behind the card: from 1440 px the chat is a panel beside Train, which stays editable.
+    const main = page.getByRole('main');
+    await main.getByRole('button', { name: 'Edit set 1' }).click();
+    await main.getByLabel('Reps', { exact: true }).fill('12');
+    await main.getByRole('button', { name: 'Update set 1' }).click();
+    const moved = await actual(page);
+    expect(moved).toContain('x12');
+    const card = page.getByRole('group', { name: 'Delete set 1?' });
+    await card.getByRole('button', { name: 'Delete' }).click();
+    await expect(card).toContainText('This changed since the card was shown');
+    await expect(card).toContainText('62.5 kg × 12');
+    expect(await actual(page)).toBe(moved);
+
+    await card.getByRole('button', { name: 'Delete' }).click();
+    await expect(page.getByRole('log').getByText('Deleted it.')).toBeVisible();
+    expect(await actual(page)).not.toContain(DELETE_EXERCISE);
+  });
 });

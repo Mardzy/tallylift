@@ -1,12 +1,14 @@
 // The cards of a paused turn (#176, #177): fills each waiting proposal with its calls and, for a delete, what the call
 // would remove (the set, split or entry), read with the same read tools the AI coach itself uses (get_day, get_split,
-// get_profile), so the card says what the file holds, not what the model remembers. A lookup that finds nothing gives
+// and the profile), so the card says what the file holds, not what the model remembers. A lookup that finds nothing gives
 // null and the card falls back to the names in the call.
 import { useEventCallback } from '@fluentui/react-components';
 import type * as React from 'react';
-import { callRead, getDay, getProfile, getSplit, type SetOut } from '../../../lib/agent/tools/read';
+import { callRead, getDay, getSplit, type SetOut } from '../../../lib/agent/tools/read';
+import { MEASURES, parseProfile } from '../../../lib/profile';
+import { fromCm, fromKg, heightUnit, weightUnit } from '../../../lib/units';
 import type { CommandContext, ReadStore } from '../../../lib/commands';
-import { withCalls, withDetails, type ChatItem, type DeleteDetail, type ProposalCall } from './items';
+import { withCalls, withDetails, withRefreshed, type ChatItem, type DeleteDetail, type ProposalCall } from './items';
 import type { ChatOptions } from './useChatState';
 
 const obj = (x: unknown): Record<string, unknown> => (x && typeof x === 'object' ? (x as Record<string, unknown>) : {});
@@ -38,22 +40,20 @@ async function lookupSplit(input: Record<string, unknown>, store: ReadStore, ctx
 }
 
 async function lookupEntry(input: Record<string, unknown>, store: ReadStore, ctx: CommandContext) {
-  const profile = await callRead(getProfile, store, ctx, { limit: 50 });
-  if (profile.status !== 'read') return null;
-  const value = obj(profile.value);
+  const profile = parseProfile(await store.readProfileMd(ctx.athlete));
   if (input.kind === 'bodyweight') {
-    const weight = arr(obj(value.bodyweight).entries)
-      .map(obj)
-      .find(e => e.date === input.date);
-    return weight ? ({ kind: 'weight', value: num(weight.value), unit: str(weight.unit) } as const) : null;
+    const weight = profile.weights.find(w => w.date === input.date);
+    return weight
+      ? ({ kind: 'weight', value: fromKg(weight.kg, ctx.units), unit: weightUnit(ctx.units) } as const)
+      : null;
   }
-  const measures = obj(value.measurements);
-  const entry = arr(measures.entries)
-    .map(obj)
-    .find(e => e.date === input.date);
+  const entry = profile.measurements.find(m => m.date === input.date);
   if (!entry) return null;
-  const values = arr(entry.values).map(v => ({ name: str(obj(v).name), value: num(obj(v).value) }));
-  return { kind: 'measurements', unit: str(measures.unit), values } as const;
+  const values = MEASURES.filter(k => entry[k.key] !== undefined).map(k => ({
+    name: k.key,
+    value: fromCm(entry[k.key]!, ctx.units),
+  }));
+  return { kind: 'measurements', unit: heightUnit(ctx.units), values } as const;
 }
 
 async function lookupOne(call: ProposalCall, store: ReadStore, ctx: CommandContext): Promise<DeleteDetail | null> {
@@ -78,7 +78,13 @@ export async function lookupDetails(
   return Promise.all(calls.map(call => lookupOne(call, store, ctx)));
 }
 
-/** Fill the cards of proposals the turn paused on; `mine` is the conversation it belongs to, which may be gone by then. */
+type Proposal = Extract<ChatItem, { kind: 'proposal' }>;
+
+/**
+ * The cards of a paused turn. `fill` completes them when the turn pauses; `recheck` runs on Delete: Delete removes
+ * whatever the file holds now, so if that is no longer what the card showed, the card is refreshed (and says so)
+ * instead of applying, and the person decides again. `mine` is the conversation, which may be gone by then.
+ */
 export function useProposalCardsState({
   latest,
   generation,
@@ -88,7 +94,7 @@ export function useProposalCardsState({
   generation: React.RefObject<number>;
   setItems: React.Dispatch<React.SetStateAction<ChatItem[]>>;
 }) {
-  return useEventCallback(async (ids: string[], mine: number) => {
+  const fill = useEventCallback(async (ids: string[], mine: number) => {
     const { env } = latest.current;
     const found = new Map<string, (DeleteDetail | null)[]>();
     for (const id of ids) {
@@ -104,4 +110,13 @@ export function useProposalCardsState({
       ),
     );
   });
+  /** True when the card still shows what the file holds; false when it was refreshed instead. */
+  const recheck = useEventCallback(async (card: Proposal, mine: number) => {
+    const { env } = latest.current;
+    const now = await lookupDetails(card.calls, env.store, env.context());
+    if (!now || JSON.stringify(now) === JSON.stringify(card.details)) return true;
+    if (mine === generation.current) setItems(items => withRefreshed(items, card.proposal, now));
+    return false;
+  });
+  return { fill, recheck };
 }

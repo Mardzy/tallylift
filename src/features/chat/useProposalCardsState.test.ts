@@ -68,4 +68,20 @@ describe('lookupDetails', () => {
       null,
     ]);
   });
+
+  it('finds an old entry however many newer ones there are', async () => {
+    const weights = Array.from({ length: 80 }, (_, i) => ({
+      date: `2026-${String(Math.floor(i / 28) + 1).padStart(2, '0')}-${String((i % 28) + 1).padStart(2, '0')}`,
+      kg: 80 + i / 10,
+    }));
+    const profile = setProfile(null, { ...EMPTY_PROFILE, weights });
+    const runner = createCommandRunner(memoryFs({ ...sampleFiles(), 'athletes/sam/profile.md': profile }), {});
+    const oldest = weights[0]!;
+    const found = await lookupDetails(
+      [{ tool: 'delete_entry', input: { kind: 'bodyweight', date: oldest.date } }],
+      runner.store,
+      SAMPLE_CTX,
+    );
+    expect(found).toEqual([{ kind: 'weight', value: 80, unit: 'kg' }]);
+  });
 });

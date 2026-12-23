@@ -62,6 +62,14 @@ describe('DeleteCard', () => {
     expect(screen.getByText('86 cm, today.')).toBeTruthy();
   });
 
+  it('says so when the card was refreshed because what it showed had changed', () => {
+    show(<DeleteCard item={{ ...base, changed: true }} />);
+    expect(screen.getByText(/This changed since the card was shown/)).toBeTruthy();
+    cleanup();
+    show(<DeleteCard item={base} />);
+    expect(screen.queryByText(/This changed since/)).toBeNull();
+  });
+
   it('resumes with apply on Delete and cancel on Cancel, and waits while the turn runs', () => {
     const resume = show(<DeleteCard item={base} />);
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
