@@ -251,6 +251,16 @@ describe('API over any TrainingStore', () => {
     });
   });
 
+  test('GET /sessions leaves a plan dated after today out, so removing todayIso() there fails', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 10, 12) });
+    try {
+      const { body } = await handleApiRequest({ store: memory }, '/sessions');
+      expect(body).toMatchObject({ dates: ['2026-12-10'], errors: {} });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   test('GET /sessions/:date returns the page data, or 404 with the reason', async () => {
     const ok = await handleApiRequest({ store: memory }, '/sessions/2026-12-10?x=1');
     expect((ok.body as { rows: { name: string }[] }).rows[0]?.name).toBe('Underhand Lat Pulldown');

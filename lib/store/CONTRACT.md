@@ -80,10 +80,10 @@ What was checked and what was not:
 - Read: the training repo's `coach-ui` builds the date it is given (`node coach-ui/render.mjs <date>`), so a file with
   a later date is never picked by it; its `plannedDates` and "newest day" index logic is the old copy of `lib/session.ts`
   and would open a future plan if it is asked for the index.
-- **Not verified**: the coach plugin's planner and log skills (their source is not in this repo). If `/coach:plan` or
-  `/coach:log` take "the newest file" as the day to work on, a future-dated planned file could be chosen over today.
-  `status: planned` alone is not new (the app already writes it). Confirm in [#93](https://github.com/Mardzy/tallylift/issues/93)
-  before part 3 (#575) lets anyone create one. Safer fallback if it fails: keep plans in a separate file outside `log/`.
+- **Outside TallyLift's control**: the coach plugin's planner and log skills (their source is not in this repo, and
+  TallyLift changes only its own code). If `/coach:plan` or `/coach:log` take "the newest file" as the day to work on,
+  a future-dated planned file could be chosen over today. `status: planned` alone is not new (the app already writes it).
+  Safer fallback if it ever shows: keep plans in a separate file outside `log/`.
 - The date is the device's local one and the cached index refreshes on a write, a sync or window focus, so just after
   midnight it can lag until then.
 - A future-dated plan can't be opened by date on Train until part 2 (#574).
