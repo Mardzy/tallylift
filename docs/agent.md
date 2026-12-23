@@ -92,9 +92,9 @@ tools returned. Nothing is sent without a key. The conversation lives in memory 
 folder. The wording people see is in [the README's Privacy section](../README.md#privacy) and the app's About screen.
 
 The key is stored in the secret store (`src/shared/secrets/`: Android Keystore or macOS in the app, `localStorage` in a
-browser, dev and tests only), never in the data folder; `src/shared/coach/coachKey.ts` loads it. A key an older build
-left in the persisted coach settings is moved into the store once. If the store fails, that old copy stays in `localStorage`
-until it can move (`keepLegacyKey` in `useCoachStore.ts`). The key is not in the export zip (`lib/export-zip.ts`), the
+browser, dev and tests only), never in the data folder; `src/shared/coach/coachKey.ts` loads it. A key you type now is never written to the coach's persisted settings. A key an older build left there is moved into the
+store once; only while the store fails does that old copy stay in `localStorage`, until it can move (`keepLegacyKey` in
+`useCoachStore.ts`, `loadCoachKey` in `coachKey.ts`). The key is not in the export zip (`lib/export-zip.ts`), the
 sync repository, or an error code. The crash screen's report redacts anything that looks like a key or token
 (`src/app/crash/buildDiagnostics.ts`). GitHub sync and the update check are the other things that leave the device, as
 [the README's Privacy section](../README.md#privacy) says.
