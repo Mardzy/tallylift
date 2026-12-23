@@ -5,7 +5,7 @@
 // (the "update screenshots" workflow), never on a Mac: font rendering differs between systems.
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { mockChat } from '../chat-mock';
-import { filterSheet, fitWindowToPage, heading, startSample } from '../helpers';
+import { filterSheet, fitWindowToPage, forceCrash, heading, startSample } from '../helpers';
 
 const MODES = {
   light: {},
@@ -234,6 +234,15 @@ const SHOTS: Shot[] = [
   },
   { name: 'more', key: true, tag: '@shell', open: go('more'), skipFrom: 1024 },
   { name: 'about', key: true, tag: '@shell', open: go('more/about') },
+  {
+    name: 'crash',
+    key: true,
+    tag: '@shell',
+    open: async page => {
+      await forceCrash(page);
+      await expect(page.getByRole('heading', { name: 'Something went wrong' })).toBeVisible();
+    },
+  },
   // The AI coach (#168, #174): the empty chat, and a short conversation over a mocked Claude. Opened through the
   // store (the button comes with #130).
   {
@@ -324,6 +333,30 @@ const SHOTS: Shot[] = [
       if (name === 'chat-cancelled') {
         await page.getByRole('button', { name: 'Cancel' }).click();
         await expect(page.getByText('Left it as it was.')).toBeVisible();
+      }
+    },
+  })),
+  // The split card (#178): six sessions scroll inside the card; after Start this split, its line has Open.
+  ...(['chat-split', 'chat-split-started'] as const).map((name): Shot => ({
+    name,
+    tag: '@chat',
+    open: async page => {
+      await goto(page, 'today');
+      const lift = (exercise: string) => ({ exercise, sets: 3, reps: { min: 8, max: 12 }, load: 40 });
+      const sessions = Array.from({ length: 6 }, (_, i) => ({
+        name: `Day ${i + 1}`,
+        exercises: ['Barbell Bench Press', 'Barbell Row', 'Cable Curl'].map(lift),
+      }));
+      const split = { name: 'Six day grind', rotation: sessions.map(x => x.name), sessions };
+      await mockChat(page, [{ tools: [['create_split', split]] }, { text: 'Started your split.' }]);
+      await openChat(page);
+      await page.getByRole('textbox', { name: 'Message the AI coach' }).fill('build me a six day split');
+      await page.getByRole('button', { name: 'Send' }).click();
+      await expect(page.getByRole('group', { name: /Six day grind/ })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Send' })).toBeVisible();
+      if (name === 'chat-split-started') {
+        await page.getByRole('button', { name: 'Start this split' }).click();
+        await expect(page.getByText('Started your split.')).toBeVisible();
       }
     },
   })),

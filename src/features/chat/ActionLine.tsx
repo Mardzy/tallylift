@@ -3,6 +3,7 @@ import { actionText } from './actionText';
 import { CheckIcon } from './CheckIcon';
 import type { ChatItem } from './items';
 import { actionStrings } from './strings';
+import { OpenSplitsButton } from './OpenSplitsButton';
 import { UndoButton } from './UndoButton';
 import { useActionLineStyles } from './useActionLineStyles.styles';
 
@@ -13,7 +14,7 @@ import { useActionLineStyles } from './useActionLineStyles.styles';
  */
 export function ActionLine({ item, className }: { item: Extract<ChatItem, { kind: 'action' }>; className?: string }) {
   const { text, undoName } = actionText(item);
-  const classes = useActionLineStyles({ undone: item.undone, className });
+  const classes = useActionLineStyles({ undone: item.undone, stacked: item.tool === 'create_split', className });
   return (
     <div role="status" className={classes.root}>
       <CheckIcon className={classes.icon} />
@@ -36,7 +37,10 @@ export function ActionLine({ item, className }: { item: Extract<ChatItem, { kind
           {item.already ? actionStrings.alreadyUndone : actionStrings.undone}
         </Caption1>
       ) : (
-        item.action !== null && <UndoButton action={item.action} what={undoName} />
+        <div className={classes.buttons}>
+          {item.tool === 'create_split' && <OpenSplitsButton />}
+          {item.action !== null && <UndoButton action={item.action} what={undoName} />}
+        </div>
       )}
     </div>
   );

@@ -31,9 +31,13 @@ export const compactActionRowMax = '420px';
 export const numberFont = '"Barlow Condensed", sans-serif';
 /** The tallest a bottom sheet or sheet dialog grows. */
 export const sheetMaxHeight = '95dvh';
+/** The tallest the AI coach's split card's list of sessions grows before it scrolls inside the card. */
+export const splitCardMaxHeight = '40dvh';
 export const iconTileSize = '32px';
 export const listPaneWidth = '360px';
 export const detailMaxWidth = '960px';
+/** The tallest the crash screen's diagnostics box grows before it scrolls. */
+export const diagnosticsMaxHeight = '192px';
 /** Stories only: a short scroll box and the tall filler inside it, to show a sticky child sticking. */
 export const storyScrollHeight = '240px';
 export const storyFillerHeight = '480px';

@@ -7,7 +7,12 @@ import { ConfirmCard } from './ConfirmCard';
 import { DeleteCard } from './DeleteCard';
 import { isDelete } from './deleteText';
 import type { ChatItem } from './items';
+import { SplitCard } from './SplitCard';
 import { UserMessage } from './UserMessage';
+
+/** A card for one new split gets the split card (#178). */
+const isSplit = (item: Extract<ChatItem, { kind: 'proposal' }>) =>
+  item.calls.length === 1 && item.calls[0]?.tool === 'create_split';
 
 /**
  * One transcript item. An applied proposal renders nothing: its action line (#175) follows it.
@@ -22,11 +27,8 @@ export function renderItem(item: ChatItem): React.ReactNode {
       return <ActionLine key={item.key} item={item} />;
     case 'proposal':
       if (item.state === 'waiting') {
-        return isDelete(item.calls) ? (
-          <DeleteCard key={item.key} item={item} />
-        ) : (
-          <ConfirmCard key={item.key} item={item} />
-        );
+        if (isDelete(item.calls)) return <DeleteCard key={item.key} item={item} />;
+        return isSplit(item) ? <SplitCard key={item.key} item={item} /> : <ConfirmCard key={item.key} item={item} />;
       }
       return item.state === 'applied' ? null : <CancelledLine key={item.key} item={item} />;
     case 'error':
