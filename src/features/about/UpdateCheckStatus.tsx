@@ -1,4 +1,6 @@
 import { MessageBar, MessageBarActions, MessageBarBody } from '@fluentui/react-components';
+import { useInstallUpdateState } from '../../shared/desktop-update/useInstallUpdateState';
+import { Button } from '../../ui';
 import { ExternalLinkButton } from '../../shared/external-link';
 import type { UpdateCheck as UpdateCheckState } from './useUpdateCheck';
 import { updateStrings } from './strings';
@@ -12,6 +14,7 @@ const errorText = {
 /** What the last check found, announced politely. Always present, empty until a check ends; sits outside the list. */
 export function UpdateCheckStatus({ update }: { update: UpdateCheckState }) {
   const { result, error } = update;
+  const installer = useInstallUpdateState();
   return (
     <div role="status">
       {result?.status === 'current' && (
@@ -23,8 +26,21 @@ export function UpdateCheckStatus({ update }: { update: UpdateCheckState }) {
         <MessageBar intent="info">
           <MessageBarBody>{updateStrings.available({ version: result.version })}</MessageBarBody>
           <MessageBarActions>
-            <ExternalLinkButton href={result.url}>{updateStrings.openRelease}</ExternalLinkButton>
+            {installer.available ? (
+              <Button appearance="primary" disabled={installer.installing} onClick={installer.install}>
+                {installer.installing ? updateStrings.installing : updateStrings.install}
+              </Button>
+            ) : (
+              <ExternalLinkButton href={result.url}>{updateStrings.openRelease}</ExternalLinkButton>
+            )}
           </MessageBarActions>
+        </MessageBar>
+      )}
+      {installer.error && (
+        <MessageBar intent="error">
+          <MessageBarBody>
+            {installer.error === 'offline' ? updateStrings.installOffline : updateStrings.installFailed}
+          </MessageBarBody>
         </MessageBar>
       )}
       {error && (

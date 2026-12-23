@@ -20,6 +20,11 @@ export const updateStrings = {
   latest: ({ version }: { version: string }) => `You have the latest version (${version})`,
   available: ({ version }: { version: string }) => `Version ${version} is available`,
   openRelease: 'Open release page',
+  install: 'Install and restart',
+  installing: 'Installing…',
+  installOffline: "Couldn't download the update. Check your connection and try again; nothing was changed.",
+  installFailed:
+    "The update couldn't be installed, so nothing was changed. Try again later, or download it from the release page.",
   offline: "Couldn't reach GitHub. Check your connection and try again; nothing was changed.",
   rateLimited: 'GitHub is limiting requests from this network right now. Try again in a few minutes.',
   failed: "GitHub's answer couldn't be read, so it isn't known whether there is a newer version. Try again later.",

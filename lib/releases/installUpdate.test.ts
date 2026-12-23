@@ -1,0 +1,41 @@
+import { describe, expect, it, vi } from 'vitest';
+import { installUpdate, InstallUpdateError } from './installUpdate';
+
+describe('installUpdate', () => {
+  it('installs, then restarts', async () => {
+    const downloadAndInstall = vi.fn().mockResolvedValue(undefined);
+    const relaunch = vi.fn().mockResolvedValue(undefined);
+    expect(await installUpdate({ check: async () => ({ version: '0.2.0', downloadAndInstall }), relaunch })).toBe(true);
+    expect(downloadAndInstall).toHaveBeenCalledOnce();
+    expect(relaunch).toHaveBeenCalledOnce();
+  });
+
+  it('does nothing when no newer build exists', async () => {
+    const relaunch = vi.fn().mockResolvedValue(undefined);
+    expect(await installUpdate({ check: async () => null, relaunch })).toBe(false);
+    expect(relaunch).not.toHaveBeenCalled();
+  });
+
+  it('reports offline, and does not restart', async () => {
+    const relaunch = vi.fn().mockResolvedValue(undefined);
+    const check = async () => {
+      throw new Error('error sending request for url');
+    };
+    await expect(installUpdate({ check, relaunch })).rejects.toMatchObject({ code: 'offline' });
+    expect(relaunch).not.toHaveBeenCalled();
+  });
+
+  it('reports a bad signature or any other failure as failed, and does not restart', async () => {
+    const relaunch = vi.fn().mockResolvedValue(undefined);
+    const check = async () => ({
+      version: '0.2.0',
+      downloadAndInstall: async () => {
+        throw new Error('signature verification failed');
+      },
+    });
+    const error = await installUpdate({ check, relaunch }).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(InstallUpdateError);
+    expect(error).toMatchObject({ code: 'failed' });
+    expect(relaunch).not.toHaveBeenCalled();
+  });
+});
