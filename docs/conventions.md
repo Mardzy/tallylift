@@ -192,6 +192,28 @@ instead of keeping a long-lived branch.
 
 `.tsx` tests run in happy-dom, `.ts` tests in Node (`vite.config.ts`).
 
+## Security
+
+Three rules. Each says why and where the code already follows it.
+
+1. **Keys and tokens live only in the secret store.** The GitHub token and the Anthropic key are read and written
+   through `src/shared/secrets` (Android Keystore in the app). They never appear in source, logs, error messages, the
+   data folder (it syncs to GitHub), test fixtures or CI secrets (the agent loop runs as threads, not as Actions with
+   an Anthropic key). Why: anything in the repo or the data folder is copied to GitHub, and the WebView can read
+   whatever sits in `localStorage`. Followed by: `lib/store/github-api.ts` builds its error text without the token;
+   `no-console` is an ESLint error; [secret storage](native/secret-storage.md).
+2. **Data from outside is checked when it is read.** Synced files, GitHub and release responses, and the AI coach's
+   tool input are parsed against a schema (zod) or guard before use; a value that doesn't fit is refused or held, and
+   its shape is never assumed. A link taken from a response is used only if it starts with a URL we expect. Why: a
+   synced file or a reply can be wrong, cut short or written by someone else. Followed by: `lib/commands/define.ts`
+   (`parseInput`), `lib/store/sync-guards.ts`, `lib/releases/checkForUpdate.ts`
+   (releases link only to this repository's page); [GitHub sync](github-sync.md#checks-on-coach-data-from-the-storage-deep-dive).
+3. **The WebView talks only to the hosts the app calls.** The content security policy in `src-tauri/tauri.conf.json`
+   allows scripts from the app only (no inline, no `eval`) and connections only to GitHub and Anthropic. Adding a host
+   or a script source is a change to that policy and to `test/csp.test.ts`, with the reason in
+   [src-tauri/README.md](../src-tauri/README.md#content-security-policy), and Paul approves it. Why: the secret store
+   has no per-key scope, so keeping foreign scripts out is what protects the keys. Followed by: `test/csp.test.ts`.
+
 ## Guard rails
 
 Every Code rule ([AGENTS.md](../AGENTS.md#code-rules)) and convention on this page that a tool can check, and what
@@ -226,6 +248,8 @@ feeds each lint rule below code that breaks it, so a rule that stops firing fail
 | Every flag has an owner issue and a date; old flags listed | `src/shared/flags/flags.test.ts`; `scripts/flags.ts` (`pnpm flags`), on each CI run's summary page |
 | 10. Every `src/ui` component has a story with `autodocs` | `test/stories-coverage.test.ts` |
 | Stories exempt from rule 3 only | ESLint override for `*.stories.tsx` in `eslint.config.js` |
+| Security 1. No `console` calls | ESLint `no-console` |
+| Security 3. The content security policy allows only the listed sources | `test/csp.test.ts` |
 | Formatting | Prettier (`pnpm format:check`) |
 | A PR changes only its issue's Scope | `scope` check (`scripts/scope-check.ts`, `.github/workflows/scope.yml`): warns today |
 | Size and style metrics | `scripts/code-metrics.ts`, on each CI run's summary page |
