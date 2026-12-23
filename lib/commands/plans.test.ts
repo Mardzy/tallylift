@@ -62,18 +62,27 @@ describe('plan_session rules', () => {
     expect(changed).toEqual({});
   });
 
-  it('refuses a paused program', async () => {
+  it.each(['paused', 'ended'])('refuses a %s program', async status => {
     const files = sampleFiles();
-    const md = files['athletes/sam/program.md']!.replace('## Meta\n', '## Meta\n- status: paused\n');
+    const md = files['athletes/sam/program.md']!.replace('## Meta\n', `## Meta\n- status: ${status}\n`);
     const r = await runCommand(planSession, { date: '2026-12-15', session: 'Push A' }, SAMPLE_CTX, {
       ...files,
       'athletes/sam/program.md': md,
     });
     expect(r.result).toMatchObject({ ok: false, code: 'not_found', detail: { reason: 'program_not_active' } });
+    expect(r.changed).toEqual({});
   });
 });
 
 describe('move_plan', () => {
+  it('moves a plan from a past day to today or later', async () => {
+    for (const to of ['2026-12-12', '2026-12-20']) {
+      const { result, changed } = await runCommand(movePlan, { from: '2026-12-11', to });
+      expect(result).toMatchObject({ ok: true, value: { from: '2026-12-11', to } });
+      expect(Object.keys(changed).sort()).toEqual([DAY, `athletes/sam/log/${to}.md`]);
+    }
+  });
+
   it('refuses a day with cardio or notes, so they stay on their date', async () => {
     for (const extra of ['## Cardio\n- Spin 45min\n', '## Notes\nSlept badly.\n']) {
       const seed = { ...sampleFiles(), [DAY]: `${sampleFiles()[DAY]}\n${extra}` };
