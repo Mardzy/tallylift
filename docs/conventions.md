@@ -200,8 +200,8 @@ Three rules. Each says why and where the code already follows it.
    through `src/shared/secrets` (Android Keystore in the app). They never appear in source, logs, error messages, the
    data folder (it syncs to GitHub) or test fixtures. No Anthropic key or GitHub data token goes in CI secrets (the
    agent loop runs as threads, not as Actions); the only CI secrets are the Android signing keystore values in
-   `release.yml`. One temporary exception: if the secret store fails, an older Anthropic key stays in `localStorage`
-   until it can move (`keepLegacyKey` in `src/shared/coach/useCoachStore.ts`). Why: anything in the repo or the data
+   `release.yml`. One temporary exception: a key saved by an older build stays in `localStorage` while the secret store fails, until it can
+   move; a key typed now never goes there (`keepLegacyKey` in `src/shared/coach/useCoachStore.ts`). Why: anything in the repo or the data
    folder is copied to GitHub, and the WebView can read whatever sits in `localStorage`. Followed by:
    `lib/store/github-api.ts` builds its error text without the token; [secret storage](native/secret-storage.md).
    Checked by: `no-console` (ESLint error) for logging; the rest, such as a token in a thrown message, is judgement in
