@@ -15,7 +15,7 @@ const check = vi.mocked(checkApiKey);
 
 beforeEach(() => {
   localStorage.clear();
-  useCoachStore.setState({ ...toCoachState(null), returnTo: null });
+  useCoachStore.setState({ ...toCoachState(null), keyStatus: 'ready', returnTo: null });
   check.mockReset();
   location.hash = '#/more/coach/key';
 });

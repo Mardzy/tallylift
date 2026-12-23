@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_MODEL } from '../../../lib/agent/client';
 import { getSecretStore } from '../secrets';
-import { loadCoachKey, removeKey, saveKey } from './coachKey';
+import { KEY_LOAD_TIMEOUT_MS, loadCoachKey, removeKey, saveKey } from './coachKey';
 import { COACH_KEY, getApiKey, keepLegacyKey, toCoachState, useCoachStore } from './useCoachStore';
 
 beforeEach(async () => {
@@ -66,5 +66,49 @@ describe('the coach key', () => {
     get.mockRestore();
     expect(useCoachStore.getState().keyStatus).toBe('error');
     expect(localStorage.getItem(COACH_KEY)).toContain('sk-ant-old');
+  });
+
+  it('does not bring an old copy back after a remove, even when the first load failed', async () => {
+    localStorage.setItem(COACH_KEY, JSON.stringify({ state: { apiKey: 'sk-ant-old' }, version: 1 }));
+    const get = vi.spyOn(getSecretStore(), 'get').mockRejectedValueOnce(new Error('locked'));
+    await loadCoachKey();
+    expect(useCoachStore.getState().keyStatus).toBe('error');
+    await removeKey();
+    get.mockRestore();
+    expect(localStorage.getItem(COACH_KEY)).not.toContain('sk-ant-old');
+  });
+
+  it('says error after the timeout, and a late answer does not undo a key saved meanwhile', async () => {
+    vi.useFakeTimers();
+    try {
+      let answer: (value: string | null) => void = vi.fn();
+      const get = vi.spyOn(getSecretStore(), 'get').mockReturnValueOnce(new Promise(r => (answer = r)));
+      const loading = loadCoachKey();
+      await vi.advanceTimersByTimeAsync(KEY_LOAD_TIMEOUT_MS);
+      expect(useCoachStore.getState().keyStatus).toBe('error');
+      await saveKey('sk-ant-new');
+      answer('sk-ant-stale');
+      await loading;
+      get.mockRestore();
+      expect(getApiKey()).toBe('sk-ant-new');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('lets a late answer land when nothing changed meanwhile', async () => {
+    vi.useFakeTimers();
+    try {
+      let answer: (value: string | null) => void = vi.fn();
+      const get = vi.spyOn(getSecretStore(), 'get').mockReturnValueOnce(new Promise(r => (answer = r)));
+      const loading = loadCoachKey();
+      await vi.advanceTimersByTimeAsync(KEY_LOAD_TIMEOUT_MS);
+      answer('sk-ant-late');
+      await loading;
+      get.mockRestore();
+      expect(useCoachStore.getState()).toMatchObject({ apiKey: 'sk-ant-late', keyStatus: 'ready' });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

@@ -20,6 +20,8 @@ export const strings = {
   ready: 'Ready',
   notSetUp: 'Not set up',
   statusReady: ({ model, ending }: { model: string; ending: string }) => `${model} · key ending ${ending}`,
+  keyUnavailable: 'Key unavailable',
+  statusKeyUnavailable: 'The key could not be read from this device. Close and open the app to try again.',
   statusNotSetUp: 'Add your own Anthropic API key to turn it on',
   setUp: 'Set up the AI coach',
   keyHeader: 'API key',

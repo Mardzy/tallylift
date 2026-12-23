@@ -5,7 +5,7 @@ import { useAboutCoachState } from './useAboutCoachState';
 
 beforeEach(() => {
   localStorage.clear();
-  useCoachStore.setState({ ...toCoachState(null), returnTo: null });
+  useCoachStore.setState({ ...toCoachState(null), keyStatus: 'ready', returnTo: null });
 });
 
 describe('useAboutCoachState', () => {
@@ -15,6 +15,14 @@ describe('useAboutCoachState', () => {
     act(() => result.current.getStarted());
     expect(useCoachStore.getState().aboutSeen).toBe(true);
     act(() => void useCoachStore.setState({ apiKey: 'sk-ant-one' }));
+    expect(result.current.showGetStarted).toBe(false);
+  });
+
+  it('does not offer Get started while the key is being read or could not be', () => {
+    useCoachStore.setState({ keyStatus: 'loading' });
+    const { result } = renderHook(() => useAboutCoachState());
+    expect(result.current.showGetStarted).toBe(false);
+    act(() => void useCoachStore.setState({ keyStatus: 'error' }));
     expect(result.current.showGetStarted).toBe(false);
   });
 });

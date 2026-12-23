@@ -29,7 +29,8 @@ const ERRORS: Partial<Record<KeyStatus, string>> = {
 
 /** One cheap call checks the key; only a key Anthropic accepted is saved. */
 export function useKeyScreenState(): KeyScreenState {
-  const [replacing] = React.useState(() => useCoachStore.getState().apiKey !== null);
+  // Live, so a reload straight onto this screen says Replace once the key has been read.
+  const replacing = useCoachStore(s => s.apiKey !== null);
   const { leftHanded } = useSettings();
   const [value, setValue] = React.useState('');
   const [status, setStatus] = React.useState<KeyStatus>('idle');
@@ -43,6 +44,7 @@ export function useKeyScreenState(): KeyScreenState {
   React.useEffect(() => () => abortRef.current?.abort(), []);
   const submit = React.useCallback(() => {
     if (!key || status === 'checking') return;
+    const wasReplacing = replacing;
     setStatus('checking');
     // Only the latest check may save: a resubmit abandons the one before it.
     abortRef.current?.abort();
@@ -56,7 +58,7 @@ export function useKeyScreenState(): KeyScreenState {
           () => {
             const { returnTo, reopenChat } = useCoachStore.getState();
             setReturnTo(null);
-            showToast(replacing ? strings.replacedToast : strings.savedToast);
+            showToast(wasReplacing ? strings.replacedToast : strings.savedToast);
             location.hash = returnTo ?? '#/more/coach';
             if (reopenChat) requestOpenCoach(null);
           },

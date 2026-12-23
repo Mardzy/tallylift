@@ -15,7 +15,7 @@ import {
 
 beforeEach(() => {
   localStorage.clear();
-  useCoachStore.setState({ ...toCoachState(null), returnTo: null });
+  useCoachStore.setState({ ...toCoachState(null), keyStatus: 'ready', returnTo: null });
 });
 
 describe('toCoachState', () => {

@@ -10,7 +10,7 @@ vi.mock('../../toast', () => ({ showToast: vi.fn() }));
 
 beforeEach(() => {
   localStorage.clear();
-  useCoachStore.setState({ ...toCoachState(null), returnTo: null });
+  useCoachStore.setState({ ...toCoachState(null), keyStatus: 'ready', returnTo: null });
   vi.mocked(showToast).mockClear();
 });
 
@@ -19,6 +19,15 @@ describe('useCoachScreenState', () => {
     const { result } = renderHook(() => useCoachScreenState());
     expect(result.current.hasKey).toBe(false);
     expect(result.current.statusTitle).toBe('Not set up');
+  });
+
+  it('does not say Not set up while the key is being read, or when the device could not read it', () => {
+    useCoachStore.setState({ keyStatus: 'loading' });
+    const { result } = renderHook(() => useCoachScreenState());
+    expect(result.current.statusTitle).toBe(strings.checking);
+    act(() => void useCoachStore.setState({ keyStatus: 'error' }));
+    expect(result.current.statusTitle).toBe(strings.keyUnavailable);
+    expect(result.current.statusText).toBe(strings.statusKeyUnavailable);
   });
 
   it('is Ready with the model and the last four characters of the key', () => {

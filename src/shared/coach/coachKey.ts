@@ -29,35 +29,56 @@ function dropLegacyKey(): void {
   }
 }
 
+// Counts saves and removes, so a slow load that answers after the person changed the key does not put its old answer back.
+let changes = 0;
+
+/** How long the screens wait for the keystore, as the GitHub token's load does (#315). */
+export const KEY_LOAD_TIMEOUT_MS = 3000;
+
 /**
  * Read the key from the secret store into memory, moving an older localStorage key there first. A key already in the
  * store wins over an old one. When the store fails the old key stays in localStorage (the coach store keeps writing it back) and `keyStatus` becomes `error`.
  */
 export async function loadCoachKey(): Promise<void> {
-  const store = getSecretStore();
+  // A keystore that never answers must not leave the screens waiting: after a few seconds the status is `error`, and a
+  // late answer still lands.
+  const timer = setTimeout(() => {
+    if (useCoachStore.getState().keyStatus === 'loading') useCoachStore.setState({ keyStatus: 'error' });
+  }, KEY_LOAD_TIMEOUT_MS);
+  const startedAt = changes;
   try {
+    const store = getSecretStore();
     let key = await store.get('anthropicKey');
+    if (changes !== startedAt) return;
     const legacy = readLegacyKey();
     if (legacy && !key) {
       await store.set('anthropicKey', legacy);
+      if (changes !== startedAt) return;
       key = legacy;
     }
     dropLegacyKey();
     useCoachStore.setState({ apiKey: key, keyStatus: 'ready' });
   } catch {
-    useCoachStore.setState({ keyStatus: 'error' });
+    if (changes === startedAt) useCoachStore.setState({ keyStatus: 'error' });
+  } finally {
+    clearTimeout(timer);
   }
 }
 
 /** Save a key that has been checked. Rejects with a SecretStoreError when the store fails. */
 export async function saveKey(key: string): Promise<void> {
   const value = key.trim();
+  changes++;
   await getSecretStore().set('anthropicKey', value);
+  // Whatever load failed earlier, an old copy must not come back on the next launch.
+  dropLegacyKey();
   useCoachStore.setState({ apiKey: value || null, keyStatus: 'ready' });
 }
 
 /** Forget the key. The model and the About flag stay. Rejects with a SecretStoreError when the store fails. */
 export async function removeKey(): Promise<void> {
+  changes++;
   await getSecretStore().remove('anthropicKey');
+  dropLegacyKey();
   useCoachStore.setState({ apiKey: null });
 }
