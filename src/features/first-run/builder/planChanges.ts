@@ -8,14 +8,19 @@ export function uniqueName(plan: Plan, base: string): string {
   return name;
 }
 
-/** The plan with one session replaced; when it was renamed, the rotation follows. */
+/**
+ * The plan with one session replaced; when it was renamed, the rotation follows. While another session has the same
+ * name the rotation can't tell which one its places mean, so it stays as it is.
+ */
 export function replaceSession(plan: Plan, index: number, session: PlanSession): Plan {
   const old = plan.sessions[index];
   if (!old) return plan;
+  const shared = plan.sessions.some((s, i) => i !== index && s.name === old.name);
+  const follow = old.name !== session.name && !shared;
   return {
     ...plan,
     sessions: plan.sessions.map((s, i) => (i === index ? session : s)),
-    rotation: old.name === session.name ? plan.rotation : plan.rotation.map(r => (r === old.name ? session.name : r)),
+    rotation: follow ? plan.rotation.map(r => (r === old.name ? session.name : r)) : plan.rotation,
   };
 }
 
@@ -49,7 +54,10 @@ export function removeSession(plan: Plan, index: number): Plan {
   return {
     ...plan,
     sessions: plan.sessions.filter((_, i) => i !== index),
-    rotation: plan.rotation.filter(r => r !== gone.name),
+    // Another session with the same name keeps its places: the rotation only knows names.
+    rotation: plan.sessions.some((s, i) => i !== index && s.name === gone.name)
+      ? plan.rotation
+      : plan.rotation.filter(r => r !== gone.name),
   };
 }
 

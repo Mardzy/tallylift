@@ -4,6 +4,8 @@ import { Answer } from './Answer';
 import { CancelledLine } from './CancelledLine';
 import { ChatNotice } from './ChatNotice';
 import { ConfirmCard } from './ConfirmCard';
+import { DeleteCard } from './DeleteCard';
+import { isDelete } from './deleteText';
 import type { ChatItem } from './items';
 import { SplitCard } from './SplitCard';
 import { UserMessage } from './UserMessage';
@@ -24,8 +26,10 @@ export function renderItem(item: ChatItem): React.ReactNode {
     case 'action':
       return <ActionLine key={item.key} item={item} />;
     case 'proposal':
-      if (item.state === 'waiting')
+      if (item.state === 'waiting') {
+        if (isDelete(item.calls)) return <DeleteCard key={item.key} item={item} />;
         return isSplit(item) ? <SplitCard key={item.key} item={item} /> : <ConfirmCard key={item.key} item={item} />;
+      }
       return item.state === 'applied' ? null : <CancelledLine key={item.key} item={item} />;
     case 'error':
     case 'stepLimit':
