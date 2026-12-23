@@ -1,0 +1,118 @@
+# Set up GitHub sync with a private repository
+
+GitHub sync keeps a copy of your training files in a GitHub repository, so they outlive the phone and your coach chats
+can read them. This page is the step-by-step. How the sync works inside (queue, conflicts, checks) is in
+[the GitHub sync reference](github-sync.md).
+
+**Use a private repository.** The files include your profile, bodyweight and measurements, and GitHub keeps every earlier
+version in the repository's history. In a public repository anyone can read all of it, and deleting something in
+TallyLift does not remove it from the history. TallyLift works with a public repository, but don't.
+
+You need a GitHub account. The whole setup takes about five minutes.
+
+## 1. Create the private repository
+
+Skip this if you already have a repository for your coach plugin data (for example `training`): use that one.
+
+1. On github.com, open the **+** menu at the top right and choose **New repository**.
+2. **Repository name:** anything, for example `training`.
+3. Choose **Private**.
+4. Tick **Add a README file**. This matters: TallyLift needs the branch to exist, and a completely empty repository has
+   no branch yet. Connect then says `The repository has no branch called "main".` The README can stay; TallyLift only
+   touches its own files (`.coach.json`, `exercises.md`, `exercises.app.json`, `gym.md` and `athletes/…`).
+5. Click **Create repository**.
+
+The default branch is `main`, which is what TallyLift fills in. If yours is named something else, type that name in
+the **Branch** box later.
+
+## 2. Create a fine-grained token
+
+The token is the password TallyLift uses for this one repository. Make it as narrow as GitHub allows.
+
+1. On github.com, click your profile picture, then **Settings**.
+2. In the left sidebar, click **Developer settings**, then **Personal access tokens**, then **Fine-grained tokens**.
+   (Direct link: <https://github.com/settings/personal-access-tokens/new>.)
+3. Click **Generate new token**.
+4. **Token name:** for example `TallyLift sync`.
+5. **Expiration:** choose a date. 90 days or a year is a good choice (see [When the token expires](#when-the-token-expires)).
+   A token that never expires is a standing risk if the phone is ever lost.
+6. **Resource owner:** your own account (where you made the repository).
+7. **Repository access:** choose **Only select repositories**, then pick your repository in the **Selected
+   repositories** list. Don't choose **All repositories**.
+8. Under **Permissions**, open **Repository permissions** and set **Contents** to **Read and write**. Leave every other
+   permission at **No access**. GitHub adds **Metadata: Read-only** by itself; that is expected and needed.
+9. Click **Generate token**, then copy the token. It starts with `github_pat_` and GitHub shows it only once. Keep the
+   page open until you have pasted it into TallyLift.
+
+Don't use a classic token (`ghp_…`, under **Tokens (classic)**). It reaches every repository you own, so TallyLift
+refuses it.
+
+If the repository belongs to an organization, pick the organization as **Resource owner**. Some organizations block
+fine-grained tokens or hold them until an owner approves them; ask an owner if the token is shown as pending.
+
+## 3. Connect in TallyLift
+
+1. Open **More > GitHub sync**. (On the first-run screen, **Sync with GitHub** opens the same form.)
+2. **Repository:** `your-username/training`, or paste the repository's github.com address.
+3. **Branch:** `main`.
+4. **Token:** paste the token.
+5. Tap **Connect**.
+
+TallyLift checks that it can see the repository and the branch, and that the token can write (it creates an empty
+object on GitHub that no commit refers to; nothing visible changes). If a check fails, nothing is saved and the screen
+says why:
+
+| Message | What to do |
+|---|---|
+| That's a classic token… | Make a fine-grained token (step 2) |
+| GitHub didn't accept that token. Check it was copied in full and hasn't expired. | Copy it again from the start, or make a new one |
+| Can't see owner/repo. Check the name, and that the token has access to that repository. | Fix the name, or add the repository under the token's **Repository access** |
+| The repository has no branch called "main". | Tick **Add a README file** (step 1), or type the branch's real name |
+| That token can read the repository but not write to it. Give it Contents: Read and write. | Edit the token's **Contents** permission to **Read and write** |
+| Can't reach GitHub. | Check your connection and try again |
+
+## 4. Check that it works
+
+- The sync screen says **Everything is synced.** and a **Last synced** time.
+- Log a set in TallyLift, then tap **Sync now** on the sync screen. On GitHub, open the repository's **Commits**: a
+  commit such as `Log 2026-12-23 (TallyLift, Android)` appears, and your files are under `athletes/`.
+
+TallyLift also syncs by itself: when it starts, when it goes to the background, ten minutes after your last change,
+and when the phone comes back online. Logging a set never waits for the network.
+
+## When the token expires
+
+An expired token stops syncing; nothing is lost. The sync screen shows a red message with GitHub's own words (for
+example `GitHub 401: Bad credentials`), and your changes stay on the phone, queued. GitHub may email you before a token
+expires, but don't count on it: put the date in your calendar.
+
+To replace it:
+
+1. Make a new token (step 2). You can reuse the name.
+2. In TallyLift, open **More > GitHub sync** and tap **Disconnect**. This removes only the token from the phone. Your
+   data on GitHub is not touched, and waiting changes stay on the phone.
+3. Open **More > GitHub sync** again, enter the same repository and branch, paste the new token, and tap **Connect**.
+   TallyLift picks up where it left off and pushes the waiting changes.
+
+## Revoke access
+
+If the phone is lost, or you no longer want sync:
+
+1. On github.com: **Settings > Developer settings > Personal access tokens > Fine-grained tokens**, then **Delete**
+   next to the token. This works at once, for any device that holds the token.
+2. In TallyLift, **More > GitHub sync > Disconnect** removes the token from the phone. Do this too, so the app stops
+   trying.
+
+Deleting the token does not delete your files from the repository. To remove them, delete the files or the repository
+on GitHub (the history keeps old versions until the repository itself is deleted).
+
+## What is stored where
+
+| What | Where |
+|---|---|
+| The token | The Android Keystore (the macOS Keychain on a Mac). Never in your training files, the export zip, or the repository |
+| Repository name and branch | On the device, in the app's own storage |
+| A working copy of your files and the queue of changes waiting to sync | On the device, in the app's own storage |
+| Your files | In the repository, as plain markdown |
+
+More on the key storage: [Secret storage](native/secret-storage.md).

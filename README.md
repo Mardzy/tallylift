@@ -37,6 +37,7 @@ TallyLift installs on Android from a file on the GitHub Releases page. The first
 
 - [How to install and update TallyLift](docs/install.md): install it once, then update by hand or let Obtainium do it.
 - [Your first week with TallyLift](docs/using.md): from the first screen to a logged workout.
+- [Set up GitHub sync with a private repository](docs/sync-setup.md): a backup that outlives the phone.
 
 ## Privacy
 

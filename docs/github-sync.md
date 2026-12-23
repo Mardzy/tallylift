@@ -3,6 +3,8 @@
 TallyLift can keep its data in a GitHub repository, the same one the coach plugin commits to (for example
 `training`). Decided in `docs/native/android-folder-access.md` (option C on top of A). Issue #16.
 
+Setting it up with a private repository, step by step: [sync-setup.md](sync-setup.md).
+
 ## How it works
 
 - **Local first.** Every read and write goes to a local copy: Tauri app storage (`<appData>/github`) on Android and
