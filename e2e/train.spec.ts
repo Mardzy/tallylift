@@ -711,7 +711,7 @@ test.describe('Performance with two years of data', { tag: ['@train', '@perf'] }
   test('cold start to Train', async ({ page }) => {
     const ms = await time(
       () => page.goto('/'),
-      () => expect(page.locator('h3')).toBeVisible(),
+      () => expect(heading(page)).toBeVisible(),
     );
     report('cold start to Train', ms);
     expect(ms).toBeLessThan(BUDGET_MS.coldStart);
@@ -719,7 +719,7 @@ test.describe('Performance with two years of data', { tag: ['@train', '@perf'] }
 
   test('Results with the whole history', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('h3')).toBeVisible();
+    await expect(heading(page)).toBeVisible();
     const ms = await time(
       () => nav(page).getByRole('link', { name: 'Results' }).click(),
       () => expect(page.getByRole('main').locator(`a[href="#/history/${newest}"]`).first()).toBeVisible(),
@@ -730,7 +730,7 @@ test.describe('Performance with two years of data', { tag: ['@train', '@perf'] }
 
   test('a day from two years ago', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('h3')).toBeVisible();
+    await expect(heading(page)).toBeVisible();
     const ms = await time(
       () => page.evaluate(day => (location.hash = `#/history/${day}`), oldest),
       () => expect(page.getByRole('region', { name: 'Past workout' })).toBeVisible(),
@@ -741,7 +741,7 @@ test.describe('Performance with two years of data', { tag: ['@train', '@perf'] }
 
   test('the exercise library', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('h3')).toBeVisible();
+    await expect(heading(page)).toBeVisible();
     const ms = await time(
       () => more(page, /^Exercises/),
       () => expect(page.getByRole('status').filter({ hasText: 'exercises' })).toContainText(/\d+ of \d+ exercises/),

@@ -1,6 +1,6 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { mockChat } from './chat-mock';
-import { appHooks, clearErrors, more } from './helpers';
+import { appHooks, clearErrors, more, heading } from './helpers';
 
 // Silo: the AI coach. This file holds its settings part (#127), its sheet and side panel (#168), its conversation (#174), its action line and Undo (#175), its confirm card (#176), its delete card (#177), its session and rotation cards (#179), its batch card (#180) and its button (#130).
 // Run alone with `pnpm e2e --grep @chat`. api.anthropic.com is always mocked: no real call, no real key.
@@ -682,7 +682,7 @@ test.describe('AI coach button', { tag: '@chat' }, () => {
     expect(after).toContain('80');
     await page.getByRole('button', { name: 'Close' }).click();
     await tab(page, 'Train').click();
-    await expect(page.locator('h3')).toContainText('Underhand Lat Pulldown');
+    await expect(heading(page)).toContainText('Underhand Lat Pulldown');
     await expect(page.locator('table tbody tr').first()).toContainText('80');
   });
 });
