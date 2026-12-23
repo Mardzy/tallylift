@@ -47,27 +47,7 @@ jobs:
             cp scripts/ci-affected.ts "$RUNNER_TEMP/ci-affected.ts"
             echo package.json > changed.txt   # not a PR, or the base has no script yet: run everything
           fi
-          node "$RUNNER_TEMP/ci-affected.ts" < changed.txt > affected.json
-          node -e '
-            const a = require("./affected.json");
-            const out = ["app", "visual", "cargo"].map((k) => `${k}=${a[k]}`);
-            // Few jobs, not one per silo: each job costs about 40 s of container start and install, and the repo has
-            // 20 runner slots shared by every PR. Each bucket runs its silos one after another (docs/ci.md).
-            const buckets = [["@train", "@results"], ["@shell", "@profile", "@chat"],
-              ["@library", "@splits", "@first-run", "@github-sync", "untagged"]];
-            const groups = buckets.map((b, i) => ({ name: `group-${i + 1}`, tags: b.filter((t) => a.e2e.includes(t)) }))
-              .filter((g) => g.tags.length > 0)
-              .map((g) => ({ name: g.name, silos: g.tags.join(" ") }));
-            const known = buckets.flat();
-            const extra = a.e2e.filter((t) => !known.includes(t));
-            if (extra.length) groups.push({ name: "group-extra", silos: extra.join(" ") });
-            out.push(`e2e=${JSON.stringify(groups)}`);
-            require("fs").appendFileSync(process.env.GITHUB_OUTPUT, out.join("\n") + "\n");
-            const summary = ["### Jobs this PR runs", "", `- typecheck, unit, build: ${a.app}`, `- e2e: ${a.e2e.join(", ") || "none"}`,
-              `- visual: ${a.visual}`, `- cargo check: ${a.cargo}`, "", "<details><summary>Why</summary>", "", ...a.reasons.map((r) => `- ${r}`), "", "</details>"];
-            require("fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary.join("\n") + "\n");
-            console.log(JSON.stringify(a, null, 2));
-          '
+          node "$RUNNER_TEMP/ci-affected.ts" --github < changed.txt
 
   # The cheap checks in one job: a runner, a checkout and a pnpm install for all of them, instead of five jobs each
   # waiting in the queue (#326). Every step runs even after an earlier one failed, so one run shows every failure;

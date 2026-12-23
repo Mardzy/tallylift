@@ -103,9 +103,9 @@ as a peer yet, so they load through `@eslint/compat`'s `fixupPluginRules`.
 ## e2e tests and silo tags
 
 Each silo's spec tags its `describe` with its silo (`{ tag: "@train" }`). The `changes` job puts the tags in three
-buckets (the `buckets` list in its script step in `check.yml`) and the `e2e` job runs one bucket per matrix entry, one step
+buckets (`E2E_BUCKETS` in `scripts/ci-affected.ts`) and the `e2e` job runs one bucket per matrix entry, one step
 per silo, so the log names the silo that failed. A spec with none of the tags runs as `untagged` in the third bucket. To
-give a new silo a tag, add it to a bucket and to `SILOS` in `check.yml`. `@smoke` is in `SILOS` but not in a bucket: the
+give a new silo a tag, add it to `E2E_BUCKETS` and to `SILOS` in `check.yml`. `@smoke` is in `SILOS` but not in a bucket: the
 `smoke` step of the `checks` job runs it on every PR. Keep it to one fast test; behaviour detail belongs in the silo specs.
 
 The e2e and visual jobs run in `mcr.microsoft.com/playwright:v1.66.0-noble`, which ships Chromium and its system
