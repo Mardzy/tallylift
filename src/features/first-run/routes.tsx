@@ -1,7 +1,7 @@
 import exercises from '../../../exercises.json';
 import type { ExerciseNames } from '../../../lib/types';
 import type { Route } from '../../routes';
-import Wizard from '../../Wizard';
+import { Builder } from './builder/Builder';
 
 const library = exercises as ExerciseNames;
 
@@ -11,6 +11,6 @@ export const routes: Route[] = [
     path: 'build',
     tab: 'more',
     parent: () => '#/splits',
-    render: c => <Wizard store={c.store} library={library} revision={c.revision} onChanged={c.onChanged} />,
+    render: c => <Builder store={c.store} library={library} onChanged={c.onChanged} />,
   },
 ];

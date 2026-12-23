@@ -25,6 +25,8 @@ const useStyles = makeStyles({
   mirrored: { textAlign: 'right' },
   names: { display: 'flex', flexDirection: 'column', rowGap: tokens.spacingVerticalM },
   link: { alignSelf: 'stretch' },
+  group: { display: 'flex', flexDirection: 'column', rowGap: tokens.spacingVerticalS },
+  list: { margin: tokens.spacingVerticalNone, paddingInlineStart: tokens.spacingHorizontalXXL },
   block: {
     display: 'flex',
     flexDirection: 'column',
@@ -46,6 +48,8 @@ export function useBuilderStyles(props: { mirrored?: boolean; className?: string
     step: s.step,
     names: s.names,
     link: s.link,
+    group: s.group,
+    list: s.list,
     block: s.block,
   };
 }

@@ -192,7 +192,7 @@ const SHOTS: Shot[] = [
     open: async page => {
       await goto(page, 'build');
       await page.getByRole('radio', { name: /not sure yet/ }).click();
-      await expect(page.locator('header')).toContainText('Step 2 of 3');
+      await expect(page.getByText('Step 2 of 3')).toBeVisible();
     },
   },
   {
@@ -203,7 +203,7 @@ const SHOTS: Shot[] = [
       await goto(page, 'build');
       await page.getByRole('radio', { name: /not sure yet/ }).click();
       await page.getByRole('button', { name: 'Next' }).click();
-      await expect(page.locator('header')).toContainText('Step 3 of 3');
+      await expect(page.getByText('Step 3 of 3')).toBeVisible();
     },
   },
   // Silo 6: profile and settings

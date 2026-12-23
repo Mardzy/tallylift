@@ -39,6 +39,12 @@ describe('replaceSession', () => {
     expect(next.rotation).toBe(plan.rotation);
     expect(next.sessions[1]?.slots).toHaveLength(1);
   });
+  it('leaves the rotation alone while another session has the same name', () => {
+    const twins: Plan = { ...plan, sessions: [plan.sessions[0]!, { ...plan.sessions[1]!, name: 'Push' }] };
+    const next = replaceSession(twins, 0, { ...twins.sessions[0]!, name: 'Upper' });
+    expect(next.sessions.map(s => s.name)).toEqual(['Upper', 'Push']);
+    expect(next.rotation).toBe(twins.rotation);
+  });
   it('ignores a session that is not there', () => {
     expect(replaceSession(plan, 5, plan.sessions[0]!)).toBe(plan);
   });

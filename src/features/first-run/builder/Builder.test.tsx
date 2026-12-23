@@ -1,13 +1,24 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearDraft, loadDraft } from '../../../shared/onboarding';
 import { setSettings } from '../../../shared/settings';
 import { stubNoAnimation } from '../../../ui/noAnimation';
 import exercises from '../../../../exercises.json';
 import type { ExerciseNames } from '../../../../lib/types';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { createFsStore } from '../../../../lib/store/fs-store';
+import { memoryFs } from '../../../../lib/store/memory-fs';
 import { Builder } from './Builder';
 
 const library = exercises as ExerciseNames;
+const store = createFsStore(memoryFs({ '.coach.json': JSON.stringify({ default_athlete: 'paul' }) }), library);
+const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const show = () =>
+  render(
+    <QueryClientProvider client={client}>
+      <Builder store={store} library={library} onChanged={() => undefined} />
+    </QueryClientProvider>,
+  );
 
 beforeAll(stubNoAnimation);
 beforeEach(() => {
@@ -25,7 +36,7 @@ const choose = (name: RegExp) => fireEvent.click(screen.getByRole('radio', { nam
 
 describe('Builder', () => {
   it('first step: asks how you want to train, with no Back, and goes on when you choose', () => {
-    render(<Builder library={library} />);
+    show();
     expect(screen.getByRole('heading', { level: 1, name: 'Build my split' })).toBeTruthy();
     expect(screen.getByText('Step 1 of 4')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
@@ -37,7 +48,7 @@ describe('Builder', () => {
   });
 
   it('sessions: the count and the names change the saved draft, and Back returns', () => {
-    render(<Builder library={library} />);
+    show();
     choose(/Build my own/);
     expect(screen.getByText('Step 2 of 4')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'More sessions' }));
@@ -51,7 +62,7 @@ describe('Builder', () => {
   });
 
   it('Save and exit keeps the draft', () => {
-    render(<Builder library={library} />);
+    show();
     choose(/Build my own/);
     const exit = screen.getByRole('link', { name: 'Save and exit' });
     expect(exit.getAttribute('href')).toBe('#/today');
@@ -59,7 +70,7 @@ describe('Builder', () => {
   });
 
   it('Discard draft asks first, and Cancel keeps it', async () => {
-    render(<Builder library={library} />);
+    show();
     choose(/Build my own/);
     fireEvent.click(screen.getByRole('button', { name: 'Discard draft' }));
     expect(await screen.findByText('Discard this draft?')).toBeTruthy();
@@ -69,7 +80,7 @@ describe('Builder', () => {
   });
 
   it('Discard throws the draft away and leaves', async () => {
-    render(<Builder library={library} />);
+    show();
     choose(/Build my own/);
     fireEvent.click(screen.getByRole('button', { name: 'Discard draft' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Discard' }));
@@ -79,13 +90,13 @@ describe('Builder', () => {
 
   describe('edit step', () => {
     const ownSplit = () => {
-      render(<Builder library={library} />);
+      show();
       choose(/Build my own/);
       fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     };
 
     it('full body opens the edit step with the split, its sessions and the rotation', () => {
-      render(<Builder library={library} />);
+      show();
       choose(/not sure yet/);
       expect(screen.getByText('Step 2 of 3')).toBeTruthy();
       expect((screen.getByLabelText('Split name') as HTMLInputElement).value).toBe('Full body');
@@ -96,7 +107,7 @@ describe('Builder', () => {
     });
 
     it('your own split opens it with the names from the step before, and no exercises yet', () => {
-      render(<Builder library={library} />);
+      show();
       choose(/Build my own/);
       fireEvent.change(screen.getByLabelText('Session 1 name'), { target: { value: 'Push' } });
       fireEvent.click(screen.getByRole('button', { name: 'Next' }));
@@ -112,7 +123,7 @@ describe('Builder', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Add session' }));
       expect(screen.getByRole('region', { name: 'Session 4' })).toBeTruthy();
       fireEvent.click(
-        within(screen.getByRole('region', { name: 'Session 1' })).getByRole('button', { name: 'Duplicate session' }),
+        within(screen.getByRole('region', { name: 'Session 1' })).getByRole('button', { name: /^Duplicate session / }),
       );
       expect(screen.getByRole('region', { name: 'Session 5' })).toBeTruthy();
       expect(loadDraft()?.plan?.sessions.map(s => s.name)).toEqual([
@@ -135,11 +146,11 @@ describe('Builder', () => {
     it('Remove session asks first; Cancel keeps it, Remove takes it out', async () => {
       ownSplit();
       const first = within(screen.getByRole('region', { name: 'Session 1' }));
-      fireEvent.click(first.getByRole('button', { name: 'Remove session' }));
+      fireEvent.click(first.getByRole('button', { name: /^Remove session / }));
       expect(await screen.findByText('Remove Session 1?')).toBeTruthy();
       fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
       expect(loadDraft()?.plan?.sessions).toHaveLength(3);
-      fireEvent.click(first.getByRole('button', { name: 'Remove session' }));
+      fireEvent.click(first.getByRole('button', { name: /^Remove session / }));
       fireEvent.click(await screen.findByRole('button', { name: 'Remove' }));
       expect(loadDraft()?.plan?.sessions.map(s => s.name)).toEqual(['Session 2', 'Session 3']);
     });
@@ -150,6 +161,38 @@ describe('Builder', () => {
       fireEvent.change(second.getByLabelText('Session name'), { target: { value: 'Session 1' } });
       expect(screen.getAllByText('Two sessions are called "Session 1"').length).toBeGreaterThan(0);
       expect((screen.getByRole('button', { name: 'Next' }) as HTMLButtonElement).disabled).toBe(true);
+    });
+  });
+
+  describe('check step', () => {
+    const toCheck = () => {
+      show();
+      choose(/not sure yet/);
+      fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    };
+
+    it('shows the sets per muscle group and a note for the groups with none', () => {
+      toCheck();
+      expect(screen.getByText('Step 3 of 3')).toBeTruthy();
+      expect(within(screen.getByRole('region', { name: 'Sets per round' })).getByText(/^chest: \d+$/)).toBeTruthy();
+      const notes = screen.getByRole('region', { name: 'Notes' });
+      expect(within(notes).getByText('You can change any of this later in Splits.')).toBeTruthy();
+      expect(within(notes).queryByText(/kept in Saved splits/)).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Next' })).toBeNull();
+    });
+
+    it('Back returns to the edit step', () => {
+      toCheck();
+      fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+      expect(screen.getByText('Step 2 of 3')).toBeTruthy();
+    });
+
+    it('Start this split writes the split, clears the draft and goes to Train', async () => {
+      toCheck();
+      fireEvent.click(screen.getByRole('button', { name: 'Start this split' }));
+      await waitFor(() => expect(location.hash).toBe('#/today'));
+      expect(loadDraft()).toBeNull();
+      expect(await store.readProgramMd('paul')).toContain('Full body');
     });
   });
 });
