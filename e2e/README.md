@@ -23,7 +23,7 @@ the literal text is what catches an unintended wording change.
 
 | Spec | Tag | Silo |
 |---|---|---|
-| `train.spec.ts` | `@train` | 3 Train: log a workout |
+| `train.spec.ts` | `@train` | 3 Train: log a workout. Its last describe (`@perf`) times four screens on two years of data with a slowed CPU, against `perf-budgets.ts` ([how](../docs/development.md#performance-check)) |
 | `results.spec.ts` | `@results` | 4 Results and past days |
 | `library.spec.ts` | `@library` | 5 Exercise library |
 | `splits.spec.ts` | `@splits` | 5 Splits and rotation |

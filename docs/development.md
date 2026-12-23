@@ -76,6 +76,25 @@ leaves the page. `decorators: flowDecoratorsWith(withChatMock([{ text: 'Logged.'
 (fake) key so the coach opens ready; `{ key: false }` leaves it out for the no-key screens. The mock and the reply shape
 (`CannedReply`) live in `src/shared/testing/chatMock.ts`, shared with `e2e/chat-mock.ts`; do not copy them.
 
+## Performance check
+
+Two years of made-up training (four sessions a week, eight exercises each, a weekly review: about 520 files) is the size
+the app has to stay quick on. `scripts/make-big-sample.ts` makes it, the same every time:
+
+| Command | What |
+|---|---|
+| `node scripts/make-big-sample.ts <dir>` | Write the folder to `<dir>`, to open on a phone or the desktop app |
+| `pnpm e2e --grep @perf` | Time four screens in the browser demo seeded with it, Chromium's CPU slowed 4 times (the last describe of `e2e/train.spec.ts`) |
+| `PERF_WEEKS=2 pnpm e2e --grep @perf` | The same timings on a two-week folder: what the data costs, apart from what the app costs |
+| `pnpm test test/sync-perf` | The GitHub sync's tree compare on 1,000 files against an in-memory GitHub |
+
+The budgets are in `e2e/perf-budgets.ts` (screens) and at the top of `test/sync-perf.test.ts` (sync). A budget is 2.5 times
+today's quiet measurement, because it runs on main and a busy CI runner must not turn it red, so it catches an order-of-magnitude regression, not noise. Lower a budget when a fix
+lands; raise one only with the reason in the PR. Each timing is also written to the test's annotations (`perf`), so the HTML
+report shows the numbers. The e2e timings run against `pnpm dev`, so a cold start includes Vite compiling modules; the spec
+visits every screen once first to warm that up. They use the browser demo's in-memory files, not the phone's file system: a
+phone number needs the app on the phone, from the smoke checklist.
+
 ## Not yet built
 
 Gym profiles.
