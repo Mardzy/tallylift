@@ -42,4 +42,13 @@ describe('AboutScreen', () => {
     expect(region.textContent).toMatch(/at your own risk/);
     expect(region.textContent).toMatch(/Limit of liability/);
   });
+
+  it('says what leaves the device: sync, the AI coach, and no analytics', () => {
+    render(<AboutScreen back={null} />);
+    const region = screen.getByRole('region', { name: 'What leaves your device' });
+    expect(region.textContent).toMatch(/GitHub repository you choose/);
+    expect(region.textContent).toMatch(/your own Anthropic key/);
+    expect(region.textContent).toMatch(/secure storage of your device/);
+    expect(region.textContent).toMatch(/no analytics/);
+  });
 });

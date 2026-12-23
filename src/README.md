@@ -63,7 +63,7 @@ Each silo owns its files; see [CONTRIBUTING.md](../CONTRIBUTING.md) for how silo
 | 1 Data and storage | `data/hooks.tsx`, `data/source.ts`, `data/sample.ts` |
 | 3 Train | `features/train/` (Train, Log a workout, Quick add) |
 | 4 Results and review | `features/results/` (the list, the days and the review) |
-| 5 Library, splits, first run | `SessionsScreen.tsx` (Splits), `Wizard.tsx`, `PopularSplits.tsx`, `draft.ts`, `FirstRun.tsx`, `Onboarding.tsx` |
+| 5 Library, splits, first run | `SessionsScreen.tsx` (Splits), `features/first-run/` (welcome, start and the split builder), `shared/onboarding/` (the draft), `PopularSplits.tsx`, `FirstRun.tsx`, `Onboarding.tsx` |
 | 6 Profile, settings, units | `features/profile/` (Profile and Settings), `settings.ts`, `useDarkMode.ts`, `theme.ts` |
 | 7 App shell | `app/shell/` (bar, rail, sidebar, Back), `features/more/`, `features/about/`, `routes.tsx`, `Page.tsx`, `toast.tsx`, `ConfirmDialog.tsx`, `components/Header.tsx`, `components/IconButton.tsx` |
 | 8 Native shell | `data/tauri-fs.ts` |

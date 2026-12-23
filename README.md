@@ -27,6 +27,20 @@ no account.
 - **Your files, not ours.** Workouts are plain markdown in a folder you pick (desktop) or in app storage (Android). No
   account, no server, nothing to export. Open them in any text editor, or let your coach read them.
 
+## Privacy
+
+This text is also in the app, under More > About > What leaves your device.
+
+**Your data stays in files.** Your workouts, splits and measurements are plain files on your device, or in the folder you pick. Nothing is sent anywhere unless you turn on one of the two features below.
+
+**GitHub sync.** If you turn on GitHub sync, TallyLift sends your training files to the GitHub repository you choose, and reads them back from it. It talks to nobody else.
+
+**AI coach.** If you add your own Anthropic key and use the AI coach, TallyLift sends your messages, and the training data its tools read to answer them, to Anthropic. You pay Anthropic with your own key. Without a key nothing is sent.
+
+**Your token and key.** Your GitHub token and Anthropic key are kept in the secure storage of your device. They are never written into your training files or the sync repository.
+
+**No analytics, no account.** TallyLift has no account, no server of its own, and no analytics or tracking.
+
 ## Disclaimer
 
 This text is also in the app, under More > About > Health and safety.
