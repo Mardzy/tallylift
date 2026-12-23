@@ -6,7 +6,7 @@ export const floatingButtonClassNames = { root: 'tl-FloatingButton' };
 const useBaseClassName = makeResetStyles({
   position: 'fixed',
   zIndex: floatingButtonLayer,
-  bottom: tokens.spacingVerticalXXL,
+  bottom: `calc(${tokens.spacingVerticalXXL} + env(safe-area-inset-bottom))`,
   backgroundColor: tokens.colorNeutralBackground1,
   border: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
   boxShadow: tokens.shadow8,

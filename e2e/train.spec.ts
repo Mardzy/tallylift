@@ -284,6 +284,12 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     await page.getByRole('button', { name: 'Log set 1' }).click();
     await expect(page.getByText(/^Rest 0:0\d$/)).toBeVisible();
     await expect(page.getByText('Set 2 · target 50 × 10')).toBeVisible();
+    const toast = (await page
+      .getByRole('button', { name: 'Undo' })
+      .locator('xpath=ancestor::*[@role="status"][1]')
+      .boundingBox())!;
+    const title = (await page.locator('.tl-TitleBar').first().boundingBox())!;
+    expect(toast.y).toBeGreaterThanOrEqual(title.y + title.height); // the toast is under the title bar (#591)
     await page.getByRole('button', { name: 'Undo' }).click();
     await expect(chip(page, 1)).toContainText('0/3');
     await expect(page.getByRole('button', { name: 'Log set 1' })).toBeVisible();

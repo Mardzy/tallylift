@@ -1,5 +1,5 @@
 import { makeResetStyles, makeStaticStyles, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
-import { bottomBarHeight, contentMaxWidth, tapTarget } from '../../ui';
+import { bottomBarHeight, contentMaxWidth, railWidth, tapTarget } from '../../ui';
 
 export const shellClassNames = { root: 'tl-Shell', content: 'tl-Shell__content' };
 
@@ -28,7 +28,12 @@ const useStyles = makeStyles({
   // Under 600 px the bar is fixed along the bottom, so the content stops above it.
   withBar: { paddingBottom: `calc(${bottomBarHeight} + env(safe-area-inset-bottom))` },
   // The AI coach's button sits over the bottom of the screens: the last row scrolls clear of it (the button and a gap each side).
-  lane: { paddingBottom: `calc(${tapTarget} + ${tokens.spacingVerticalXXL} + ${tokens.spacingVerticalXXL})` },
+  lane: {
+    paddingBottom: `calc(${tapTarget} + ${tokens.spacingVerticalXXL} + ${tokens.spacingVerticalXXL} + env(safe-area-inset-bottom))`,
+  },
+  // The rail is fixed, so the content makes room for it on its side.
+  railGap: { marginInlineStart: railWidth },
+  railGapMirrored: { marginInlineEnd: railWidth },
   laneWithBar: {
     paddingBottom: `calc(${bottomBarHeight} + env(safe-area-inset-bottom) + ${tapTarget} + ${tokens.spacingVerticalL} + ${tokens.spacingVerticalL})`,
   },
@@ -55,6 +60,7 @@ export function useShellStyles(props: {
       props.layout === 'bar' && classes.withBar,
       props.coachButton && (props.layout === 'bar' ? classes.laneWithBar : classes.lane),
       props.layout === 'rail' && classes.column,
+      props.layout === 'rail' && (props.mirrored ? classes.railGapMirrored : classes.railGap),
     ),
   };
 }

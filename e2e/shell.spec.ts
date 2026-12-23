@@ -323,6 +323,17 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       expect(main.width).toBeLessThanOrEqual(720);
     });
 
+    test('phone landscape: the rail stays at the top of the screen while the content scrolls (#589)', async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 844, height: 390 });
+      await expect(nav(page).getByRole('link')).toHaveText(['Train', 'Results', 'More']);
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      const b = await box(nav(page));
+      expect(b.y).toBe(0);
+      expect(b.height).toBeCloseTo(390, 0);
+    });
+
     test('1280 x 800: a sidebar with Train, Results and every More item, and no More item', async ({ page }) => {
       await page.setViewportSize({ width: 1280, height: 800 });
       await expect(nav(page).getByRole('link')).toHaveText(['Train', 'Results', ...MORE_ITEMS]);
