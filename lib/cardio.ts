@@ -7,7 +7,7 @@
 // class") and split out again when reading. What the app does not edit (rpe, zone, distance, time) is kept as written.
 // A day with only activities is `session: Cardio`, `status: done`, with no `## Actual`; the plugin never counts it
 // as a session. See lib/store/CONTRACT.md.
-import { fromLines, isEmptyDay, toLines } from './log-set.ts';
+import { fromLines, isEmptyDay, swapPlan, toLines } from './log-set.ts';
 import { isCardioOnlyLog, parseLog, section } from './parse-log.ts';
 
 export interface Activity {
@@ -56,6 +56,13 @@ export function activitiesOf(markdown: string): Activity[] {
     .slice(range[0] + 1, range[1])
     .map(l => (isItem(l) ? parseActivity(l) : null))
     .filter((a): a is Activity => a !== null);
+}
+
+/** The coach reads `name` back as typed: a name holding a duration or a dash ("Run 5min", "A — B") would not be. */
+export function nameReadsBack(name: string): boolean {
+  const n = name.trim();
+  const back = parseActivity(`- ${n} 1min`);
+  return back !== null && back.name === n && back.minutes === 1 && back.calories === null && back.note === '';
 }
 
 export type ActivityInput = Pick<Activity, 'name' | 'minutes'> & Partial<Pick<Activity, 'calories' | 'note'>>;
@@ -144,28 +151,13 @@ export function removeActivityFromLog(markdown: string, index: number): { text: 
   return { text, removed: hit.l };
 }
 
-/** The day's `## Cardio` and `## Notes` sections as written (heading included), in the coach's order. */
-function keptSections(lines: string[]): string[] {
-  const out: string[] = [];
-  for (const heading of [HEADING, NOTES_HEADING]) {
-    const at = lines.findIndex(l => heading.test(l));
-    if (at === -1) continue;
-    let end = lines.findIndex((l, i) => i > at && /^## /.test(l));
-    if (end === -1) end = lines.length;
-    const body = lines.slice(at, end);
-    while (body.length > 1 && !(body.at(-1) ?? '').trim()) body.pop();
-    out.push('', ...body);
-  }
-  return out;
-}
-
 /**
  * The planned session `plan` (a whole day file, from `planText`) put on a cardio-only day: the coach's own rule
- * (its `plan` skill adds `## Plan` and sets `status: planned`, keeping the cardio). The day's `## Cardio` and
- * `## Notes` come along as written. Null when the day is not cardio only.
+ * (its `plan` skill adds `## Plan` and sets `status: planned`, keeping the cardio). It is `swapPlan`, so everything
+ * else in the day stays as written (cardio, notes, other front matter and sections); only `session:`, `## Plan` and
+ * `status: done` (nothing logged yet, so not done) change. Null when the day is not cardio only.
  */
 export function planOverCardio(existing: string, plan: string): string | null {
   if (!isCardioOnlyLog(parseLog(existing))) return null;
-  const kept = keptSections(toLines(existing));
-  return fromLines([...toLines(plan), ...kept], existing);
+  return swapPlan(existing, plan).replace(/^status:\s*(["']?)done\1\s*$/m, 'status: planned');
 }

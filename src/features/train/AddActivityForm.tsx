@@ -21,29 +21,38 @@ export function AddActivityForm() {
   const onSave = useAddActivityContext(s => s.onSave);
   const classes = useAddActivityStyles({});
   const bad = (p: (typeof problems)[number]) => problems.includes(p);
+  const nameProblem = bad('name') ? text.problemName : bad('nameRead') ? text.problemNameRead : null;
   return (
     <div className={classes.root}>
       <Body1>{text.intro}</Body1>
-      <Field
-        label={text.nameLabel}
-        validationState={bad('name') ? 'error' : 'none'}
-        validationMessage={bad('name') ? text.problemName : null}
-      >
-        <Input value={form.name} onChange={onName} autoComplete="off" />
+      <Field label={text.nameLabel} validationState={nameProblem ? 'error' : 'none'} validationMessage={nameProblem}>
+        <Input value={form.name} onChange={onName} autoComplete="off" className={classes.input} />
       </Field>
       <Field
         label={text.minutesLabel}
         validationState={bad('minutes') ? 'error' : 'none'}
         validationMessage={bad('minutes') ? text.problemMinutes : null}
       >
-        <Input value={form.minutes} onChange={onMinutes} inputMode="numeric" autoComplete="off" />
+        <Input
+          value={form.minutes}
+          onChange={onMinutes}
+          inputMode="numeric"
+          autoComplete="off"
+          className={classes.input}
+        />
       </Field>
       <Field
         label={text.caloriesLabel}
         validationState={bad('calories') ? 'error' : 'none'}
         validationMessage={bad('calories') ? text.problemCalories : null}
       >
-        <Input value={form.calories} onChange={onCalories} inputMode="numeric" autoComplete="off" />
+        <Input
+          value={form.calories}
+          onChange={onCalories}
+          inputMode="numeric"
+          autoComplete="off"
+          className={classes.input}
+        />
       </Field>
       <Field label={text.noteLabel}>
         <Textarea value={form.note} onChange={onNote} resize="vertical" />

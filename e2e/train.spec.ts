@@ -222,8 +222,15 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     await page.getByRole('menuitem', { name: 'Add activity' }).click();
     await expect(page).toHaveURL(/#\/activity$/);
     await expect(page.locator('header')).toContainText('Add activity');
-    for (const name of ['Save']) {
-      expect((await page.getByRole('button', { name, exact: true }).boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    expect(
+      (await page.getByRole('button', { name: 'Save', exact: true }).boundingBox())!.height,
+    ).toBeGreaterThanOrEqual(48);
+    expect((await page.getByRole('link', { name: 'Cancel' }).boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    expect((await page.getByRole('link', { name: 'Back', exact: true }).boundingBox())!.height).toBeGreaterThanOrEqual(
+      48,
+    );
+    for (const name of ['Activity', 'Minutes', 'Calories (optional)']) {
+      expect((await page.getByRole('textbox', { name }).boundingBox())!.height, name).toBeGreaterThanOrEqual(48);
     }
     await page.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByText('Give the activity a name')).toBeVisible();
@@ -241,6 +248,7 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
       return file.split('## Cardio')[1]?.split(/^## /m)[0]?.trim() ?? '';
     });
     expect(cardio).toBe('- Spin 45min — 520 kcal, hard class');
+    await expect(page.getByText('Spin added')).toBeVisible();
   });
 
   test("T20 a double tap on Quick add's Save logs one set", async ({ page }) => {

@@ -1,8 +1,8 @@
 // Pure helpers for Add activity: what is wrong with the form, and the activity it makes.
-import type { ActivityInput } from '../../../lib/cardio';
+import { nameReadsBack, type ActivityInput } from '../../../lib/cardio';
 
 /** What is wrong with the form. Codes, not sentences: the strings turn them into text. */
-export type ActivityProblem = 'name' | 'minutes' | 'calories';
+export type ActivityProblem = 'name' | 'nameRead' | 'minutes' | 'calories';
 
 export interface ActivityForm {
   name: string;
@@ -16,16 +16,17 @@ export interface ActivityForm {
 export const EMPTY_FORM: ActivityForm = { name: '', minutes: '', calories: '', note: '' };
 
 const WHOLE = /^\d+$/;
+const whole = (text: string) => WHOLE.test(text) && Number.isSafeInteger(Number(text)) && Number(text) >= 1;
 
 /** Everything wrong with the form, in the order it shows the fields. */
 export function activityProblems(form: ActivityForm): ActivityProblem[] {
   const problems: ActivityProblem[] = [];
   const name = form.name.trim();
   if (!name || /[\n\r]/.test(name)) problems.push('name');
-  const minutes = form.minutes.trim();
-  if (!WHOLE.test(minutes) || Number(minutes) < 1) problems.push('minutes');
+  else if (!nameReadsBack(name)) problems.push('nameRead');
+  if (!whole(form.minutes.trim())) problems.push('minutes');
   const calories = form.calories.trim();
-  if (calories && (!WHOLE.test(calories) || Number(calories) < 1)) problems.push('calories');
+  if (calories && !whole(calories)) problems.push('calories');
   return problems;
 }
 

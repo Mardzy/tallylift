@@ -12,6 +12,12 @@ describe('activityProblems', () => {
     expect(activityProblems(EMPTY_FORM)).toEqual(['name', 'minutes']);
     expect(activityProblems(form({ name: ' ', minutes: '0', calories: '0' }))).toEqual(['name', 'minutes', 'calories']);
   });
+  it('refuses a name the coach would read differently, and numbers too big to be exact', () => {
+    expect(activityProblems(form({ name: 'Run 5min — hi' }))).toEqual(['nameRead']);
+    expect(activityProblems(form({ name: 'Zone 2 run' }))).toEqual([]);
+    expect(activityProblems(form({ minutes: '99999999999999999999' }))).toEqual(['minutes']);
+    expect(activityProblems(form({ calories: '99999999999999999999' }))).toEqual(['calories']);
+  });
   it('wants whole numbers: no decimals, signs or words', () => {
     for (const bad of ['4.5', '-5', '45min', '1e3', ''])
       expect(activityProblems(form({ minutes: bad }))).toEqual(['minutes']);

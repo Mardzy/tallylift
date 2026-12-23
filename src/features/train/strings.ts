@@ -74,6 +74,7 @@ export const strings = {
     caloriesLabel: 'Calories (optional)',
     noteLabel: 'Notes (optional)',
     problemName: 'Give the activity a name',
+    problemNameRead: 'Leave a duration such as "5 min" or a dash out of the name',
     problemMinutes: 'Minutes must be a whole number, 1 or more',
     problemCalories: 'Calories must be a whole number, 1 or more',
     cancel: 'Cancel',

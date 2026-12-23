@@ -25,8 +25,9 @@ function setup(back: string | null = null) {
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
-  const hook = renderHook(() => useAddActivityState({ store: createFsStore(fs, {}), back }), { wrapper });
-  return { fs, ...hook };
+  const store = createFsStore(fs, {});
+  const hook = renderHook(() => useAddActivityState({ store, back }), { wrapper });
+  return { fs, store, ...hook };
 }
 const type = (result: { current: ReturnType<typeof useAddActivityState> }, name: string, minutes: string) => {
   act(() => result.current.onName(null, { value: name }));
@@ -60,12 +61,32 @@ describe('useAddActivityState', () => {
     expect(toast.showToast).toHaveBeenCalledWith('Hockey added');
   });
 
-  it('shows "Not saved" and keeps the form when the coach would read the name differently', async () => {
+  it('a double tap in the same tick saves one line', async () => {
+    const { fs, result } = setup();
+    type(result, 'Run', '20');
+    act(() => {
+      result.current.onSave();
+      result.current.onSave();
+    });
+    await waitFor(() => expect(location.hash).toBe('#/today'));
+    expect(activitiesOf(fs.files[`athletes/paul/log/${todayIso()}.md`] ?? '')).toHaveLength(1);
+  });
+
+  it('refuses a name the coach would read differently, before anything is written', () => {
     const { fs, result } = setup();
     type(result, 'Run 5min — hi', '30');
     act(() => result.current.onSave());
-    await waitFor(() => expect(result.current.error).toMatch(/^Not saved: /));
+    expect(result.current.problems).toEqual(['nameRead']);
     expect(result.current.form.name).toBe('Run 5min — hi');
     expect(Object.keys(fs.files).some(f => f.includes('/log/'))).toBe(false);
+  });
+
+  it('shows "Not saved" and keeps the form when the write fails', async () => {
+    const { result, store } = setup();
+    vi.spyOn(store, 'appendActivity').mockRejectedValue(new Error('disk full'));
+    type(result, 'Run', '30');
+    act(() => result.current.onSave());
+    await waitFor(() => expect(result.current.error).toBe('Not saved: disk full'));
+    expect(result.current.form.name).toBe('Run');
   });
 });

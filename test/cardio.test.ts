@@ -243,4 +243,22 @@ describe('a session planned on a day that only has activities', () => {
     expect(out).toContain('status: planned');
     expect(activitiesOf(out)).toHaveLength(1);
   });
+
+  test('everything else on the cardio day stays: extra front matter, other sections, notes', async () => {
+    const rich =
+      '---\ndate: 2026-12-14\nsession: Cardio\nstatus: done\nsleep: 7\nweight: 82\n---\n\n## Cardio\n- Run 30min\n\n## Other\nkeep me\n\n## Notes\nCold.\n';
+    const fs = memoryFs({
+      '.coach.json': '{"schema":1,"default_athlete":"sam","athletes":{"sam":{"name":"Sam"}}}',
+      'athletes/sam/log/2026-12-14.md': rich,
+    });
+    const store = createFsStore(fs, {});
+    const plan = planNext({ '2026-12-14': parseLog(rich) }, PPL, '2026-12-14')!;
+    expect(await store.createDay('sam', '2026-12-14', plan.text)).toBe(true);
+    const out = await fs.readText('athletes/sam/log/2026-12-14.md');
+    for (const kept of ['sleep: 7', 'weight: 82', '## Other\nkeep me', '## Notes\nCold.', '- Run 30min'])
+      expect(out).toContain(kept);
+    expect(out).toContain('session: Push');
+    expect(out).toContain('status: planned');
+    expect(coachLogErrors(out)).toEqual([]);
+  });
 });
