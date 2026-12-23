@@ -8,10 +8,34 @@ name: tauri
 # happens in release.yml.
 on:
   pull_request:
-    paths: [src-tauri/**, src/**, scripts/with-cargo.sh, scripts/check-android-signing.ts, scripts/set-version.ts, scripts/version-files.ts, .github/actions/setup/**, package.json, pnpm-lock.yaml, .github/workflows/tauri.yml]
+    paths:
+      [
+        src-tauri/**,
+        src/**,
+        scripts/with-cargo.sh,
+        scripts/check-android-signing.ts,
+        scripts/set-version.ts,
+        scripts/version-files.ts,
+        .github/actions/setup/**,
+        package.json,
+        pnpm-lock.yaml,
+        .github/workflows/tauri.yml,
+      ]
   push:
     branches: [main]
-    paths: [src-tauri/**, src/**, scripts/with-cargo.sh, scripts/check-android-signing.ts, scripts/set-version.ts, scripts/version-files.ts, .github/actions/setup/**, package.json, pnpm-lock.yaml, .github/workflows/tauri.yml]
+    paths:
+      [
+        src-tauri/**,
+        src/**,
+        scripts/with-cargo.sh,
+        scripts/check-android-signing.ts,
+        scripts/set-version.ts,
+        scripts/version-files.ts,
+        .github/actions/setup/**,
+        package.json,
+        pnpm-lock.yaml,
+        .github/workflows/tauri.yml,
+      ]
   workflow_dispatch:
 concurrency:
   group: tauri-${{ github.ref }}
