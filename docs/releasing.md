@@ -57,7 +57,9 @@ place and break the order), and no part may have a leading zero. `pnpm version:s
 3. `.github/workflows/release.yml` runs. It checks the tagged commit is on `main` and the tag equals `version` in `tauri.conf.json` (it fails with the
    two values if not), runs lint, typecheck and unit tests, builds a release-signed universal APK, and creates the
    GitHub Release with generated notes. Below `1.0.0` the release is marked **pre-release**.
-4. The release carries `TallyLift-<version>.apk` and `TallyLift-<version>.apk.sha256`. Obtainium and the in-app update
+4. When the Android build has published the release, the `macos` job adds `TallyLift-<version>-universal.dmg` and its
+   `.sha256` (see "The Mac dmg" below).
+5. The release carries `TallyLift-<version>.apk` and `TallyLift-<version>.apk.sha256`. Obtainium and the in-app update
    row read that release. Check the download with `sha256sum -c TallyLift-<version>.apk.sha256`.
 
 If the `release` environment has a required reviewer, the build job waits for their approval in the Actions run
@@ -114,3 +116,64 @@ The build fails unless the APK is signed by exactly one certificate, with SHA-25
 `D7:01:81:1E:6E:4F:19:76:EA:A7:1E:C1:81:F9:A0:67:B0:30:27:4E:02:93:D6:10:40:35:5C:26:06:66:8D:49`. That value is public.
 To rotate the key, set `ANDROID_CERT_SHA256` as a repository or environment variable (Settings > Secrets and variables >
 Actions > Variables), or change the default in `release.yml`.
+
+## The Mac dmg
+
+The `macos` job (runner `macos-14`) builds one universal (Apple silicon and Intel) app, signs it with a Developer ID
+Application certificate and the hardened runtime, has Apple notarize it, staples the ticket, wraps it in a dmg, signs,
+notarizes and staples the dmg too, and uploads `TallyLift-<version>-universal.dmg` plus its `.sha256`. On a tag run it
+adds them to the release the Android job made (so it starts only after that job succeeds). A dry run builds it on its own
+and uploads it as the artifact `TallyLift-<version>-mac-dry-run`, kept 1 day, and publishes nothing.
+
+> **Status: written but never run.** The Apple secrets (#515) did not exist when this was written, so nothing here has
+> been executed against Apple. Expect to fix small things on the first dry run (for example a signing flag or the
+> notarization wait). The job refuses to run with missing or placeholder values; it never produces an unsigned dmg.
+
+### Secrets Paul supplies (environment `release`, #515)
+
+| Secret | What it is |
+|---|---|
+| `APPLE_CERTIFICATE` | The Developer ID Application certificate with its private key, exported as `.p12`, base64: `base64 -i cert.p12 \| pbcopy` |
+| `APPLE_CERTIFICATE_PASSWORD` | The password chosen when exporting the `.p12` |
+| `APPLE_SIGNING_IDENTITY` | The identity's name, as `security find-identity -v -p codesigning` prints it: `Developer ID Application: Your Name (TEAMID)` |
+| `APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID` | Apple ID email, an **app-specific password** (appleid.apple.com), and the 10-character team ID |
+
+Instead of the last three you may set the App Store Connect API key trio: `APPLE_API_KEY` (the `.p8` file, base64),
+`APPLE_API_KEY_ID`, `APPLE_API_ISSUER`. If both are set, the Apple ID trio is used.
+
+Only the `macos` job reads these; the Android job and the verify job never see them. The first step of the job lists every
+missing secret by name and stops. The certificate lives in a temporary keychain that the last step deletes, even when
+the build fails.
+
+### What Paul does once
+
+1. Create the Developer ID Application certificate (Apple Developer account, Certificates), export the `.p12`, keep two
+   backups, and add the six secrets above to the `release` environment.
+2. Make sure the environment's deployment rule allows the branch you dry-run from (and `v*` tags).
+3. Actions > release > Run workflow > download `TallyLift-<version>-mac-dry-run` from the run page.
+4. Fix anything the run reports (the job prints Apple's notarization log when it is not `Accepted`), then tag.
+
+### How to verify a dmg
+
+The job runs these checks and fails if one does not pass; run them yourself on a Mac to confirm:
+
+```sh
+xcrun stapler validate TallyLift-<version>-universal.dmg
+spctl -a -t open --context context:primary-signature -vv TallyLift-<version>-universal.dmg
+# expect: accepted, source=Notarized Developer ID
+hdiutil attach TallyLift-<version>-universal.dmg
+spctl -a -vv /Volumes/TallyLift/TallyLift.app
+xcrun stapler validate /Volumes/TallyLift/TallyLift.app
+lipo -archs /Volumes/TallyLift/TallyLift.app/Contents/MacOS/*   # x86_64 arm64
+shasum -a 256 -c TallyLift-<version>-universal.dmg.sha256
+```
+
+The real test is on a Mac that never built the app: download the dmg from the release, double click, drag to
+Applications, open it. No "developer cannot be verified" dialog should appear.
+
+### Not covered yet
+
+No entitlements file: the app is not sandboxed and the system web view needs none under the hardened runtime. If the
+first run shows a crash or a blocked feature, add `src-tauri/entitlements.plist` and `bundle.macOS.entitlements`. The
+in-app updater signing key (#516) is separate and not used here. A Homebrew cask can point at the release dmg and its
+checksum once a signed release exists.
