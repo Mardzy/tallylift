@@ -81,7 +81,7 @@ export async function lookupDetails(
 type Proposal = Extract<ChatItem, { kind: 'proposal' }>;
 
 /**
- * The cards of a paused turn. `fill` completes them when the turn pauses; `recheck` runs on Delete: Delete removes
+ * The cards of a paused turn. `fill` completes them when the turn pauses; `guardFor` makes the guard Delete runs: Delete removes
  * whatever the file holds now, so if that is no longer what the card showed, the card is refreshed (and says so)
  * instead of applying, and the person decides again. `mine` is the conversation, which may be gone by then.
  */
