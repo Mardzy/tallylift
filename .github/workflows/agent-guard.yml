@@ -41,9 +41,13 @@ jobs:
         run: |
           # Each pr-files call exits non-zero on an API error or a list past 3,000 files, so the step fails (bash -e),
           # never passes.
-          if [ "$AGENT" != true ] && [ "$(node scripts/pr-files.ts ever-labelled agent)" = true ]; then
-            AGENT=true
-            echo "The \`agent\` label was removed, but this was an agent PR, so the limits still apply." >> "$GITHUB_STEP_SUMMARY"
+          if [ "$AGENT" != true ]; then
+            # Its own statement, so a failed call aborts the step instead of reading as "not labelled".
+            ever=$(node scripts/pr-files.ts ever-labelled agent)
+            if [ "$ever" = true ]; then
+              AGENT=true
+              echo "The \`agent\` label was removed, but this was an agent PR, so the limits still apply." >> "$GITHUB_STEP_SUMMARY"
+            fi
           fi
           node scripts/pr-files.ts files > "$RUNNER_TEMP/files.txt"
           mode=--warn

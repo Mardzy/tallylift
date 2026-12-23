@@ -120,8 +120,6 @@ describe('which CI jobs a PR needs', () => {
   });
 });
 
-// A file mapped to one silo must only be imported by that silo's own files: otherwise a change to it can break
-// another silo's screens while CI runs only this silo's e2e job. Files imported more widely stay unmapped (run all).
 describe('e2eGroups', () => {
   it('puts each tag in its bucket, in bucket order, and drops empty buckets', () => {
     expect(e2eGroups(['@chat', '@train', 'untagged'])).toEqual([
@@ -270,6 +268,8 @@ describe('the --github CLI', () => {
   });
 });
 
+// A file mapped to one silo must only be imported by that silo's own files: otherwise a change to it can break
+// another silo's screens while CI runs only this silo's e2e job. Files imported more widely stay unmapped (run all).
 describe('silo files are only used inside their silo', () => {
   const sources: string[] = [];
   const walk = (dir: string) => {
