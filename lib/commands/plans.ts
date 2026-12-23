@@ -13,24 +13,34 @@ const logPath = (athlete: string, date: string) => `athletes/${athlete}/log/${da
 const dayField = z.iso.date();
 
 /** A refused plan change as a failure; `where` is the file the refusal is about. */
-const refused = (change: Exclude<PlanChange, 'done'>, athlete: string, where: string): CommandFailure =>
-  fail(change === 'no_plan' ? 'not_found' : 'already_exists', { path: logPath(athlete, where) });
+const refused = (change: Exclude<PlanChange, 'done'>, athlete: string, where: string): CommandFailure => {
+  const path = logPath(athlete, where);
+  if (change === 'no_plan') return fail('not_found', { path });
+  return fail('already_exists', { path, reason: change === 'exists' ? 'taken' : change });
+};
+
+/** A target date before today: a plan ahead is for today or later (earlier days are logged, not planned). */
+const past = (field: string): CommandFailure =>
+  fail('invalid_input', { issues: [{ path: [field], code: 'too_small' }], reason: 'past' });
 
 export const planSession = defineCommand({
   name: 'plan_session',
   input: z.strictObject({ date: dayField, session: z.string().min(1) }),
   run: async (store, ctx, input) => {
+    if (input.date < ctx.today) return past('date');
     const md = await store.readProgramMd(ctx.athlete);
     const program = md ? parseProgram(md) : null;
     if (!program?.sessions.length) return fail('not_found');
-    const known = new Map(program.sessions.map(s => [s.name.trim().replace(/\s+/g, ' ').toLowerCase(), s.name]));
+    if (program.status !== 'active') return fail('not_found', { reason: 'program_not_active' });
+    // Only sessions with exercises: a plan with no exercise lines would be an empty `## Plan` nobody can see or remove.
+    const usable = program.sessions.filter(s => s.sections.some(x => x.slots.length));
+    const known = new Map(usable.map(s => [s.name.trim().replace(/\s+/g, ' ').toLowerCase(), s.name]));
     const name = resolveName(input.session, known);
-    if (!name.ok)
-      return name.code === 'not_found' ? fail('not_found', { candidates: program.sessions.map(s => s.name) }) : name;
-    const session = program.sessions.find(s => s.name === name.name)!;
+    if (!name.ok) return name.code === 'not_found' ? fail('not_found', { candidates: usable.map(s => s.name) }) : name;
+    const session = usable.find(s => s.name === name.name)!;
     const text = planText(session, await store.readLogs(ctx.athlete), input.date);
     if (!(await store.planSession(ctx.athlete, input.date, text)))
-      return fail('already_exists', { path: logPath(ctx.athlete, input.date) });
+      return fail('already_exists', { path: logPath(ctx.athlete, input.date), reason: 'taken' });
     return ok({ date: input.date, session: session.name });
   },
 });
@@ -39,6 +49,7 @@ export const movePlan = defineCommand({
   name: 'move_plan',
   input: z.strictObject({ from: dayField, to: dayField }),
   run: async (store, ctx, input) => {
+    if (input.to < ctx.today) return past('to');
     const change = await store.movePlan(ctx.athlete, input.from, input.to);
     if (change === 'done') return ok({ from: input.from, to: input.to });
     return refused(change, ctx.athlete, change === 'exists' ? input.to : input.from);

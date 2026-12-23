@@ -282,7 +282,7 @@ export function setPlanDate(markdown: string, date: string): string {
   return fromLines(lines, markdown);
 }
 
-/** A day without its `## Plan` section. Cardio left on the day makes it `done`, as the coach counts it. */
+/** A day without its `## Plan` section. Cardio left on the day makes it `done`, notes alone make it `skipped`. */
 export function removePlanFromLog(markdown: string): string {
   const lines = toLines(markdown);
   const head = lines.findIndex(l => /^## Plan\s*$/.test(l));
@@ -291,9 +291,15 @@ export function removePlanFromLog(markdown: string): string {
   if (end === -1) end = lines.length;
   lines.splice(head, end - head);
   while (lines.length && !lines.at(-1)!.trim()) lines.pop();
+  // The coach rejects `planned` with no plan: cardio counts as a done day, notes alone as a skipped one.
   if (hasContent(markdown, 'Cardio')) setStatus(lines, ['planned'], 'done');
+  else setStatus(lines, ['planned'], 'skipped');
   return fromLines(lines, markdown);
 }
+
+/** A day has cardio or notes written on it, which belong to that date. */
+export const hasCardioOrNotes = (markdown: string): boolean =>
+  hasContent(markdown, 'Cardio') || hasContent(markdown, 'Notes');
 
 /** A day has a `## Plan` with a line in it. */
 export const hasPlan = (markdown: string): boolean => hasContent(markdown, 'Plan');

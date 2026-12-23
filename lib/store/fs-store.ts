@@ -10,6 +10,7 @@
 import { addActivityToLog, removeActivityFromLog, type ActivityInput } from '../cardio.ts';
 import {
   addSetToLog,
+  hasCardioOrNotes,
   hasPlan,
   isEmptyDay,
   removePlanFromLog,
@@ -70,13 +71,13 @@ export interface WritableStore extends TrainingStore {
   /** Plan a session on a date: writes the day (`status: planned`, `## Plan`) unless that date already has a day. Returns whether it was written. */
   planSession(athlete: string, date: string, text: string): Promise<boolean>;
   /**
-   * Move a planned day to another date. Refused (nothing written) when `from` has no plan, has sets, or `to` has a day.
+   * Move a planned day to another date. Refused (nothing written) when `from` has no plan, has sets, cardio or notes (they belong to that date), or `to` has a day.
    * Only `date:` changes; the rest of the file is kept as written.
    */
   movePlan(athlete: string, from: string, to: string): Promise<PlanChange>;
   /**
    * Take a plan off a day with no sets. The file is removed when nothing else is in it (no cardio or notes);
-   * otherwise only `## Plan` goes. Refused (nothing written) when the day has no plan or has sets.
+   * otherwise only `## Plan` goes and `status:` becomes `done` (cardio) or `skipped` (notes only). Refused (nothing written) when the day has no plan or has sets.
    */
   removePlan(athlete: string, date: string): Promise<PlanChange>;
   /** Put another session on a day, as long as no set has been logged on it. Only `session:` and `## Plan` change; cardio, notes and other front matter are kept. Returns whether it was done. */
@@ -110,7 +111,7 @@ export interface WritableStore extends TrainingStore {
 }
 
 /** What a plan change did: `done`, or why it was refused with nothing written. */
-export type PlanChange = 'done' | 'no_plan' | 'has_sets' | 'exists';
+export type PlanChange = 'done' | 'no_plan' | 'has_sets' | 'has_other' | 'exists';
 
 /** App-only exercise fields and custom exercises; the coach plugin ignores this file. */
 const SIDECAR = 'exercises.app.json';
@@ -281,6 +282,8 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
         serial(second, async () => {
           const found = await readPlan(a);
           if ('refused' in found) return found.refused;
+          // Cardio and notes belong to the date they were written on, so a day that has them stays put.
+          if (hasCardioOrNotes(found.text)) return 'has_other';
           if (await fs.exists(b)) return 'exists';
           await write(b, setPlanDate(found.text, to));
           await fs.remove(a);

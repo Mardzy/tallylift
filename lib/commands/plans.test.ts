@@ -6,6 +6,7 @@ import { movePlan, planSession, removePlan } from './plans.ts';
 import { SAMPLE_CTX, runCommand, sampleFiles } from './test-helpers.ts';
 
 const DAY = 'athletes/sam/log/2026-12-11.md';
+const TODAY = 'athletes/sam/log/2026-12-12.md';
 const AHEAD = 'athletes/sam/log/2026-12-15.md';
 const store = (seed: Record<string, string>) => {
   const fs = memoryFs(seed);
@@ -22,8 +23,9 @@ describe('plan_session', () => {
   });
 
   it('refuses a date that already has a day, and an unknown session', async () => {
-    const taken = await runCommand(planSession, { date: '2026-12-11', session: 'Push A' });
-    expect(taken.result).toMatchObject({ ok: false, code: 'already_exists', detail: { path: DAY } });
+    const files = { ...sampleFiles(), [TODAY]: sampleFiles()[DAY]!.replace('2026-12-11', '2026-12-12') };
+    const taken = await runCommand(planSession, { date: '2026-12-12', session: 'Push A' }, SAMPLE_CTX, files);
+    expect(taken.result).toMatchObject({ ok: false, code: 'already_exists', detail: { path: TODAY, reason: 'taken' } });
     expect(taken.changed).toEqual({});
     const unknown = await runCommand(planSession, { date: '2026-12-15', session: 'Legs' });
     expect(unknown.result).toMatchObject({ ok: false, code: 'not_found' });
@@ -33,7 +35,71 @@ describe('plan_session', () => {
   });
 });
 
+describe('plan_session rules', () => {
+  it('refuses a date before today, allows today', async () => {
+    const before = await runCommand(planSession, { date: '2026-12-11', session: 'Push A' });
+    expect(before.result).toMatchObject({ ok: false, code: 'invalid_input', detail: { reason: 'past' } });
+    expect(before.changed).toEqual({});
+    expect((await runCommand(planSession, { date: '2026-12-12', session: 'Push A' })).result).toMatchObject({
+      ok: true,
+    });
+  });
+
+  it('never plans a session with no exercises, and does not offer it', async () => {
+    const files = sampleFiles();
+    const md = files['athletes/sam/program.md']!.replace('## Deload rules', '### Rest\nJust walk.\n\n## Deload rules');
+    const r = await runCommand(planSession, { date: '2026-12-15', session: 'Rest' }, SAMPLE_CTX, {
+      ...files,
+      'athletes/sam/program.md': md,
+    });
+    expect(r.result).toMatchObject({ ok: false, code: 'not_found', detail: { candidates: ['Pull A', 'Push A'] } });
+    expect(r.changed).toEqual({});
+  });
+
+  it('asks which one when the name fits two sessions', async () => {
+    const { result, changed } = await runCommand(planSession, { date: '2026-12-15', session: 'a' });
+    expect(result).toMatchObject({ ok: false, code: 'ambiguous', detail: { candidates: ['Pull A', 'Push A'] } });
+    expect(changed).toEqual({});
+  });
+
+  it('refuses a paused program', async () => {
+    const files = sampleFiles();
+    const md = files['athletes/sam/program.md']!.replace('## Meta\n', '## Meta\n- status: paused\n');
+    const r = await runCommand(planSession, { date: '2026-12-15', session: 'Push A' }, SAMPLE_CTX, {
+      ...files,
+      'athletes/sam/program.md': md,
+    });
+    expect(r.result).toMatchObject({ ok: false, code: 'not_found', detail: { reason: 'program_not_active' } });
+  });
+});
+
 describe('move_plan', () => {
+  it('refuses a day with cardio or notes, so they stay on their date', async () => {
+    for (const extra of ['## Cardio\n- Spin 45min\n', '## Notes\nSlept badly.\n']) {
+      const seed = { ...sampleFiles(), [DAY]: `${sampleFiles()[DAY]}\n${extra}` };
+      const r = await runCommand(movePlan, { from: '2026-12-11', to: '2026-12-15' }, SAMPLE_CTX, seed);
+      expect(r.result).toMatchObject({ ok: false, code: 'already_exists', detail: { path: DAY, reason: 'has_other' } });
+      expect(r.changed).toEqual({});
+    }
+  });
+
+  it('refuses a target before today', async () => {
+    const r = await runCommand(movePlan, { from: '2026-12-11', to: '2026-12-10' });
+    expect(r.result).toMatchObject({ ok: false, code: 'invalid_input', detail: { reason: 'past' } });
+    expect(r.changed).toEqual({});
+  });
+
+  it('two opposite moves at once finish without deadlock and lose nothing', async () => {
+    const seed = { ...sampleFiles(), [AHEAD]: sampleFiles()[DAY]!.replace('2026-12-11', '2026-12-15') };
+    const { fs, store: s } = store(seed);
+    const both = await Promise.all([
+      s.movePlan('sam', '2026-12-11', '2026-12-15'),
+      s.movePlan('sam', '2026-12-15', '2026-12-11'),
+    ]);
+    expect(both).toEqual(['exists', 'exists']); // each target is the other's day: nothing moves, nothing is lost
+    expect([DAY, AHEAD].filter(p => fs.files[p])).toHaveLength(2);
+  });
+
   it('moves the day and keeps the other front matter', async () => {
     const seed = sampleFiles();
     seed[DAY] = seed[DAY]!.replace('status: planned', 'status: planned\nfeel: good');
@@ -53,13 +119,14 @@ describe('move_plan', () => {
   it('refuses a day with sets, a taken date and a day with no plan', async () => {
     const seed = { ...sampleFiles(), [DAY]: withSets(sampleFiles()[DAY]!) };
     const sets = await runCommand(movePlan, { from: '2026-12-11', to: '2026-12-15' }, SAMPLE_CTX, seed);
-    expect(sets.result).toMatchObject({ ok: false, code: 'already_exists', detail: { path: DAY } });
+    expect(sets.result).toMatchObject({ ok: false, code: 'already_exists', detail: { path: DAY, reason: 'has_sets' } });
     expect(sets.changed).toEqual({});
-    const taken = await runCommand(movePlan, { from: '2026-12-11', to: '2026-12-08' });
+    const day15 = { ...sampleFiles(), [AHEAD]: sampleFiles()[DAY]!.replace('2026-12-11', '2026-12-15') };
+    const taken = await runCommand(movePlan, { from: '2026-12-11', to: '2026-12-15' }, SAMPLE_CTX, day15);
     expect(taken.result).toMatchObject({
       ok: false,
       code: 'already_exists',
-      detail: { path: 'athletes/sam/log/2026-12-08.md' },
+      detail: { path: AHEAD },
     });
     const none = await runCommand(movePlan, { from: '2026-12-15', to: '2026-12-16' });
     expect(none.result).toMatchObject({ ok: false, code: 'not_found' });
@@ -76,7 +143,8 @@ describe('move_plan', () => {
   });
 
   it('moving a plan onto its own date writes nothing', async () => {
-    const { changed, result } = await runCommand(movePlan, { from: '2026-12-11', to: '2026-12-11' });
+    const seed = { ...sampleFiles(), [AHEAD]: sampleFiles()[DAY]!.replace('2026-12-11', '2026-12-15') };
+    const { changed, result } = await runCommand(movePlan, { from: '2026-12-15', to: '2026-12-15' }, SAMPLE_CTX, seed);
     expect(result).toMatchObject({ ok: true });
     expect(changed).toEqual({});
   });
@@ -93,7 +161,7 @@ describe('remove_plan', () => {
     const seed = { ...sampleFiles(), [DAY]: `${sampleFiles()[DAY]}\n## Notes\nSlept badly.\n` };
     const { changed } = await runCommand(removePlan, { date: '2026-12-11' }, SAMPLE_CTX, seed);
     expect(changed[DAY]).toBe(
-      '---\ndate: 2026-12-11\nsession: Pull A\nstatus: planned\n---\n\n## Notes\nSlept badly.\n',
+      '---\ndate: 2026-12-11\nsession: Pull A\nstatus: skipped\n---\n\n## Notes\nSlept badly.\n',
     );
   });
 
