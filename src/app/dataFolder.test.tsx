@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { sampleFiles } from '../data/sample';
 import {
   BROWSER_DIR,
@@ -32,6 +32,21 @@ describe('the data folder path', () => {
     expect(readDataDir()).toBe('/data/tallylift');
     writeDataDir(null);
     expect(readDataDir()).toBeNull();
+  });
+});
+
+describe('a write the device refuses', () => {
+  it('throws, as a plain write would, for the folder and for the demo files', () => {
+    vi.stubGlobal('localStorage', {
+      getItem: () => null,
+      setItem: () => {
+        throw new DOMException('full', 'QuotaExceededError');
+      },
+      removeItem: () => undefined,
+    });
+    expect(() => writeDataDir('/data')).toThrow();
+    expect(() => saveDemoFiles({ 'a.md': 'x' })).toThrow();
+    vi.unstubAllGlobals();
   });
 });
 

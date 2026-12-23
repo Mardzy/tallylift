@@ -30,21 +30,45 @@ export function toDemoFiles(raw: string | null): Record<string, string> | null {
   }
 }
 
+/** What this tab last read or wrote under each key, so a change to one value never rewrites the other key. */
+const seen: Record<string, string | null> = {};
+let writeError: unknown = null;
+
 function setOrRemove(key: string, value: string | null): void {
+  if (seen[key] === value) return;
   if (value === null) localStorage.removeItem(key);
-  else if (localStorage.getItem(key) !== value) localStorage.setItem(key, value);
+  else localStorage.setItem(key, value);
+  seen[key] = value;
+}
+
+/**
+ * The error of the last failed write (a full or blocked localStorage), once. zustand's `persist` swallows what its
+ * storage throws, so callers that must tell the person (the demo's file writes) take it right after `setState`.
+ */
+export function takeWriteError(): unknown {
+  const error = writeError;
+  writeError = null;
+  return error;
 }
 
 const storage: PersistStorage<DataFolderState> = {
-  getItem: () => ({
-    state: { dir: localStorage.getItem(DATA_DIR_KEY), demoFiles: toDemoFiles(localStorage.getItem(DEMO_KEY)) },
-    version: 0,
-  }),
+  getItem: () => {
+    seen[DATA_DIR_KEY] = localStorage.getItem(DATA_DIR_KEY);
+    seen[DEMO_KEY] = localStorage.getItem(DEMO_KEY);
+    return { state: { dir: seen[DATA_DIR_KEY], demoFiles: toDemoFiles(seen[DEMO_KEY]) }, version: 0 };
+  },
   setItem: (_name, { state }) => {
-    setOrRemove(DATA_DIR_KEY, state.dir);
-    setOrRemove(DEMO_KEY, state.demoFiles === null ? null : JSON.stringify(state.demoFiles));
+    // eslint-disable-next-line tallylift/state-in-state-hooks -- the storage layer, not a screen: a failed write is kept for takeWriteError
+    try {
+      setOrRemove(DATA_DIR_KEY, state.dir);
+      setOrRemove(DEMO_KEY, state.demoFiles === null ? null : JSON.stringify(state.demoFiles));
+    } catch (error) {
+      writeError = error;
+    }
   },
   removeItem: () => {
+    seen[DATA_DIR_KEY] = null;
+    seen[DEMO_KEY] = null;
     localStorage.removeItem(DATA_DIR_KEY);
     localStorage.removeItem(DEMO_KEY);
   },

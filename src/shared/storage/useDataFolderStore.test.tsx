@@ -40,4 +40,38 @@ describe('data folder store', () => {
     const { useDataFolderStore } = await load();
     expect(useDataFolderStore.getState().demoFiles).toBeNull();
   });
+
+  it('writes only the key whose value changed, so a stale tab does not overwrite the other key', async () => {
+    localStorage.setItem('tallylift.demoFiles', JSON.stringify({ 'old.md': '1' }));
+    const { useDataFolderStore } = await load();
+    // Another tab saves new demo files after this tab loaded.
+    localStorage.setItem('tallylift.demoFiles', JSON.stringify({ 'new.md': '2' }));
+    useDataFolderStore.setState({ dir: '/data' });
+    expect(localStorage.getItem('tallylift.dataDir')).toBe('/data');
+    expect(localStorage.getItem('tallylift.demoFiles')).toBe('{"new.md":"2"}');
+  });
+
+  it('keeps a failed write for takeWriteError, once, and the next write goes through', async () => {
+    const { takeWriteError, useDataFolderStore } = await load();
+    vi.stubGlobal('localStorage', {
+      getItem: () => null,
+      setItem: () => {
+        throw new DOMException('full', 'QuotaExceededError');
+      },
+      removeItem: () => undefined,
+    });
+    useDataFolderStore.setState({ dir: '/data' });
+    expect(takeWriteError()).toBeInstanceOf(DOMException);
+    expect(takeWriteError()).toBeNull();
+    vi.unstubAllGlobals();
+    useDataFolderStore.setState({ dir: '/data2' });
+    expect(localStorage.getItem('tallylift.dataDir')).toBe('/data2');
+  });
+
+  it('writes again after a corrupt saved value', async () => {
+    localStorage.setItem('tallylift.demoFiles', 'not json');
+    const { useDataFolderStore } = await load();
+    useDataFolderStore.setState({ demoFiles: { 'a.md': 'x' } });
+    expect(localStorage.getItem('tallylift.demoFiles')).toBe('{"a.md":"x"}');
+  });
 });

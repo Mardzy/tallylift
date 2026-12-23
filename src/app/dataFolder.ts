@@ -5,25 +5,39 @@ import { memoryFs } from '../../lib/store/memory-fs';
 import { githubFs, isGitHubDir } from '../data/github-sync';
 import { sampleFiles } from '../data/sample';
 import { tauriFs } from '../data/tauri-fs';
-import { DATA_DIR_KEY, DEMO_KEY, useDataFolderStore } from '../shared/storage/useDataFolderStore';
+import {
+  DATA_DIR_KEY,
+  DEMO_KEY,
+  takeWriteError,
+  useDataFolderStore,
+  type DataFolderState,
+} from '../shared/storage/useDataFolderStore';
 
 export { DATA_DIR_KEY, DEMO_KEY };
 
 /** The data folder's name while the app runs on the browser demo. */
 export const BROWSER_DIR = '(browser demo, in memory)';
 
+/** Change the store, and throw if the device refused to save it (full or blocked storage), as a plain write would. */
+function setAndSave(change: Partial<DataFolderState>): void {
+  takeWriteError();
+  useDataFolderStore.setState(change);
+  const error = takeWriteError();
+  if (error) throw error;
+}
+
 export const readDataDir = (): string | null => useDataFolderStore.getState().dir;
 
 /** Remember the data folder, or forget it with null. */
 export function writeDataDir(dir: string | null): void {
-  useDataFolderStore.setState({ dir });
+  setAndSave({ dir });
 }
 
 export function saveDemoFiles(files: Record<string, string>): void {
-  useDataFolderStore.setState({ demoFiles: { ...files } });
+  setAndSave({ demoFiles: { ...files } });
 }
 export function clearDemoFiles(): void {
-  useDataFolderStore.setState({ demoFiles: null });
+  setAndSave({ demoFiles: null });
 }
 
 /** Browser demo: sample data kept in localStorage, so it survives a reload. */
