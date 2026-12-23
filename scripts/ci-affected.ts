@@ -70,7 +70,18 @@ export const FEATURE_DIRS: Record<string, string> = {
   'src/features/chat-settings/': '@chat',
   'src/features/developer/': '@shell',
 };
-const featureOf = (f: string) => Object.entries(FEATURE_DIRS).find(([dir]) => f.startsWith(dir))?.[1];
+// Shell files that reach into other features (first run, chat, sync) are not covered by the @shell spec alone: they stay
+// unmapped, so a change runs every e2e job.
+export const SHELL_FANOUT = [
+  'src/app/shell/Shell.tsx',
+  'src/app/shell/FirstRunGate.tsx',
+  'src/app/shell/useFirstRunState.ts',
+  'src/app/shell/ScreenOutlet.tsx',
+  'src/app/shell/ShellLayout.tsx',
+  'src/app/shell/useShellState.ts',
+];
+const featureOf = (f: string) =>
+  SHELL_FANOUT.includes(f) ? undefined : Object.entries(FEATURE_DIRS).find(([dir]) => f.startsWith(dir))?.[1];
 // Tests next to the code (src/**/*.test.ts(x), lib/**/*.test.ts) need typecheck, unit and build, like test/.
 const isColocatedTest = (f: string) => (f.startsWith('src/') || f.startsWith('lib/')) && /\.test\.tsx?$/.test(f);
 

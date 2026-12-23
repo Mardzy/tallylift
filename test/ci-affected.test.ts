@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   affected,
   FEATURE_DIRS,
+  SHELL_FANOUT,
   githubOutputs,
   SILO_FILES,
   SILO_TAGS,
@@ -65,6 +66,8 @@ describe('which CI jobs a PR needs', () => {
     for (const f of ['src/features/more/MoreScreen.tsx', 'src/features/more/routes.tsx', 'src/app/shell/NavBar.tsx']) {
       expect(affected([f]), f).toMatchObject({ app: true, e2e: ['@shell'], visual: true, cargo: false });
     }
+    // Shell files that reach into first run, chat or sync run every job: the shell spec does not cover those.
+    for (const f of SHELL_FANOUT) expect(affected([f]).e2e, f).toEqual(ALL);
     // The shared app files next to the shell still run everything.
     expect(affected(['src/app/AppProviders.tsx']).e2e).toEqual(ALL);
   });
