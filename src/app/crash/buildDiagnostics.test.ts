@@ -40,6 +40,29 @@ describe('buildDiagnostics', () => {
 });
 
 describe('buildDiagnostics limits', () => {
+  it('redacts before cutting, so a secret at the cut is never left half shown', () => {
+    const token = `ghp_${'a'.repeat(40)}`;
+    const error = new Error('x');
+    error.stack = `${'z'.repeat(19_990)} ${token}`;
+    const text = buildDiagnostics({ ...base, error });
+    expect(text).not.toContain('ghp_');
+    expect(text).not.toContain('aaaa');
+  });
+
+  it('hides an unterminated quote right at the cut', () => {
+    const error = new Error('x');
+    error.stack = `${'z'.repeat(19_990)} password="hunter2 and more`;
+    const text = buildDiagnostics({ ...base, error });
+    expect(text).not.toContain('hunter2');
+  });
+
+  it.each(['a', 'password', 'a-', '"', 'password="', "token='", '://a:'])('redacts 200 KB of %s quickly', unit => {
+    const big = unit.repeat(Math.ceil(200_000 / unit.length));
+    const started = performance.now();
+    redactSecrets(big);
+    expect(performance.now() - started).toBeLessThan(1000);
+  });
+
   it.each(['a', 'password', 'a-', '"'])('finishes quickly on 200 KB of %s', unit => {
     const big = unit.repeat(Math.ceil(200_000 / unit.length));
     const error = new Error(big);
@@ -83,6 +106,11 @@ describe('redactSecrets', () => {
     ['secret="a b"; rest', 'secret="[removed]"; rest'],
     ["key='a b' z", 'key="[removed]" z'],
     ['Authorization: Digest username="u", response="RESP123"', 'Authorization: [removed]'],
+    ['password="abc def', 'password="[removed]"'],
+    ['{"token": "abc def\nnext line', '{"token": "[removed]"\nnext line'],
+    ['cookie=abc123; path=/', 'cookie=[removed]; path=/'],
+    ['-----BEGIN RSA PRIVATE KEY-----\nMIIB abc\ndef\n-----END RSA PRIVATE KEY----- after', '[removed] after'],
+    ['-----BEGIN PRIVATE KEY-----\nMIIB cut off', '[removed]'],
     ['at Object.key (file.ts:1:1) on line 3', 'at Object.key (file.ts:1:1) on line 3'],
   ])('hides the secret in %s', (input, expected) => {
     expect(redactSecrets(input)).toBe(expected);
