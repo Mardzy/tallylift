@@ -69,5 +69,16 @@ function AppShell({ route }: { route: string }) {
  */
 export const flowDecorators: Decorator[] = [withAppShell, withFrozenClock, withSampleData];
 
+/**
+ * `flowDecorators` with `extra` between the app and the clock (innermost last): a decorator for one story's setup, such
+ * as `withChatMock`, runs after the seed and before the app starts. The app draws itself, so a decorator inside it never runs.
+ */
+export const flowDecoratorsWith = (...extra: Decorator[]): Decorator[] => [
+  withAppShell,
+  ...extra,
+  withFrozenClock,
+  withSampleData,
+];
+
 /** Full-bleed, and the story is a flow, so the stories spec and the docs page leave it out. */
 export const flowParameters = { layout: 'fullscreen', docs: { disable: true } } as const;
