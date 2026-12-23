@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ChatItem } from './items';
-import { BOTTOM_SLACK, isAtBottom, showWorkingLine } from './transcript';
+import { BOTTOM_SLACK, isAtBottom, showWorkingLine } from './transcriptModel';
 
 const user: ChatItem = { key: 'a', kind: 'user', text: 'hi' };
 const answer: ChatItem = { key: 'b', kind: 'answer', text: 'Hello' };

@@ -1,0 +1,26 @@
+import { execFileSync } from 'node:child_process';
+import { describe, expect, it } from 'vitest';
+
+/** Groups of tracked paths that differ only by letter case; empty when every path is unique. */
+export function caseClashes(paths: string[]): string[][] {
+  const byLower = new Map<string, string[]>();
+  for (const path of paths) {
+    const key = path.toLowerCase();
+    byLower.set(key, [...(byLower.get(key) ?? []), path]);
+  }
+  return [...byLower.values()].filter(group => group.length > 1);
+}
+
+describe('tracked file names', () => {
+  it('finds paths that differ only by case', () => {
+    expect(caseClashes(['a/Foo.ts', 'a/foo.ts', 'a/bar.ts'])).toEqual([['a/Foo.ts', 'a/foo.ts']]);
+    expect(caseClashes(['a/Foo.ts', 'b/foo.ts'])).toEqual([]);
+  });
+
+  // macOS and Windows file systems ignore case, so two such files overwrite each other on checkout
+  // and imports resolve to the wrong one.
+  it('has no two tracked files that differ only by case', () => {
+    const tracked = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' }).split('\0').filter(Boolean);
+    expect(caseClashes(tracked)).toEqual([]);
+  });
+});
