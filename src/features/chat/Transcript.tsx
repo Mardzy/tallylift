@@ -1,7 +1,7 @@
 import { useChatContext } from './ChatContext';
 import { renderItem } from './renderItem';
 import { transcriptStrings } from './strings';
-import { showWorkingLine } from './transcript';
+import { showWorkingLine } from './transcriptModel';
 import { useTranscriptScroll } from './useTranscriptScroll';
 import { useTranscriptStyles } from './useTranscriptStyles.styles';
 import { WorkingLine } from './WorkingLine';
