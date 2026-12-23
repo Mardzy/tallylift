@@ -897,7 +897,7 @@ async function askToDelete(page: Page, after: string) {
   await send(page, 'Delete the last set');
   await expect(page.getByRole('group', { name: 'Delete set 1?' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Send' })).toBeVisible();
-  return logged;
+  return before;
 }
 
 test.describe('AI coach delete card', { tag: '@chat' }, () => {
