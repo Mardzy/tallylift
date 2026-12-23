@@ -1,4 +1,4 @@
-import { moveSession, parseProgram, type Program, type ProgramSession } from '../../../lib/program';
+import { moveSession, parseProgram, type Program, type ProgramSession, type Slot } from '../../../lib/program';
 import type { ExerciseNames } from '../../../lib/types';
 
 /** What the Splits screens read: the active split, the exercise names and the saved splits. */
@@ -60,4 +60,71 @@ export function applySessionOrder(markdown: string, order: readonly string[]): s
     for (let at = now; now >= 0 && at > target; at--) md = moveSession(md, name, -1);
   });
   return md;
+}
+
+/** Where a slot sits: its section and its place in it. */
+export interface SlotAt {
+  si: number;
+  ki: number;
+  slot: Slot;
+}
+
+/** A session is one ordered list. Headings already in the file are kept, but not shown. */
+export const flatSlots = (session: ProgramSession): SlotAt[] =>
+  session.sections.flatMap((section, si) => section.slots.map((slot, ki) => ({ si, ki, slot })));
+
+const copySections = (session: ProgramSession) => session.sections.map(x => ({ ...x, slots: [...x.slots] }));
+
+/** The session with the slot at flat place `n` swapped with its neighbour `by`. */
+export function swapSlots(session: ProgramSession, n: number, by: -1 | 1): ProgramSession {
+  const flat = flatSlots(session);
+  const a = flat[n];
+  const b = flat[n + by];
+  if (!a || !b) return session;
+  const sections = copySections(session);
+  sections[a.si]!.slots[a.ki] = b.slot;
+  sections[b.si]!.slots[b.ki] = a.slot;
+  return { ...session, sections };
+}
+
+/** The session without the slot at section `si`, place `ki`. */
+export function withoutSlot(session: ProgramSession, si: number, ki: number): ProgramSession {
+  const sections = copySections(session);
+  sections[si]?.slots.splice(ki, 1);
+  return { ...session, sections };
+}
+
+/** The session with `slot` put back at section `si`, place `ki`. */
+export function withSlotAt(session: ProgramSession, si: number, ki: number, slot: Slot): ProgramSession {
+  const sections = copySections(session);
+  sections[si]?.slots.splice(ki, 0, slot);
+  return { ...session, sections };
+}
+
+/** `Name copy`, or `Name copy 2` and up, whichever no session has taken yet (case ignored). */
+export function copyName(name: string, taken: readonly string[]): string {
+  const used = taken.map(t => t.toLowerCase());
+  let out = `${name} copy`;
+  for (let i = 2; used.includes(out.toLowerCase()); i++) out = `${name} copy ${i}`;
+  return out;
+}
+
+/** The parts of a slot's second line: sets and reps, RPE, notes, each only when set. */
+export const slotParts = (slot: Slot): { sets: string; rpe: string; notes: string } => ({
+  sets: slot.sets.trim(),
+  rpe: slot.rpe.trim(),
+  notes: slot.notes.trim(),
+});
+
+/** The first line of a text, for a row that has room for one. */
+export const firstLine = (text: string): string => text.split('\n')[0] ?? '';
+
+/** A stable key per slot, `exercise#occurrence`, so a row keeps its identity (and its focus) when it moves. */
+export function slotKeys(slots: readonly { slot: Slot }[]): string[] {
+  const seen = new Map<string, number>();
+  return slots.map(({ slot }) => {
+    const count = (seen.get(slot.exercise) ?? 0) + 1;
+    seen.set(slot.exercise, count);
+    return `${slot.exercise}#${count}`;
+  });
 }
