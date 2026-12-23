@@ -1,10 +1,10 @@
 import { Link } from '@fluentui/react-components';
-import * as React from 'react';
+import type * as React from 'react';
 import { ListRowContent } from './ListRowContent';
 import { useListRowStyles } from './useListRowStyles.styles';
 
 export interface ListRowProps {
-  /** The row's name. A linked row is a link named by it. */
+  /** The row's name. A linked row is a link named by its title, secondary text and trailing value, as they read. */
   title: string;
   /** A second line under the title in `Caption1`, such as a short description. Used on More, Settings and Exercises rows. */
   secondary?: string;
@@ -38,8 +38,6 @@ export function ListRow({
   mirrored = false,
   className,
 }: ListRowProps) {
-  const titleId = React.useId();
-  const secondaryId = React.useId();
   const classes = useListRowStyles({ hasTile: Boolean(tile), mirrored, current, className });
   const content = (
     <ListRowContent
@@ -49,34 +47,18 @@ export function ListRow({
       tile={tile}
       linked={href !== undefined || (onClick !== undefined && !disabled)}
       mirrored={mirrored}
-      titleId={titleId}
-      secondaryId={secondaryId}
     />
   );
   return (
     <li className={classes.root}>
       {href === undefined && onClick !== undefined ? (
-        <Link
-          as="button"
-          type="button"
-          className={classes.link}
-          disabled={disabled}
-          onClick={onClick}
-          aria-labelledby={titleId}
-          aria-describedby={secondary ? secondaryId : undefined}
-        >
+        <Link as="button" type="button" className={classes.link} disabled={disabled} onClick={onClick}>
           {content}
         </Link>
       ) : href === undefined ? (
         <div className={classes.body}>{content}</div>
       ) : (
-        <Link
-          href={href}
-          className={classes.link}
-          aria-labelledby={titleId}
-          aria-current={current ? 'page' : undefined}
-          aria-describedby={secondary ? secondaryId : undefined}
-        >
+        <Link href={href} className={classes.link} aria-current={current ? 'page' : undefined}>
           {content}
         </Link>
       )}
