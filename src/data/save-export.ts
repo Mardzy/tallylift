@@ -31,7 +31,8 @@ export async function saveExportFile(name: string, bytes: Uint8Array): Promise<b
   try {
     await writeFile(path, bytes);
   } catch (error) {
-    // The save screen has already made an empty file at `path`: take it away rather than leave a broken zip.
+    // The save screen has already made an empty file at `path` (on desktop, picking an existing name replaced it
+    // after the dialog's own overwrite prompt): take it away rather than leave a broken zip.
     await remove(path).catch(() => undefined);
     throw error;
   }
