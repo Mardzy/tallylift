@@ -6,11 +6,17 @@ import { splitCardStrings as t } from './strings';
 
 export interface SplitSession {
   name: string;
+  /** The session's description, empty when it has none. */
+  description: string;
   /** One line per exercise. */
   exercises: string[];
 }
 export interface SplitSummary {
   name: string;
+  /** The split's description, empty when it has none. */
+  description: string;
+  /** The session today becomes (the first in the rotation), empty when there is none. */
+  first: string;
   sessions: SplitSession[];
   /** The rotation as one line, empty when there is none. */
   rotation: string;
@@ -37,8 +43,18 @@ export function splitSummary(input: unknown, units: Units): SplitSummary {
   const split = obj(input);
   const sessions = list(split.sessions).map(raw => {
     const session = obj(raw);
-    return { name: str(session.name), exercises: list(session.exercises).map(k => exerciseLine(k, units)) };
+    return {
+      name: str(session.name),
+      description: str(session.description).trim(),
+      exercises: list(session.exercises).map(k => exerciseLine(k, units)),
+    };
   });
   const rotation = list(split.rotation).filter((n): n is string => typeof n === 'string');
-  return { name: str(split.name), sessions, rotation: rotation.join(t.rotationJoin) };
+  return {
+    name: str(split.name),
+    description: str(split.description).trim(),
+    first: rotation[0] ?? '',
+    sessions,
+    rotation: rotation.join(t.rotationJoin),
+  };
 }

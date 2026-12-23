@@ -1,4 +1,4 @@
-import { Body1, Body1Strong } from '@fluentui/react-components';
+import { Body1, Body1Strong, Caption1 } from '@fluentui/react-components';
 import type { SplitSession } from './splitText';
 import { useSplitCardStyles } from './useSplitCardStyles.styles';
 
@@ -10,6 +10,7 @@ export function SplitSessionList({ session }: { session: SplitSession }) {
       <Body1Strong as="h3" className={classes.name}>
         {session.name}
       </Body1Strong>
+      {session.description && <Caption1>{session.description}</Caption1>}
       <ul className={classes.exercises}>
         {session.exercises.map((line, j) => (
           <li key={`${line}-${j}`}>

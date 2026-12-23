@@ -44,6 +44,21 @@ describe('SplitCard', () => {
     expect(screen.getByText('Rotation: Day 1 → Day 2')).toBeTruthy();
   });
 
+  it('shows the descriptions and what Apply also does', () => {
+    const input = {
+      name: 'S',
+      description: 'Lift often',
+      rotation: ['A'],
+      sessions: [{ name: 'A', description: 'Heavy', exercises: [] }],
+    };
+    show(<SplitCard item={{ ...proposal, calls: [{ tool: 'create_split', input }] }} />);
+    expect(screen.getByText('Lift often')).toBeTruthy();
+    expect(screen.getByText('Heavy')).toBeTruthy();
+    expect(
+      screen.getByText(/Today becomes A unless you have logged a set today. Your current split goes to Saved splits./),
+    ).toBeTruthy();
+  });
+
   it('scrolls the sessions as a focusable region, so the buttons stay in view', () => {
     show(<SplitCard item={proposal} />);
     expect(screen.getByRole('region', { name: 'Sessions' }).getAttribute('tabindex')).toBe('0');

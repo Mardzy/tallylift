@@ -157,6 +157,11 @@ export const splitCardStrings = {
   exercise: ({ name, sets, reps, load }: { name: string; sets: number; reps: string; load: string }) =>
     load ? `${name} ${sets} × ${reps} at ${load}` : `${name} ${sets} × ${reps}`,
   rotation: ({ order }: { order: string }) => `Rotation: ${order}`,
+  /** What Apply also does besides starting the split. */
+  alsoDoes: ({ first }: { first: string }) =>
+    first
+      ? `Today becomes ${first} unless you have logged a set today. Your current split goes to Saved splits.`
+      : 'Your current split goes to Saved splits.',
   rotationJoin: ' → ',
   bodyweight: 'bodyweight',
   /** The action line after Apply. */

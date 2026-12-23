@@ -3,10 +3,12 @@ import { splitSummary } from './splitText';
 
 const input = {
   name: 'Push Pull Legs',
+  description: ' Three days. ',
   rotation: ['Push', 'Pull', 'Push'],
   sessions: [
     {
       name: 'Push',
+      description: 'Chest first',
       exercises: [
         { exercise: 'Bench Press', sets: 3, reps: { min: 8, max: 12 }, load: 60 },
         { exercise: 'Dip', sets: 2, reps: { min: 10, max: 10 }, load: 0 },
@@ -28,12 +30,19 @@ describe('splitSummary', () => {
     expect(splitSummary(input, 'metric').rotation).toBe('Push → Pull → Push');
   });
 
+  it('carries the descriptions and the session today becomes', () => {
+    const s = splitSummary(input, 'metric');
+    expect(s.description).toBe('Three days.');
+    expect(s.sessions.map(x => x.description)).toEqual(['Chest first', '']);
+    expect(s.first).toBe('Push');
+  });
+
   it('uses the person’s weight unit', () => {
     expect(splitSummary(input, 'imperial').sessions[0]!.exercises[0]).toContain('60 lb');
   });
 
   it('survives an input with nothing usable', () => {
-    expect(splitSummary(null, 'metric')).toEqual({ name: '', sessions: [], rotation: '' });
+    expect(splitSummary(null, 'metric')).toEqual({ name: '', description: '', first: '', sessions: [], rotation: '' });
     expect(splitSummary({ sessions: [{ exercises: [{}] }] }, 'metric').sessions[0]!.exercises).toHaveLength(1);
   });
 });
