@@ -323,37 +323,6 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       expect(main.width).toBeLessThanOrEqual(720);
     });
 
-    test('phone landscape: the rail is fixed at the top while the content scrolls, beside the content (#589)', async ({
-      page,
-    }) => {
-      await page.setViewportSize({ width: 844, height: 390 });
-      await expect(nav(page).getByRole('link')).toHaveText(['Train', 'Results', 'More']);
-      expect(await nav(page).evaluate(el => getComputedStyle(el).position)).toBe('fixed'); // not sticky: it cannot slide
-      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-      const rail = await box(nav(page));
-      expect(rail.y).toBe(0);
-      expect(rail.height).toBeCloseTo(390, 0);
-      const main = await box(page.getByRole('main'));
-      expect(main.x).toBeGreaterThanOrEqual(rail.x + rail.width); // the content starts beside the rail, not under it
-    });
-
-    test('820 x 1180: the content column stays centred beside the rail, and mirrors left-handed (#589)', async ({
-      page,
-    }) => {
-      await page.setViewportSize({ width: 820, height: 1180 });
-      await page.goto('/#/more');
-      const rail = await box(nav(page));
-      let main = await box(page.getByRole('main'));
-      expect(main.x).toBeGreaterThanOrEqual(rail.x + rail.width);
-      expect(Math.abs(main.x - (rail.x + rail.width) - (820 - main.x - main.width))).toBeLessThanOrEqual(1); // equal gaps
-      await page.evaluate(() => localStorage.setItem('tallylift.settings', JSON.stringify({ leftHanded: true })));
-      await page.reload();
-      await expect.poll(async () => (await box(nav(page))).x).toBeCloseTo(820 - rail.width, 0);
-      main = await box(page.getByRole('main'));
-      expect(main.x + main.width).toBeLessThanOrEqual(820 - rail.width);
-      expect(Math.abs(main.x - (820 - rail.width - main.x - main.width))).toBeLessThanOrEqual(1);
-    });
-
     test('1280 x 800: a sidebar with Train, Results and every More item, and no More item', async ({ page }) => {
       await page.setViewportSize({ width: 1280, height: 800 });
       await expect(nav(page).getByRole('link')).toHaveText(['Train', 'Results', ...MORE_ITEMS]);

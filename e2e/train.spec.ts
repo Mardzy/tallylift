@@ -284,12 +284,6 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     await page.getByRole('button', { name: 'Log set 1' }).click();
     await expect(page.getByText(/^Rest 0:0\d$/)).toBeVisible();
     await expect(page.getByText('Set 2 · target 50 × 10')).toBeVisible();
-    const toast = (await page
-      .getByRole('button', { name: 'Undo' })
-      .locator('xpath=ancestor::*[@role="status"][1]')
-      .boundingBox())!;
-    const title = (await page.locator('.tl-TitleBar').first().boundingBox())!;
-    expect(toast.y).toBeGreaterThanOrEqual(title.y + title.height); // the toast is under the title bar (#591)
     await page.getByRole('button', { name: 'Undo' }).click();
     await expect(chip(page, 1)).toContainText('0/3');
     await expect(page.getByRole('button', { name: 'Log set 1' })).toBeVisible();
@@ -484,18 +478,6 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
       .getByRole('button', { name: /Push A/ })
       .click();
     await expect(page.locator('header h1')).toHaveText('Push A');
-  });
-
-  test('an open sheet covers the fixed rail at 820 px: the rail is not drawn above it (#589)', async ({ page }) => {
-    await page.setViewportSize({ width: 820, height: 1180 });
-    await page.getByRole('button', { name: 'Pick a day' }).click();
-    await expect(sheet(page, 'Pick a day')).toBeVisible();
-    const rail = (await page.getByRole('navigation', { name: 'Main' }).boundingBox())!;
-    const topIsRail = await page.evaluate(
-      ([x, y]) => !!document.elementFromPoint(x!, y!)?.closest('nav[aria-label="Main"]'),
-      [rail.x + rail.width / 2, rail.y + 20],
-    );
-    expect(topIsRail).toBe(false); // the sheet's overlay is on top, so the rail cannot be tapped through it
   });
 
   test('T24 the calendar shows the week; a logged past day opens in Results, and there is no day picker in Train', async ({

@@ -65,18 +65,7 @@ const useStyles = makeStyles({
     color: tokens.colorNeutralForeground2,
   },
   barMirrored: { flexDirection: 'row-reverse' },
-  // The rail stays put while the content scrolls, and clears the status bar and a display cutout (landscape phones).
-  rail: {
-    position: 'fixed',
-    top: '0',
-    // The body is padded by the safe-area insets, so the fixed rail starts inside the side inset as the in-flow one did.
-    insetInlineStart: 'env(safe-area-inset-left)',
-    // No z-index (as the sticky rail had none): sheets and dialogs, which sit above the screens, cover it too.
-    width: railWidth,
-    paddingTop: `calc(${tokens.spacingVerticalS} + env(safe-area-inset-top))`,
-    paddingBottom: `calc(${tokens.spacingVerticalS} + env(safe-area-inset-bottom))`,
-  },
-  railMirrored: { insetInlineStart: 'auto', insetInlineEnd: 'env(safe-area-inset-right)' },
+  rail: { width: railWidth },
   sidebar: { width: sidebarWidth },
   // The nav is on the right in left-handed mode, so its edge faces the other way.
   sideMirrored: {
@@ -94,14 +83,7 @@ export function useNavStyles(props: { mirrored: boolean; className?: string | un
   const classes = useStyles();
   return {
     bar: mergeClasses(navClassNames.bar, bar, props.mirrored && classes.barMirrored, props.className),
-    rail: mergeClasses(
-      navClassNames.rail,
-      side,
-      classes.rail,
-      props.mirrored && classes.sideMirrored,
-      props.mirrored && classes.railMirrored,
-      props.className,
-    ),
+    rail: mergeClasses(navClassNames.rail, side, classes.rail, props.mirrored && classes.sideMirrored, props.className),
     sidebar: mergeClasses(
       navClassNames.sidebar,
       side,
