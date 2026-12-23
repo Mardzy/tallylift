@@ -39,6 +39,10 @@ export const formMessages = {
   'form.exercise.nameTaken': 'An exercise with this name already exists',
   'form.exercise.kitTooLong': 'Equipment line is too long',
   'form.exercise.aliasChars': "Aliases can't contain |",
+  'form.session.nameRequired': 'Name is required',
+  'form.session.nameTooLong': 'Name is too long (50 characters at most)',
+  'form.session.nameChars': "Name can't contain | or #",
+  'form.session.nameTaken': 'A session with this name already exists',
   'form.split.nameRequired': 'Name is required',
   'form.split.nameChars': "Name can't contain | or line breaks",
 } as const satisfies Record<string, Message>;

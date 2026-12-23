@@ -1,6 +1,8 @@
 import type { Route } from '../../routes';
-import { SessionDetailPage, SessionFormPage, SlotFormPage } from '../../SessionsScreen';
+import { SlotFormPage } from '../../SessionsScreen';
 import { EditSplitScreen } from './EditSplitScreen';
+import { SessionContainer } from './session/SessionContainer';
+import { SessionFormScreen } from './session/SessionFormScreen';
 import { SplitsContainer } from './SplitsContainer';
 
 const session = (params: Record<string, string>) => `#/splits/${encodeURIComponent(params.session!)}`;
@@ -28,23 +30,22 @@ export const routes: Route[] = [
     path: 'splits/new',
     tab: 'more',
     parent: () => '#/splits',
-    render: c => <SessionFormPage store={c.store} revision={c.revision} session={null} onChanged={c.onChanged} />,
+    titled: true,
+    render: c => <SessionFormScreen store={c.store} name={null} onChanged={c.onChanged} />,
   },
   {
     path: 'splits/:session',
     tab: 'more',
     parent: () => '#/splits',
-    render: c => (
-      <SessionDetailPage store={c.store} revision={c.revision} session={c.params.session!} onChanged={c.onChanged} />
-    ),
+    titled: true,
+    render: c => <SessionContainer store={c.store} name={c.params.session!} onChanged={c.onChanged} />,
   },
   {
     path: 'splits/:session/edit',
     tab: 'more',
     parent: session,
-    render: c => (
-      <SessionFormPage store={c.store} revision={c.revision} session={c.params.session!} onChanged={c.onChanged} />
-    ),
+    titled: true,
+    render: c => <SessionFormScreen store={c.store} name={c.params.session!} onChanged={c.onChanged} />,
   },
   {
     path: 'splits/:session/slot/:slot',
