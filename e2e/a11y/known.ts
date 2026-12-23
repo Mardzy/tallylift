@@ -12,13 +12,4 @@ export const KNOWN: Record<string, string> = {
   'label-content-name-mismatch results-past-day light': '#41',
   'label-content-name-mismatch train-set-logged dark-left': '#41',
   'label-content-name-mismatch train-set-logged light': '#41',
-  // region: content outside a landmark.
-  'region popular-splits dark-left': '#41',
-  'region popular-splits light': '#41',
-  'region wizard dark-left': '#41',
-  'region wizard light': '#41',
-  'region wizard-check dark-left': '#41',
-  'region wizard-check light': '#41',
-  'region wizard-sessions dark-left': '#41',
-  'region wizard-sessions light': '#41',
 };

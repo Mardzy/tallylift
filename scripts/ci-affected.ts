@@ -8,7 +8,7 @@
 // - Docs and editor config (markdown, docs/, .claude/) need nothing beyond lint.
 // - A file owned by one silo runs that silo's e2e job, plus @shell (navigation crosses every screen) and visual.
 //   Only files used inside their own silo are listed (test/ci-affected.test.ts checks the imports); a file other
-//   silos import, such as Page.tsx or settings.ts, is shared.
+//   silos import, such as routes.tsx or settings.ts, is shared.
 // - A shared file, or any file not listed here, runs every e2e job: when in doubt, test everything.
 // - The smoke spec (e2e/smoke.spec.ts, @smoke) runs in its own `smoke` job on every PR, so it isn't picked here.
 // The silo of each file comes from src/README.md and lib/README.md (Files by silo). Keep the two in step.

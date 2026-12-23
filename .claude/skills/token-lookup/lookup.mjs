@@ -12,7 +12,7 @@ for (const query of process.argv.slice(2)) {
   const exact = entries.filter(([, v]) => v.toLowerCase() === q);
   console.log(`\n${query}`);
   if (exact.length) {
-    exact.forEach(([n, v]) => console.log(`  tokens.${n}  (${v})`));
+    exact.forEach(([name, value]) => console.log(`  tokens.${name}  (${value})`));
     continue;
   }
   const n = px(q) ?? (/^\d+(\.\d+)?$/.test(q) ? parseFloat(q) : null);

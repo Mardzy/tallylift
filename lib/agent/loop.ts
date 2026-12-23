@@ -34,7 +34,9 @@ export type LoopEvent =
   /** A write waits for Apply: show its card (`writes.proposal(id)`). */
   | { type: 'proposal'; id: string; reason: ProposalReason }
   /** A call failed; `code` is a tool failure code. */
-  | { type: 'failed'; tool: string; code: string; detail?: unknown; read?: true };
+  | { type: 'failed'; tool: string; code: string; detail?: unknown; read?: true }
+  /** A tool call starts (`tool` is its name) or the reply's calls are all done (null): the screen's working line says what runs. */
+  | { type: 'tool'; tool: string | null };
 
 export type LoopResult =
   | { status: 'done' }
@@ -153,6 +155,7 @@ async function runRead(s: Session, tool: ReadTool, use: ToolUse, ctx: CommandCon
 
 /** Run one tool call; fills its slot, or leaves it null and records the proposal it waits on. */
 async function runTool(s: Session, use: ToolUse, index: number, p: Pending): Promise<void> {
+  s.emit({ type: 'tool', tool: use.name });
   const tool = s.registry.get(use.name);
   if (!tool) {
     p.slots[index] = failedResult(use.id, 'not_found');
@@ -227,6 +230,7 @@ async function runSteps(s: Session, turn: WriteTurn, ctx: CommandContext, signal
       ctx,
     };
     for (const [index, use] of uses.entries()) await runTool(s, use, index, p);
+    s.emit({ type: 'tool', tool: null });
     if (p.waiting.size > 0) {
       s.pending = p;
       return { status: 'paused', proposals: [...p.ids] };
@@ -317,7 +321,7 @@ export function createAgentLoop(options: AgentLoopOptions): AgentLoop {
     store: options.store,
     context: options.context,
     model: options.model ?? (() => DEFAULT_MODEL),
-    emit: options.onEvent ?? (() => {}),
+    emit: options.onEvent ?? (() => undefined),
     messages: [],
     lastText: '',
     pending: null,
@@ -325,7 +329,7 @@ export function createAgentLoop(options: AgentLoopOptions): AgentLoop {
   let queue: Promise<unknown> = Promise.resolve();
   const serial = <T>(work: () => Promise<T>): Promise<T> => {
     const run = queue.then(work);
-    queue = run.catch(() => {});
+    queue = run.catch(() => undefined);
     return run;
   };
   return {

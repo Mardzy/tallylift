@@ -1,10 +1,11 @@
-import { Body1, Link } from '@fluentui/react-components';
+import { Body1 } from '@fluentui/react-components';
+import { ExternalLink } from '../../shared/external-link';
 import { ListGroup, SectionHeader } from '../../ui';
 import { useExerciseDetailContext } from './exerciseDetailContext';
 import { strings } from './strings';
 import { useExerciseDetailStyles } from './useExerciseDetailStyles.styles';
 
-/** Form links, which open in a new tab. */
+/** Form links, which open in the browser. */
 export function ExerciseLinks() {
   const links = useExerciseDetailContext(s => s.exercise?.links ?? []);
   const classes = useExerciseDetailStyles();
@@ -18,9 +19,7 @@ export function ExerciseLinks() {
         <ListGroup>
           {links.map(link => (
             <li key={link.url} className={classes.linkRow}>
-              <Link href={link.url} target="_blank" rel="noreferrer noopener">
-                {link.title}
-              </Link>
+              <ExternalLink href={link.url}>{link.title}</ExternalLink>
             </li>
           ))}
         </ListGroup>

@@ -831,7 +831,7 @@ test.describe('AI coach states', { tag: '@chat' }, () => {
 
 // The confirm card (#176).
 /** "same as last time" typed no numbers, so a set of 77 kg × 7 waits for Apply. */
-const ask = async (page: Page, after: string) => {
+const askSame = async (page: Page, after: string) => {
   const mock = await mockChat(page, [{ tools: [['log_sets', { sets: [{ load: 77, reps: 7 }] }]] }, { text: after }]);
   await openChat(page);
   await send(page, 'same as last time');
@@ -846,7 +846,7 @@ test.describe('AI coach confirm card', { tag: '@chat' }, () => {
   });
 
   test('numbers you did not type show on a card, and nothing is written until Apply', async ({ page }) => {
-    await ask(page, 'Logged.');
+    await askSame(page, 'Logged.');
     const card = page.getByRole('group', { name: /77 kg × 7/ });
     await expect(card).toContainText('Needs your OK');
     await expect(card).toContainText("You didn't type these numbers");
@@ -860,7 +860,7 @@ test.describe('AI coach confirm card', { tag: '@chat' }, () => {
   });
 
   test('Cancel tells the AI coach, leaves the Cancelled line and writes nothing', async ({ page }) => {
-    const mock = await ask(page, 'Okay, left it.');
+    const mock = await askSame(page, 'Okay, left it.');
     await page.getByRole('button', { name: 'Cancel' }).click();
     await expect(page.getByRole('log').getByText('Okay, left it.')).toBeVisible();
     await expect(page.getByRole('log').getByRole('status')).toContainText('Cancelled, nothing changed');
@@ -873,7 +873,7 @@ test.describe('AI coach confirm card', { tag: '@chat' }, () => {
   });
 
   test('Apply and Cancel are 48 px high', async ({ page }) => {
-    await ask(page, 'Logged.');
+    await askSame(page, 'Logged.');
     for (const name of ['Log it', 'Cancel']) {
       const box = await page.getByRole('button', { name }).boundingBox();
       expect(box!.height).toBeGreaterThanOrEqual(48);
@@ -887,8 +887,8 @@ const DELETE_EXERCISE = 'Underhand Lat Pulldown';
 async function askToDelete(page: Page, after: string) {
   await page.getByRole('button', { name: 'Log set 1' }).click();
   await expect(page.getByRole('button', { name: 'Edit set 1' })).toBeVisible();
-  const logged = await actual(page);
-  expect(logged).toContain(DELETE_EXERCISE);
+  const before = await actual(page);
+  expect(before).toContain(DELETE_EXERCISE);
   await mockChat(page, [
     { tools: [['delete_set', { date: DAY, exercise: DELETE_EXERCISE, set: 1 }]] },
     { text: after },
@@ -897,7 +897,7 @@ async function askToDelete(page: Page, after: string) {
   await send(page, 'Delete the last set');
   await expect(page.getByRole('group', { name: 'Delete set 1?' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Send' })).toBeVisible();
-  return logged;
+  return before;
 }
 
 test.describe('AI coach delete card', { tag: '@chat' }, () => {

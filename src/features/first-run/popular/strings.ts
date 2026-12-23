@@ -2,6 +2,7 @@ export const popularStrings = {
   title: 'Popular workout splits',
   lead: "How people commonly divide up their training. The best one is the one you'll keep doing.",
   back: 'Back to Build my split',
+  up: 'Back to Splits',
   muscles: 'Muscles trained:',
   suits: 'May suit:',
   consider: 'Keep in mind:',

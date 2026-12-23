@@ -12,7 +12,14 @@ export const routes: Route[] = [
     path: 'build',
     tab: 'more',
     parent: () => '#/splits',
-    render: c => <Builder store={c.store} library={library} />,
+    titled: true,
+    render: c => <Builder store={c.store} library={library} parent={c.back} />,
   },
-  { path: 'splits/~popular', tab: 'more', parent: () => '#/splits', render: () => <PopularSplits /> },
+  {
+    path: 'splits/~popular',
+    tab: 'more',
+    titled: true,
+    parent: () => '#/splits',
+    render: c => <PopularSplits parent={c.back} />,
+  },
 ];

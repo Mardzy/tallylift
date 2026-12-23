@@ -93,8 +93,11 @@ set up a copy early.
   write). It stays on the device. Tap **Connect**. The screen then says **Everything is synced.** when it is up to date,
   and **Sync now** forces it. If the same lines changed on two devices you get **Keep mine** or **Keep GitHub's**: pick a
   copy. Full details are in [github-sync.md](github-sync.md).
-- **Export my data** (**More > Settings > Data**) saves everything as one zip you can open on any computer. *This button
-  arrives with issue [#308](https://github.com/Mardzy/tallylift/issues/308); until it ships, use GitHub sync.*
+- **Export my data** (**More > Settings > Data**) saves everything in your data folder as one zip, named
+  `tallylift-YYYY-MM-DD.zip` with today's date, a backup you can open on any computer. A save screen asks where to put it
+  (on Android the system's "create document" screen, on desktop a save dialog); closing it saves nothing. A toast says
+  **Saved** and the file name. Your GitHub token and Anthropic key are never put in the zip; if any file is left out, the
+  app lists it.
 
 ## 7. Updating
 

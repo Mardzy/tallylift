@@ -123,7 +123,7 @@ export function createCommandRunner(fs: DataFs, exercises: ExerciseNames): Comma
     store,
     run: <S extends CommandInput, T>(command: Command<S, T>, ctx: CommandContext, raw: unknown) => {
       const result = queue.then(() => runOne(command, ctx, raw));
-      queue = result.catch(() => {});
+      queue = result.catch(() => undefined);
       return result;
     },
   };

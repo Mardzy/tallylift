@@ -67,3 +67,19 @@ export const withChatMock =
       <Story />
     </ChatMock>
   );
+
+/** What `parameters.chat` holds for `withChatParameters`. */
+export interface ChatParameters {
+  replies: CannedReply[];
+  /** False for the no-key screens. */
+  key?: boolean;
+}
+
+/**
+ * `withChatMock`, with the replies read from the story's `parameters.chat`, so one file of stories gives each story its
+ * own script: `decorators: flowDecoratorsWith(withChatParameters)` on the meta, `parameters: { chat: { replies } }` on a story.
+ */
+export const withChatParameters: Decorator = (Story, context) => {
+  const { replies, key } = (context.parameters.chat as ChatParameters | undefined) ?? { replies: [] };
+  return withChatMock(replies, { key: key ?? true })(Story, context);
+};

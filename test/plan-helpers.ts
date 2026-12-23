@@ -22,11 +22,11 @@ export function day(session: string, sets = 2, planned = 2, exercise = 'Leg Pres
 
 /** The next `n` sessions, each one finished on its own day, starting from `logs`. */
 export function runSessions(programMd: string, n: number, logs: Logs = {}, start = '2026-12-01'): string[] {
-  const program = parseProgram(programMd);
+  const parsed = parseProgram(programMd);
   const out: string[] = [];
   const all: Logs = { ...logs };
   for (let i = 0; i < n; i++) {
-    const s = nextUp(program, all);
+    const s = nextUp(parsed, all);
     if (!s) break;
     out.push(s.name);
     all[addDays(start, i)] = day(s.name);

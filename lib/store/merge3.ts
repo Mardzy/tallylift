@@ -14,10 +14,10 @@ function lcs(a: string[], b: string[]): [number, number][] {
   const n = a.length;
   const m = b.length;
   const dp: Uint32Array[] = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));
-  for (let i = n - 1; i >= 0; i--) {
-    const row = dp[i]!;
-    const next = dp[i + 1]!;
-    for (let j = m - 1; j >= 0; j--) row[j] = a[i] === b[j] ? next[j + 1]! + 1 : Math.max(next[j]!, row[j + 1]!);
+  for (let r = n - 1; r >= 0; r--) {
+    const row = dp[r]!;
+    const next = dp[r + 1]!;
+    for (let c = m - 1; c >= 0; c--) row[c] = a[r] === b[c] ? next[c + 1]! + 1 : Math.max(next[c]!, row[c + 1]!);
   }
   const pairs: [number, number][] = [];
   let i = 0;

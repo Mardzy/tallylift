@@ -120,12 +120,12 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
     const current = (page: Page) => page.getByRole('navigation', { name: 'Main' }).locator('[aria-current=page]');
 
     test('every route opens its screen with the right tab highlighted', async ({ page }) => {
-      for (const [hash, header, tab] of ROUTES) {
-        await page.goto(`/#/${hash}`);
-        await expect(page.locator('header').first(), hash).toContainText(header);
-        await expect(page).toHaveURL(new RegExp(`#/${hash.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`));
-        await expect(current(page), hash).toHaveCount(1);
-        await expect(current(page), hash).toHaveAccessibleName(tab);
+      for (const [route, header, tab] of ROUTES) {
+        await page.goto(`/#/${route}`);
+        await expect(page.locator('header').first(), route).toContainText(header);
+        await expect(page).toHaveURL(new RegExp(`#/${route.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`));
+        await expect(current(page), route).toHaveCount(1);
+        await expect(current(page), route).toHaveAccessibleName(tab);
       }
     });
 
@@ -264,14 +264,14 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
     });
 
     test("deep links to More's screens still work and keep More active", async ({ page }) => {
-      for (const [hash, text] of [
+      for (const [path, text] of [
         ['splits', 'Splits'],
         ['exercises', 'Exercises'],
         ['profile', 'Profile'],
         ['more/settings', 'Settings'],
         ['profile/quick-add', 'Quick add'],
       ]) {
-        await page.goto(`/#/${hash}`);
+        await page.goto(`/#/${path}`);
         await expect(page.locator('header')).toContainText(text!);
         await expect(nav(page).getByRole('link', { name: 'More', exact: true })).toHaveAttribute(
           'aria-current',
@@ -413,10 +413,10 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
 
     test('Train, Results and More have no Back', async ({ page }) => {
       await page.setViewportSize({ width: 360, height: 740 });
-      for (const hash of ['today', 'history', 'more']) {
-        await page.goto(`/#/${hash}`);
+      for (const tab of ['today', 'history', 'more']) {
+        await page.goto(`/#/${tab}`);
         await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
-        await expect(back(page), hash).toHaveCount(0);
+        await expect(back(page), tab).toHaveCount(0);
       }
     });
 

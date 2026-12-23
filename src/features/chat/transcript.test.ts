@@ -27,6 +27,10 @@ describe('showWorkingLine', () => {
   it('hides while an answer is streaming', () => {
     expect(showWorkingLine([user, answer], 'working')).toBe(false);
   });
+  it('shows while a tool runs, even after answer text has streamed', () => {
+    expect(showWorkingLine([user, answer], 'working', 'create_split')).toBe(true);
+    expect(showWorkingLine([user, answer], 'working', null)).toBe(false);
+  });
   it('is gone when done, stopped or paused', () => {
     expect(showWorkingLine([user], 'idle')).toBe(false);
     expect(showWorkingLine([user], 'paused')).toBe(false);

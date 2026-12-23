@@ -30,8 +30,8 @@ function setup(script: Scripted[], tools = [getToday, ...TEST_TOOLS]) {
 }
 
 /** The tool_result blocks of the user message that follows the Nth model call (0-based). */
-const resultsAfter = (requests: { messages: { role: string; content: unknown }[] }[], call: number) => {
-  const last = requests[call]?.messages.at(-1);
+const resultsAfter = (requests: { messages: { role: string; content: unknown }[] }[], turn: number) => {
+  const last = requests[turn]?.messages.at(-1);
   return (last?.content as { tool_use_id: string; content: string; is_error?: boolean }[]).map(b => ({
     ...b,
     content: JSON.parse(b.content) as Record<string, unknown>,
@@ -46,6 +46,34 @@ describe('tool calls', () => {
     const [result] = resultsAfter(requests, 1);
     expect(result).toMatchObject({ tool_use_id: 't1', content: { status: 'read' } });
     expect(events).toContainEqual({ type: 'text', delta: 'Bench is next.' });
+  });
+
+  it('names each tool as it starts and clears the name when the calls are done', async () => {
+    const { loop, events } = setup([
+      call([
+        ['get_today', {}],
+        ['log_set', SET],
+      ]),
+      say('Done.'),
+    ]);
+    await loop.send('go');
+    const tools = events.filter(e => e.type === 'tool');
+    expect(tools).toEqual([
+      { type: 'tool', tool: 'get_today' },
+      { type: 'tool', tool: 'log_set' },
+      { type: 'tool', tool: null },
+    ]);
+    expect(events.indexOf(tools[2]!)).toBeGreaterThan(events.findIndex(e => e.type === 'action'));
+  });
+
+  it('clears the tool name before pausing on a proposal, and after a failed call', async () => {
+    const paused = setup([call([['remove_split', { file: 'ppl.md' }]])]);
+    expect((await paused.loop.send('drop it')).status).toBe('paused');
+    expect(paused.events.filter(e => e.type === 'tool').at(-1)).toEqual({ type: 'tool', tool: null });
+    const failed = setup([call([['nope', {}]]), say('Sorry.')]);
+    await failed.loop.send('go');
+    const names = failed.events.filter(e => e.type === 'tool');
+    expect(names.at(-1)).toEqual({ type: 'tool', tool: null });
   });
 
   it('runs an apply write, reports its action, and sends the result back', async () => {
@@ -200,7 +228,7 @@ describe('a failed Apply', () => {
     );
 
   it('drops the card after partial_write, so the same call can not run twice', async () => {
-    let edit = () => {};
+    let edit: () => void = () => undefined;
     const { loop, requests, writes, fs, events } = setup(
       [call([['flaky', {}]]), say('Check profile.md.')],
       [flaky(() => edit())],
@@ -221,7 +249,7 @@ describe('a failed Apply', () => {
   });
 
   it('drops the card on any failure and tells Claude the code', async () => {
-    const { loop, requests, writes } = setup([call([['flaky', {}]]), say('Sorry.')], [flaky(() => {})]);
+    const { loop, requests, writes } = setup([call([['flaky', {}]]), say('Sorry.')], [flaky(() => undefined)]);
     await loop.send('do it');
     await loop.resume('p1', 'apply');
     expect(resultsAfter(requests, 1)[0]?.content).toMatchObject({ status: 'failed', code: 'refused_format' });

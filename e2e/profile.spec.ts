@@ -193,10 +193,10 @@ test.describe('Profile, settings and units', { tag: '@profile' }, () => {
       expect(day).toBeTruthy();
       await more(page, /Settings/);
       await page.evaluate(k => {
-        const files = JSON.parse(localStorage.getItem('tallylift.demoFiles') ?? '{}') as Record<string, string>;
-        delete files[k];
-        files[k.replace(/[^/]+$/, '2030-01-01.md')] = 'added';
-        localStorage.setItem('tallylift.demoFiles', JSON.stringify(files));
+        const stored = JSON.parse(localStorage.getItem('tallylift.demoFiles') ?? '{}') as Record<string, string>;
+        delete stored[k];
+        stored[k.replace(/[^/]+$/, '2030-01-01.md')] = 'added';
+        localStorage.setItem('tallylift.demoFiles', JSON.stringify(stored));
       }, day);
       await page.reload();
       await page.getByRole('button', { name: 'Reset sample data' }).click();

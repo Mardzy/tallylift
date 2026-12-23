@@ -186,7 +186,7 @@ export function updateSetInLog(
     const m = (lines[i] ?? '').match(LINE);
     if (!m || !sameExercise(m[1] ?? '', exercise, aliases)) continue;
     const { tokens, miss, note } = splitBody(m[2] ?? '');
-    const counts = tokens.map(t => parseSets(t).length);
+    const counts = tokens.map(token => parseSets(token).length);
     const total = counts.reduce((a, b) => a + b, 0);
     if (index >= seen + total) {
       seen += total;

@@ -156,6 +156,8 @@ export function applyEvent(
       const settled = applied ? setProposalState(items, applied, 'applied') : items;
       return [...settled, next];
     }
+    case 'tool':
+      return items;
     case 'proposal':
       return [
         ...items,

@@ -16,10 +16,15 @@ export function BuilderBody() {
   const step = useBuilderContext(s => s.draft.step);
   const progress = useBuilderContext(s => s.progress);
   const mirrored = useBuilderContext(s => s.mirrored);
+  const parent = useBuilderContext(s => s.parent);
   const classes = useBuilderStyles({ mirrored });
   return (
     <main>
-      <TitleBar title={strings.title} mirrored={mirrored} />
+      <TitleBar
+        title={strings.title}
+        mirrored={mirrored}
+        {...(parent !== null && { backHref: parent, backLabel: strings.up })}
+      />
       <div className={classes.root}>
         <Subtitle1 as="h2">{strings.lead[step]}</Subtitle1>
         <span className={classes.step}>{strings.step(progress)}</span>

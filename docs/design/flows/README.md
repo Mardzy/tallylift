@@ -82,20 +82,21 @@ Entry, steps, branches and exit for each journey, as drawn in the prototype.
 
 | Journey | Issue | Entry | Steps | Branches | Exit |
 |---|---|---|---|---|---|
-| First run: sample data | #48 | Welcome | Start, Train, first set, profile card | Not now, Add details, Add bodyweight | Settings, Stop using sample data, back to Welcome |
-| First run: build my split | #48, #51 | Start | Builder: how to train, sessions, edit, check | Not sure or a popular split skips Sessions (3 steps); Save and exit leaves a draft | Train with the first-session hint, or Train with Continue / Discard draft |
-| First run: start empty | #48 | Start | Start empty | none | Train's empty state with Build my split |
+| First run: sample data | #48 | Welcome | Start, Train, first set, profile card. Stories (`flows-first-run-sample-data--`): `see-the-welcome`, `get-started`, `try-the-sample-data` | Not now, Add details, Add bodyweight | Settings, Stop using sample data, back to Welcome |
+| First run: build my split | #48, #51 | Start | Builder: how to train, sessions, edit, check. Stories (`flows-first-run-build-my-split--`): `see-the-welcome`, `get-started`, `open-the-builder`, `choose-full-body`, `remove-an-exercise`, `add-an-exercise`, `check-the-split`, `start-the-split` | Not sure or a popular split skips Sessions (3 steps); Save and exit leaves a draft | Train with the first-session hint, or Train with Continue / Discard draft |
+| First run: start empty | #48 | Start | Start empty. Stories (`flows-first-run-start-empty--`): `see-the-welcome`, `get-started`, `start-empty` | none | Train's empty state with Build my split |
 | First run: GitHub or a folder | #48, #55 | Start | Repo, branch, token; connecting | Classic token refused; desktop folder without coach plugin data | Train |
 | Log today's workout | #49 | Train | Inline entry, Log set, Undo, rest timer, AMRAP set 3, extra set, Next | Tap a logged set to edit or delete; Mark exercise done | Workout done, then Results |
 | Different session, one-off, past day | #49 | Train | Up next, session picker, `…` menu, Log a workout, week strip | Different session blocked once sets are logged | Results day, or back to Train |
 | Results and a review | #50 | Results | Done day, edit a set, not-done day, weekly review. Stories: `flows-results--see-the-list`, `--open-a-done-day`, `--edit-a-set`, `--open-a-day-not-done`, `--open-the-weekly-review`. On a long history (`flows-results-long-history--`): `see-the-newest-three-months`, `show-earlier-months`, `show-the-oldest-month`, `show-earlier-reviews` | Log it now | Back to Results |
-| Splits | #51 | More | Splits, session, slot, edit split, pause, saved split | New session, remove (confirm), popular, Build a new split (confirm) | Train paused with Resume, or the builder |
+| Splits | #51 | More | Splits, session, slot, edit split, pause, saved split. Stories (`flows-splits--`): `see-the-splits`, `open-a-session`, `edit-an-exercise`, `add-an-exercise`, `edit-the-rotation`, `pause-the-split`, `resume-the-split` | New session, remove (confirm), popular, Build a new split (confirm) | Train paused with Resume, or the builder |
 | Exercise library | #52 | More | Search, Filter sheet, detail, new or edit. Stories (`flows-exercises-library--`): `see-the-list`, `search`, `filter`, `open-an-exercise`, `archive-it`, `undo-the-archive`, `add-an-exercise` | No results; archive | Back to the list |
 | Profile | #53 | More | Profile, bodyweight entry, measurements, edit | Imperial height in feet and inches; validation errors | Back to Profile |
 | Settings | #54 | More | Theme, left-handed, units, data folder | Change data folder (confirm); Reset or Stop sample data | Welcome |
 | Sync | #55 | More | Synced, waiting, unreachable, conflict, set-aside copy | Keep mine or Keep GitHub's; Put back or Delete | Disconnect (confirm), Welcome |
 | Shared states | #56 | Any screen | Offline, loading, error, empty Results, empty Train | Try again | The screen it came from |
-| AI coach (ten journeys) | #118 | The AI coach button on any screen | See [coach.md](coach.md#journey-map) | | |
+| AI coach (ten journeys) | #118 | The AI coach button on any screen | See [coach.md](coach.md#journey-map), which names the stories (`flows-ai-coach--`, `flows-ai-coach-setup--`, `flows-ai-coach-errors--`) | | |
+| App shell | #85 | Any screen | Navigation, Results, a More screen, Settings, Back. Stories (`flows-shell--`): `see-the-navigation`, `open-results`, `open-a-more-screen`, `open-settings`, `go-back` | The app's Back goes up a level; the story's last step uses the browser's Back | The screen it came from |
 
 ## Route coverage
 

@@ -49,6 +49,7 @@ export const builderStrings = {
   saveAndExit: 'Save and exit',
   discard: 'Discard draft',
   back: 'Back',
+  up: 'Back to Splits',
   next: 'Next',
   discardTitle: 'Discard this draft?',
   discardText: 'Your sessions and edits are lost.',

@@ -13,7 +13,7 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     host: host || false,
-    ...(host ? { hmr: { protocol: 'ws', host, port: 5174 } } : {}),
+    ...(host ? { ws: { protocol: 'ws', host, port: 5174 } } : {}),
   },
   build: { chunkSizeWarningLimit: 2048 },
   test: {

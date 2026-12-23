@@ -1,7 +1,7 @@
 import { Body1, Field, Input, mergeClasses, type InputOnChangeData } from '@fluentui/react-components';
 import * as React from 'react';
 import { ActionRow, Button } from '../../ui';
-import { ExternalLink } from './ExternalLink';
+import { ExternalLink } from '../../shared/external-link';
 import { links } from './links';
 import { strings } from './strings';
 import { useKeyScreenState } from './useKeyScreenState';
