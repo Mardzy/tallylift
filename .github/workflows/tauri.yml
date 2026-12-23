@@ -100,6 +100,11 @@ jobs:
         run: |
           export NDK_HOME="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}"
           pnpm android:build --target aarch64
+      # The pure checks of the update installer (URL pin, asset name, package, version code, hash, certificate) have
+      # JUnit tests in the plugin. The plugin module exists in Gradle only after the build above has run.
+      - name: Unit tests of the update installer
+        working-directory: src-tauri/gen/android
+        run: ./gradlew --no-daemon :tauri-plugin-update-install:testDebugUnitTest
       - name: Check the APK is signed
         run: |
           apk="$(find src-tauri/gen/android/app/build/outputs/apk -name '*-release.apk' | head -n 1)"

@@ -1,0 +1,113 @@
+package app.tallylift.updateinstall
+
+import java.net.URI
+import java.util.Locale
+
+/** Why an update was refused. The web layer maps each code to its own text; nothing here is a sentence. */
+enum class UpdateError(val code: String) {
+    UrlNotAllowed("ERR_URL_NOT_ALLOWED"),
+    AssetName("ERR_ASSET_NAME"),
+    RedirectNotAllowed("ERR_REDIRECT_NOT_ALLOWED"),
+    ChecksumMissing("ERR_CHECKSUM_MISSING"),
+    PackageMismatch("ERR_PACKAGE_MISMATCH"),
+    VersionNotNewer("ERR_VERSION_NOT_NEWER"),
+    HashMismatch("ERR_HASH_MISMATCH"),
+    CertMismatch("ERR_CERT_MISMATCH"),
+    CertUnavailable("ERR_CERT_UNAVAILABLE"),
+    InvalidApk("ERR_INVALID_APK"),
+    TooLarge("ERR_TOO_LARGE"),
+    Download("ERR_DOWNLOAD_FAILED"),
+    Offline("ERR_OFFLINE"),
+    NeedsPermission("ERR_NEEDS_PERMISSION"),
+    NothingToInstall("ERR_NOTHING_TO_INSTALL"),
+    Busy("ERR_BUSY"),
+    InstallFailed("ERR_INSTALL_FAILED"),
+    InstallCancelled("ERR_INSTALL_CANCELLED"),
+}
+
+/** Thrown with the code to hand to the web layer. */
+class UpdateException(val error: UpdateError) : Exception(error.code)
+
+/**
+ * The checks that decide whether a downloaded file may be handed to Android. Pure functions with no Android types,
+ * so each has a plain JUnit test; the plugin only gathers the facts (package name, version code, certificates) and
+ * asks these rules.
+ */
+object UpdateRules {
+    const val PACKAGE_NAME = "app.tallylift"
+    const val RELEASE_PATH_PREFIX = "/Mardzy/tallylift/releases/download/"
+    const val RELEASE_HOST = "github.com"
+    const val MAX_REDIRECTS = 5
+
+    private val VERSION = Regex("""\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?""")
+    private val HEX_64 = Regex("""[0-9a-fA-F]{64}""")
+
+    fun isVersion(version: String): Boolean = VERSION.matches(version)
+
+    /** The asset name the release workflow publishes. */
+    fun assetName(version: String): String = "TallyLift-$version.apk"
+
+    /**
+     * The release asset URL must be exactly `https://github.com/Mardzy/tallylift/releases/download/v<version>/TallyLift-<version>.apk`
+     * (nothing before the host, no port, no query, no dot segments, no encoded characters). Returns null when it is.
+     */
+    fun checkAssetUrl(url: String, version: String): UpdateError? {
+        if (!isVersion(version)) return UpdateError.AssetName
+        val uri = try {
+            URI(url)
+        } catch (e: Exception) {
+            return UpdateError.UrlNotAllowed
+        }
+        val pinned = uri.scheme == "https" &&
+            uri.host == RELEASE_HOST &&
+            uri.port == -1 &&
+            uri.rawUserInfo == null &&
+            uri.rawQuery == null &&
+            uri.rawFragment == null &&
+            uri.rawPath != null &&
+            uri.rawPath.startsWith(RELEASE_PATH_PREFIX) &&
+            !uri.rawPath.contains('%') &&
+            !uri.rawPath.contains("..")
+        if (!pinned) return UpdateError.UrlNotAllowed
+        val rest = uri.rawPath.removePrefix(RELEASE_PATH_PREFIX).split('/')
+        if (rest.size != 2 || rest[0] != "v$version") return UpdateError.UrlNotAllowed
+        if (rest[1] != assetName(version)) return UpdateError.AssetName
+        return null
+    }
+
+    /** A redirect may only go to another https URL without credentials in it. */
+    fun checkRedirect(location: String): UpdateError? {
+        val uri = try {
+            URI(location)
+        } catch (e: Exception) {
+            return UpdateError.RedirectNotAllowed
+        }
+        val ok = uri.scheme == "https" && !uri.host.isNullOrEmpty() && uri.rawUserInfo == null
+        return if (ok) null else UpdateError.RedirectNotAllowed
+    }
+
+    /** Only the package this app is. */
+    fun checkPackage(archivePackage: String?, installedPackage: String): UpdateError? =
+        if (archivePackage == PACKAGE_NAME && installedPackage == PACKAGE_NAME) null else UpdateError.PackageMismatch
+
+    /** Android would refuse a downgrade itself; this says so first, with a code. */
+    fun checkVersionCode(candidate: Long, installed: Long): UpdateError? =
+        if (candidate > installed) null else UpdateError.VersionNotNewer
+
+    /** The first 64-hex word of a `sha256sum` line (`<hash>  <file>`), lowercase, or null when there is none. */
+    fun parseChecksum(text: String): String? {
+        val word = text.trim().split(Regex("""\s+""")).firstOrNull() ?: return null
+        return if (HEX_64.matches(word)) word.lowercase(Locale.ROOT) else null
+    }
+
+    fun checkHash(actualHex: String, expectedText: String): UpdateError? {
+        val expected = parseChecksum(expectedText) ?: return UpdateError.ChecksumMissing
+        return if (actualHex.lowercase(Locale.ROOT) == expected) null else UpdateError.HashMismatch
+    }
+
+    /** The signing certificates (as SHA-256 hex) of the file must be the same set as the installed app's, and not empty. */
+    fun checkCertificates(installed: Set<String>, candidate: Set<String>): UpdateError? {
+        if (installed.isEmpty() || candidate.isEmpty()) return UpdateError.CertUnavailable
+        return if (installed == candidate) null else UpdateError.CertMismatch
+    }
+}

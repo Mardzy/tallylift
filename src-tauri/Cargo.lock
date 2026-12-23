@@ -3855,6 +3855,7 @@ dependencies = [
  "tauri-plugin-keyring-store",
  "tauri-plugin-opener",
  "tauri-plugin-persisted-scope",
+ "tauri-plugin-update-install",
 ]
 
 [[package]]
@@ -4145,6 +4146,16 @@ dependencies = [
  "tauri",
  "tauri-plugin-fs",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "tauri-plugin-update-install"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-plugin",
 ]
 
 [[package]]

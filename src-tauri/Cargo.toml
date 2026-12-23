@@ -24,3 +24,8 @@ serde_json = "1"
 # for the later Mac build. Not compiled on Linux or Windows, so CI's Linux check needs no D-Bus libraries.
 [target.'cfg(any(target_os = "android", target_os = "macos"))'.dependencies]
 tauri-plugin-keyring-store = "0.3"
+
+# TallyLift's own installer for its own updates (download, check, hand to Android's PackageInstaller): plugins/update-install.
+# Android only, so desktop and web builds never compile it.
+[target.'cfg(target_os = "android")'.dependencies]
+tauri-plugin-update-install = { path = "plugins/update-install" }
