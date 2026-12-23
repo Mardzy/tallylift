@@ -22,6 +22,9 @@ these rules are tested (`pnpm test test/store`) and any change to them goes thro
 | `exercises.md` | Exercises screen | Only that exercise's row. The coach's `Main` column is kept. The form holds one equipment and one muscle, so the coach's lists (`barbell; rack`, `quads; glutes; ...`) are kept while they still include the app's value. A row with nothing changed (an edit to cues or links only) is not rewritten. |
 | `exercises.app.json` | Exercises screen | Whole file (app-only; the coach ignores it). |
 
+The AI coach writes only through `lib/commands/`, which write through this same store, so every rule below holds for
+its changes too (see [docs/agent.md](../../docs/agent.md)).
+
 ## Writing a log: what the coach plugin expects
 
 The plugin's grammar lives in its `scripts/lib/parse-sets.mjs` and `scripts/lib/parse-log.mjs`; `test/store-helpers.ts` mirrors it.

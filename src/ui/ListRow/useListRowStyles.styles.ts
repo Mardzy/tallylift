@@ -31,7 +31,9 @@ const useStyles = makeStyles({
     minHeight: tapTarget,
     paddingTop: tokens.spacingVerticalS,
     paddingBottom: tokens.spacingVerticalS,
-    paddingInline: tokens.spacingHorizontalL,
+    // Left and right, not paddingInline: Fluent's Link sets `padding: 0` on a button, which beats the logical property.
+    paddingLeft: tokens.spacingHorizontalL,
+    paddingRight: tokens.spacingHorizontalL,
     color: tokens.colorNeutralForeground1,
   },
   inset: { '::after': { left: tokens.spacingHorizontalL } },

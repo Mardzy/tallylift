@@ -174,9 +174,32 @@ export function affected(files: string[]): Affected {
   return out;
 }
 
-// The `changes` job's outputs, one `key=value` line each; e2e is the JSON list its matrix reads.
+// Few e2e jobs, not one per silo: each job costs about 40 s of container start and install, and the repo has 20
+// runner slots shared by every PR. Each bucket runs its silos one after another (docs/ci.md).
+export const E2E_BUCKETS = [
+  ['@train', '@results'],
+  ['@shell', '@profile', '@chat'],
+  ['@library', '@splits', '@first-run', '@github-sync', 'untagged'],
+];
+
+export type E2eGroup = { name: string; silos: string };
+
+// The e2e matrix: the affected tags that are in each bucket, as `group-N`; a tag in no bucket runs in `group-extra`.
+export function e2eGroups(e2e: string[]): E2eGroup[] {
+  const groups = E2E_BUCKETS.map((b, i) => ({ name: `group-${i + 1}`, tags: b.filter(t => e2e.includes(t)) }))
+    .filter(g => g.tags.length > 0)
+    .map(g => ({ name: g.name, silos: g.tags.join(' ') }));
+  const extra = e2e.filter(t => !E2E_BUCKETS.flat().includes(t));
+  if (extra.length > 0) groups.push({ name: 'group-extra', silos: extra.join(' ') });
+  return groups;
+}
+
+// The `changes` job's outputs, one `key=value` line each; e2e is the JSON list of groups its matrix reads.
 export function githubOutputs(a: Affected): string {
-  return [`app=${a.app}`, `visual=${a.visual}`, `cargo=${a.cargo}`, `e2e=${JSON.stringify(a.e2e)}`].join('\n') + '\n';
+  return (
+    [`app=${a.app}`, `visual=${a.visual}`, `cargo=${a.cargo}`, `e2e=${JSON.stringify(e2eGroups(a.e2e))}`].join('\n') +
+    '\n'
+  );
 }
 
 // Markdown for the run's summary page: which jobs run and, collapsed, why.

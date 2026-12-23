@@ -1,4 +1,5 @@
 import * as React from 'react';
+import type { ExportResult } from '../../data/save-export';
 import { setSettings, useSettings, type Settings } from '../../shared/settings';
 import { showToast } from '../../toast';
 import { strings } from './strings';
@@ -13,6 +14,8 @@ export interface SettingsOptions {
   changeFolder: () => void;
   /** Put the sample files back. */
   resetSampleData: () => Promise<void>;
+  /** Zip the data folder and let the person save it: what was saved, or null when they cancelled. */
+  exportData: () => Promise<ExportResult | null>;
 }
 
 /** The three things Settings asks about before doing them. */
@@ -25,6 +28,10 @@ export interface SettingsState extends Settings {
   pending: SettingsAsk | null;
   /** A reset that did not work, as a sentence. */
   failure: string | null;
+  /** The files the last export left out, as a sentence, or null. */
+  exportNote: string | null;
+  /** An export is running: the row is off until it ends. */
+  exporting: boolean;
   setTheme: (theme: Settings['theme']) => void;
   setUnits: (units: Settings['units']) => void;
   /** A Switch's onChange. */
@@ -32,15 +39,43 @@ export interface SettingsState extends Settings {
   askFolder: () => void;
   askReset: () => void;
   askStop: () => void;
+  startExport: () => void;
   cancel: () => void;
   confirm: () => void;
 }
 
 /** Theme, units and left-handed mode (saved on the device), and the data folder actions, each behind a confirm. */
-export function useSettingsState({ dir, sampleData, changeFolder, resetSampleData }: SettingsOptions): SettingsState {
+export function useSettingsState({
+  dir,
+  sampleData,
+  changeFolder,
+  resetSampleData,
+  exportData,
+}: SettingsOptions): SettingsState {
   const settings = useSettings();
   const [pending, setPending] = React.useState<SettingsAsk | null>(null);
   const [failure, setFailure] = React.useState<string | null>(null);
+  const [exportNote, setExportNote] = React.useState<string | null>(null);
+  const [exporting, setExporting] = React.useState(false);
+
+  const startExport = React.useCallback(async () => {
+    setExporting(true);
+    setFailure(null);
+    setExportNote(null);
+    try {
+      const result = await exportData();
+      if (result) {
+        showToast(strings.settings.exported({ name: result.name }));
+        if (result.skipped.length > 0) {
+          setExportNote(strings.settings.exportSkipped({ files: result.skipped.map(file => file.path).join(', ') }));
+        }
+      }
+    } catch (error) {
+      setFailure(strings.settings.exportFailed({ message: error instanceof Error ? error.message : String(error) }));
+    } finally {
+      setExporting(false);
+    }
+  }, [exportData]);
 
   const confirm = React.useCallback(async () => {
     const what = pending;
@@ -64,12 +99,15 @@ export function useSettingsState({ dir, sampleData, changeFolder, resetSampleDat
     sampleData,
     pending,
     failure,
+    exportNote,
+    exporting,
     setTheme: theme => setSettings({ theme }),
     setUnits: units => setSettings({ units }),
     setLeftHanded: (_, data) => setSettings({ leftHanded: data.checked }),
     askFolder: () => setPending('folder'),
     askReset: () => setPending('reset'),
     askStop: () => setPending('stop'),
+    startExport: () => void startExport(),
     cancel: () => setPending(null),
     confirm: () => void confirm(),
   };

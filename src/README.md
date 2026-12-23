@@ -67,6 +67,7 @@ Each silo owns its files; see [CONTRIBUTING.md](../CONTRIBUTING.md) for how silo
 | 6 Profile, settings, units | `features/profile/` (Profile and Settings), `settings.ts`, `useDarkMode.ts`, `theme.ts` |
 | 7 App shell | `app/shell/` (bar, rail, sidebar, Back), `app/crash/` (the crash screen: catches errors thrown while a screen renders, not ones in event handlers or async code, nor in the bars or chat button outside the boundary), `features/more/`, `features/about/`, `routes.tsx`, `toast.tsx` |
 | 8 Native shell | `data/tauri-fs.ts` |
+| AI coach (#117) | `features/chat/` (the sheet or panel, cards, transcript), `features/chat-settings/` (`#/more/coach`, its About and key screens), `app/AppChat.tsx` and `app/useChatEnv.ts` (wiring to the open folder); see [docs/agent.md](../docs/agent.md) |
 | GitHub sync (#16) | `data/github-sync.ts`, `features/sync/` (the sync screen at `#/more/sync`, and the welcome screen step); see [docs/github-sync.md](../docs/github-sync.md) |
 
 The review page (`features/results/ReviewScreen.tsx`) opens from Results at `#/history/review/<id>`: under 1024 px it takes the screen, from 1024 px it sits in the detail pane.

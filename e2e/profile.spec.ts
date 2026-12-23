@@ -165,6 +165,15 @@ test.describe('Profile, settings and units', { tag: '@profile' }, () => {
       await expect(page.getByText('Data folder')).toHaveCount(0);
     });
 
+    test('Export my data downloads tallylift-YYYY-MM-DD.zip and says so', async ({ page }) => {
+      const download = page.waitForEvent('download');
+      await page.getByRole('button', { name: 'Export my data' }).click();
+      expect((await download).suggestedFilename()).toMatch(/^tallylift-\d{4}-\d{2}-\d{2}\.zip$/);
+      await expect(
+        page.getByRole('status', { name: 'Notification' }).getByText(/^Saved tallylift-\d{4}-\d{2}-\d{2}\.zip$/),
+      ).toBeVisible();
+    });
+
     test('every button is 48 px tall, 12 px apart, 20 px under the note', async ({ page }) => {
       const reset = (await page.getByRole('button', { name: 'Reset sample data' }).boundingBox())!;
       const stop = (await page.getByRole('button', { name: 'Stop using sample data' }).boundingBox())!;
