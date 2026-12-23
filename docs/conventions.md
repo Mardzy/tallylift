@@ -172,8 +172,8 @@ instead of keeping a long-lived branch.
   the date it was added and a one-line description.
 - **Read** it with `useFlag('name')` in components, or `isFlagOn('name')` outside React. Nothing else reads flags.
 - **Gate a route** by adding `flag: 'name'` to its row in `src/routes.tsx`: while the flag is off, the link falls through
-  as if the route didn't exist. **Gate a menu entry** with the fourth item of its `MENU` row in `Shell.tsx`.
-- **Turn it on** for one device at `#/profile/settings/developer` (Settings > Feature flags, not linked from any menu).
+  as if the route didn't exist. **Gate a menu entry** with a `when` condition on its item in `src/features/more/moreItems.ts`.
+- **Turn it on** for one device at `#/more/settings/developer` (Settings > Feature flags, not linked from any menu).
   The choice is saved in `localStorage` under `tallylift.flags` (a zustand store, like settings). In e2e, set it before
   the page loads: `page.addInitScript(() => localStorage.setItem('tallylift.flags', JSON.stringify({ state: { overrides: { name: true } }, version: 1 })))`.
 - **Remove** the flag, its checks and any `flag:` entries in the PR that ships the feature. `pnpm flags` lists flags
