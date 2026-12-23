@@ -1,5 +1,7 @@
 import { MessageBar, MessageBarBody } from '@fluentui/react-components';
 import { Button, EmptyState, SkeletonRows } from '../../ui';
+import { EarlierControl } from './EarlierControl';
+import { MONTHS_PER_PAGE } from './resultsModel';
 import { MonthRows } from './MonthRows';
 import { ReviewRows } from './ReviewRows';
 import { useResultsContext } from './resultsContext';
@@ -14,6 +16,7 @@ export function ResultsList() {
   const error = useResultsContext(s => s.error);
   const empty = useResultsContext(s => s.empty);
   const months = useResultsContext(s => s.months);
+  const monthTotal = useResultsContext(s => s.monthTotal);
   const hasEarlier = useResultsContext(s => s.hasEarlier);
   const showEarlier = useResultsContext(s => s.showEarlier);
   const classes = useResultsStyles({});
@@ -44,10 +47,13 @@ export function ResultsList() {
       {months.map(group => (
         <MonthRows key={group.key} group={group} />
       ))}
-      {hasEarlier ? (
-        <Button appearance="subtle" onClick={showEarlier}>
-          {strings.showEarlier}
-        </Button>
+      {monthTotal > MONTHS_PER_PAGE ? (
+        <EarlierControl
+          status={strings.monthsShown({ shown: months.length, all: monthTotal })}
+          label={strings.showEarlier}
+          hasMore={hasEarlier}
+          onPress={showEarlier}
+        />
       ) : null}
     </div>
   );

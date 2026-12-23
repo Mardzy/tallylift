@@ -93,3 +93,16 @@ describe('useResultsState windowing', () => {
     expect(r.current.months).toHaveLength(7);
   });
 });
+
+describe('useResultsState showing more after a deep link', () => {
+  it('adds a page to what is drawn, not to what was asked for', async () => {
+    const base = Object.entries(sampleFiles).find(([k]) => /\/log\/.*\.md$/.test(k))!;
+    const files: Record<string, string> = { '.coach.json': sampleFiles['.coach.json']! };
+    for (let m = 1; m <= 12; m++)
+      files[base[0].replace(/\d{4}-\d{2}-\d{2}/, `2026-${String(m).padStart(2, '0')}-10`)] = base[1];
+    const r = await setup(files, '2026-07-10');
+    expect(r.current.months).toHaveLength(6);
+    act(() => r.current.showEarlier());
+    expect(r.current.months).toHaveLength(9);
+  });
+});

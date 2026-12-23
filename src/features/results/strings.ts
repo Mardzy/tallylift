@@ -12,6 +12,8 @@ export const strings = {
   logItNow: 'Log it now',
   showEarlier: 'Show earlier months',
   showEarlierReviews: 'Show earlier reviews',
+  monthsShown: ({ shown, all }: { shown: number; all: number }) => `Showing ${shown} of ${all} months`,
+  reviewsShown: ({ shown, all }: { shown: number; all: number }) => `Showing ${shown} of ${all} reviews`,
   logItNowFor: ({ session, date }: { session: string; date: string }) => `Log it now: ${session}, ${date}`,
   month: ({ month, year }: { month: string; year: string }) => `${month} ${year}`,
   emptyTitle: 'Nothing logged yet',

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { makeBigSample } from "../scripts/make-big-sample.ts";
 import { appHooks } from "./helpers";
 
 // Silo: Results and past days. Run alone with `pnpm e2e --grep @results`.
@@ -168,6 +169,52 @@ test.describe("Results and past days", { tag: "@results" }, () => {
       await expect(page.getByText('There is no review "1999-W01".')).toBeVisible();
       await page.getByRole("link", { name: "Back", exact: true }).click();
       await expect(page).toHaveURL(/#\/history$/);
+    });
+  });
+
+  test.describe("a long history is drawn in pages", () => {
+    // Three years of made-up training in the browser demo's in-memory files (see the performance check in train.spec.ts).
+    const files = makeBigSample({ weeks: 60 });
+    const days = Object.keys(files).filter(p => /\/log\/\d{4}-\d{2}-\d{2}\.md$/.test(p)).map(p => /(\d{4}-\d{2}-\d{2})\.md$/.exec(p)![1]!).sort();
+    const oldest = days[0]!;
+    const months = (page: Page) => page.getByRole("main").getByRole("list").filter({ has: page.locator("a[href^='#/history/20']") });
+    const seed = (page: Page) => page.addInitScript(demo => {
+      localStorage.setItem("tallylift.disclaimer", JSON.stringify({ version: 1, at: "2026-12-01T00:00:00.000Z" }));
+      localStorage.setItem("tallylift.dataDir", "(browser demo, in memory)");
+      localStorage.setItem("tallylift.demoFiles", JSON.stringify(demo));
+    }, files);
+    test.beforeEach(async ({ page }) => { await page.setViewportSize({ width: 360, height: 740 }); await seed(page); });
+    /** appHooks has already started the sample in this page, so go to the hash and reload to apply the seeded folder. */
+    const open = async (page: Page, hash: string) => { await page.goto(`/#/${hash}`); await page.reload(); };
+
+    test("the newest three months show first and Show earlier months adds three more, down to the last", async ({ page }) => {
+      await open(page, "history");
+      await expect(months(page)).toHaveCount(3);
+      await expect(page.getByRole("status").filter({ hasText: "months" })).toContainText(/Showing 3 of \d+ months/);
+      const more = page.getByRole("button", { name: "Show earlier months" });
+      await more.click();
+      await expect(months(page)).toHaveCount(6);
+      while (await more.count()) await more.click();
+      await expect(dayLink(page, oldest)).toBeVisible();
+      await expect(page.getByRole("status").filter({ hasText: "months" })).toBeFocused(); // the button went away: focus stays on the page
+    });
+
+    test("a day opened by link is drawn and highlighted, and the next press still adds months", async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 800 }); // the list and the day sit side by side
+      await open(page, `history/${oldest}`);
+      await expect(dayLink(page, oldest)).toHaveAttribute("aria-current", "page");
+      const drawn = await months(page).count();
+      expect(drawn).toBeGreaterThan(3);
+      const more = page.getByRole("button", { name: "Show earlier months" });
+      if (await more.count()) { await more.click(); await expect(months(page)).toHaveCount(drawn + 3); }
+    });
+
+    test("Show earlier reviews adds four more", async ({ page }) => {
+      await open(page, "history");
+      const reviews = page.getByRole("main").locator("a[href^='#/history/review/']");
+      await expect(reviews).toHaveCount(4);
+      await page.getByRole("button", { name: "Show earlier reviews" }).click();
+      await expect(reviews).toHaveCount(8);
     });
   });
 });

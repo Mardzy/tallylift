@@ -43,14 +43,17 @@ export function useResultsState({ store, day, back, renderDay, review = null, re
   const allMonths = React.useMemo(() => groupByMonth(logs.data ?? {}), [logs.data]);
   const [shown, setShown] = React.useState(MONTHS_PER_PAGE);
   const months = React.useMemo(() => visibleMonths(allMonths, shown, day), [allMonths, shown, day]);
-  const showEarlier = React.useCallback(() => setShown(n => n + MONTHS_PER_PAGE), []);
+  const drawnMonths = months.length;
+  // Grow from what is drawn, not from `shown`: a deep link may already draw more than `shown`.
+  const showEarlier = React.useCallback(() => setShown(drawnMonths + MONTHS_PER_PAGE), [drawnMonths]);
   const allReviewIds = React.useMemo(() => newestFirst(Object.keys(reviews.data ?? {}).sort()), [reviews.data]);
   const [reviewsShown, setReviewsShown] = React.useState(REVIEWS_PER_PAGE);
   const reviewIds = React.useMemo(
     () => visibleReviews(allReviewIds, reviewsShown, review),
     [allReviewIds, reviewsShown, review],
   );
-  const showEarlierReviews = React.useCallback(() => setReviewsShown(n => n + REVIEWS_PER_PAGE), []);
+  const drawnReviews = reviewIds.length;
+  const showEarlierReviews = React.useCallback(() => setReviewsShown(drawnReviews + REVIEWS_PER_PAGE), [drawnReviews]);
   const failure = logs.error ?? reviews.error;
   return {
     loading: logs.isLoading || reviews.isLoading,
@@ -64,10 +67,12 @@ export function useResultsState({ store, day, back, renderDay, review = null, re
     renderReview,
     months,
     /** True while older months are not drawn yet. */
+    monthTotal: allMonths.length,
     hasEarlier: months.length < allMonths.length,
     showEarlier,
     reviewIds,
     /** True while older reviews are not drawn yet. */
+    reviewTotal: allReviewIds.length,
     hasEarlierReviews: reviewIds.length < allReviewIds.length,
     showEarlierReviews,
     empty: allMonths.length === 0 && allReviewIds.length === 0,

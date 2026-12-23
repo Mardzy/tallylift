@@ -1,12 +1,14 @@
-import { Button, IconTile, ListGroup, ListRow, SectionHeader } from '../../ui';
+import { IconTile, ListGroup, ListRow, SectionHeader } from '../../ui';
 import { useResultsContext } from './resultsContext';
-import { reviewLabel } from './resultsModel';
+import { REVIEWS_PER_PAGE, reviewLabel } from './resultsModel';
+import { EarlierControl } from './EarlierControl';
 import { ResultsGlyph } from './ResultsGlyph';
 import { strings } from './strings';
 
 /** The weekly reviews, newest first, above the days. Nothing when there are none. */
 export function ReviewRows() {
   const ids = useResultsContext(s => s.reviewIds);
+  const total = useResultsContext(s => s.reviewTotal);
   const hasEarlier = useResultsContext(s => s.hasEarlierReviews);
   const showEarlier = useResultsContext(s => s.showEarlierReviews);
   const mirrored = useResultsContext(s => s.mirrored);
@@ -29,10 +31,13 @@ export function ReviewRows() {
           />
         ))}
       </ListGroup>
-      {hasEarlier ? (
-        <Button appearance="subtle" onClick={showEarlier}>
-          {strings.showEarlierReviews}
-        </Button>
+      {total > REVIEWS_PER_PAGE ? (
+        <EarlierControl
+          status={strings.reviewsShown({ shown: ids.length, all: total })}
+          label={strings.showEarlierReviews}
+          hasMore={hasEarlier}
+          onPress={showEarlier}
+        />
       ) : null}
     </>
   );
