@@ -1,5 +1,6 @@
 import { BROWSER_DIR, clearDemoFiles, writeDataDir } from '../../src/app/dataFolder';
 import { DISCLAIMER_KEY, DISCLAIMER_VERSION } from '../../src/shared/storage/disclaimerAck';
+import { clearDraft } from '../../src/shared/onboarding';
 import { SETTINGS_KEY, setSettings } from '../../src/shared/settings';
 
 /**
@@ -12,6 +13,8 @@ export function seedSampleData(): void {
   for (const key of Object.keys(localStorage)) {
     if (key.startsWith('tallylift.') && key !== SETTINGS_KEY) localStorage.removeItem(key);
   }
+  // The builder's draft lives in a store that outlives the keys (Storybook switches stories without a reload).
+  clearDraft();
   // The data folder store read localStorage when the app's modules loaded, so it is told, not just the storage.
   writeDataDir(BROWSER_DIR);
   clearDemoFiles();
