@@ -6,6 +6,7 @@
 //   GET /__coach/api/reviews/:id      → ReviewData, or { error } with 404
 //
 // Framework-free so it can be tested directly and moved into any server.
+import { todayIso } from './dates.ts';
 import { buildReview } from './review.ts';
 import { buildSession, plannedDates } from './session.ts';
 import type { TrainingStore } from './store/types.ts';
@@ -67,7 +68,7 @@ export async function handleApiRequest(
   if (route !== '/sessions' && !date && !review) return { status: 404, body: { error: `no such endpoint: ${route}` } };
   try {
     const [logs, names, reviews] = await readData(options);
-    if (!date && !review) return { status: 200, body: sessionIndex(logs, names, reviews) };
+    if (!date && !review) return { status: 200, body: sessionIndex(logs, names, reviews, todayIso()) };
     try {
       const body = date ? buildSession(logs, names, date) : reviewPage(logs, names, reviews, review ?? '');
       return { status: 200, body };

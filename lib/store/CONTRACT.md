@@ -71,7 +71,22 @@ app's Next up and the coach's plan can disagree.
 
 A day file dated after today with `status: planned` and a `## Plan` is an upcoming plan (`upcomingPlans`, `lib/session.ts`).
 `plannedDates(logs, today)`, and so the page's initial day, `planNext` and the chat's active day, leave days after
-today out, so a plan ahead never replaces the day in progress or hides Next up. The format does not change.
+today out, so a plan ahead never replaces the day in progress or hides Next up. The Train week strip and Train's
+newest-day check ignore days after today too. A day after today that already has sets is real data (a wrong date, a
+coach log): it stays a planned day and shows as the day in progress. The format does not change.
+
+What was checked and what was not:
+
+- Read: the training repo's `coach-ui` builds the date it is given (`node coach-ui/render.mjs <date>`), so a file with
+  a later date is never picked by it; its `plannedDates` and "newest day" index logic is the old copy of `lib/session.ts`
+  and would open a future plan if it is asked for the index.
+- **Not verified**: the coach plugin's planner and log skills (their source is not in this repo). If `/coach:plan` or
+  `/coach:log` take "the newest file" as the day to work on, a future-dated planned file could be chosen over today.
+  `status: planned` alone is not new (the app already writes it). Confirm in [#93](https://github.com/Mardzy/tallylift/issues/93)
+  before part 3 (#575) lets anyone create one. Safer fallback if it fails: keep plans in a separate file outside `log/`.
+- The date is the device's local one and the cached index refreshes on a write, a sync or window focus, so just after
+  midnight it can lag until then.
+- A future-dated plan can't be opened by date on Train until part 2 (#574).
 
 ## Forward compatibility
 

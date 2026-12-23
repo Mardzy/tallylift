@@ -181,6 +181,18 @@ describe('get_today', () => {
     expect(await read(getToday, {}, seed)).toMatchObject({ state: 'in_progress', current: 'Cable Curl' });
   });
 
+  it('suggests the next session with a plan dated ahead, which is not the active day', async () => {
+    const seed = {
+      ...sampleFiles(),
+      [`${LOG}/2026-12-11.md`]: DONE_11,
+      [`${LOG}/2026-12-20.md`]:
+        '---\ndate: 2026-12-20\nsession: Pull A\nstatus: planned\n---\n\n## Plan\n- Cable Curl: 20 x 10\n',
+    };
+    const value = await read(getToday, {}, seed);
+    expect(at(value, 'state')).toBe('next');
+    expect(at(value, 'suggestion')).toMatchObject({ date: '2026-12-12', session: 'Push A' });
+  });
+
   it('suggests the next session once the last day is finished', async () => {
     const seed = { ...sampleFiles(), [`${LOG}/2026-12-11.md`]: DONE_11 };
     const value = await read(getToday, {}, seed);

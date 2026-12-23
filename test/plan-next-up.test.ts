@@ -188,3 +188,16 @@ describe('plans dated ahead (#31)', () => {
     expect(plannedDates(ahead)).toEqual(['2026-12-01', '2026-12-10']);
   });
 });
+
+describe('upcomingPlans (#31)', () => {
+  const started = parseLog(
+    '---\nsession: Legs\nstatus: done\n---\n\n## Plan\n- Leg Press: 60 x 10\n\n## Actual\n- Leg Press: 60x10\n',
+  );
+  test('leaves out a day ahead that is done or has sets, and shows a started day ahead as a planned day', () => {
+    const logs = { '2026-12-01': day('Push'), '2026-12-10': started, '2026-12-11': day('Pull', 0) };
+    expect(upcomingPlans(logs, '2026-12-02')).toEqual(['2026-12-11']);
+    expect(plannedDates(logs, '2026-12-02')).toEqual(['2026-12-01', '2026-12-10']);
+    const skipped = parseLog('---\nsession: Legs\nstatus: skipped\n---\n\n## Plan\n- Leg Press: 60 x 10\n');
+    expect(upcomingPlans({ '2026-12-10': skipped }, '2026-12-02')).toEqual([]);
+  });
+});
