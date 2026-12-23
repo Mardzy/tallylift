@@ -35,6 +35,17 @@ afterEach(() => {
 const choose = (name: RegExp) => fireEvent.click(screen.getByRole('radio', { name }));
 
 describe('Builder', () => {
+  it('draws Back to Splits inside the page when its route has a parent', () => {
+    render(
+      <QueryClientProvider client={client}>
+        <Builder store={store} library={library} parent="#/splits" />
+      </QueryClientProvider>,
+    );
+    const up = screen.getByRole('link', { name: 'Back to Splits' });
+    expect(up.getAttribute('href')).toBe('#/splits');
+    expect(up.closest('main')).not.toBeNull();
+  });
+
   it('first step: asks how you want to train, with no Back, and goes on when you choose', () => {
     show();
     expect(screen.getByRole('heading', { level: 1, name: 'Build my split' })).toBeTruthy();
