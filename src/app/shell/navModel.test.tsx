@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { resolve } from '../../routes';
-import { backFor, DESTINATIONS, layoutFor, leavesMore, showsCoachButton, sidebarDestinations } from './navModel';
+import {
+  backFor,
+  DESTINATIONS,
+  layoutFor,
+  leavesMore,
+  showsCoachButton,
+  sidebarDestinations,
+  tabFor,
+} from './navModel';
 
 const SIDEBAR = [
   '#/profile',
@@ -81,5 +89,20 @@ describe('showsCoachButton', () => {
     for (const route of ['more/coach', 'more/coach/about', 'more/coach/key']) {
       expect(showsCoachButton(route)).toBe(false);
     }
+  });
+});
+
+describe('tabFor', () => {
+  const detail = { path: 'exercises/:id', tab: 'more' } as const;
+  it('keeps Train highlighted on an exercise opened from Train, and on its edit screen', () => {
+    expect(tabFor(detail, 'today')).toBe('today');
+    expect(tabFor({ path: 'exercises/:id/edit', tab: 'more' }, 'today')).toBe('today');
+  });
+  it('highlights More when the exercise is opened from the library or by a link', () => {
+    expect(tabFor(detail, 'more')).toBe('more');
+    expect(tabFor(detail, null)).toBe('more');
+  });
+  it('leaves other screens on their own tab', () => {
+    expect(tabFor({ path: 'exercises', tab: 'more' }, 'today')).toBe('more');
   });
 });

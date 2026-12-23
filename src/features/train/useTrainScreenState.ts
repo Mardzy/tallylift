@@ -65,10 +65,18 @@ export function useTrainScreenState({ store }: TrainScreenOptions) {
   const splitOff = !!split?.program && split.program.status !== 'active' && split.program.sessions.length > 0;
   const finishedSplit = splitOff && !!newestDay && isComplete(split?.logs[newestDay]) && train.date === newestDay;
 
+  // The last set of the last exercise finished the day: stay on it ("Session complete") rather than jump to the
+  // proposal for the next one. Only a day seen unfinished on this screen counts, so opening a finished day still
+  // offers Up next. Adjusting state while rendering, not in an effect.
+  const [unfinished, setUnfinished] = React.useState<string | null>(null);
+  const allDone = train.rows.length > 0 && train.rows.every(r => train.isRowDone(r));
+  if (train.date && train.rows.length > 0 && !allDone && unfinished !== train.date) setUnfinished(train.date);
+  const justFinished = allDone && !!train.date && unfinished === train.date;
+
   let mode: TrainMode = 'workout';
   if (train.error) mode = 'error';
   else if (train.loading) mode = 'loading';
-  else if (proposal && split) mode = 'upnext';
+  else if (proposal && split && !justFinished) mode = 'upnext';
   else if (!train.date || finishedSplit) mode = 'nosplit';
   return {
     mode,
