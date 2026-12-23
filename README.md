@@ -23,6 +23,8 @@ no account.
   as this morning's.
 - **A searchable exercise library.** Find exercises by name, alias, equipment or muscle.
 - **Your body, tracked.** Bodyweight and measurements over time, in metric or imperial.
+- **An AI coach, if you want one.** Say "80 for 8" or "start push day" in a chat. It uses your own Anthropic key,
+  changes your files only through the same commands the screens use, and asks before it changes a split or deletes anything.
 - **Made for one thumb.** Dark mode and a left-handed mode that moves the controls to where your thumb is.
 - **Your files, not ours.** Workouts are plain markdown in a folder you pick (desktop) or in app storage (Android). No
   account, no server, nothing to export. Open them in any text editor, or let your coach read them.
