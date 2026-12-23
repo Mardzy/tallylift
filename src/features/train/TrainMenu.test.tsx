@@ -8,7 +8,7 @@ import { TrainMenu } from './TrainMenu';
 import type { TrainScreenState } from './useTrainScreenState';
 
 // Only what the menu reads.
-const state = { swap: { started: false }, openSession: vi.fn() } as unknown as TrainScreenState;
+const state = { swap: { started: false }, openSession: vi.fn(), openPlan: vi.fn() } as unknown as TrainScreenState;
 
 beforeAll(stubNoAnimation);
 afterEach(cleanup);

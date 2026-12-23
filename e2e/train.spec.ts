@@ -478,7 +478,7 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     await expect(page).toHaveURL(/#\/history$/);
   });
 
-  test('T23 the title bar names the session and has a calendar; the … menu holds Different session, Log a workout, Overview and AI coach', async ({
+  test('T23 the title bar names the session and has a calendar; the … menu holds Different session, Plan a session, Log a workout, Overview and AI coach', async ({
     page,
   }) => {
     await expect(page.locator('header h1')).toHaveText('Pull A');
@@ -486,6 +486,7 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     await page.getByRole('button', { name: 'More actions' }).click();
     await expect(page.getByRole('menuitem')).toHaveText([
       'Do a different session',
+      'Plan a session',
       'Log a workout',
       'Overview',
       'AI coach',
@@ -499,6 +500,28 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
       .getByRole('button', { name: /Push A/ })
       .click();
     await expect(page.locator('header h1')).toHaveText('Push A');
+  });
+
+  test('T30 Plan a session puts a session on a later day and leaves Train as it was (#575)', async ({ page }) => {
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await page.getByRole('menuitem', { name: 'Plan a session' }).click();
+    const plan = sheet(page, 'Plan a session');
+    await plan.getByRole('button', { name: 'Plan it' }).click();
+    await expect(plan.getByText('Pick a day')).toBeVisible();
+    const later = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);
+    await plan.getByLabel('Day').fill(later);
+    await plan.getByRole('radio', { name: 'Push A' }).check();
+    await plan.getByRole('button', { name: 'Plan it' }).click();
+    await expect(plan).toBeHidden();
+    await expect(page.locator('header h1')).toHaveText('Pull A');
+    const planned = await page.evaluate(
+      d =>
+        Object.entries(JSON.parse(localStorage.getItem('tallylift.demoFiles') ?? '{}')).find(([k]) =>
+          k.endsWith(`/log/${d}.md`),
+        )?.[1] as string,
+      later,
+    );
+    expect(planned).toContain('status: planned');
   });
 
   test('an open sheet covers the fixed rail at 820 px: the rail is not drawn above it (#589)', async ({ page }) => {

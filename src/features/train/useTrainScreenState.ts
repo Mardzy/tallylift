@@ -14,7 +14,7 @@ import { useSplitInfoState } from './useSplitInfoState';
 import { useTrainState } from './useTrainState';
 import { datesUpTo, weekDays } from './weekDays';
 
-export type TrainSheet = 'week' | 'session' | 'save';
+export type TrainSheet = 'week' | 'session' | 'save' | 'plan';
 export type TrainMode = 'loading' | 'error' | 'upnext' | 'nosplit' | 'workout';
 
 export interface TrainScreenOptions {
@@ -52,6 +52,7 @@ export function useTrainScreenState({ store }: TrainScreenOptions) {
   const openWeek = React.useCallback(() => setSheet('week'), []);
   const openSession = React.useCallback(() => setSheet('session'), []);
   const openSave = React.useCallback(() => setSheet('save'), []);
+  const openPlan = React.useCallback(() => setSheet('plan'), []);
   const swap = useSessionSwapState({
     store,
     info: split,
@@ -97,6 +98,7 @@ export function useTrainScreenState({ store }: TrainScreenOptions) {
     openWeek,
     openSession,
     openSave,
+    openPlan,
     swap,
     actions,
     week,
