@@ -28,10 +28,10 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-function Sheet() {
+function Sheet({ shown = true }: { shown?: boolean }) {
   const split = useSplitInfoState(store);
   const value = {
-    sheet: 'plan',
+    sheet: shown ? 'plan' : null,
     store,
     split,
     units: 'metric',
@@ -69,6 +69,19 @@ describe('PlanSessionSheet', () => {
     expect(planned?.status).toBe('planned');
     expect(planned?.plan.length).toBeGreaterThan(0);
     expect(showToast).toHaveBeenCalledOnce();
+  });
+
+  it('opens empty again after Cancel: the old day and error are gone', async () => {
+    const { rerender } = render(<Sheet />, { wrapper: queryWrapper() });
+    await screen.findAllByRole('radio');
+    fireEvent.change(screen.getByLabelText('Day'), { target: { value: '2020-01-01' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Plan it' }));
+    await screen.findByText('Pick today or a later day');
+    rerender(<Sheet shown={false} />);
+    rerender(<Sheet />);
+    await screen.findAllByRole('radio');
+    expect((screen.getByLabelText('Day') as HTMLInputElement).value).toBe('');
+    expect(screen.queryByText('Pick today or a later day')).toBeNull();
   });
 
   it('asks for a day first and writes nothing', async () => {

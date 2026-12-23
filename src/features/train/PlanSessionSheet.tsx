@@ -12,7 +12,7 @@ export function PlanSessionSheet() {
   const c = useTrainHomeStyles();
   const open = useTrainScreenContext(s => s.sheet === 'plan');
   const { store, split, units, closeSheet, onSheetChange, reset, mirrored } = useTrainScreenContext(s => s);
-  const form = usePlanSessionState({ store, info: split, units, onClose: closeSheet, onDone: reset });
+  const form = usePlanSessionState({ open, store, info: split, units, onClose: closeSheet, onDone: reset });
   const { changeDate, changeSession } = form;
   const onDate = React.useCallback((_: unknown, data: { value: string }) => changeDate(data.value), [changeDate]);
   const onSession = React.useCallback(
@@ -42,11 +42,11 @@ export function PlanSessionSheet() {
           validationState={dateError ? 'error' : 'none'}
           validationMessage={dateError && form.error ? strings.planErrors[form.error] : null}
         >
-          <Input type="date" min={todayIso()} value={form.date} onChange={onDate} />
+          <Input className={c.planControl} type="date" min={todayIso()} value={form.date} onChange={onDate} />
         </Field>
         <RadioGroup aria-label={strings.planSession} value={form.session} onChange={onSession}>
           {form.sessions.map(name => (
-            <Radio key={name} value={name} label={name} />
+            <Radio key={name} className={c.planControl} value={name} label={name} />
           ))}
         </RadioGroup>
         {form.error && !dateError && (

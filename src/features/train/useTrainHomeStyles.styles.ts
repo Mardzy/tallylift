@@ -1,4 +1,5 @@
 import { makeStyles, tokens } from '@fluentui/react-components';
+import { tapTarget } from '../../ui/tokens';
 
 /** Styles for the title row, the cards above the workout, the Up next card and the week in the Pick a day sheet. */
 export const useTrainHomeStyles = makeStyles({
@@ -43,5 +44,6 @@ export const useTrainHomeStyles = makeStyles({
   },
   dotHidden: { backgroundColor: 'transparent' },
   sheetList: { display: 'flex', flexDirection: 'column', rowGap: tokens.spacingVerticalS },
+  planControl: { minHeight: tapTarget },
   sessionButton: { width: '100%', justifyContent: 'space-between' },
 });
