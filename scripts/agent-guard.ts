@@ -17,7 +17,7 @@ export const PROTECTED: Rule[] = [
   { pattern: /^\.github\/CODEOWNERS$/, reason: 'code owners' },
   {
     pattern:
-      /^scripts\/(?:(?:agent-guard|auto-revert|ci-affected|factory-metrics|pr-files|scope-check)\.ts|adopt-baselines\.sh)$/,
+      /^scripts\/(?:(?:agent-guard|auto-revert|ci-affected|factory-metrics|pr-files|scope-check|screenshot-sizes)\.ts|adopt-baselines\.sh)$/,
     reason: 'decides which checks run, what agents may change, or how they are measured',
   },
   { pattern: /^src-tauri\/tauri(?:\.[\w-]+)?\.conf\.json$/, reason: 'app identity, bundling and signing config' },

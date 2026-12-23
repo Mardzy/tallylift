@@ -25,7 +25,11 @@ export type Pick = { ok: true; sizes: string[] } | ({ ok: false } & PickError);
  * The sizes to remake. `wanted` is space-separated sizes, `rest` (all but phone) or `all`. `fresh` empties each size's
  * folder, so remaking only some screens of it would leave the rest missing: that pair is refused.
  */
-export function pickSizes(wanted: string, all: string[], opts: { fresh?: boolean; screens?: string } = {}): Pick {
+export function pickSizes(
+  wanted: string,
+  all: string[],
+  opts: { fresh?: boolean; screens?: string | undefined } = {},
+): Pick {
   if (opts.fresh && opts.screens) return { ok: false, code: 'fresh-with-screens' };
   const keyword = wanted.trim();
   const picked =
