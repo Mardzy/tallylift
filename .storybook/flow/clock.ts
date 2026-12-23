@@ -22,7 +22,9 @@ export function freezeClock(iso: string = FLOW_NOW): () => void {
     }
   }
   holders++;
-  globalThis.Date = FrozenDate as DateConstructor;
+  // A bare `Date()` (no `new`) returns the time as a string; a class cannot be called, so a Proxy answers it.
+  const callable = new Proxy(FrozenDate, { apply: () => new RealDate(frozen).toString() });
+  globalThis.Date = callable as DateConstructor;
   let released = false;
   return () => {
     if (released) return;

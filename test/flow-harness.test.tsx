@@ -29,6 +29,12 @@ describe('freezeClock', () => {
     expect(new Date() instanceof RealDate).toBe(true);
   });
 
+  it('answers a bare Date() call with the frozen time as a string', () => {
+    undo = freezeClock();
+    expect(Date()).toBe(new RealDate(FLOW_NOW).toString());
+    expect(new Date() instanceof RealDate).toBe(true);
+  });
+
   it('stays frozen until the last holder lets go', () => {
     const first = freezeClock();
     const second = freezeClock();
