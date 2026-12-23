@@ -29,19 +29,6 @@ export const startSample = async (page: Page) => {
   await page.getByRole('button', { name: 'Try with sample data' }).click();
 };
 
-/**
- * Make the next screen that sorts exercises throw while it renders, then open it: the app's crash screen shows.
- * The error has a fixed one-line stack so screenshots of the diagnostics never change between builds.
- */
-export const forceCrash = async (page: Page) => {
-  await page.evaluate(() => {
-    String.prototype.localeCompare = () => {
-      throw Object.assign(new Error('Forced by the test'), { stack: 'Error: Forced by the test' });
-    };
-  });
-  await page.goto('/#/exercises');
-};
-
 let errors: string[] = [];
 /** For a test that expects a console error (e.g. it aborts the app script on purpose). */
 export const clearErrors = () => {
