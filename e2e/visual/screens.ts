@@ -117,6 +117,16 @@ export const SHOTS: Shot[] = [
     },
   },
   {
+    name: 'train-plan-sheet',
+    tag: '@train',
+    open: async page => {
+      await goto(page, 'today');
+      await page.getByRole('button', { name: 'More actions' }).click();
+      await page.getByRole('menuitem', { name: 'Plan a session' }).click();
+      await expect(page.getByRole('dialog', { name: 'Plan a session' })).toBeVisible();
+    },
+  },
+  {
     // The planned day is gone and the last one is finished: Train offers the next session and writes nothing yet.
     name: 'train-up-next',
     tag: '@train',
