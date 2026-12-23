@@ -107,3 +107,10 @@ back to an unsigned or debug-signed APK.
 The environment's deployment branches and tags rule must allow the `v*` tag pattern, and also `main` if you want to
 run the dry run from there. Only the `build and publish` job uses the environment and has `contents: write`; lint,
 typecheck and tests run in a separate job with read access only.
+
+### The signing certificate pin
+
+The build fails unless the APK is signed by exactly one certificate, with SHA-256
+`D7:01:81:1E:6E:4F:19:76:EA:A7:1E:C1:81:F9:A0:67:B0:30:27:4E:02:93:D6:10:40:35:5C:26:06:66:8D:49`. That value is public.
+To rotate the key, set `ANDROID_CERT_SHA256` as a repository or environment variable (Settings > Secrets and variables >
+Actions > Variables), or change the default in `release.yml`.

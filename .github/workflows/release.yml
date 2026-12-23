@@ -100,11 +100,22 @@ jobs:
           export NDK_HOME="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}"
           pnpm android:build
       - name: Name the APK, check its signature, write its checksum
+        env:
+          # The release certificate's SHA-256 (public, not a secret). A repository or environment variable of the same name overrides it.
+          EXPECTED_CERT_SHA256: ${{ vars.ANDROID_CERT_SHA256 || 'D7:01:81:1E:6E:4F:19:76:EA:A7:1E:C1:81:F9:A0:67:B0:30:27:4E:02:93:D6:10:40:35:5C:26:06:66:8D:49' }}
         run: |
           mkdir -p release
           cp src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release.apk "release/TallyLift-$VERSION.apk"
           apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)"
-          "$apksigner" verify --print-certs "release/TallyLift-$VERSION.apk"
+          "$apksigner" verify --print-certs "release/TallyLift-$VERSION.apk" > "$RUNNER_TEMP/certs.txt"
+          cat "$RUNNER_TEMP/certs.txt"
+          # Fail unless the APK is signed by exactly one key and it is the expected one (wrong keystore secret, debug key).
+          expected="$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d ': ' | tr 'A-F' 'a-f')"
+          actual="$(sed -n 's/^Signer #[0-9]* certificate SHA-256 digest: //p' "$RUNNER_TEMP/certs.txt" | tr -d ' ' | tr 'A-F' 'a-f')"
+          if [ "$(printf '%s\n' "$actual" | grep -c .)" != 1 ] || [ "$actual" != "$expected" ]; then
+            echo "::error title=Wrong signing certificate::The APK is signed with '$actual', expected '$expected'. Check the ANDROID_KEYSTORE_* secrets in the release environment (docs/releasing.md)."
+            exit 1
+          fi
           (cd release && sha256sum "TallyLift-$VERSION.apk" > "TallyLift-$VERSION.apk.sha256" && cat "TallyLift-$VERSION.apk.sha256")
       - name: Upload for the dry run
         if: github.event_name == 'workflow_dispatch'
