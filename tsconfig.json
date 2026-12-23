@@ -22,5 +22,5 @@
     "allowJs": true,
     "checkJs": true
   },
-  "include": [".storybook/**/*","src","lib","test","e2e","scripts","vite.config.ts","playwright.config.ts"]
+  "include": [".storybook/**/*", "src", "lib", "test", "e2e", "scripts", "vite.config.ts", "playwright.config.ts"]
 }

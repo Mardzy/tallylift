@@ -34,7 +34,7 @@ export interface ProgramSession {
   /** Text after the tables, kept as it was. */
   extra: string;
 }
-export type SplitStatus = "active" | "paused" | "ended";
+export type SplitStatus = 'active' | 'paused' | 'ended';
 export interface Program {
   title: string;
   /** `- status:` in Meta. A split with no status line is active. */
@@ -44,18 +44,23 @@ export interface Program {
   sessions: ProgramSession[];
 }
 
-export const NEW_PROGRAM = "# Program: My split\n\n## Meta\n- rotation: \n\n## Sessions\n";
+export const NEW_PROGRAM = '# Program: My split\n\n## Meta\n- rotation: \n\n## Sessions\n';
 
 const CHAIN = /^(\s*)([^→,.;()]+(?:\s*→\s*[^→,.;()]+)*)/;
 const ROTATION_LINE = /^([ \t]*[-*][ \t]*rotation:[ \t]*)(.*)$/im;
 
-const lines = (md: string) => md.replace(/\r\n?/g, "\n").split("\n");
-const isRow = (l: string) => l.trim().startsWith("|");
-const cells = (l: string) => l.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+const lines = (md: string) => md.replace(/\r\n?/g, '\n').split('\n');
+const isRow = (l: string) => l.trim().startsWith('|');
+const cells = (l: string) =>
+  l
+    .trim()
+    .replace(/^\||\|$/g, '')
+    .split('|')
+    .map(c => c.trim());
 
 /** [start, end) line range of a `## Name` section (up to the next `## `). */
 function range(ls: string[], name: string): [number, number] | null {
-  const start = ls.findIndex((l) => new RegExp(`^##\\s+${name}\\s*$`, "i").test(l));
+  const start = ls.findIndex(l => new RegExp(`^##\\s+${name}\\s*$`, 'i').test(l));
   if (start < 0) return null;
   let end = ls.findIndex((l, i) => i > start && /^##\s/.test(l));
   if (end < 0) end = ls.length;
@@ -72,24 +77,24 @@ function parseSession(name: string, body: string[]): ProgramSession {
   for (const l of body) {
     const h = l.match(/^####\s+(.*)$/);
     if (h) {
-      cur = { name: (h[1] ?? "").trim(), slots: [] };
+      cur = { name: (h[1] ?? '').trim(), slots: [] };
       sections.push(cur);
       afterTable = false;
       continue;
     }
     if (isRow(l)) {
       const c = cells(l);
-      if (/^-+$/.test((c[0] ?? "").replace(/:/g, "")) || (c[0] ?? "").toLowerCase() === "exercise") {
+      if (/^-+$/.test((c[0] ?? '').replace(/:/g, '')) || (c[0] ?? '').toLowerCase() === 'exercise') {
         seenTable = true;
         continue;
       }
       if (!cur) {
-        cur = { name: "", slots: [] };
+        cur = { name: '', slots: [] };
         sections.push(cur);
       }
       seenTable = true;
       afterTable = false;
-      cur.slots.push({ exercise: c[0] ?? "", sets: c[1] ?? "", rpe: c[2] ?? "", notes: c.slice(3).join(" | ") });
+      cur.slots.push({ exercise: c[0] ?? '', sets: c[1] ?? '', rpe: c[2] ?? '', notes: c.slice(3).join(' | ') });
     } else if (!l.trim()) {
       if (seenTable) afterTable = true;
       (afterTable ? extra : desc).push(l);
@@ -98,20 +103,29 @@ function parseSession(name: string, body: string[]): ProgramSession {
       extra.push(l);
     } else desc.push(l);
   }
-  return { name, description: desc.join("\n").trim(), sections, extra: extra.join("\n").trim() };
+  return { name, description: desc.join('\n').trim(), sections, extra: extra.join('\n').trim() };
 }
 
 export function parseProgram(markdown: string): Program {
   const ls = lines(markdown);
-  const h1 = ls.findIndex((l) => /^#\s/.test(l));
-  const firstH2 = ls.findIndex((l) => /^##\s/.test(l));
-  const title = h1 >= 0 ? (ls[h1] ?? "").replace(/^#\s+(Program:\s*)?/i, "").trim() : "";
-  const description = ls.slice(h1 >= 0 ? h1 + 1 : 0, firstH2 < 0 ? ls.length : firstH2).join("\n").trim();
-  const rot = markdown.match(ROTATION_LINE)?.[2] ?? "";
-  const chain = rot.match(CHAIN)?.[2] ?? "";
-  const rotation = chain.includes("→") || chain.trim() ? chain.split("→").map((s) => s.trim()).filter(Boolean) : [];
+  const h1 = ls.findIndex(l => /^#\s/.test(l));
+  const firstH2 = ls.findIndex(l => /^##\s/.test(l));
+  const title = h1 >= 0 ? (ls[h1] ?? '').replace(/^#\s+(Program:\s*)?/i, '').trim() : '';
+  const description = ls
+    .slice(h1 >= 0 ? h1 + 1 : 0, firstH2 < 0 ? ls.length : firstH2)
+    .join('\n')
+    .trim();
+  const rot = markdown.match(ROTATION_LINE)?.[2] ?? '';
+  const chain = rot.match(CHAIN)?.[2] ?? '';
+  const rotation =
+    chain.includes('→') || chain.trim()
+      ? chain
+          .split('→')
+          .map(s => s.trim())
+          .filter(Boolean)
+      : [];
   const sessions: ProgramSession[] = [];
-  const r = range(ls, "Sessions");
+  const r = range(ls, 'Sessions');
   if (r) {
     let name: string | null = null;
     let body: string[] = [];
@@ -120,137 +134,144 @@ export function parseProgram(markdown: string): Program {
       const h = l.match(/^###\s+(.*)$/);
       if (h) {
         flush();
-        name = (h[1] ?? "").trim();
+        name = (h[1] ?? '').trim();
         body = [];
       } else body.push(l);
     }
     flush();
   }
   const st = markdown.match(/^[ \t]*[-*][ \t]*status:[ \t]*(\w+)/im)?.[1]?.toLowerCase();
-  return { title, status: st === "paused" || st === "ended" ? st : "active", description, rotation, sessions };
+  return { title, status: st === 'paused' || st === 'ended' ? st : 'active', description, rotation, sessions };
 }
 
-const clean = (s: string) => s.replace(/\|/g, "/").replace(/\n/g, " ").trim();
+const clean = (s: string) => s.replace(/\|/g, '/').replace(/\n/g, ' ').trim();
 
 export function serializeSession(s: ProgramSession): string {
-  const out = [`### ${s.name}`, ""];
-  if (s.description) out.push(s.description, "");
+  const out = [`### ${s.name}`, ''];
+  if (s.description) out.push(s.description, '');
   for (const sec of s.sections) {
-    if (sec.name) out.push(`#### ${sec.name}`, "");
-    out.push("| Exercise | Sets x Reps | Target RPE | Notes |", "|---|---|---|---|");
-    for (const k of sec.slots) out.push(`| ${clean(k.exercise)} | ${clean(k.sets)} | ${clean(k.rpe)} | ${clean(k.notes)} |`);
-    out.push("");
+    if (sec.name) out.push(`#### ${sec.name}`, '');
+    out.push('| Exercise | Sets x Reps | Target RPE | Notes |', '|---|---|---|---|');
+    for (const k of sec.slots)
+      out.push(`| ${clean(k.exercise)} | ${clean(k.sets)} | ${clean(k.rpe)} | ${clean(k.notes)} |`);
+    out.push('');
   }
-  if (s.extra) out.push(s.extra, "");
-  return out.join("\n");
+  if (s.extra) out.push(s.extra, '');
+  return out.join('\n');
 }
 
 /** Replace one session (by name), delete it (`next` null), or append it (`name` null). Other lines stay as they were. */
 export function setSession(markdown: string, name: string | null, next: ProgramSession | null): string {
   // Saving a session that did not change leaves the file byte for byte as it was (hand-written spacing included).
   if (name !== null && next) {
-    const was = parseProgram(markdown).sessions.find((s) => s.name === name);
+    const was = parseProgram(markdown).sessions.find(s => s.name === name);
     if (was && JSON.stringify(was) === JSON.stringify(next)) return markdown;
   }
-  const ls = lines(markdown.replace(/\n+$/, ""));
-  let r = range(ls, "Sessions");
+  const ls = lines(markdown.replace(/\n+$/, ''));
+  let r = range(ls, 'Sessions');
   if (!r) {
-    ls.push("", "## Sessions");
+    ls.push('', '## Sessions');
     r = [ls.length - 1, ls.length];
   }
   const [start, end] = r;
-  const at = name === null ? -1 : ls.findIndex((l, i) => i > start && i < end && new RegExp(`^###\\s+${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*$`).test(l));
+  const at =
+    name === null
+      ? -1
+      : ls.findIndex(
+          (l, i) =>
+            i > start && i < end && new RegExp(`^###\\s+${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`).test(l),
+        );
   if (name !== null && at < 0) throw new Error(`no session "${name}" in program.md`);
   if (at >= 0) {
     let stop = ls.findIndex((l, i) => i > at && i < end && /^###\s/.test(l));
     if (stop < 0) stop = end;
-    ls.splice(at, stop - at, ...(next ? serializeSession(next).replace(/\n+$/, "").split("\n").concat("") : []));
+    ls.splice(at, stop - at, ...(next ? serializeSession(next).replace(/\n+$/, '').split('\n').concat('') : []));
   } else if (next) {
     let last = end;
-    while (last > start + 1 && !(ls[last - 1] ?? "").trim()) last--;
-    ls.splice(last, end - last, "", ...serializeSession(next).replace(/\n+$/, "").split("\n"), "");
+    while (last > start + 1 && !(ls[last - 1] ?? '').trim()) last--;
+    ls.splice(last, end - last, '', ...serializeSession(next).replace(/\n+$/, '').split('\n'), '');
   }
-  return ls.join("\n").replace(/\n+$/, "") + "\n";
+  return ls.join('\n').replace(/\n+$/, '') + '\n';
 }
 
 /** Move a session up or down in the file (its order is the order it is listed in). */
 export function moveSession(markdown: string, name: string, delta: -1 | 1): string {
   const p = parseProgram(markdown);
-  const i = p.sessions.findIndex((s) => s.name === name);
+  const i = p.sessions.findIndex(s => s.name === name);
   const j = i + delta;
   if (i < 0 || j < 0 || j >= p.sessions.length) return markdown;
   const a = p.sessions[i]!;
   const b = p.sessions[j]!;
-  const ls = lines(markdown.replace(/\n+$/, ""));
-  const [start, end] = range(ls, "Sessions")!;
-  const heads = ls.map((l, k) => (k > start && k < end && /^###\s/.test(l) ? k : -1)).filter((k) => k >= 0);
+  const ls = lines(markdown.replace(/\n+$/, ''));
+  const [start, end] = range(ls, 'Sessions')!;
+  const heads = ls.map((l, k) => (k > start && k < end && /^###\s/.test(l) ? k : -1)).filter(k => k >= 0);
   const blocks = heads.map((h, k) => ls.slice(h, heads[k + 1] ?? end));
   [blocks[i], blocks[j]] = [blocks[j]!, blocks[i]!];
   void a;
   void b;
-  return [...ls.slice(0, heads[0]), ...blocks.flat(), ...ls.slice(end)].join("\n").replace(/\n+$/, "") + "\n";
+  return [...ls.slice(0, heads[0]), ...blocks.flat(), ...ls.slice(end)].join('\n').replace(/\n+$/, '') + '\n';
 }
 
 export function setRotation(markdown: string, rotation: string[]): string {
-  const value = rotation.join(" → ");
+  const value = rotation.join(' → ');
   if (!ROTATION_LINE.test(markdown)) {
-    const ls = lines(markdown.replace(/\n+$/, ""));
-    const meta = range(ls, "Meta");
+    const ls = lines(markdown.replace(/\n+$/, ''));
+    const meta = range(ls, 'Meta');
     if (meta) ls.splice(meta[0] + 1, 0, `- rotation: ${value}`);
     else {
-      const first = ls.findIndex((l) => /^##\s/.test(l));
-      ls.splice(first < 0 ? ls.length : first, 0, "## Meta", `- rotation: ${value}`, "");
+      const first = ls.findIndex(l => /^##\s/.test(l));
+      ls.splice(first < 0 ? ls.length : first, 0, '## Meta', `- rotation: ${value}`, '');
     }
-    return ls.join("\n") + "\n";
+    return ls.join('\n') + '\n';
   }
   return markdown.replace(ROTATION_LINE, (_m, head: string, old: string) => {
     const m = old.match(CHAIN);
-    return head + (m ? value + old.slice(m[0].length) : value + (old ? ` ${old}` : ""));
+    return head + (m ? value + old.slice(m[0].length) : value + (old ? ` ${old}` : ''));
   });
 }
 
 /** Change the split's name and description (the H1 and the text under it). */
 export function setSplitInfo(markdown: string, title: string, description: string): string {
-  const ls = lines(markdown.replace(/\n+$/, ""));
-  const h1 = ls.findIndex((l) => /^#\s/.test(l));
-  const firstH2 = ls.findIndex((l) => /^##\s/.test(l));
-  const head = [`# Program: ${title}`, "", ...(description.trim() ? [description.trim(), ""] : [])];
-  if (h1 < 0) return [...head, ...ls].join("\n") + "\n";
+  const ls = lines(markdown.replace(/\n+$/, ''));
+  const h1 = ls.findIndex(l => /^#\s/.test(l));
+  const firstH2 = ls.findIndex(l => /^##\s/.test(l));
+  const head = [`# Program: ${title}`, '', ...(description.trim() ? [description.trim(), ''] : [])];
+  if (h1 < 0) return [...head, ...ls].join('\n') + '\n';
   ls.splice(h1, (firstH2 < 0 ? ls.length : firstH2) - h1, ...head);
-  return ls.join("\n") + "\n";
+  return ls.join('\n') + '\n';
 }
 
 export function validateSession(name: string, existing: string[]): string | null {
   const n = name.trim();
-  if (!n) return "Name is required";
-  if (n.length > 50) return "Name is too long (50 characters at most)";
+  if (!n) return 'Name is required';
+  if (n.length > 50) return 'Name is too long (50 characters at most)';
   if (/[|\n#]/.test(n)) return "Name can't contain | or #";
-  if (existing.some((e) => e.toLowerCase() === n.toLowerCase())) return "A session with this name already exists";
+  if (existing.some(e => e.toLowerCase() === n.toLowerCase())) return 'A session with this name already exists';
   return null;
 }
 
 export function validateSlot(k: Slot): string | null {
-  if (!k.exercise.trim()) return "Choose an exercise";
-  if (!k.sets.trim()) return "Sets x reps is required, e.g. 3 x 6–10";
-  if (k.sets.length > 200 || k.notes.length > 400) return "Text is too long";
+  if (!k.exercise.trim()) return 'Choose an exercise';
+  if (!k.sets.trim()) return 'Sets x reps is required, e.g. 3 x 6–10';
+  if (k.sets.length > 200 || k.notes.length > 400) return 'Text is too long';
   return null;
 }
 
 /** Set (or, with null, remove) one `- key: value` line in Meta. Everything else stays as it was. */
 export function setMetaLine(markdown: string, key: string, value: string | null): string {
-  const ls = lines(markdown.replace(/\n+$/, ""));
-  const re = new RegExp(`^[ \\t]*[-*][ \\t]*${key}:`, "i");
-  const at = ls.findIndex((l) => re.test(l));
+  const ls = lines(markdown.replace(/\n+$/, ''));
+  const re = new RegExp(`^[ \\t]*[-*][ \\t]*${key}:`, 'i');
+  const at = ls.findIndex(l => re.test(l));
   if (at >= 0) {
     if (value === null) ls.splice(at, 1);
     else ls[at] = `- ${key}: ${value}`;
   } else if (value !== null) {
-    const meta = range(ls, "Meta");
+    const meta = range(ls, 'Meta');
     if (meta) ls.splice(meta[0] + 1, 0, `- ${key}: ${value}`);
     else {
-      const first = ls.findIndex((l) => /^##\s/.test(l));
-      ls.splice(first < 0 ? ls.length : first, 0, "## Meta", `- ${key}: ${value}`, "");
+      const first = ls.findIndex(l => /^##\s/.test(l));
+      ls.splice(first < 0 ? ls.length : first, 0, '## Meta', `- ${key}: ${value}`, '');
     }
   }
-  return ls.join("\n") + "\n";
+  return ls.join('\n') + '\n';
 }
