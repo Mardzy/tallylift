@@ -31,6 +31,8 @@ export const compactActionRowMax = '420px';
 export const numberFont = '"Barlow Condensed", sans-serif';
 /** The tallest a bottom sheet or sheet dialog grows. */
 export const sheetMaxHeight = '95dvh';
+/** The tallest the AI coach's split card's list of sessions grows before it scrolls inside the card. */
+export const splitCardMaxHeight = '40dvh';
 export const iconTileSize = '32px';
 export const listPaneWidth = '360px';
 export const detailMaxWidth = '960px';
