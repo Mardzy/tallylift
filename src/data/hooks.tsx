@@ -17,19 +17,28 @@ export const dataKeys = {
   index: () => ['data', 'index'] as const,
   session: (date: string) => ['data', 'session', date] as const,
   review: (id: string) => ['data', 'review', id] as const,
+  /** Train's reads of the active split: its program with the logs, the next session it proposes, and the profile card. */
+  splitInfo: () => ['data', 'split-info'] as const,
+  proposal: () => ['data', 'proposal'] as const,
+  profileCard: () => ['data', 'profile-card'] as const,
 };
 
 const LOG = /^athletes\/[^/]+\/log\/[^/]+\.md$/;
 const REVIEW = /^athletes\/[^/]+\/reviews\/([^/]+)\.md$/;
+const PROGRAM = /^athletes\/[^/]+\/(?:program\.md|splits\/[^/]+\.md)$/;
+const PROFILE = /^athletes\/[^/]+\/profile\.md$/;
 const EXERCISES = new Set(['exercises.md', 'exercises.app.json']);
 
 /**
  * The queries that read a file, as key prefixes. A day's log feeds every page (history and previous results come from
- * all logs), and so do the exercise names; a review file feeds only that review and the list of reviews. Everything else
- * in the folder (program, profile, splits, the athlete marker) is read by no query here, so a write there refetches nothing.
+ * all logs), and so do the exercise names; a review file feeds only that review and the list of reviews. The program (and the splits kept
+ * beside it) feeds Train's split info and next-session proposal, and the profile feeds Train's profile card. Everything
+ * else in the folder (the athlete marker) is read by no query here, so a write there refetches nothing.
  */
 export function keysReading(path: string): QueryKey[] {
   if (LOG.test(path) || EXERCISES.has(path)) return [dataKeys.all];
+  if (PROGRAM.test(path)) return [dataKeys.splitInfo(), dataKeys.proposal()];
+  if (PROFILE.test(path)) return [dataKeys.profileCard()];
   const review = REVIEW.exec(path)?.[1];
   return review === undefined ? [] : [dataKeys.index(), dataKeys.review(review)];
 }

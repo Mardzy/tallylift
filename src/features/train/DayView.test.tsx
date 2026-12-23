@@ -34,7 +34,7 @@ function show(day: string) {
     <FluentProvider theme={webLightTheme}>
       <QueryClientProvider client={client}>
         <DataProvider source={storeSource(store)} revision={0}>
-          <DayView store={store} revision={0} day={day} onChanged={() => undefined} />
+          <DayView store={store} day={day} onChanged={() => undefined} />
         </DataProvider>
       </QueryClientProvider>
     </FluentProvider>,

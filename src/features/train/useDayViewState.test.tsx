@@ -28,7 +28,7 @@ function setup(day: string) {
       </DataProvider>
     </QueryClientProvider>
   );
-  return renderHook(() => useDayViewState({ store, revision: 0, day, onChanged: () => undefined }), { wrapper });
+  return renderHook(() => useDayViewState({ store, day, onChanged: () => undefined }), { wrapper });
 }
 
 describe('useDayViewState', () => {

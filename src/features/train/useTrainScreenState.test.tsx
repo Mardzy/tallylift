@@ -32,7 +32,7 @@ function setup() {
       </DataProvider>
     </QueryClientProvider>
   );
-  return { ...renderHook(() => useTrainScreenState({ store, revision: 0, onChanged }), { wrapper }), onChanged };
+  return { ...renderHook(() => useTrainScreenState({ store, onChanged }), { wrapper }), onChanged };
 }
 
 describe('useTrainScreenState', () => {

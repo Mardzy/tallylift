@@ -13,6 +13,7 @@ import { SaveAsSessionSheet } from './SaveAsSessionSheet';
 import { TrainProvider } from './TrainContext';
 import type { TrainScreenState } from './useTrainScreenState';
 import { useSplitInfoState } from './useSplitInfoState';
+import { queryWrapper } from '../../../test/query-wrapper';
 
 vi.mock('../../toast', () => ({ showToast: vi.fn() }));
 stubNoAnimation();
@@ -29,7 +30,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 function Sheet({ title }: { title: string }) {
-  const split = useSplitInfoState(store, 0);
+  const split = useSplitInfoState(store);
   const value = {
     sheet: 'save',
     store,
@@ -49,7 +50,7 @@ function Sheet({ title }: { title: string }) {
   );
 }
 const open = async (title: string) => {
-  render(<Sheet title={title} />);
+  render(<Sheet title={title} />, { wrapper: queryWrapper() });
   await screen.findByRole('dialog', { name: 'Save as a session' });
   await new Promise(r => setTimeout(r, 20));
 };

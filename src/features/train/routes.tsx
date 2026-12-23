@@ -10,7 +10,7 @@ export const routes: Route[] = [
     path: 'today',
     tab: 'today',
     titled: true,
-    render: c => <TrainScreen store={c.store} revision={c.revision} onChanged={c.onChanged} />,
+    render: c => <TrainScreen store={c.store} onChanged={c.onChanged} />,
   },
   {
     path: 'today/overview',
