@@ -32,4 +32,6 @@ export interface FailureDetail {
   candidates?: string[];
   /** The file the failure is about, relative to the data folder. */
   path?: string;
+  /** Why, when one code covers several causes: `has_sets`, `has_other` (cardio or notes), `taken`, `past`, `program_not_active`. */
+  reason?: string;
 }

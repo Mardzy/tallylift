@@ -1,16 +1,39 @@
 // Pure helpers for Quick add: which exercises it offers and which one it starts on.
 import type { ExerciseNames } from '../../../lib/types';
+import { strings } from './strings';
 
 export interface ExerciseOption {
   id: string;
   name: string;
 }
 
-/** The exercises that are not archived, by name. */
+/**
+ * The exercises that are not archived, by name. Exercises that share a name (the same lift on two kits) get their kit
+ * after it, or their id when the kit does not tell them apart, so the picker never lists one name twice.
+ */
 export function exerciseOptions(names: ExerciseNames): ExerciseOption[] {
-  return Object.entries(names)
+  const live = Object.entries(names)
     .filter(([, e]) => !e.archived)
-    .map(([id, e]) => ({ id, name: e.name ?? id }))
+    .map(([id, e]) => ({ id, name: e.name ?? id, kit: e.kit }));
+  const tally = (label: (o: (typeof live)[number]) => string) => {
+    const count = new Map<string, number>();
+    for (const o of live) count.set(label(o), (count.get(label(o)) ?? 0) + 1);
+    return count;
+  };
+  // Grouped the way the chat resolver reads names: trimmed and lower case.
+  const key = (o: (typeof live)[number]) => o.name.trim().toLowerCase();
+  const sameName = tally(key);
+  const withKit = (o: (typeof live)[number]) =>
+    (sameName.get(key(o)) ?? 0) > 1 && o.kit ? strings.exerciseVariant({ name: o.name, variant: o.kit }) : o.name;
+  const sameKit = tally(o => withKit(o).trim().toLowerCase());
+  return live
+    .map(o => ({
+      id: o.id,
+      name:
+        (sameKit.get(withKit(o).trim().toLowerCase()) ?? 0) > 1
+          ? strings.exerciseVariant({ name: o.name, variant: o.id })
+          : withKit(o),
+    }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 

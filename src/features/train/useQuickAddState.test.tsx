@@ -117,6 +117,28 @@ describe('useQuickAddState, more', () => {
     await act(async () => r.result.current.onSave());
     expect(r.result.current.load).toBe('20');
     expect(r.result.current.reps).toBe('');
+    expect(r.result.current.showHint).toBe(false);
+  });
+
+  it('shows the hint only once something invalid is typed', async () => {
+    const r = setup();
+    await ready(r);
+    expect(r.result.current.showHint).toBe(false);
+    fill(r, '20', 'x');
+    expect(r.result.current.showHint).toBe(true);
+    fill(r, '20', '9');
+    expect(r.result.current.showHint).toBe(false);
+  });
+
+  it('does not show the hint for a good weight with the reps still empty', async () => {
+    const r = setup();
+    await ready(r);
+    fill(r, '20', '');
+    expect(r.result.current.showHint).toBe(false);
+    fill(r, '', '8');
+    expect(r.result.current.showHint).toBe(false);
+    fill(r, 'abc', '8');
+    expect(r.result.current.showHint).toBe(true);
   });
 
   it('stores pounds as kilograms', async () => {

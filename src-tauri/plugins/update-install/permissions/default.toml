@@ -1,0 +1,10 @@
+"$schema" = "schemas/schema.json"
+
+[default]
+description = "Download a TallyLift update, check it and hand it to Android's installer. Nothing else."
+permissions = [
+  "allow-download-update",
+  "allow-install-update",
+  "allow-can-install-unknown-apps",
+  "allow-open-install-settings",
+]

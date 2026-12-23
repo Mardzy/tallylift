@@ -57,6 +57,22 @@ describe('Check for updates on the Mac app', () => {
     expect(updater.relaunch).not.toHaveBeenCalled();
   });
 
+  it('says the same when the manifest is missing and the plugin reports release not found', async () => {
+    updater.check.mockRejectedValue(new Error('Could not fetch a valid release JSON from the remote'));
+    await findNewer();
+    fireEvent.click(screen.getByRole('button', { name: 'Install and restart' }));
+    expect(await screen.findByText(/not published yet/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Open release page' })).toBeTruthy();
+  });
+
+  it('says you are offline, keeps the link, and can try again', async () => {
+    updater.check.mockRejectedValue(new Error('error sending request for url'));
+    await findNewer();
+    fireEvent.click(screen.getByRole('button', { name: 'Install and restart' }));
+    expect(await screen.findByText(/Check your connection/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Install and restart' })).toBeTruthy();
+  });
+
   it('says nothing was changed when the download fails, keeps the link, and can try again', async () => {
     updater.check.mockRejectedValue(new Error('signature verification failed'));
     await findNewer();
@@ -74,5 +90,6 @@ describe('Check for updates on the Mac app', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Install and restart' }));
     expect(await screen.findByText(/The update is installed\. Close TallyLift/)).toBeTruthy();
     expect(screen.queryByText(/nothing was changed/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Install and restart' })).toBeNull();
   });
 });

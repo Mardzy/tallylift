@@ -8,7 +8,18 @@
 // Same layout as the coach plugin's data folder, so a folder works in both. The store only talks
 // to `DataFs`, so a cloud folder or GitHub store can be added later without touching the app.
 import { addActivityToLog, removeActivityFromLog, type ActivityInput } from '../cardio.ts';
-import { addSetToLog, isEmptyDay, setAt, swapPlan, updateSetInLog, type SetChange } from '../log-set.ts';
+import {
+  addSetToLog,
+  hasCardioOrNotes,
+  hasPlan,
+  isEmptyDay,
+  removePlanFromLog,
+  setAt,
+  setPlanDate,
+  swapPlan,
+  updateSetInLog,
+  type SetChange,
+} from '../log-set.ts';
 import { applyAliases, parseAliases, parseLog } from '../parse-log.ts';
 import { parseReview } from '../parse-review.ts';
 import { NEW_PROGRAM, parseProgram, setMetaLine, setSplitInfo, type SplitStatus } from '../program.ts';
@@ -57,6 +68,18 @@ export interface WritableStore extends TrainingStore {
   removeActivity(athlete: string, date: string, index: number): Promise<{ text: string; removed: string }>;
   /** Create a planned day's log unless that day already has one. Returns whether it was created. */
   createDay(athlete: string, date: string, text: string): Promise<boolean>;
+  /** Plan a session on a date: writes the day (`status: planned`, `## Plan`) unless that date already has a day. Returns whether it was written. */
+  planSession(athlete: string, date: string, text: string): Promise<boolean>;
+  /**
+   * Move a planned day to another date. Refused (nothing written) when `from` has no plan, has sets, cardio or notes (they belong to that date), or `to` has a day.
+   * Only `date:` changes; the rest of the file is kept as written.
+   */
+  movePlan(athlete: string, from: string, to: string): Promise<PlanChange>;
+  /**
+   * Take a plan off a day with no sets. The file is removed when nothing else is in it (no cardio or notes);
+   * otherwise only `## Plan` goes and `status:` becomes `done` (cardio) or `skipped` (notes only). Refused (nothing written) when the day has no plan or has sets.
+   */
+  removePlan(athlete: string, date: string): Promise<PlanChange>;
   /** Put another session on a day, as long as no set has been logged on it. Only `session:` and `## Plan` change; cardio, notes and other front matter are kept. Returns whether it was done. */
   replaceDay(athlete: string, date: string, text: string): Promise<boolean>;
   /** Create or replace an exercise (id = the name used in logs). Writes exercises.app.json and the coach exercises.md row. */
@@ -86,6 +109,9 @@ export interface WritableStore extends TrainingStore {
   /** Remove an app-side exercise entry (a custom exercise disappears; a bundled one reverts to its defaults). */
   removeExercise(id: string): Promise<void>;
 }
+
+/** What a plan change did: `done`, or why it was refused with nothing written. */
+export type PlanChange = 'done' | 'no_plan' | 'has_sets' | 'has_other' | 'exists';
 
 /** App-only exercise fields and custom exercises; the coach plugin ignores this file. */
 const SIDECAR = 'exercises.app.json';
@@ -158,6 +184,13 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
     await fs.writeText(path, text);
     seen.set(path, text);
   };
+  /** A day's text when it holds a plan and no sets, else why a plan change is refused. */
+  const readPlan = async (path: string): Promise<{ text: string } | { refused: 'no_plan' | 'has_sets' }> => {
+    if (!(await fs.exists(path))) return { refused: 'no_plan' };
+    const text = await fs.readText(path);
+    if (!hasPlan(text)) return { refused: 'no_plan' };
+    return parseLog(text).actual.some(x => x.sets.length) ? { refused: 'has_sets' } : { text };
+  };
   /** exercises.md's names and aliases, resolved the same way for reading logs and for editing sets. */
   const readAliases = async () =>
     (await fs.exists('exercises.md')) ? parseAliases(await fs.readText('exercises.md')) : new Map<string, string>();
@@ -221,6 +254,57 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
         await fs.mkdirp(logDir(athlete));
         await write(path, text);
         return true;
+      });
+    },
+
+    async planSession(athlete, date, text) {
+      if (!DATE.test(date)) throw new Error(`bad date "${date}"`);
+      const path = `${logDir(athlete)}/${date}.md`;
+      return serial(path, async () => {
+        if (await fs.exists(path)) return false;
+        await fs.mkdirp(logDir(athlete));
+        await write(path, text);
+        return true;
+      });
+    },
+
+    async movePlan(athlete, from, to) {
+      if (!DATE.test(from) || !DATE.test(to)) throw new Error(`bad date "${DATE.test(from) ? to : from}"`);
+      const a = `${logDir(athlete)}/${from}.md`;
+      const b = `${logDir(athlete)}/${to}.md`;
+      if (a === b) {
+        const same = await serial(a, () => readPlan(a));
+        return 'refused' in same ? same.refused : 'done';
+      }
+      // Both files are locked in a fixed order, so two moves can't wait on each other.
+      const [first, second] = a < b ? [a, b] : [b, a];
+      return serial(first, () =>
+        serial(second, async () => {
+          const found = await readPlan(a);
+          if ('refused' in found) return found.refused;
+          // Cardio and notes belong to the date they were written on, so a day that has them stays put.
+          if (hasCardioOrNotes(found.text)) return 'has_other';
+          if (await fs.exists(b)) return 'exists';
+          await write(b, setPlanDate(found.text, to));
+          await fs.remove(a);
+          seen.delete(a);
+          return 'done';
+        }),
+      );
+    },
+
+    async removePlan(athlete, date) {
+      if (!DATE.test(date)) throw new Error(`bad date "${date}"`);
+      const path = `${logDir(athlete)}/${date}.md`;
+      return serial(path, async () => {
+        const found = await readPlan(path);
+        if ('refused' in found) return found.refused;
+        const next = removePlanFromLog(found.text);
+        if (isEmptyDay(next)) {
+          await fs.remove(path);
+          seen.delete(path);
+        } else await write(path, next);
+        return 'done';
       });
     },
 

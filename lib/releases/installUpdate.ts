@@ -1,5 +1,7 @@
-/** Why installing failed. A code, never a sentence: the screen words it. */
-/** `restart`: the update is installed but the app could not restart itself. */
+/**
+ * Why installing failed. A code, never a sentence: the screen words it. `restart`: the update is installed but the
+ * app could not restart itself.
+ */
 export type InstallErrorCode = 'offline' | 'failed' | 'restart';
 
 export class InstallUpdateError extends Error {
@@ -14,7 +16,7 @@ export interface UpdaterApi {
   relaunch: () => Promise<void>;
 }
 
-/** What happened when nothing went wrong: `none` means the updater found no newer signed build to install. */
+/** What happened when nothing went wrong: `none` means the updater found no newer signed build to install, or the manifest is not published yet. */
 export type InstallOutcome = 'installed' | 'none';
 
 /**
@@ -29,6 +31,8 @@ export async function installUpdate(api: UpdaterApi): Promise<InstallOutcome> {
     await update.downloadAndInstall();
   } catch (error) {
     const text = error instanceof Error ? error.message : String(error);
+    // The plugin's `ReleaseNotFound` ("Could not fetch a valid release JSON from the remote"): the manifest is missing.
+    if (/valid release json/i.test(text)) return 'none';
     throw new InstallUpdateError(
       /network|connect|dns|timed? ?out|offline|error sending request/i.test(text) ? 'offline' : 'failed',
     );
