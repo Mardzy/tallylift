@@ -23,7 +23,6 @@ export interface ScreenOptions {
   files?: Record<string, string>;
 }
 
-/** The coach's open flag lives in a module-level store, which Storybook keeps between stories: close it on setup and teardown, and unhide the page the old modal hid (idempotent, so StrictMode's second run is harmless). */
 /** Storybook's own roots, which Fluent's modal hides while it is open and does not unhide when a story unmounts with it open. */
 const STORYBOOK_ROOTS = ['storybook-root', 'storybook-docs', 'storybook-highlights-root'];
 
@@ -40,6 +39,7 @@ function resetCoach(): void {
   showStorybookRoots();
 }
 
+/** The coach's open flag lives in a module-level store, which Storybook keeps between stories: close it on setup and teardown, and unhide the page the old modal hid (idempotent, so StrictMode's second run is harmless). */
 function FreshCoach({ children }: { children: React.ReactNode }) {
   useOnce(resetCoach);
   useEffect(() => {
