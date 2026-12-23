@@ -12,7 +12,7 @@ Nine workflows and one shared setup step.
 | `workflows/scope.yml` | every PR (runs main's copy of the script) | The `scope` check: lists the files a PR changes outside the `## Scope` of the issue it closes; warns only, not required ([docs/conventions.md](conventions.md#guard-rails)) |
 | `workflows/storybook-pages.yml` | daily at 04:17 UTC, manual | Builds Storybook and publishes it to GitHub Pages when `main` moved since the last publish (`scripts/storybook-stale.ts`); a manual run always builds ([docs/development.md](development.md#docs-site)) |
 | `workflows/factory-metrics.yml` | Mondays, manual | Agent loop numbers for the last week on the summary page ([docs/factory.md](factory.md#metrics)) |
-| `workflows/screenshots.yml` | manual, or the `update-screenshots` PR label | Regenerates visual baselines and commits them to the scratch branch `screenshots/<branch>`; the PR's thread adopts them with `scripts/adopt-baselines.sh` ([Updating screenshots](#updating-screenshots)) |
+| `workflows/screenshots.yml` | manual, or the `update-screenshots` PR label | Regenerates visual baselines (`scripts/screenshot-sizes.ts` picks the sizes and builds the summary table) and commits them to the scratch branch `screenshots/<branch>`; the PR's thread adopts them with `scripts/adopt-baselines.sh` ([Updating screenshots](#updating-screenshots)) |
 | `actions/setup/action.yml` | used by the jobs | Node from `.nvmrc`, pnpm from `package.json` via corepack, cached pnpm store, `pnpm install --frozen-lockfile` |
 
 A new push to a PR cancels that PR's run still in progress, so only the latest commit is checked. Runs on
