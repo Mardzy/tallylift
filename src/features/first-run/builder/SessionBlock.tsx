@@ -22,6 +22,7 @@ export function SessionBlock({ index }: { index: number }) {
   const copy = React.useCallback(() => duplicate(index), [duplicate, index]);
   const remove = React.useCallback(() => askRemove(index), [askRemove, index]);
   if (!session) return null;
+  const name = session.name.trim() || strings.sessionBlock({ n: index + 1 });
   return (
     <section aria-label={strings.sessionBlock({ n: index + 1 })} className={classes.block}>
       <SessionEditor
@@ -35,11 +36,15 @@ export function SessionBlock({ index }: { index: number }) {
       <ActionRow
         mirrored={mirrored}
         secondary={
-          <Button disabled={!canRemove} onClick={remove}>
+          <Button disabled={!canRemove} onClick={remove} aria-label={strings.removeLabel({ name })}>
             {strings.removeSession}
           </Button>
         }
-        primary={<Button onClick={copy}>{strings.duplicateSession}</Button>}
+        primary={
+          <Button onClick={copy} aria-label={strings.duplicateLabel({ name })}>
+            {strings.duplicateSession}
+          </Button>
+        }
       />
     </section>
   );

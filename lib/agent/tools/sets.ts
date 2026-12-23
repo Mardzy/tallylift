@@ -30,6 +30,7 @@ export const editSetTool = writeTool(editSet, {
 
 export const deleteSetTool = writeTool(deleteSet, {
   tier: 'confirm',
+  destructive: true,
   description: `Delete a logged set (the person confirms first). ${WHICH} ${DATE}`,
 });
 

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { DISCLAIMER_VERSION } from "../src/shared/storage/disclaimerAck";
 import { more, heading, startSample, clearErrors, appHooks } from "./helpers";
 
 // Silo: Profile, settings and units. Run alone with `pnpm e2e --grep @profile`.
@@ -118,6 +119,23 @@ test.describe("Profile, settings and units", { tag: "@profile" }, () => {
       await page.getByRole("radio", { name: "Dark" }).click();
       await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
       await expect(page.getByRole("radio", { name: "Dark" })).toHaveAttribute("aria-checked", "true");
+    });
+
+    test("Settings has a Health and safety row that opens the full text in About", async ({ page }) => {
+      await page.getByRole("link", { name: /Health and safety/ }).click();
+      await expect(page).toHaveURL(/#\/more\/about$/);
+      await expect(page.getByRole("region", { name: "Health and safety" })).toBeVisible();
+    });
+
+    test("an older agreed Health and safety version asks again on launch; I understand saves the current one", async ({ page }) => {
+      await page.evaluate(() => localStorage.setItem("tallylift.disclaimer", JSON.stringify({ version: 0, at: "2026-01-01T00:00:00.000Z" })));
+      await page.reload();
+      const dialog = page.getByRole("dialog", { name: "Health and safety has changed" });
+      await expect(dialog).toBeVisible();
+      await dialog.getByRole("button", { name: "I understand" }).click();
+      await expect(dialog).toBeHidden();
+      const ack = JSON.parse((await page.evaluate(() => localStorage.getItem("tallylift.disclaimer")))!) as { version: number };
+      expect(ack.version).toBe(DISCLAIMER_VERSION);
     });
 
     test("on the sample data, Settings shows Reset and Stop and no folder row", async ({ page }) => {

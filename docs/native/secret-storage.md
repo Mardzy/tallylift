@@ -8,7 +8,7 @@ calls it yet.**
 
 | Secret | Today | After #314-#316 |
 |---|---|---|
-| GitHub token | localStorage | secret store |
+| GitHub token | localStorage | secret store (moved by #315: copied on first launch, then removed from localStorage) |
 | Anthropic key | localStorage | secret store |
 | Everything else (queue, settings, data) | app storage / localStorage | unchanged |
 

@@ -37,6 +37,7 @@ export const editEntryTool = writeTool(editEntry, {
 
 export const deleteEntryTool = writeTool(deleteEntry, {
   tier: 'confirm',
+  destructive: true,
   description: 'Delete the bodyweight or measurements entry on a day. The person confirms it first.',
 });
 

@@ -120,6 +120,25 @@ describe('confirm pause', () => {
     expect(resultsAfter(requests, 1)[0]?.content).toMatchObject({ status: 'failed', code: 'not_found' });
   });
 
+  it('a guard that says the card changed stops the apply inside the write step: nothing runs, the card still waits', async () => {
+    const { loop, requests, writes, events } = firstSplit();
+    await loop.send('delete my split');
+    const order: string[] = [];
+    const changed = async () => {
+      order.push('guard');
+      return false;
+    };
+    expect(await loop.resume('p1', 'apply', undefined, changed)).toEqual({ status: 'paused', proposals: ['p1'] });
+    expect(order).toEqual(['guard']);
+    expect(events.some(e => e.type === 'action' || e.type === 'failed')).toBe(false);
+    expect(writes.proposal('p1')).toBeDefined();
+    expect(requests).toHaveLength(1);
+    // Tapping Apply again with a guard that now holds runs it.
+    expect(await loop.resume('p1', 'apply', undefined, async () => true)).toEqual({ status: 'done' });
+    expect(events.some(e => e.type === 'action' || e.type === 'failed')).toBe(true);
+    expect(writes.proposal('p1')).toBeUndefined();
+  });
+
   it('the person typing again cancels what still waits', async () => {
     const { loop, requests, writes } = setup([removeCall(), say('Ok.')]);
     await loop.send('delete my split');

@@ -26,6 +26,8 @@ describe('profile tools', () => {
     const tool = createToolRegistry(AGENT_TOOLS).get(name);
     expect(tool?.tier).toBe(tier);
     expect(PROFILE_TOOLS).toContain(tool);
+    // Deleting an entry shows the delete card (#177); nothing else here does.
+    expect(tool?.destructive).toBe(name === 'delete_entry');
   });
 
   it('applies a typed bodyweight at once, and Undo takes it back', async () => {

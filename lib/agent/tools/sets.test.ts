@@ -17,6 +17,17 @@ describe('set and day tools', () => {
     });
   });
 
+  it('mark only deleting a set as destructive, so it gets the delete card', () => {
+    const flags = Object.fromEntries(SET_TOOLS.map(t => [t.definition.name, t.destructive]));
+    expect(flags).toEqual({
+      log_sets: false,
+      edit_set: false,
+      delete_set: true,
+      start_session: false,
+      swap_session: false,
+    });
+  });
+
   it('log sets the person typed straight away, and propose ones they did not', async () => {
     const { writes, fs } = sampleWrites();
     const turn = writes.beginTurn('curls 20 for 10, 15 for 9', SAMPLE_CTX);

@@ -119,6 +119,8 @@ export const strings = {
     exportSkipped: ({ files }: { files: string }) => `Left out of the zip: ${files}`,
     exportFailed: ({ message }: { message: string }) => `Not exported: ${message}`,
     resetFailed: ({ message }: { message: string }) => `Not reset: ${message}`,
+    healthHeader: 'About',
+    healthHint: 'Not medical advice. Read before you train.',
     cancel: 'Cancel',
   },
   confirmCancel: 'Cancel',
