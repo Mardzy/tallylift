@@ -60,7 +60,5 @@ export const strings = {
     connect: 'Connect',
     connecting: 'Connecting…',
     back: 'Back',
-    repoInvalid: 'Enter the repository as owner/name, for example "me/training".',
-    tokenMissing: 'Paste a GitHub token.',
   },
 };
