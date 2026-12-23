@@ -3,6 +3,7 @@ import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import type * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { releasesBody } from '../../../lib/releases/fixtures';
+import { useUpdateStore } from '../../shared/updates';
 import { useUpdateCheck } from './useUpdateCheck';
 
 afterEach(() => {
@@ -32,6 +33,7 @@ describe('useUpdateCheck', () => {
     act(() => result.current.check());
     await waitFor(() => expect(result.current.result).toMatchObject({ status: 'available', version: '99.0.0' }));
     expect(result.current.error).toBeNull();
+    expect(useUpdateStore.getState().available?.version).toBe('99.0.0'); // More shows it too
   });
 
   it('reports the failure code, then clears it on a good retry', async () => {

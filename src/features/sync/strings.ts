@@ -50,7 +50,13 @@ export const strings = {
   failed: 'That did not work. Try again.',
   syncFailed: 'The sync did not run. Try again.',
   /** The row on Settings that opens the sync screen. */
-  settingsLink: { title: 'GitHub sync', text: 'Status, conflicts and Disconnect' },
+  settingsLink: {
+    title: 'GitHub sync',
+    text: 'Status, conflicts and Disconnect',
+    checkUpdates: 'Check for updates when syncing',
+    checkUpdatesHint:
+      'After a sync, asks GitHub, at most once a day, whether a newer version of TallyLift is out. Nothing else is sent.',
+  },
   setup: {
     title: 'Sync with GitHub',
     lead: 'Keep your log in the same private GitHub repository as your coach plugin data, so your phone, laptop and coach chats all see it.',

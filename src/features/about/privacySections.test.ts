@@ -9,6 +9,7 @@ describe('privacySections', () => {
       'Your data stays in files',
       'GitHub sync',
       'AI coach',
+      'App updates',
       'Your token and key',
       'No analytics, no account',
     ]);

@@ -13,6 +13,7 @@ import { memoryFs } from '../../lib/store/memory-fs';
 import { syncedFs, type Sync, type SyncState } from '../../lib/store/synced-fs';
 import { getSecretStore, type SecretStore } from '../shared/secrets';
 import { setSyncState, useSyncStore } from '../shared/sync';
+import { checkAfterSync, setUpdateState } from '../shared/updates';
 import { tauriFs } from './tauri-fs';
 
 export interface GitHubConfig extends RepoRef {
@@ -182,6 +183,8 @@ export async function disconnect(): Promise<void> {
   active?.stop();
   active = null;
   setSyncState(null);
+  // The Update available row came from syncing; without sync it goes (About's manual check can bring it back).
+  setUpdateState({ available: null });
   await getSecretStore().remove('githubToken');
 }
 
@@ -234,6 +237,13 @@ export function githubFs(onPulled: () => void): (DataFs & Sync) | null {
     },
     { device: device() },
   );
+  // Every sync run (timer, manual, first pull) ends in one look for a new release; it never changes the sync's result.
+  const runSync = fs.sync.bind(fs);
+  fs.sync = async () => {
+    const result = await runSync();
+    void checkAfterSync(result);
+    return result;
+  };
   let timer: ReturnType<typeof setTimeout> | undefined;
   const run = () => void fs.sync().then(r => r.ok && r.pulled && onPulled());
   const unsub = fs.subscribe(() => {

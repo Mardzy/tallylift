@@ -88,15 +88,17 @@ In the app, **More > About > Check for updates** looks up the newest release on 
 newer version than yours. It installs nothing. **Open release page** takes you to the download. The check is the only
 thing it sends: a request to GitHub for the list of releases.
 
+While GitHub sync is on, the app also looks once after a sync, at most once a day, and shows **Update available** at the
+top of More if there is a newer version (tap it to open the release page). It checks only as part of a sync, never on a
+timer of its own. Turn it off in **More > Settings > Check for updates when syncing**. When you disconnect sync, the
+Update available row goes away; Check for updates in About still works.
+
 ## Update inside the app (planned, not in the app yet)
 
 > **Not available yet.** This section describes the in-app update from
 > [#524](https://github.com/Mardzy/tallylift/issues/524). Until it ships ([#526](https://github.com/Mardzy/tallylift/issues/526),
 > [#527](https://github.com/Mardzy/tallylift/issues/527)), update by hand or with Obtainium. Remove this note when it does.
 
-- **Update available row.** If GitHub sync is on, the app looks for a new release as part of a sync, at most once a day,
-  and shows **Update available** on More. It never checks on a timer of its own. This is on by default; turn it off in
-  **More > Settings > Check for updates when syncing**. With sync off it never checks by itself; **More > About > Check for updates** always works.
 - **Update now.** In **More > About**, tap **Update now**. TallyLift downloads `TallyLift-<version>.apk` from the
   project's GitHub release (a github.com address), checks that it is the same app, newer than yours and signed with the same key, and hands it
   to Android. Android shows its own **Update** prompt: after the first-time permission below, that tap is the only one.
@@ -208,7 +210,7 @@ it with `brew upgrade`.
 
 ## What leaves your device
 
-Nothing, unless you turn on GitHub sync or the AI coach, or tap Check for updates. The full list is in the app under
+Nothing, unless you turn on GitHub sync or the AI coach, or tap Check for updates. With GitHub sync on, a sync also asks GitHub for the release list, at most once a day (you can turn that off in Settings). The full list is in the app under
 **More > About > What leaves your device**, and in the [README's Privacy section](../README.md#privacy).
 
 ## Troubleshooting
