@@ -4,6 +4,7 @@ import { noticeFor } from './notices';
 import type { ErrorCode } from '../../../lib/agent/client';
 import type { LoopEvent, LoopResult } from '../../../lib/agent/loop';
 import type { Proposal, ProposalReason } from '../../../lib/agent/tools/write';
+import type { StructureDetail } from '../../../lib/agent/structure-diff';
 import type { SetOut } from '../../../lib/agent/tools/read';
 import type { Units } from '../../../lib/units';
 
@@ -13,6 +14,9 @@ export type DeleteDetail =
   | { kind: 'split'; title: string; sessions: string[] }
   | { kind: 'weight'; value: number; unit: string }
   | { kind: 'measurements'; unit: string; values: { name: string; value: number }[] };
+
+/** What a card shows of the file, looked up when it appears and again when Apply is tapped (#177, #179). */
+export type CardDetail = DeleteDetail | StructureDetail;
 
 export type ProposalState = 'waiting' | 'applied' | 'cancelled' | 'failed';
 /** One write a confirm card holds: the tool and its input, as the model sent them. */
@@ -53,12 +57,15 @@ export type ChatItem =
       reason: ProposalReason;
       state: ProposalState;
       calls: ProposalCall[];
-      /** For a delete card: what each call would remove, in the order of `calls` (null where it could not be found). */
-      details?: (DeleteDetail | null)[];
+      /**
+       * For a delete card, what each call would remove; for a session or rotation card, what the file holds now; in the
+       * order of `calls` (null where it could not be found).
+       */
+      details?: (CardDetail | null)[];
       units: Units;
       /** The person's today when it was asked, so a delete card says "today" for it. */
       today?: string;
-      /** What the card showed no longer matched the file when Delete was tapped: it was refreshed and waits again. */
+      /** What the card showed no longer matched the file when Delete or Apply was tapped: it was refreshed and waits again. */
       changed?: true;
     }
   /** A call that failed; `code` is a tool failure code. */
@@ -98,16 +105,16 @@ export function withCalls(items: ChatItem[], lookup: (id: string) => Proposal | 
   );
 }
 
-/** Add what the waiting delete proposals would remove (`found` has their details by proposal id). */
-export function withDetails(items: ChatItem[], found: Map<string, (DeleteDetail | null)[]>): ChatItem[] {
+/** Add what the waiting delete, session and rotation proposals show (`found` has their details by proposal id). */
+export function withDetails(items: ChatItem[], found: Map<string, (CardDetail | null)[]>): ChatItem[] {
   return items.map(item => {
     const details = item.kind === 'proposal' ? found.get(item.proposal) : undefined;
     return item.kind === 'proposal' && details ? { ...item, details } : item;
   });
 }
 
-/** A waiting card whose delete no longer matched: show what is there now, and say it changed. */
-export function withRefreshed(items: ChatItem[], proposal: string, details: (DeleteDetail | null)[]): ChatItem[] {
+/** A waiting card that no longer matched the file: show what is there now, and say it changed. */
+export function withRefreshed(items: ChatItem[], proposal: string, details: (CardDetail | null)[]): ChatItem[] {
   return items.map(item =>
     item.kind === 'proposal' && item.proposal === proposal ? { ...item, details, changed: true as const } : item,
   );
