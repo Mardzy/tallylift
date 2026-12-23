@@ -76,11 +76,17 @@ describe('proposalText', () => {
         { tool: 'log_sets', input: { sets: [{ load: 50, reps: 7 }] } },
         { tool: 'add_bodyweight', input: { value: 80 } },
       ],
-      'write_cap',
+      'confirm_tier',
       'metric',
     );
     expect(text).toMatchObject({ title: 'Apply 2 changes?', apply: 'Apply all' });
     expect(text.lines).toEqual(['+ Log 50 kg × 7', '+ Add bodyweight 80 kg']);
+  });
+
+  it('titles the card of writes past the cap by how many wait', () => {
+    const calls = (n: number) => Array.from({ length: n }, () => ({ tool: 'add_bodyweight', input: { value: 80 } }));
+    expect(proposalText(calls(12), 'write_cap', 'metric')).toMatchObject({ title: '12 more changes', apply: 'Apply' });
+    expect(proposalText(calls(1), 'write_cap', 'metric').title).toBe('1 more change');
   });
 
   it('falls back to a plain question for a tool it does not know, and says nothing extra for a confirm-tier call', () => {

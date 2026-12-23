@@ -1,56 +1,56 @@
 import type { Route } from '../../routes';
-import { SessionDetailPage, SessionFormPage, SlotFormPage, SplitFormPage, Splits } from '../../SessionsScreen';
+import { EditSplitScreen } from './EditSplitScreen';
+import { SessionFormScreen } from './session/SessionFormScreen';
+import { SlotFormScreen } from './slot/SlotFormScreen';
+import { SplitsPage } from './SplitsPage';
 
 const session = (params: Record<string, string>) => `#/splits/${encodeURIComponent(params.session!)}`;
 
-/** Splits, their sessions and slots. Back goes up one level: slot or edit, session, Splits, More. */
+/**
+ * Splits, their sessions and slots. Back goes up one level: slot or edit, session, Splits, More. The list and Edit
+ * split, the session and slot screens are all rebuilt.
+ */
 export const routes: Route[] = [
   {
     path: 'splits',
     tab: 'more',
+    titled: true,
     parent: () => '#/more',
-    render: c => <Splits store={c.store} revision={c.revision} onChanged={c.onChanged} />,
+    render: c => <SplitsPage store={c.store} back={c.back} session={null} />,
   },
   {
     path: 'splits/~edit',
     tab: 'more',
+    titled: true,
     parent: () => '#/splits',
-    render: c => <SplitFormPage store={c.store} revision={c.revision} onChanged={c.onChanged} />,
+    render: c => <EditSplitScreen store={c.store} />,
   },
   {
     path: 'splits/new',
     tab: 'more',
     parent: () => '#/splits',
-    render: c => <SessionFormPage store={c.store} revision={c.revision} session={null} onChanged={c.onChanged} />,
+    titled: true,
+    render: c => <SessionFormScreen store={c.store} name={null} />,
   },
   {
     path: 'splits/:session',
     tab: 'more',
     parent: () => '#/splits',
-    render: c => (
-      <SessionDetailPage store={c.store} revision={c.revision} session={c.params.session!} onChanged={c.onChanged} />
-    ),
+    titled: true,
+    render: c => <SplitsPage store={c.store} back={c.back} session={c.params.session!} />,
   },
   {
     path: 'splits/:session/edit',
     tab: 'more',
     parent: session,
-    render: c => (
-      <SessionFormPage store={c.store} revision={c.revision} session={c.params.session!} onChanged={c.onChanged} />
-    ),
+    titled: true,
+    render: c => <SessionFormScreen store={c.store} name={c.params.session!} />,
   },
   {
     path: 'splits/:session/slot/:slot',
     tab: 'more',
     parent: session,
-    render: c => (
-      <SlotFormPage
-        store={c.store}
-        revision={c.revision}
-        session={c.params.session!}
-        slot={c.params.slot!}
-        onChanged={c.onChanged}
-      />
-    ),
+    titled: true,
+    render: c => <SlotFormScreen store={c.store} session={c.params.session!} slot={c.params.slot!} />,
   },
 ];

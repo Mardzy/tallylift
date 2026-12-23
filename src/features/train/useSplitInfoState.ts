@@ -1,7 +1,8 @@
-import * as React from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { parseProgram, type Program } from '../../../lib/program';
 import type { WritableStore } from '../../../lib/store/fs-store';
 import type { Logs } from '../../../lib/types';
+import { dataKeys } from '../../data/hooks';
 
 export interface SplitInfo {
   athlete: string;
@@ -9,22 +10,15 @@ export interface SplitInfo {
   logs: Logs;
 }
 
-/** The active split's program and the logs, read again whenever the data changes. Null until the first read. */
-export function useSplitInfoState(store: WritableStore, revision: number): SplitInfo | null {
-  const [info, setInfo] = React.useState<SplitInfo | null>(null);
-  React.useEffect(() => {
-    let on = true;
-    void (async () => {
+/** The active split's program and the logs, read again whenever they change. Null until the first read. */
+export function useSplitInfoState(store: WritableStore): SplitInfo | null {
+  const query = useQuery({
+    queryKey: dataKeys.splitInfo(),
+    queryFn: async (): Promise<SplitInfo> => {
       const athlete = await store.defaultAthlete();
       const md = await store.readProgramMd(athlete);
       return { athlete, program: md ? parseProgram(md) : null, logs: await store.readLogs(athlete) };
-    })().then(
-      i => on && setInfo(i),
-      () => undefined,
-    );
-    return () => {
-      on = false;
-    };
-  }, [store, revision]);
-  return info;
+    },
+  });
+  return query.data ?? null;
 }

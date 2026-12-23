@@ -13,13 +13,11 @@ import { builderStrings as strings } from './strings';
 export interface FinishOptions {
   store: WritableStore;
   library: ExerciseNames;
-  /** Called after the data folder changed, so screens that read by revision read again. */
-  onChanged: () => void;
   plan: Plan | null;
 }
 
 /** The check step and what Start this split does: write the split, save its exercises, log the first session, leave. */
-export function useFinishState({ store, library, onChanged, plan }: FinishOptions) {
+export function useFinishState({ store, library, plan }: FinishOptions) {
   const hasProgram = useQuery({
     queryKey: ['first-run', 'has-program'],
     queryFn: async () =>
@@ -44,14 +42,13 @@ export function useFinishState({ store, library, onChanged, plan }: FinishOption
       }
       await store.replaceDay(athlete, todayIso(), planToLog(plan, todayIso()));
       clearDraft();
-      onChanged();
       showToast(strings.started);
       location.hash = '#/today';
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       setBusy(false);
     }
-  }, [plan, store, library, onChanged]);
+  }, [plan, store, library]);
   const start = React.useCallback(() => {
     if (checking) return;
     if (replacing) setAsking(true);

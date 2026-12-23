@@ -23,12 +23,10 @@ function setup(day: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={client}>
-      <DataProvider source={storeSource(store)} revision={0}>
-        {children}
-      </DataProvider>
+      <DataProvider source={storeSource(store)}>{children}</DataProvider>
     </QueryClientProvider>
   );
-  return renderHook(() => useDayViewState({ store, revision: 0, day, onChanged: () => undefined }), { wrapper });
+  return renderHook(() => useDayViewState({ store, day }), { wrapper });
 }
 
 describe('useDayViewState', () => {

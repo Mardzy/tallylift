@@ -5,23 +5,21 @@ import { useTrainState } from './useTrainState';
 
 export interface DayViewOptions {
   store: WritableStore;
-  revision: number;
   /** The day, as `YYYY-MM-DD`. */
   day: string;
-  onChanged: () => void;
 }
 
 export type DayMode = 'loading' | 'error' | 'none' | 'workout';
 
-export function useDayViewState({ store, revision, day, onChanged }: DayViewOptions) {
-  const train = useTrainState(store, day, onChanged);
+export function useDayViewState({ store, day }: DayViewOptions) {
+  const train = useTrainState(store, day);
   const units = useSettingsStore(s => s.units);
   const mirrored = useSettingsStore(s => s.leftHanded);
   let mode: DayMode = 'workout';
   if (train.error) mode = 'error';
   else if (train.loading) mode = 'loading';
   else if (!train.date) mode = 'none';
-  return { mode, day, train, units, mirrored, store, revision, past: true };
+  return { mode, day, train, units, mirrored, store, past: true };
 }
 
 export type DayViewState = ReturnType<typeof useDayViewState>;

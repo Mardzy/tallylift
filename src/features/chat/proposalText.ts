@@ -4,7 +4,8 @@
 import type { ProposalReason } from '../../../lib/agent/tools/write';
 import { weightUnit, type Units } from '../../../lib/units';
 import type { ProposalCall } from './items';
-import { confirmStrings as t } from './strings';
+import { splitSummary } from './splitText';
+import { batchStrings, confirmStrings as t, splitCardStrings as split } from './strings';
 
 export interface ProposalText {
   /** The question the card asks. */
@@ -78,6 +79,12 @@ function describe(call: ProposalCall, units: Units): Described {
       };
     case 'start_session':
       return { title: t.startSession, lines: [], apply: t.apply };
+    case 'create_split':
+      return {
+        title: split.title({ name: splitSummary(input, units).name }),
+        lines: [],
+        apply: split.apply,
+      };
     default:
       return { title: t.generic, lines: [], apply: t.apply };
   }
@@ -86,11 +93,19 @@ function describe(call: ProposalCall, units: Units): Described {
 const NOTES: Partial<Record<ProposalReason, string>> = {
   untyped_numbers: t.untypedNumbers,
   swapped_numbers: t.swappedNumbers,
-  write_cap: t.tooMany,
 };
 
 /** The card for a proposal's calls. */
 export function proposalText(calls: ProposalCall[], reason: ProposalReason, units: Units): ProposalText {
+  // Writes past the cap wait on one card that counts them; its list is the batch card's (#180).
+  if (reason === 'write_cap') {
+    return {
+      title: batchStrings.title({ count: calls.length }),
+      lines: [],
+      apply: batchStrings.apply,
+      note: batchStrings.note,
+    };
+  }
   const note = NOTES[reason];
   const done = calls.map(call => describe(call, units));
   const [only] = done;

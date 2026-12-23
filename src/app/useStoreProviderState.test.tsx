@@ -9,6 +9,7 @@ import { sampleFiles } from '../data/sample';
 import { BROWSER_DIR, DATA_DIR_KEY } from './dataFolder';
 import { createQueryClient } from './queryClient';
 import { useStoreProviderState } from './useStoreProviderState';
+import { useDataFolderStore } from '../shared/storage/useDataFolderStore';
 
 let client: QueryClient;
 const wrapper = ({ children }: { children: React.ReactNode }) => (
@@ -17,7 +18,7 @@ const wrapper = ({ children }: { children: React.ReactNode }) => (
 
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem(DATA_DIR_KEY, BROWSER_DIR);
+  useDataFolderStore.setState({ dir: BROWSER_DIR, demoFiles: null });
   client = createQueryClient();
 });
 afterEach(cleanup);
@@ -39,7 +40,7 @@ describe('useStoreProviderState', () => {
   });
 
   it('has no store while no folder is open', () => {
-    localStorage.clear();
+    useDataFolderStore.setState({ dir: null });
     const { result } = renderHook(() => useStoreProviderState(), { wrapper });
     expect(result.current.dir).toBeNull();
     expect(result.current.store).toBeNull();
@@ -74,20 +75,12 @@ describe('useStoreProviderState', () => {
     expect(stale(dataKeys.review('2026-W50'))).toBe(true);
   });
 
-  it('a completed sync marks every query and bumps the revision legacy screens read', () => {
+  it('a completed sync marks every query', () => {
     const { result } = renderHook(() => useStoreProviderState(), { wrapper });
     seed();
-    const before = result.current.revision;
     act(() => result.current.onPulled());
     expect(stale(dataKeys.index())).toBe(true);
     expect(stale(dataKeys.review('2026-W50'))).toBe(true);
-    expect(result.current.revision).toBe(before + 1);
-  });
-
-  it('bump changes the revision', () => {
-    const { result } = renderHook(() => useStoreProviderState(), { wrapper });
-    act(() => result.current.bump());
-    expect(result.current.revision).toBe(1);
   });
 
   it("opening another folder remembers it and drops the old folder's cache", () => {
@@ -119,11 +112,10 @@ describe('useStoreProviderState', () => {
     expect(await fs.readText(day)).toBe(sampleFiles[day]);
     expect(await fs.exists(`${folder}/2030-01-01.md`)).toBe(false);
     expect(stale(dataKeys.index())).toBe(true);
-    expect(result.current.revision).toBe(1);
   });
 
   it('resetSampleData says so when no folder is open', async () => {
-    localStorage.clear();
+    useDataFolderStore.setState({ dir: null });
     const { result } = renderHook(() => useStoreProviderState(), { wrapper });
     await expect(result.current.resetSampleData()).rejects.toThrow('no data folder is open');
   });

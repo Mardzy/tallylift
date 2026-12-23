@@ -1,5 +1,5 @@
-import Page from '../../Page';
 import type { Route } from '../../routes';
+import { DeveloperPage } from './DeveloperPage';
 import { FlagExample } from './FlagExample';
 import { FlagsScreen } from './FlagsScreen';
 import { GalleryScreen } from './GalleryScreen';
@@ -10,33 +10,36 @@ export const routes: Route[] = [
   {
     path: 'more/settings/developer',
     tab: 'more',
+    titled: true,
     parent: () => '#/more/settings',
-    render: () => (
-      <Page title={strings.flagsTitle}>
+    render: c => (
+      <DeveloperPage title={strings.flagsTitle} back={c.back}>
         <FlagsScreen />
-      </Page>
+      </DeveloperPage>
     ),
   },
   {
     path: 'more/settings/developer/gallery',
     tab: 'more',
+    titled: true,
     parent: () => '#/more/settings/developer',
-    render: () => (
-      <Page title={strings.galleryTitle}>
+    render: c => (
+      <DeveloperPage title={strings.galleryTitle} back={c.back}>
         <GalleryScreen />
-      </Page>
+      </DeveloperPage>
     ),
   },
   // Behind the flagExample flag (#64): shows that a flagged route stays hidden until the flag is on.
   {
     path: 'more/flag-example',
     tab: 'more',
+    titled: true,
     flag: 'flagExample',
     parent: () => '#/more',
-    render: () => (
-      <Page title={strings.exampleTitle}>
+    render: c => (
+      <DeveloperPage title={strings.exampleTitle} back={c.back}>
         <FlagExample />
-      </Page>
+      </DeveloperPage>
     ),
   },
 ];

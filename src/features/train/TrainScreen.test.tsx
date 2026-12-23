@@ -1,53 +1,58 @@
 import { FluentProvider, webLightTheme } from '@fluentui/react-components';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import * as React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import exercises from '../../../exercises.json';
-import { createFsStore, type WritableStore } from '../../../lib/store/fs-store';
+import { createFsStore, type DataFs, type WritableStore } from '../../../lib/store/fs-store';
 import { memoryFs } from '../../../lib/store/memory-fs';
 import type { ExerciseNames } from '../../../lib/types';
-import { DataProvider } from '../../data/hooks';
+import { DataProvider, invalidateForPath } from '../../data/hooks';
 import { sampleFiles } from '../../data/sample';
 import { storeSource } from '../../data/source';
 import { useSettingsStore } from '../../shared/settings';
 import { stubNoAnimation } from '../../ui/noAnimation';
 import { phoneLandscape } from '../../ui/tokens';
 import { TrainScreen } from './TrainScreen';
+import { useTrainProgressStore } from '../../shared/storage/useTrainProgressStore';
 
 vi.mock('../../toast', () => ({ showToast: vi.fn() }));
 stubNoAnimation();
 
 let store: WritableStore;
+let client: QueryClient;
 beforeEach(() => {
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   useSettingsStore.setState({ units: 'metric', leftHanded: false });
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-11T18:00:00') });
-  store = createFsStore(memoryFs({ ...sampleFiles }), exercises as ExerciseNames);
+  // Like the app: every write tells the queries that read the file.
+  const fs = memoryFs({ ...sampleFiles });
+  const watched: DataFs = {
+    ...fs,
+    writeText: async (path, text) => {
+      await fs.writeText(path, text);
+      await invalidateForPath(client, path);
+    },
+    remove: async path => {
+      await fs.remove(path);
+      await invalidateForPath(client, path);
+    },
+  };
+  store = createFsStore(watched, exercises as ExerciseNames);
 });
 afterEach(() => {
   vi.unstubAllGlobals();
   cleanup();
   localStorage.clear();
+  useTrainProgressStore.setState({ days: {} });
   vi.useRealTimers();
 });
 
-/** Like the shell: every write bumps the revision, so the split is read again. */
-function Harness({ client }: { client: QueryClient }) {
-  const [revision, setRevision] = React.useState(0);
-  const onChanged = () => {
-    setRevision(r => r + 1);
-    void client.invalidateQueries();
-  };
-  return <TrainScreen store={store} revision={revision} onChanged={onChanged} />;
-}
-
 function show() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <FluentProvider theme={webLightTheme}>
       <QueryClientProvider client={client}>
-        <DataProvider source={storeSource(store)} revision={0}>
-          <Harness client={client} />
+        <DataProvider source={storeSource(store)}>
+          <TrainScreen store={store} />
         </DataProvider>
       </QueryClientProvider>
     </FluentProvider>,

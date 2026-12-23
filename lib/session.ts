@@ -1,38 +1,42 @@
-import { formatDate } from "./dates.ts";
+import { formatDate } from './dates.ts';
 // Turn parsed logs into the data one session page shows.
 // Pure functions: no file or network access. Data comes from a TrainingStore (lib/store/).
-import type { ExerciseLine, ExerciseNames, LogSet, Logs, SessionData, SessionRow, SetGoal } from "./types.ts";
+import type { ExerciseLine, ExerciseNames, LogSet, Logs, SessionData, SessionRow, SetGoal } from './types.ts';
 
 /** The usual order of the split; reviews list exercises in it. */
-export const SPLIT_ORDER = ["push a", "pull a", "push b", "pull b", "legs"];
+export const SPLIT_ORDER = ['push a', 'pull a', 'push b', 'pull b', 'legs'];
 
 export const fmt = ({ load, reps }: LogSet): string => `${load} × ${reps}`;
 const noon = (d: string): Date => new Date(`${d}T12:00:00`);
 export const shortDate = (d: string): string => formatDate(d);
 /** "16 Nov": the compact form inside a review period range. */
-export const rangeDate = (d: string): string => noon(d).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-const longDate = (d: string): string => noon(d).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+export const rangeDate = (d: string): string => noon(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const longDate = (d: string): string =>
+  noon(d).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 
 /** All sets of an exercise in one section, across every line it appears on. */
 function setsOf(lines: ExerciseLine[], exercise: string): LogSet[] {
-  return lines.filter((l) => l.exercise === exercise).flatMap((l) => l.sets);
+  return lines.filter(l => l.exercise === exercise).flatMap(l => l.sets);
 }
 
 /** A planned set as the page shows it. AMRAP sets read "max"; set 3 also gets its rest note. */
 function goal({ load, reps }: LogSet, index: number): SetGoal {
   if (!/amrap|max/i.test(reps)) return { load, reps };
-  return index === 2 ? { load, reps: "max", note: "30 s rest" } : { load, reps: "max" };
+  return index === 2 ? { load, reps: 'max', note: '30 s rest' } : { load, reps: 'max' };
 }
 
 /** A day's `## Actual` lines if it is finished (status done, or none given), otherwise none. */
 export function finishedSets(logs: Logs, date: string): ExerciseLine[] {
   const log = logs[date];
-  return log && (log.status === null || log.status === "done") ? log.actual : [];
+  return log && (log.status === null || log.status === 'done') ? log.actual : [];
 }
 
 /** The last earlier finished day with sets for this exercise. */
 function previous(logs: Logs, date: string, exercise: string): { date: string; sets: LogSet[] } | null {
-  const earlier = Object.keys(logs).filter((d) => d < date).sort().reverse();
+  const earlier = Object.keys(logs)
+    .filter(d => d < date)
+    .sort()
+    .reverse();
   for (const d of earlier) {
     const sets = setsOf(finishedSets(logs, d), exercise);
     if (sets.length) return { date: d, sets };
@@ -59,25 +63,27 @@ export function buildSession(logs: Logs, exercises: ExerciseNames, date: string)
     return {
       id: exercise,
       name: shown.name,
-      kit: shown.kit || "",
-      side: shown.side || "",
+      kit: shown.kit || '',
+      side: shown.side || '',
       previous: last ? last.sets.map(fmt) : [],
-      previousDate: last ? shortDate(last.date) : "",
+      previousDate: last ? shortDate(last.date) : '',
       goals: sets.slice(0, 3).map(goal),
       did: did.length ? did.map(fmt) : null,
     };
   });
 
-  const setCount = rows.some((r) => r.goals.length > 2) ? 3 : 2;
+  const setCount = rows.some(r => r.goals.length > 2) ? 3 : 2;
   return { date, title: log.session, longDate: longDate(date), rows, setCount };
 }
 
 /** The exercise to do now (the phone page's "Now"): the first with nothing reported; -1 when all are. */
 export function currentIndex(rows: SessionRow[]): number {
-  return rows.findIndex((r) => r.did === null);
+  return rows.findIndex(r => r.did === null);
 }
 
 /** Every day that has a plan, oldest first. */
 export function plannedDates(logs: Logs): string[] {
-  return Object.keys(logs).filter((d) => (logs[d]?.plan.length ?? 0) > 0).sort();
+  return Object.keys(logs)
+    .filter(d => (logs[d]?.plan.length ?? 0) > 0)
+    .sort();
 }

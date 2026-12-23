@@ -12,6 +12,7 @@ import { storeSource } from '../../data/source';
 import { useSettingsStore } from '../../shared/settings';
 import { stubNoAnimation } from '../../ui/noAnimation';
 import { DayView } from './DayView';
+import { useTrainProgressStore } from '../../shared/storage/useTrainProgressStore';
 
 vi.mock('../../toast', () => ({ showToast: vi.fn() }));
 stubNoAnimation();
@@ -24,6 +25,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  useTrainProgressStore.setState({ days: {} });
 });
 
 function show(day: string) {
@@ -31,8 +33,8 @@ function show(day: string) {
   render(
     <FluentProvider theme={webLightTheme}>
       <QueryClientProvider client={client}>
-        <DataProvider source={storeSource(store)} revision={0}>
-          <DayView store={store} revision={0} day={day} onChanged={() => undefined} />
+        <DataProvider source={storeSource(store)}>
+          <DayView store={store} day={day} />
         </DataProvider>
       </QueryClientProvider>
     </FluentProvider>,

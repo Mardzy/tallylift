@@ -11,6 +11,7 @@ import { sampleFiles } from '../../data/sample';
 import { storeSource } from '../../data/source';
 import { useSettingsStore } from '../../shared/settings';
 import { useOverviewState } from './useOverviewState';
+import { useTrainProgressStore } from '../../shared/storage/useTrainProgressStore';
 
 let store: WritableStore;
 beforeEach(() => {
@@ -20,13 +21,12 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  useTrainProgressStore.setState({ days: {} });
 });
 
 const wrapper = ({ children }: { children: React.ReactNode }) => (
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-    <DataProvider source={storeSource(store)} revision={0}>
-      {children}
-    </DataProvider>
+    <DataProvider source={storeSource(store)}>{children}</DataProvider>
   </QueryClientProvider>
 );
 

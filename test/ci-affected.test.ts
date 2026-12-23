@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   affected,
   FEATURE_DIRS,
+  e2eGroups,
   SHELL_FANOUT,
   githubOutputs,
   SILO_FILES,
@@ -135,8 +136,24 @@ describe('which CI jobs a PR needs', () => {
   });
 });
 
-// A file mapped to one silo must only be imported by that silo's own files: otherwise a change to it can break
-// another silo's screens while CI runs only this silo's e2e job. Files imported more widely stay unmapped (run all).
+describe('e2eGroups', () => {
+  it('puts each tag in its bucket, in bucket order, and drops empty buckets', () => {
+    expect(e2eGroups(['@chat', '@train', 'untagged'])).toEqual([
+      { name: 'group-1', silos: '@train' },
+      { name: 'group-2', silos: '@chat' },
+      { name: 'group-3', silos: 'untagged' },
+    ]);
+    expect(e2eGroups([])).toEqual([]);
+  });
+
+  it('runs a tag no bucket lists in group-extra, so it is never skipped', () => {
+    expect(e2eGroups(['@train', '@new', '@newer'])).toEqual([
+      { name: 'group-1', silos: '@train' },
+      { name: 'group-extra', silos: '@new @newer' },
+    ]);
+  });
+});
+
 // What the `changes` job writes with --github: its outputs and the run's summary page.
 describe('GitHub outputs and summary', () => {
   const why = (...reasons: string[]) => ['', '<details><summary>Why</summary>', '', ...reasons, '', '</details>', ''];
@@ -159,7 +176,9 @@ describe('GitHub outputs and summary', () => {
 
   it("one silo's change", () => {
     const a = affected(['src/features/train/x.ts']);
-    expect(githubOutputs(a)).toBe('app=true\nvisual=true\ncargo=false\ne2e=["@train","@shell"]\n');
+    expect(githubOutputs(a)).toBe(
+      'app=true\nvisual=true\ncargo=false\ne2e=[{"name":"group-1","silos":"@train"},{"name":"group-2","silos":"@shell"}]\n',
+    );
     expect(summary(a)).toBe(
       [
         '### Jobs this PR runs',
@@ -175,7 +194,7 @@ describe('GitHub outputs and summary', () => {
 
   it('package.json: everything', () => {
     const a = affected(['package.json']);
-    expect(githubOutputs(a)).toBe(`app=true\nvisual=true\ncargo=true\ne2e=${JSON.stringify(ALL)}\n`);
+    expect(githubOutputs(a)).toBe(`app=true\nvisual=true\ncargo=true\ne2e=${JSON.stringify(e2eGroups(ALL))}\n`);
     expect(summary(a)).toBe(
       [
         '### Jobs this PR runs',
@@ -265,6 +284,8 @@ describe('the --github CLI', () => {
   });
 });
 
+// A file mapped to one silo must only be imported by that silo's own files: otherwise a change to it can break
+// another silo's screens while CI runs only this silo's e2e job. Files imported more widely stay unmapped (run all).
 describe('silo files are only used inside their silo', () => {
   const sources: string[] = [];
   const walk = (dir: string) => {

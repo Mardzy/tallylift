@@ -10,12 +10,14 @@ import { DataProvider } from '../../data/hooks';
 import { sampleFiles } from '../../data/sample';
 import { storeSource } from '../../data/source';
 import { useTrainState } from './useTrainState';
+import { useTrainProgressStore } from '../../shared/storage/useTrainProgressStore';
 
 let store: WritableStore;
 
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  useTrainProgressStore.setState({ days: {} });
 });
 beforeEach(() => {
   store = createFsStore(memoryFs({ ...sampleFiles }), exercises as ExerciseNames);
@@ -25,9 +27,7 @@ function setup(day?: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={client}>
-      <DataProvider source={storeSource(store)} revision={0}>
-        {children}
-      </DataProvider>
+      <DataProvider source={storeSource(store)}>{children}</DataProvider>
     </QueryClientProvider>
   );
   return { ...renderHook(() => useTrainState(store, day), { wrapper }), client };
@@ -131,7 +131,9 @@ describe('useTrainState', () => {
     act(() => result.current.markDone());
     expect(result.current.isManualDone(row)).toBe(true);
     expect(result.current.rest.seconds).toBeNull();
-    expect(JSON.parse(localStorage.getItem(`tallylift.done.${result.current.date}`)!)).toContain(row.id);
+    expect(
+      JSON.parse(localStorage.getItem('tallylift.trainProgress')!).state.days[result.current.date!].done,
+    ).toContain(row.id);
     act(() => result.current.reopen());
     expect(result.current.isManualDone(row)).toBe(false);
   });

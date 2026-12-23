@@ -11,11 +11,13 @@ import { sampleFiles } from '../../data/sample';
 import { storeSource } from '../../data/source';
 import { useSettingsStore } from '../../shared/settings';
 import { OverviewScreen } from './OverviewScreen';
+import { useTrainProgressStore } from '../../shared/storage/useTrainProgressStore';
 
 beforeEach(() => useSettingsStore.setState({ units: 'metric', leftHanded: false }));
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  useTrainProgressStore.setState({ days: {} });
 });
 
 describe('OverviewScreen', () => {
@@ -24,7 +26,7 @@ describe('OverviewScreen', () => {
     render(
       <FluentProvider theme={webLightTheme}>
         <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-          <DataProvider source={storeSource(store)} revision={0}>
+          <DataProvider source={storeSource(store)}>
             <OverviewScreen back="#/today" />
           </DataProvider>
         </QueryClientProvider>

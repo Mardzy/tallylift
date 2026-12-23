@@ -8,6 +8,7 @@ import { BROWSER_DIR, DATA_DIR_KEY, DEMO_KEY } from '../dataFolder';
 import { createQueryClient } from '../queryClient';
 import { StoreProvider } from '../StoreProvider';
 import { useStoreContext } from '../storeContext';
+import { useDataFolderStore } from '../../shared/storage/useDataFolderStore';
 import { useFirstRunState } from './useFirstRunState';
 
 const wrapper = ({ children }: { children: React.ReactNode }) => (
@@ -20,6 +21,7 @@ const setup = () => renderHook(() => ({ first: useFirstRunState(), dir: useStore
 
 beforeEach(() => {
   localStorage.clear();
+  useDataFolderStore.setState({ dir: null, demoFiles: null });
   location.hash = '';
 });
 afterEach(cleanup);
@@ -30,7 +32,7 @@ describe('useFirstRunState', () => {
   });
 
   it('opens the sample data on the browser demo, with no saved files', async () => {
-    localStorage.setItem(DEMO_KEY, '{}');
+    useDataFolderStore.setState({ demoFiles: {} });
     const { result } = setup();
     await act(() => result.current.first.onSample());
     expect(result.current.dir).toBe(BROWSER_DIR);

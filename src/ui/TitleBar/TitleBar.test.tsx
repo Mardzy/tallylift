@@ -40,4 +40,10 @@ describe('TitleBar', () => {
     const compact = bar({ title: 'A', compact: true, mirrored: true }).container.querySelector('h1');
     expect(compact!.getAttribute('class')).not.toBe(plain);
   });
+
+  it('is an h2 when told another bar holds the h1', () => {
+    const { container } = bar({ title: 'A', level: 'h2' });
+    expect(container.querySelector('h1')).toBeNull();
+    expect(container.querySelector('h2')?.textContent).toBe('A');
+  });
 });

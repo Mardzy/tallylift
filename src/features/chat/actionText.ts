@@ -4,7 +4,7 @@
 import { MEASURES } from '../../../lib/profile';
 import { heightUnit, weightUnit, type Units } from '../../../lib/units';
 import type { ChatItem } from './items';
-import { actionStrings as t } from './strings';
+import { actionStrings as t, splitCardStrings } from './strings';
 
 type Action = Extract<ChatItem, { kind: 'action' }>;
 export interface ActionText {
@@ -73,7 +73,8 @@ export function actionText(item: Action): ActionText {
   const incomplete =
     (item.tool === 'log_sets' && (!str(value.exercise) || given.length === 0)) ||
     ((item.tool === 'edit_set' || item.tool === 'delete_set') && !str(value.exercise)) ||
-    (item.tool === 'start_session' && !str(value.session));
+    (item.tool === 'start_session' && !str(value.session)) ||
+    (item.tool === 'create_split' && !str(value.split));
   if (incomplete) return { text: t.fallback, undoName: t.undoFallback };
   switch (item.tool) {
     case 'log_sets': {
@@ -110,11 +111,29 @@ export function actionText(item: Action): ActionText {
       const session = str(value.session);
       return { text: t.startedSession({ session }), undoName: t.undoSession({ session }) };
     }
+    case 'create_split': {
+      const split = str(value.split);
+      return { text: splitCardStrings.started({ split }), undoName: splitCardStrings.undoStarted({ split }) };
+    }
     case 'add_bodyweight':
     case 'add_measurement':
     case 'edit_entry':
     case 'delete_entry':
       return entryText(item, input);
+    case 'upsert_session': {
+      const session = str(value.session) || str(input.name);
+      return {
+        text: value.added === true ? t.addedSession({ session }) : t.changedSession({ session }),
+        undoName: t.undoSession({ session }),
+      };
+    }
+    case 'set_rotation':
+      return { text: t.changedRotation, undoName: t.undoRotation };
+    case 'proposal': {
+      // A card of several writes applied as one action (#180): one line, one Undo.
+      const count = Array.isArray(item.value) ? item.value.length : 0;
+      return { text: t.changedMany({ count }), undoName: t.undoMany({ count }) };
+    }
     case 'edit_profile':
       return { text: t.changedProfile, undoName: t.undoProfile };
     default:

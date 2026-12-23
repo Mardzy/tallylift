@@ -3,6 +3,7 @@ import * as React from 'react';
 import { formatDate } from '../../../lib/dates';
 import { parseProfile, setProfile, type Profile } from '../../../lib/profile';
 import type { WritableStore } from '../../../lib/store/fs-store';
+import { dataKeys } from '../../data/hooks';
 import { useSettings } from '../../shared/settings';
 import { showToast } from '../../toast';
 import { buildProfileView, type ProfileView } from './profileView';
@@ -14,7 +15,7 @@ export interface LoadedProfile {
 }
 
 /** Under `data`, so a completed sync, the window regaining focus and a legacy write all refetch it. */
-export const profileKey = ['data', 'profile'] as const;
+export const profileKey = dataKeys.profile();
 
 /** What the state hook needs from the app. */
 export interface ProfileOptions {

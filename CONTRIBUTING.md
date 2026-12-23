@@ -28,6 +28,7 @@ Lint and format: `pnpm lint`, `pnpm format`. Tests: [unit](test/README.md) and [
 | 6 Profile, settings and units | [#8](https://github.com/Mardzy/tallylift/issues/8) | Profile, theme, left-handed mode, units |
 | 7 App shell and navigation | [#9](https://github.com/Mardzy/tallylift/issues/9) | Bottom bar, menu, routes, toasts |
 | 8 Native shell | [#10](https://github.com/Mardzy/tallylift/issues/10) | `src-tauri/`, `src/data/tauri-fs.ts`, `scripts/with-cargo.sh` |
+| AI coach | [#117](https://github.com/Mardzy/tallylift/issues/117) | `lib/commands/`, `lib/agent/`, `src/features/chat/`, `src/features/chat-settings/`; see [docs/agent.md](docs/agent.md) |
 | 9 Nutrition | [#11](https://github.com/Mardzy/tallylift/issues/11) | A Nutrition tab (not started) |
 
 The exact files per silo are listed in [src/README.md](src/README.md#files-by-silo), [lib/README.md](lib/README.md#files)
