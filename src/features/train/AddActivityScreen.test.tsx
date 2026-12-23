@@ -73,4 +73,14 @@ describe('AddActivityScreen', () => {
     expect((screen.getByRole('textbox', { name: 'Minutes' }) as HTMLInputElement).value).toBe('60');
     expect((screen.getByRole('textbox', { name: 'Calories (optional)' }) as HTMLInputElement).value).toBe('700');
   });
+
+  it('reads "1 minute" in the singular, keeps a long name whole, and groups the buttons under their label', async () => {
+    const long = 'Supercalifragilisticexpialidocious'.repeat(2);
+    show({
+      'athletes/paul/log/2026-12-01.md': `---\ndate: 2026-12-01\nsession: Cardio\nstatus: done\n---\n\n## Cardio\n- Plank 1min\n- ${long} 30min\n`,
+    });
+    expect(await screen.findByRole('button', { name: 'Plank, 1 minute last time' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: `${long}, 30 minutes last time` }).textContent).toBe(long);
+    expect(screen.getByRole('group', { name: 'Used before' })).toBeTruthy();
+  });
 });

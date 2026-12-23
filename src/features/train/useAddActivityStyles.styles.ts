@@ -13,7 +13,8 @@ const useRootBaseClassName = makeResetStyles({
 
 const useStyles = makeStyles({
   input: { minHeight: tapTarget },
-  chips: { display: 'flex', flexWrap: 'wrap', gap: tokens.spacingHorizontalS },
+  chips: { display: 'flex', flexWrap: 'wrap', gap: tokens.spacingHorizontalM },
+  chip: { maxWidth: '100%', minHeight: tapTarget, whiteSpace: 'normal', overflowWrap: 'anywhere' },
 });
 
 export function useAddActivityStyles(props: { className?: string | undefined }) {
@@ -23,5 +24,6 @@ export function useAddActivityStyles(props: { className?: string | undefined }) 
     root: mergeClasses(addActivityClassNames.root, root, props.className),
     input: classes.input,
     chips: classes.chips,
+    chip: classes.chip,
   };
 }
