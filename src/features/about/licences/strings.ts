@@ -1,10 +1,10 @@
 export const licenceStrings = {
   row: 'Open-source licences',
-  rowText: 'The licences of the web packages TallyLift includes. Works offline.',
+  rowText: 'The licences of the web packages and native components TallyLift includes. Works offline.',
   title: 'Open-source licences',
   back: 'Back',
   intro:
-    'TallyLift is open source under the MIT licence. These are the licences of the web packages it includes. The licences of its native components are not listed here yet.',
+    'TallyLift is open source under the MIT licence. These are the licences of the web packages and native components it includes.',
   groupHeader: ({ licence, count }: { licence: string; count: number }) =>
     `${licence}, ${count === 1 ? '1 package' : `${count} packages`}`,
   packages: 'Used by',

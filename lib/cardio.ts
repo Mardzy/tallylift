@@ -7,8 +7,8 @@
 // class") and split out again when reading. What the app does not edit (rpe, zone, distance, time) is kept as written.
 // A day with only activities is `session: Cardio`, `status: done`, with no `## Actual`; the plugin never counts it
 // as a session. See lib/store/CONTRACT.md.
-import { fromLines, isEmptyDay, toLines } from './log-set.ts';
-import { section } from './parse-log.ts';
+import { fromLines, isEmptyDay, swapPlan, toLines } from './log-set.ts';
+import { isCardioOnlyLog, parseLog, section } from './parse-log.ts';
 
 export interface Activity {
   name: string;
@@ -58,6 +58,13 @@ export function activitiesOf(markdown: string): Activity[] {
     .filter((a): a is Activity => a !== null);
 }
 
+/** The coach reads `name` back as typed: a name holding a duration or a dash ("Run 5min", "A — B") would not be. */
+export function nameReadsBack(name: string): boolean {
+  const n = name.trim();
+  const back = parseActivity(`- ${n} 1min`);
+  return back !== null && back.name === n && back.minutes === 1 && back.calories === null && back.note === '';
+}
+
 export type ActivityInput = Pick<Activity, 'name' | 'minutes'> & Partial<Pick<Activity, 'calories' | 'note'>>;
 
 /** The line as the coach plugin writes it, or an error naming what is wrong. */
@@ -79,6 +86,16 @@ export function formatActivity({ name, minutes, calories = null, note = '' }: Ac
   if (!back || back.name !== n || back.minutes !== minutes || back.calories !== calories || back.note !== text)
     throw new Error(`"${n}" cannot be written as a cardio line (a name with a duration or a dash in it?)`);
   return line;
+}
+
+/** `status: done` in the front matter (and only there) turned into `status: planned`; every other byte stays, CRLF too. */
+function statusPlanned(markdown: string): string {
+  const lines = markdown.split('\n');
+  if (lines[0]?.trimEnd() !== '---') return markdown;
+  const close = lines.findIndex((l, i) => i > 0 && l.trimEnd() === '---');
+  for (let i = 1; i < (close === -1 ? lines.length : close); i++)
+    lines[i] = (lines[i] ?? '').replace(/^status:[ \t]*(["']?)done\1[ \t]*(\r?)$/, 'status: planned$2');
+  return lines.join('\n');
 }
 
 /** [head, end) of `## Cardio`, or null. `end` is the next heading or the end of the file. */
@@ -140,6 +157,17 @@ export function removeActivityFromLog(markdown: string, index: number): { text: 
   lines.splice(hit.i, 1);
   let text = fromLines(lines, markdown);
   const bare = !section(text.replace(/\r\n?/g, '\n'), 'Actual').trim() && !activitiesOf(text).length;
-  if (bare && !isEmptyDay(text)) text = text.replace(/^status:\s*(["']?)done\1\s*$/m, 'status: planned');
+  if (bare && !isEmptyDay(text)) text = statusPlanned(text);
   return { text, removed: hit.l };
+}
+
+/**
+ * The planned session `plan` (a whole day file, from `planText`) put on a cardio-only day: the coach's own rule
+ * (its `plan` skill adds `## Plan` and sets `status: planned`, keeping the cardio). It is `swapPlan`, so everything
+ * else in the day stays as written (cardio, notes, other front matter and sections); only `session:`, `## Plan` and
+ * `status: done` (nothing logged yet, so not done) change. Null when the day is not cardio only.
+ */
+export function planOverCardio(existing: string, plan: string): string | null {
+  if (!isCardioOnlyLog(parseLog(existing))) return null;
+  return statusPlanned(swapPlan(existing, plan));
 }

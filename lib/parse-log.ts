@@ -82,6 +82,24 @@ export function exerciseLines(markdown: string, name: string): ExerciseLine[] {
   return lines;
 }
 
+/** The activity lines under `## Cardio` (any case, or the coach's Russian heading), counted as the coach does. */
+function cardioCount(md: string): number {
+  const lines = md.split('\n');
+  const head = lines.findIndex(l => /^##\s+(?:cardio|кардио)\s*$/i.test(l));
+  if (head === -1) return 0;
+  let n = 0;
+  for (const l of lines.slice(head + 1)) {
+    if (/^## /.test(l)) break;
+    if (l.trim().startsWith('- ')) n++;
+  }
+  return n;
+}
+
+/** A day that has activities and nothing else: no sets, no plan, so a session can still be planned on it. */
+export function isCardioOnlyLog(log: ParsedLog): boolean {
+  return (log.cardio ?? 0) > 0 && !log.plan.length && !log.actual.some(a => a.sets.length);
+}
+
 /** Everything the page needs from one log file. */
 export function parseLog(markdown: string): ParsedLog {
   const md = markdown.replace(/\r\n?/g, '\n');
@@ -90,6 +108,7 @@ export function parseLog(markdown: string): ParsedLog {
     status: field(md, 'status') ?? null,
     plan: exerciseLines(md, 'Plan'),
     actual: exerciseLines(md, 'Actual'),
+    cardio: cardioCount(md),
   };
 }
 

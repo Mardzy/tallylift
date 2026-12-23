@@ -1,0 +1,80 @@
+import { Body1, Field, Input, MessageBar, MessageBarBody, Textarea } from '@fluentui/react-components';
+import { ActionRow, Button } from '../../ui';
+import { useAddActivityContext } from './AddActivityContext';
+import { strings } from './strings';
+import { useAddActivityStyles } from './useAddActivityStyles.styles';
+
+const text = strings.addActivity;
+
+/** Name, minutes, calories and a note, a problem if there is one, and Cancel and Save. */
+export function AddActivityForm() {
+  const form = useAddActivityContext(s => s.form);
+  const problems = useAddActivityContext(s => s.problems);
+  const error = useAddActivityContext(s => s.error);
+  const busy = useAddActivityContext(s => s.busy);
+  const mirrored = useAddActivityContext(s => s.mirrored);
+  const back = useAddActivityContext(s => s.back);
+  const onName = useAddActivityContext(s => s.onName);
+  const onMinutes = useAddActivityContext(s => s.onMinutes);
+  const onCalories = useAddActivityContext(s => s.onCalories);
+  const onNote = useAddActivityContext(s => s.onNote);
+  const onSave = useAddActivityContext(s => s.onSave);
+  const classes = useAddActivityStyles({});
+  const bad = (p: (typeof problems)[number]) => problems.includes(p);
+  const nameProblem = bad('name') ? text.problemName : bad('nameRead') ? text.problemNameRead : null;
+  return (
+    <div className={classes.root}>
+      <Body1>{text.intro}</Body1>
+      <Field label={text.nameLabel} validationState={nameProblem ? 'error' : 'none'} validationMessage={nameProblem}>
+        <Input value={form.name} onChange={onName} autoComplete="off" className={classes.input} />
+      </Field>
+      <Field
+        label={text.minutesLabel}
+        validationState={bad('minutes') ? 'error' : 'none'}
+        validationMessage={bad('minutes') ? text.problemMinutes : null}
+      >
+        <Input
+          value={form.minutes}
+          onChange={onMinutes}
+          inputMode="numeric"
+          autoComplete="off"
+          className={classes.input}
+        />
+      </Field>
+      <Field
+        label={text.caloriesLabel}
+        validationState={bad('calories') ? 'error' : 'none'}
+        validationMessage={bad('calories') ? text.problemCalories : null}
+      >
+        <Input
+          value={form.calories}
+          onChange={onCalories}
+          inputMode="numeric"
+          autoComplete="off"
+          className={classes.input}
+        />
+      </Field>
+      <Field label={text.noteLabel}>
+        <Textarea value={form.note} onChange={onNote} resize="vertical" />
+      </Field>
+      {error && (
+        <MessageBar intent="error">
+          <MessageBarBody role="alert">{error}</MessageBarBody>
+        </MessageBar>
+      )}
+      <ActionRow
+        mirrored={mirrored}
+        secondary={
+          <Button as="a" href={back}>
+            {text.cancel}
+          </Button>
+        }
+        primary={
+          <Button appearance="primary" disabled={busy} onClick={onSave}>
+            {busy ? text.saving : text.save}
+          </Button>
+        }
+      />
+    </div>
+  );
+}

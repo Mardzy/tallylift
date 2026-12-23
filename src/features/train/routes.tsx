@@ -1,3 +1,4 @@
+import { AddActivityScreen } from './AddActivityScreen';
 import { LogWorkoutScreen } from './LogWorkoutScreen';
 import type { Route } from '../../routes';
 import { OverviewScreen } from './OverviewScreen';
@@ -25,6 +26,13 @@ export const routes: Route[] = [
     titled: true,
     parent: () => '#/today',
     render: c => <LogWorkoutScreen store={c.store} back={c.back} />,
+  },
+  {
+    path: 'activity',
+    tab: 'today',
+    titled: true,
+    parent: () => '#/today',
+    render: c => <AddActivityScreen store={c.store} back={c.back} />,
   },
   {
     path: 'profile/quick-add',
