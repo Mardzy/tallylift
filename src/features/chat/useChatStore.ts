@@ -39,6 +39,11 @@ export const chatStore = {
   },
 };
 
+/** Close the coach and forget what opened it: for tests and Storybook, which keep this module-level store between stories. Safe to call twice. */
+export function resetChatStore(): void {
+  chatStore.setState({ isOpen: false, opener: null });
+}
+
 /** One slice of the state; re-renders only when it changes. */
 export function useChatStore<T>(selector: (s: ChatState) => T): T {
   return React.useSyncExternalStore(chatStore.subscribe, () => selector(state));

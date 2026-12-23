@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { chatStore } from './useChatStore';
+import { chatStore, resetChatStore } from './useChatStore';
 
 afterEach(() => {
   chatStore.setState({ isOpen: false, opener: null });
@@ -7,6 +7,16 @@ afterEach(() => {
 });
 
 describe('useChatStore', () => {
+  it('resets to closed with no opener, twice over', () => {
+    const button = document.createElement('button');
+    document.body.append(button);
+    button.focus();
+    chatStore.getState().open();
+    resetChatStore();
+    resetChatStore();
+    expect(chatStore.getState()).toMatchObject({ isOpen: false, opener: null });
+  });
+
   it('opens and closes', () => {
     chatStore.getState().open();
     expect(chatStore.getState().isOpen).toBe(true);

@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import type { Decorator } from '@storybook/react-vite';
+import { resetChatStore } from '../../src/features/chat';
 import { AppProviders } from '../../src/app/AppProviders';
 import type { CannedReply } from '../../src/shared/testing/chatMock';
 import { FrozenClock, SampleData, useOnce } from './decorators';
@@ -19,6 +21,13 @@ export interface ScreenOptions {
   longHistory?: boolean;
   /** Replace the data folder's files (path to text, as `sampleFiles`): for a story whose state is data. Not with `longHistory` or `freshInstall`. */
   files?: Record<string, string>;
+}
+
+/** The coach's open flag lives in a module-level store, which Storybook keeps between stories: close it on setup and teardown (idempotent, so StrictMode's second run is harmless). */
+function FreshCoach({ children }: { children: React.ReactNode }) {
+  useOnce(resetChatStore);
+  useEffect(() => resetChatStore, []);
+  return <>{children}</>;
 }
 
 function Route({ route, children }: { route?: string | undefined; children: React.ReactNode }) {
@@ -58,7 +67,9 @@ export const withScreen =
     if (options.longHistory) body = <LongHistory>{body}</LongHistory>;
     return (
       <SampleData key={context.id}>
-        <FrozenClock>{body}</FrozenClock>
+        <FrozenClock>
+          <FreshCoach>{body}</FreshCoach>
+        </FrozenClock>
       </SampleData>
     );
   };
