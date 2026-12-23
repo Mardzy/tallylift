@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { sessionSchema } from '../splits/session/sessionSchema';
 
 /** What the person fills in on "Save as a session". */
 export interface SaveAsSessionValues {
@@ -8,9 +7,21 @@ export interface SaveAsSessionValues {
   where: 'spare' | 'rotation';
 }
 
-/** The sheet's rules: the splits' session-name rules, plus the rotation-or-spare choice. `others` are the split's sessions. */
+/**
+ * The sheet's rules: the same session-name rules as the splits' session form (a feature may not import another, so
+ * they are written out here, with the same message keys), plus the rotation-or-spare choice. `others` are the
+ * split's sessions. Errors are message keys.
+ */
 export function saveAsSessionSchema(others: readonly string[]) {
-  return sessionSchema(others)
-    .pick({ name: true })
-    .extend({ where: z.enum(['spare', 'rotation']) });
+  const taken = others.map(o => o.toLowerCase());
+  return z.object({
+    name: z.string().superRefine((text, ctx) => {
+      const name = text.trim();
+      if (!name) return void ctx.addIssue({ code: 'custom', message: 'form.session.nameRequired' });
+      if (name.length > 50) return void ctx.addIssue({ code: 'custom', message: 'form.session.nameTooLong' });
+      if (/[|\n#]/.test(name)) return void ctx.addIssue({ code: 'custom', message: 'form.session.nameChars' });
+      if (taken.includes(name.toLowerCase())) ctx.addIssue({ code: 'custom', message: 'form.session.nameTaken' });
+    }),
+    where: z.enum(['spare', 'rotation']),
+  });
 }
