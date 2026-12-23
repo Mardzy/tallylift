@@ -194,6 +194,39 @@ test(
   },
 );
 
+test(
+  'a token an older version saved in localStorage moves to the secret store and sync still works',
+  { tag: '@github-sync' },
+  async ({ page }) => {
+    const gh = fakeGitHub(FILES);
+    await page.route('https://api.github.com/**', r => gh.handle(r));
+    await page.addInitScript(() => {
+      if (localStorage.getItem('tallylift.github') || localStorage.getItem('tallylift.dataDir')) return;
+      localStorage.setItem('tallylift.dataDir', 'github:me/training@main');
+      localStorage.setItem(
+        'tallylift.github',
+        JSON.stringify({
+          state: { config: { owner: 'me', repo: 'training', branch: 'main', token: 'github_pat_old' } },
+          version: 1,
+        }),
+      );
+    });
+    await page.goto('/');
+    await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
+    const saved = await page.evaluate(() => ({
+      config: localStorage.getItem('tallylift.github'),
+      secret: localStorage.getItem('tallylift.secret.tallylift.github-token'),
+    }));
+    expect(saved.secret).toBe('github_pat_old');
+    expect(saved.config).not.toContain('github_pat_old');
+    await logSet(page);
+    await page.goto('/#/more/sync');
+    await syncNow(page);
+    await expect(status(page)).toContainText('Everything is synced');
+    expect(gh.file(DAY())).toMatch(/: 80x5/);
+  },
+);
+
 test('a bad token is refused with a clear message and nothing is saved', { tag: '@github-sync' }, async ({ page }) => {
   await page.route('https://api.github.com/**', r =>
     r.fulfill({
@@ -229,6 +262,7 @@ test(
     await page.getByRole('dialog').getByRole('button', { name: 'Disconnect' }).click();
     await expect(page.getByRole('button', { name: 'Get started' })).toBeVisible();
     expect(await page.evaluate(() => localStorage.getItem('tallylift.github'))).toBeNull();
+    expect(await page.evaluate(() => localStorage.getItem('tallylift.secret.tallylift.github-token'))).toBeNull();
     expect(gh.commits.size).toBe(1);
     await connect(page); // same repo: the queue is still there, and the first sync pushes it
     await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();

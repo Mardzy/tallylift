@@ -62,7 +62,7 @@ export function useFirstRunState(): FirstRunState {
     const synced = githubFs(onPulled);
     const result = synced ? await synced.sync() : { ok: false as const, error: 'Not connected.' };
     if (!result.ok) {
-      disconnect();
+      await disconnect().catch(() => undefined); // the sync error is the one to show
       throw new Error(result.error);
     }
     if (synced && !(await synced.exists('.coach.json'))) {
