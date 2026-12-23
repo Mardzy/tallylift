@@ -12,7 +12,7 @@ export interface LicenceGroupProps {
 export function LicenceGroup({ notice, mirrored }: LicenceGroupProps) {
   const header = licenceStrings.groupHeader({ licence: notice.licence, count: notice.packages.length });
   return (
-    <section aria-label={header}>
+    <div>
       <ListGroup header={<SectionHeader>{header}</SectionHeader>}>
         <ListRow
           title={licenceStrings.packages}
@@ -21,6 +21,6 @@ export function LicenceGroup({ notice, mirrored }: LicenceGroupProps) {
         />
         <LicenceText text={notice.text} />
       </ListGroup>
-    </section>
+    </div>
   );
 }

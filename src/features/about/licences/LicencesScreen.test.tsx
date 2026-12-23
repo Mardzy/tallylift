@@ -36,12 +36,12 @@ describe('LicencesScreen', () => {
     expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('#/more/about');
   });
 
-  it('shows one labelled section per licence text, with its packages and full text', () => {
+  it('shows one headed group per licence text, with its packages and full text', () => {
     render(<LicencesScreen back={null} notices={fixture} />);
-    const mit = screen.getByRole('region', { name: 'MIT, 2 packages' });
+    const mit = screen.getByRole('heading', { name: 'MIT, 2 packages' }).parentElement!;
     expect(mit.textContent).toContain('alpha 1.0.0, beta 2.1.0');
     expect(mit.textContent).toContain('Copyright (c) Example Authors');
-    expect(screen.getByRole('region', { name: 'OFL-1.1, 1 package' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 2, name: 'OFL-1.1, 1 package' })).toBeTruthy();
   });
 
   it('lists packages without a licence file, opening their project page in the browser', () => {
