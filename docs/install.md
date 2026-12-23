@@ -1,9 +1,12 @@
 # Install and update TallyLift on Android
 
+> **No signed release exists yet.** The first one comes with the `v0.1.0` tag. Until then the Releases page is empty and
+> this guide describes what you will do. (Remove this note when `v0.1.0` ships.)
+
 TallyLift for Android is not on Google Play. Each version is a signed APK on the
 [GitHub Releases page](https://github.com/Mardzy/tallylift/releases), built by the release workflow
 ([releasing.md](releasing.md)). You install it by hand once, and then either update by hand or let
-[Obtainium](https://obtainium.imranr.dev/) do it. Mac builds come later.
+[Obtainium](https://obtainium.imranr.dev/) do it. There is no Mac download yet.
 
 Until version 1.0.0 every release is marked **Pre-release** on GitHub. That mark is the only sign that a build isn't
 final; there is no `-beta` in the version number.
@@ -39,10 +42,11 @@ they appear. It is not made by TallyLift.
 1. Install Obtainium from [its own page](https://github.com/ImranR98/Obtainium/releases) and open it. Allow it to
    install apps when Android asks.
 2. Tap **Add App** and paste `https://github.com/Mardzy/tallylift`.
-3. While TallyLift is below 1.0.0, turn on **Include prereleases** (in the source's settings, before you add the app).
+3. While TallyLift is below 1.0.0, turn on **Include prereleases** on the Add App screen, after you paste the URL.
    Without it, Obtainium sees no release at all, because every release is a pre-release.
 4. Tap **Add**, then install the version it finds.
-5. In Obtainium's settings, turn on update notifications, so it tells you when a new version is out.
+5. Obtainium checks in the background and notifies you when a new version is out. If it doesn't, allow notifications for
+   Obtainium in Android's app settings.
 
 If you already installed TallyLift by hand from the same Releases page, Obtainium picks it up on the first check and
 updates it from then on, as long as it was signed with the same key (every release is).
@@ -75,8 +79,8 @@ don't use GitHub sync.
 
 ## Debug and release builds can't update each other
 
-Release builds are signed with the project's release key. A debug build, for example one a developer built or a
-workflow artifact from a dry run, is signed with a different key. Android will not install one over the other and shows
+Release builds are signed with the project's release key, and so is the release workflow's dry-run APK. A debug build
+(`pnpm android:build:debug`) and the throwaway APK that CI's `android-apk` job assembles are signed with other keys. Android will not install one over the other and shows
 **App not installed**. To switch:
 
 1. Make sure your data is safe: sync it (More > GitHub sync > **Sync now**) or **Export my data**, and keep the zip.

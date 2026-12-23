@@ -6,7 +6,7 @@ TallyLift is a training log that gets out of your way. Open it in the gym, see w
 today, tap in your set, and get on with the next one. It runs on Android and Mac, works offline, and needs
 no account.
 
-On Android? See the [install and update guide](docs/install.md).
+Install and update steps: [docs/install.md](docs/install.md).
 
 <p>
   <img src="docs/images/train.png" alt="Train: today's session, with last time's sets and today's targets" width="23%">
@@ -27,7 +27,7 @@ On Android? See the [install and update guide](docs/install.md).
 - **Your body, tracked.** Bodyweight and measurements over time, in metric or imperial.
 - **Made for one thumb.** Dark mode and a left-handed mode that moves the controls to where your thumb is.
 - **Your files, not ours.** Workouts are plain markdown in a folder you pick (desktop) or in app storage (Android). No
-  account, no server, nothing to export. Open them in any text editor, or let your coach read them.
+  account, no server, and you can export everything as one zip. Open them in any text editor, or let your coach read them.
 
 ## Privacy
 
