@@ -1,5 +1,5 @@
 import type { Decorator } from '@storybook/react-vite';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AppProviders } from '../../src/app/AppProviders';
 import { Shell } from '../../src/app/shell';
 import { freezeClock } from './clock';
@@ -16,8 +16,18 @@ function SampleData({ children }: { children: React.ReactNode }) {
 }
 
 function FrozenClock({ children }: { children: React.ReactNode }) {
-  const [undo] = useState(() => freezeClock());
-  useEffect(() => undo, [undo]);
+  // Frozen in the first render, before any child reads the time, and again after StrictMode's unmount and remount.
+  const undo = useRef<(() => void) | undefined>(undefined);
+  useOnce(() => {
+    undo.current = freezeClock();
+  });
+  useEffect(() => {
+    undo.current ??= freezeClock();
+    return () => {
+      undo.current?.();
+      undo.current = undefined;
+    };
+  }, []);
   return <>{children}</>;
 }
 

@@ -2,21 +2,31 @@
 export const FLOW_NOW = '2026-12-11T09:00:00';
 
 const RealDate = Date;
+let holders = 0;
 
-/** Freeze `new Date()` and `Date.now()` at `iso`; a date given an argument is unchanged. Returns the undo. */
+/**
+ * Freeze `new Date()` and `Date.now()` at `iso`; a date made from arguments (`new Date(2026, 11, 14)`, a string, a
+ * number) is unchanged. Returns the undo. Calls are counted, so StrictMode's mount, unmount, mount leaves the clock
+ * frozen, and the real `Date` comes back only when the last holder lets go.
+ */
 export function freezeClock(iso: string = FLOW_NOW): () => void {
   const frozen = new RealDate(iso).getTime();
   class FrozenDate extends RealDate {
-    constructor(...args: [] | [string | number | Date]) {
+    constructor(...args: unknown[]) {
+      // Every overload (year, month, day, ...) goes through to Date, so only the argument-less form is frozen.
       if (args.length === 0) super(frozen);
-      else super(args[0] as string);
+      else super(...(args as [number, number]));
     }
     static override now() {
       return frozen;
     }
   }
+  holders++;
   globalThis.Date = FrozenDate as DateConstructor;
+  let released = false;
   return () => {
-    globalThis.Date = RealDate;
+    if (released) return;
+    released = true;
+    if (--holders === 0) globalThis.Date = RealDate;
   };
 }

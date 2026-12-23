@@ -5,6 +5,8 @@ import { replay, type Step } from '../.storybook/flow/steps';
 import { BROWSER_DIR, DATA_DIR_KEY, DEMO_KEY } from '../src/app/dataFolder';
 import { SETTINGS_KEY } from '../src/shared/settings';
 
+const RealDate = Date;
+
 describe('freezeClock', () => {
   let undo: (() => void) | undefined;
   afterEach(() => undo?.());
@@ -14,6 +16,27 @@ describe('freezeClock', () => {
     expect(new Date().getTime()).toBe(new Date(FLOW_NOW).getTime());
     expect(Date.now()).toBe(new Date(FLOW_NOW).getTime());
     expect(new Date('2026-01-02T00:00:00Z').toISOString()).toBe('2026-01-02T00:00:00.000Z');
+  });
+
+  it('passes every argument of a date made from parts, a string or a number', () => {
+    undo = freezeClock();
+    expect(new Date(2026, 11, 14, 8, 30).getTime()).toBe(new RealDate(2026, 11, 14, 8, 30).getTime());
+    expect(new Date(2026, 11, 14).getDate()).toBe(14);
+    expect(new Date(0).getTime()).toBe(0);
+    expect(Date.UTC(2026, 11, 14)).toBe(RealDate.UTC(2026, 11, 14));
+    expect(Date.parse('2026-12-14T00:00:00Z')).toBe(RealDate.parse('2026-12-14T00:00:00Z'));
+    expect(new Date().getFullYear()).toBe(2026);
+    expect(new Date() instanceof RealDate).toBe(true);
+  });
+
+  it('stays frozen until the last holder lets go', () => {
+    const first = freezeClock();
+    const second = freezeClock();
+    first();
+    first();
+    expect(Date.now()).toBe(new RealDate(FLOW_NOW).getTime());
+    second();
+    expect(Date).toBe(RealDate);
   });
 
   it('restores the real clock', () => {
