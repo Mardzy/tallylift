@@ -34,8 +34,8 @@ export function DiffCard({ item, className }: { item: Proposal; className?: stri
       </Body1Strong>
       {lines.length > 0 && (
         <ul className={classes.lines}>
-          {lines.map(line => (
-            <li key={`${line.sign}${line.text}`} className={line.sign === 'add' ? diff.add : diff.remove}>
+          {lines.map((line, i) => (
+            <li key={`${i}${line.sign}${line.text}`} className={line.sign === 'add' ? diff.add : diff.remove}>
               <Body1>{line.sign === 'add' ? '+' : '−'}</Body1>
               <Body1>{line.text}</Body1>
             </li>

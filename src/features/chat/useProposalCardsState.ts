@@ -8,6 +8,7 @@ import type * as React from 'react';
 import { rotationDetail, sessionDetail } from '../../../lib/agent/structure-diff';
 import { callRead, getDay, getSplit, type SetOut } from '../../../lib/agent/tools/read';
 import { MEASURES, parseProfile } from '../../../lib/profile';
+import { exerciseOptions, resolveName } from '../../../lib/commands/splits';
 import { NEW_PROGRAM, parseProgram } from '../../../lib/program';
 import { fromCm, fromKg, heightUnit, weightUnit } from '../../../lib/units';
 import type { CommandContext, ReadStore } from '../../../lib/commands';
@@ -64,13 +65,26 @@ async function activeProgram(store: ReadStore, ctx: CommandContext) {
   return parseProgram((await store.readProgramMd(ctx.athlete)) ?? NEW_PROGRAM);
 }
 
+/** Each exercise of a session edit as the command resolves it (an id or alias becomes the file's name). */
+async function lookupSession(input: Record<string, unknown>, store: ReadStore, ctx: CommandContext) {
+  const markdown = (await store.readProgramMd(ctx.athlete)) ?? NEW_PROGRAM;
+  const options = await exerciseOptions(store, ctx.athlete, markdown);
+  const resolved: Record<string, string> = {};
+  for (const slot of arr(input.exercises).map(obj)) {
+    const typed = str(slot.exercise).trim().toLowerCase();
+    const found = resolveName(str(slot.exercise), options);
+    if (found.ok) resolved[typed] = found.value;
+  }
+  return sessionDetail(parseProgram(markdown), input, resolved);
+}
+
 async function lookupOne(call: ProposalCall, store: ReadStore, ctx: CommandContext): Promise<CardDetail | null> {
   const input = obj(call.input);
   try {
     if (call.tool === 'delete_set') return await lookupSet(input, store, ctx);
     if (call.tool === 'delete_split') return await lookupSplit(input, store, ctx);
     if (call.tool === 'delete_entry') return await lookupEntry(input, store, ctx);
-    if (call.tool === 'upsert_session') return sessionDetail(await activeProgram(store, ctx), input);
+    if (call.tool === 'upsert_session') return await lookupSession(input, store, ctx);
     if (call.tool === 'set_rotation') {
       return rotationDetail(await activeProgram(store, ctx), await store.readLogs(ctx.athlete), input);
     }

@@ -52,13 +52,15 @@ function sessionText(call: ProposalCall, detail: StructureDetail & { kind: 'sess
     ...(diff.reordered ? [t.reordered] : []),
     ...(diff.rewritesSets ? [t.rewritesSets] : []),
     ...(diff.staleRotation && diff.renamed ? [t.staleRotation({ from: diff.renamed.from })] : []),
+    ...(diff.unknownExercises.length > 0 ? [t.unknownExercises({ names: diff.unknownExercises.join(', ') })] : []),
+    ...(diff.nameTaken ? [t.nameTaken({ name: str(input.name) })] : []),
     ...(lines.length === 0 && !diff.reordered ? [t.nothingChanges] : []),
   ];
   return { title: diff.added ? t.newSessionTitle({ session: name }) : t.sessionTitle({ session: name }), lines, notes };
 }
 
 function rotationText(detail: StructureDetail & { kind: 'rotation' }): EditText {
-  const { before, after, nextBefore, nextAfter } = detail;
+  const { before, after, nextBefore, nextAfter, unknown } = detail;
   const same = before.join('\n') === after.join('\n');
   const next =
     nextBefore && nextAfter
@@ -71,7 +73,10 @@ function rotationText(detail: StructureDetail & { kind: 'rotation' }): EditText 
   return {
     title: t.rotationTitle,
     lines: same ? [] : [out(order(before)), into(order(after))],
-    notes: same ? [t.nothingChanges] : next,
+    notes: [
+      ...(unknown.length > 0 ? [t.unknownSessions({ names: unknown.join(', ') })] : []),
+      ...(same ? [t.nothingChanges] : next),
+    ],
   };
 }
 

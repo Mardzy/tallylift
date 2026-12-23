@@ -24,6 +24,10 @@ export interface SlotView {
 /** The session an edit would change, as the file has it; null for a new session. */
 export interface SessionDetail {
   kind: 'session';
+  /** The exercises the call names, by the name as typed (lower case) to the name the command resolves it to. */
+  resolved: Record<string, string>;
+  /** Another session already has the name the call gives: Apply would fail `already_exists`. */
+  nameTaken: boolean;
   before: { name: string; description: string; slots: SlotView[]; inRotation: boolean } | null;
 }
 
@@ -34,6 +38,8 @@ export interface RotationDetail {
   after: string[];
   nextBefore: string | null;
   nextAfter: string | null;
+  /** Names in the call that no session of the split has: Apply would fail `not_found`. */
+  unknown: string[];
 }
 
 export type StructureDetail = SessionDetail | RotationDetail;
@@ -59,12 +65,23 @@ function target(program: Program, input: Record<string, unknown>) {
   return query === '' ? null : (program.sessions.find(s => key(s.name) === key(query)) ?? null);
 }
 
-/** The session `input` (an `upsert_session` call) would change, read from `program`. */
-export function sessionDetail(program: Program, input: unknown): SessionDetail {
-  const session = target(program, obj(input));
-  if (!session) return { kind: 'session', before: null };
+/**
+ * The session `input` (an `upsert_session` call) would change, read from `program`. `resolved` is each exercise name
+ * of the call as the command resolves it (an id or alias becomes the name the file uses); a name it can't resolve is
+ * left out.
+ */
+export function sessionDetail(program: Program, input: unknown, resolved: Record<string, string> = {}): SessionDetail {
+  const call = obj(input);
+  const session = target(program, call);
+  const name = str(call.name);
+  const base = {
+    kind: 'session' as const,
+    resolved,
+    nameTaken: name !== '' && program.sessions.some(s => s !== session && key(s.name) === key(name)),
+  };
+  if (!session) return { ...base, before: null };
   return {
-    kind: 'session',
+    ...base,
     before: {
       name: session.name,
       description: session.description,
@@ -93,6 +110,7 @@ export function rotationDetail(program: Program, logs: Logs, input: unknown): Ro
     after,
     nextBefore: nextUp(program, logs)?.name ?? null,
     nextAfter: nextUp({ ...program, rotation: after }, logs)?.name ?? null,
+    unknown: after.filter(name => !program.sessions.some(s => s.name === name)),
   };
 }
 
@@ -111,6 +129,10 @@ export interface SessionDiff {
   rewritesSets: boolean;
   /** The session is renamed and the rotation still names the old name. */
   staleRotation: boolean;
+  /** Exercises of the call the command can't resolve, as typed. */
+  unknownExercises: string[];
+  /** Another session already has this name. */
+  nameTaken: boolean;
 }
 
 const slotKey = (s: SlotView) =>
@@ -119,15 +141,16 @@ const slotKey = (s: SlotView) =>
 const PLAIN = /^\d+\s*x\s*\d+(?:\s*[–-]\s*\d+)?$/i;
 
 /** The slots the call writes: what the old session had where it says the same, the call's own text elsewhere. */
-function slotsAfter(before: SlotView[], input: Record<string, unknown>): SlotView[] {
+function slotsAfter(before: SlotView[], input: Record<string, unknown>, resolved: Record<string, string>): SlotView[] {
   return arr(input.exercises)
     .map(obj)
     .map(k => {
       const reps = obj(k.reps);
       const sets = `${Number(k.sets)} x ${repsText({ min: Number(reps.min), max: Number(reps.max) })}`;
-      const kept = before.find(o => key(o.exercise) === key(str(k.exercise)) && sameSets(o.sets) === sameSets(sets));
+      const exercise = resolved[key(str(k.exercise))] ?? str(k.exercise);
+      const kept = before.find(o => key(o.exercise) === key(exercise) && sameSets(o.sets) === sameSets(sets));
       return {
-        exercise: str(k.exercise),
+        exercise,
         sets: kept?.sets ?? sets,
         rpe: str(k.rpe),
         notes: str(k.notes),
@@ -142,7 +165,7 @@ export function diffSession(detail: SessionDetail, input: unknown): SessionDiff 
   const old = detail.before;
   const name = str(call.name);
   const oldSlots = old?.slots ?? [];
-  const after = Array.isArray(call.exercises) ? slotsAfter(oldSlots, call) : oldSlots;
+  const after = Array.isArray(call.exercises) ? slotsAfter(oldSlots, call, detail.resolved) : oldSlots;
 
   const free = oldSlots.map((slot, index) => ({ slot, index, taken: false }));
   const matched: number[] = [];
@@ -168,5 +191,9 @@ export function diffSession(detail: SessionDetail, input: unknown): SessionDiff 
     reordered: matched.some((index, i) => i > 0 && index < matched[i - 1]!),
     rewritesSets: removed.some(s => !PLAIN.test(s.sets.trim())),
     staleRotation: !!old && name !== '' && key(name) !== key(old.name) && old.inRotation,
+    unknownExercises: arr(call.exercises)
+      .map(k => str(obj(k).exercise))
+      .filter(typed => detail.resolved[key(typed)] === undefined),
+    nameTaken: detail.nameTaken,
   };
 }

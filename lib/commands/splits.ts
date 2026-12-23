@@ -19,7 +19,7 @@ import {
 import type { WritableStore } from '../store/fs-store.ts';
 import { planToLog, planToProgram, validatePlan, type Plan, type PlanSession } from '../templates.ts';
 import { toKg, type Units } from '../units.ts';
-import type { CommandFailure, CommandOutcome } from './define.ts';
+import type { CommandFailure, CommandOutcome, ReadStore } from './define.ts';
 import { defineCommand, fail, ok } from './define.ts';
 
 // ---------- Names ----------
@@ -68,7 +68,7 @@ const sessionOptions = (program: Program): NameOption[] =>
  * and alias, then any other name the split or the logs already use. A used name that is also a listed one isn't
  * added twice, so it can't make its own name ambiguous.
  */
-async function exerciseOptions(store: WritableStore, athlete: string, markdown: string): Promise<NameOption[]> {
+export async function exerciseOptions(store: ReadStore, athlete: string, markdown: string): Promise<NameOption[]> {
   const listed = Object.entries(await store.readExerciseNames())
     .filter(([, e]) => !e.archived)
     .map(([id, e]) => ({ value: id, names: [id, e.name, ...(e.aliases ?? [])] }));

@@ -31,6 +31,8 @@ const session: Proposal = {
   details: [
     {
       kind: 'session',
+      resolved: {},
+      nameTaken: false,
       before: {
         name: 'Pull A',
         description: '',
@@ -51,6 +53,7 @@ const rotation: Proposal = {
       after: ['Pull A', 'Legs', 'Push A'],
       nextBefore: 'Push A',
       nextAfter: 'Push A',
+      unknown: [],
     },
   ],
 };

@@ -133,6 +133,35 @@ describe('diffSession', () => {
   });
 });
 
+describe('exercise names the command resolves', () => {
+  it('shows an alias as the name the file uses, so a slot Apply keeps is not shown as out and in', () => {
+    const input = { session: 'Pull A', name: 'Pull A', exercises: [slot('curl', 2, 8, 10)] };
+    const detail = sessionDetail(PROGRAM, input, { curl: 'Cable Curl' });
+    const d = diffSession(detail, input);
+    expect(d.removed.map(s => s.exercise)).toEqual(['Lat Pulldown', 'Pull-up', 'Face Pull']);
+    expect(d.inserted).toEqual([]);
+    expect(d.unknownExercises).toEqual([]);
+  });
+
+  it('lists an exercise the command cannot resolve', () => {
+    const input = { session: 'Pull A', name: 'Pull A', exercises: [slot('Zercher Curl', 2, 8, 10)] };
+    expect(diffSession(sessionDetail(PROGRAM, input, {}), input).unknownExercises).toEqual(['Zercher Curl']);
+  });
+});
+
+describe('a name that would fail on Apply', () => {
+  it('flags a session name another session has, but not the session own name', () => {
+    expect(sessionDetail(PROGRAM, { session: 'Pull A', name: 'push a' }).nameTaken).toBe(true);
+    expect(sessionDetail(PROGRAM, { name: 'Push A' }).nameTaken).toBe(true);
+    expect(sessionDetail(PROGRAM, { session: 'Pull A', name: 'pull a' }).nameTaken).toBe(false);
+  });
+
+  it('lists rotation names the split lacks', () => {
+    expect(rotationDetail(PROGRAM, {}, { sessions: ['Pull A', 'Legs'] }).unknown).toEqual(['Legs']);
+    expect(rotationDetail(PROGRAM, {}, { sessions: ['push a'] }).unknown).toEqual([]);
+  });
+});
+
 describe('rotationDetail', () => {
   it('reads the rotation before and after, with the name as the file spells it', () => {
     const d = rotationDetail(PROGRAM, {}, { sessions: ['push a', 'Pull A'] });

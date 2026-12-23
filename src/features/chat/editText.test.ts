@@ -5,6 +5,8 @@ import type { CardDetail } from './items';
 const slot = (exercise: string, sets: string, rpe = '', notes = '') => ({ exercise, sets, rpe, notes, section: '' });
 const pullA: CardDetail = {
   kind: 'session',
+  resolved: {},
+  nameTaken: false,
   before: {
     name: 'Pull A',
     description: '',
@@ -81,7 +83,7 @@ describe('editText: a session', () => {
 
   it('adds a new session', () => {
     const text = editText(upsert({ name: 'Legs', exercises: [ex('Squat', 3, 5, 5)] }), [
-      { kind: 'session', before: null },
+      { kind: 'session', resolved: {}, nameTaken: false, before: null },
     ]);
     expect(text.title).toBe('Add Legs to the split?');
     expect(text.lines).toEqual([{ sign: 'add', text: 'Squat · 3 x 5' }]);
@@ -103,9 +105,34 @@ describe('editText: a session', () => {
 
   it('has nothing to compare for a session the file no longer has', () => {
     const text = editText(upsert({ session: 'Legs', name: 'Legs', exercises: [ex('Squat', 3, 5, 5)] }), [
-      { kind: 'session', before: null },
+      { kind: 'session', resolved: {}, nameTaken: false, before: null },
     ]);
     expect(text).toEqual({ title: 'Change Legs?', lines: [], notes: [] });
+  });
+});
+
+describe('editText: what Apply would refuse', () => {
+  it('flags an exercise it cannot find and a session name that is taken', () => {
+    const lost = { ...(pullA as object), nameTaken: true } as CardDetail;
+    const text = editText(upsert({ session: 'Pull A', name: 'Push A', exercises: [ex('Zercher Curl', 2, 8, 10)] }), [
+      lost,
+    ]);
+    expect(text.notes).toContain("Zercher Curl isn't in your exercises, so Apply would fail.");
+    expect(text.notes).toContain('A session called Push A already exists, so Apply would fail.');
+  });
+
+  it('flags a rotation name the split lacks', () => {
+    const detail: CardDetail = {
+      kind: 'rotation',
+      before: ['Pull A'],
+      after: ['Pull A', 'Legs'],
+      nextBefore: 'Pull A',
+      nextAfter: 'Pull A',
+      unknown: ['Legs'],
+    };
+    expect(editText([{ tool: 'set_rotation', input: {} }], [detail]).notes[0]).toBe(
+      "Legs isn't a session of this split, so Apply would fail.",
+    );
   });
 });
 
@@ -116,6 +143,7 @@ describe('editText: the rotation', () => {
     after,
     nextBefore: 'Push A',
     nextAfter,
+    unknown: [],
   });
   const call = [{ tool: 'set_rotation', input: { sessions: [] } }];
 
