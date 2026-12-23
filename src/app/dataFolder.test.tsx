@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { sampleFiles } from '../data/sample';
 import {
   BROWSER_DIR,
@@ -12,8 +12,12 @@ import {
   saveDemoFiles,
   writeDataDir,
 } from './dataFolder';
+import { useDataFolderStore } from '../shared/storage/useDataFolderStore';
 
-beforeEach(() => localStorage.clear());
+beforeEach(() => {
+  localStorage.clear();
+  useDataFolderStore.setState({ dir: null, demoFiles: null });
+});
 
 describe('the data folder path', () => {
   it('keeps the keys the shell always used', () => {
@@ -28,6 +32,37 @@ describe('the data folder path', () => {
     expect(readDataDir()).toBe('/data/tallylift');
     writeDataDir(null);
     expect(readDataDir()).toBeNull();
+  });
+});
+
+describe('a write the device refuses', () => {
+  it('throws, as a plain write would, for the folder and for the demo files', () => {
+    vi.stubGlobal('localStorage', {
+      getItem: () => null,
+      setItem: () => {
+        throw new DOMException('full', 'QuotaExceededError');
+      },
+      removeItem: () => undefined,
+    });
+    expect(() => writeDataDir('/data')).toThrow();
+    expect(() => saveDemoFiles({ 'a.md': 'x' })).toThrow();
+    vi.unstubAllGlobals();
+  });
+
+  it('leaves what the app holds as it was, and the next write goes through', () => {
+    writeDataDir('/kept');
+    vi.stubGlobal('localStorage', {
+      getItem: () => null,
+      setItem: () => {
+        throw new DOMException('full', 'QuotaExceededError');
+      },
+      removeItem: () => undefined,
+    });
+    expect(() => writeDataDir('/refused')).toThrow();
+    expect(readDataDir()).toBe('/kept');
+    vi.unstubAllGlobals();
+    writeDataDir('/next');
+    expect(localStorage.getItem('tallylift.dataDir')).toBe('/next');
   });
 });
 

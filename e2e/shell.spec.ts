@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { more, appHooks, clearErrors } from './helpers';
+import { appHooks, clearErrors, forceCrash, more } from './helpers';
 
 type BoundingBox = NonNullable<Awaited<ReturnType<Locator['boundingBox']>>>;
 /** A visible element's box. `boundingBox()` alone is null while the layout is still settling after a resize or reload. */
@@ -99,7 +99,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       ['splits', 'Splits', 'More'],
       ['splits/~edit', 'Edit split', 'More'],
       ['splits/new', 'Add session', 'More'],
-      [`splits/${enc('Pull A')}`, '2 exercises', 'More'],
+      [`splits/${enc('Pull A')}`, 'Pull A', 'More'],
       [`splits/${enc('Pull A')}/edit`, 'Edit session', 'More'],
       [`splits/${enc('Pull A')}/slot/0-0`, 'Edit exercise', 'More'],
       ['build', 'Build my split', 'More'],
@@ -167,7 +167,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       await nav.getByRole('link', { name: 'Results' }).click();
       await more(page, /^Splits/);
       await page.getByRole('link', { name: 'Pull A', exact: true }).click();
-      await expect(page.locator('header').first()).toContainText('2 exercises');
+      await expect(page.locator('header').first()).toContainText('Pull A');
       await page.goBack();
       await expect(page.locator('header').first()).toContainText('Splits');
       await expect(current(page)).toHaveAccessibleName('More');
@@ -692,5 +692,29 @@ test.describe('Dirty-state guard in a real browser', { tag: '@shell' }, () => {
     await page.getByRole('link', { name: 'history' }).click();
     await expect.poll(() => moves(page)).toBe(1);
     await expect.poll(() => hash(page)).toBe('#/profile');
+  });
+  test('a crash while a screen renders shows what happened, with Reload, Copy diagnostics and Report a problem', async ({
+    page,
+    context,
+  }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.setViewportSize({ width: 360, height: 740 });
+    await forceCrash(page);
+    await expect(page.getByRole('heading', { name: 'Something went wrong' })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible(); // only the screen is replaced
+    for (const name of ['Reload', 'Copy diagnostics']) {
+      expect((await box(page.getByRole('button', { name }))).height).toBeGreaterThanOrEqual(48);
+    }
+    const report = page.getByRole('link', { name: 'Report a problem' });
+    expect((await box(report)).height).toBeGreaterThanOrEqual(48);
+    await expect(report).toHaveAttribute('href', 'https://github.com/Mardzy/tallylift/issues/new');
+    const diagnostics = page.getByLabel('Diagnostics');
+    await expect(diagnostics).toContainText('App version:');
+    await expect(diagnostics).toContainText('Route: #/exercises');
+    await expect(diagnostics).toContainText('Forced by the test');
+    await page.getByRole('button', { name: 'Copy diagnostics' }).click();
+    await expect(page.getByText('Diagnostics copied')).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('Route: #/exercises');
+    clearErrors(); // React logged the error the screen caught, on purpose
   });
 });

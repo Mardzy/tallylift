@@ -72,3 +72,73 @@ export const strings = {
     saved: 'Split saved',
   },
 };
+
+/** The session screen and the session form. */
+export const sessionStrings = {
+  back: 'Back',
+  loading: 'Loading the session',
+  loadFailed: ({ message }: { message: string }) => `Couldn't read your data: ${message}`,
+  notSaved: ({ message }: { message: string }) => `Not saved: ${message}`,
+  notFound: 'No such session',
+  notFoundText: 'It may have been deleted or renamed.',
+  toSplits: 'Back to Splits',
+  addExercise: 'Add exercise',
+  editSession: 'Edit session',
+  duplicate: 'Duplicate',
+  delete: 'Delete',
+  description: 'Description',
+  exercises: 'Exercises',
+  noExercisesTitle: 'No exercises yet',
+  noExercisesText: 'Add the first exercise of this session.',
+  addFirstExercise: 'Add your first exercise',
+  slotLine: ({ sets, rpe, notes }: { sets: string; rpe: string; notes: string }) =>
+    [sets, rpe && `RPE ${rpe}`, notes].filter(Boolean).join(' · '),
+  moveUp: ({ name }: { name: string }) => `Move ${name} up`,
+  moveDown: ({ name }: { name: string }) => `Move ${name} down`,
+  editSlot: ({ name }: { name: string }) => `Edit ${name}`,
+  removeSlot: ({ name }: { name: string }) => `Remove ${name}`,
+  removed: ({ name }: { name: string }) => `Removed ${name}`,
+  duplicated: ({ name }: { name: string }) => `Duplicated as ${name}`,
+  deleted: ({ name }: { name: string }) => `Deleted ${name}`,
+  undo: 'Undo',
+  deleteTitle: ({ name }: { name: string }) => `Delete ${name}?`,
+  deleteText: 'The session and its exercises are removed from your split. You can undo this right after.',
+  cancel: 'Cancel',
+  form: {
+    titleNew: 'Add session',
+    titleEdit: 'Edit session',
+    name: 'Name',
+    description: 'Description (optional, markdown)',
+    save: 'Save changes',
+    add: 'Add session',
+    cancel: 'Cancel',
+    saved: ({ name }: { name: string }) => `Saved ${name}`,
+    added: ({ name }: { name: string }) => `Added ${name}`,
+  },
+};
+
+/** The slot form: add or edit one exercise of a session. */
+export const slotStrings = {
+  back: 'Back',
+  loading: 'Loading the exercise',
+  loadFailed: ({ message }: { message: string }) => `Couldn't read your data: ${message}`,
+  notSaved: ({ message }: { message: string }) => `Not saved: ${message}`,
+  notFound: 'No such exercise slot.',
+  notFoundText: 'The session may have changed.',
+  toSession: 'Back to the session',
+  titleNew: 'Add exercise',
+  titleEdit: 'Edit exercise',
+  exercise: 'Exercise',
+  sets: 'Sets x reps',
+  setsPlaceholder: '3 x 6–10',
+  rpe: 'Target RPE (optional)',
+  notes: 'Notes (optional)',
+  add: 'Add exercise',
+  save: 'Save changes',
+  cancel: 'Cancel',
+  added: 'Exercise added',
+  saved: 'Exercise saved',
+};
+
+/** The Splits list beside a session, from 1024 px. */
+export const pairStrings = { pickSession: 'Pick a session to see its exercises.' };

@@ -8,6 +8,7 @@ import { sampleFiles } from '../../data/sample';
 import { showToast } from '../../toast';
 import { useSessionSwapState } from './useSessionSwapState';
 import { useSplitInfoState } from './useSplitInfoState';
+import { useTrainProgressStore } from '../../shared/storage/useTrainProgressStore';
 
 vi.mock('../../toast', () => ({ showToast: vi.fn() }));
 
@@ -16,7 +17,10 @@ beforeEach(() => {
   store = createFsStore(memoryFs({ ...sampleFiles }), exercises as ExerciseNames);
   vi.mocked(showToast).mockClear();
 });
-afterEach(() => localStorage.clear());
+afterEach(() => {
+  localStorage.clear();
+  useTrainProgressStore.setState({ days: {} });
+});
 
 function setup(date: string) {
   const onClose = vi.fn();

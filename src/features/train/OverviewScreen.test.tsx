@@ -11,11 +11,13 @@ import { sampleFiles } from '../../data/sample';
 import { storeSource } from '../../data/source';
 import { useSettingsStore } from '../../shared/settings';
 import { OverviewScreen } from './OverviewScreen';
+import { useTrainProgressStore } from '../../shared/storage/useTrainProgressStore';
 
 beforeEach(() => useSettingsStore.setState({ units: 'metric', leftHanded: false }));
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  useTrainProgressStore.setState({ days: {} });
 });
 
 describe('OverviewScreen', () => {

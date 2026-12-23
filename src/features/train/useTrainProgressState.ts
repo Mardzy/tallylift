@@ -6,7 +6,7 @@ import {
   readOpenExercise,
   writeDoneByHand,
   writeOpenExercise,
-} from '../../shared/storage/trainProgress';
+} from '../../shared/storage/useTrainProgressStore';
 import { isDone } from './entry';
 
 interface Progress {

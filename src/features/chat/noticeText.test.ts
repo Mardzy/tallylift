@@ -13,6 +13,9 @@ describe('noticeText', () => {
   });
   it('names the guard refusals and the step limit', () => {
     expect(noticeText({ key: 'k', kind: 'failed', tool: 't', code: 'stale' })).toContain('another device');
+    expect(noticeText({ key: 'k', kind: 'failed', tool: 'proposal', code: 'partial_write' })).toContain(
+      'could not be taken back',
+    );
     expect(noticeText({ key: 'k', kind: 'failed', tool: 't', code: 'not_found' })).toContain(
       'that change was not written',
     );

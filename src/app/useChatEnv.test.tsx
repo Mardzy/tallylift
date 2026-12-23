@@ -3,11 +3,12 @@ import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import type * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { setSettings } from '../shared/settings';
-import { BROWSER_DIR, DATA_DIR_KEY } from './dataFolder';
+import { BROWSER_DIR } from './dataFolder';
 import { createQueryClient } from './queryClient';
 import { StoreProvider } from './StoreProvider';
 import { useChatEnv } from './useChatEnv';
 import { useStoreContext } from './storeContext';
+import { useDataFolderStore } from '../shared/storage/useDataFolderStore';
 
 const wrapper = ({ children }: { children: React.ReactNode }) => (
   <QueryClientProvider client={createQueryClient()}>
@@ -17,7 +18,7 @@ const wrapper = ({ children }: { children: React.ReactNode }) => (
 
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem(DATA_DIR_KEY, BROWSER_DIR);
+  useDataFolderStore.setState({ dir: BROWSER_DIR, demoFiles: null });
   setSettings({ units: 'metric' });
 });
 afterEach(cleanup);

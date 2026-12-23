@@ -4,6 +4,14 @@ import { more, heading, sheet, appHooks } from './helpers';
 // Silo: Splits and rotation. Run alone with `pnpm e2e --grep @splits`.
 appHooks();
 
+/** Every rendered button must be at least 48px tall. A button detached or hidden at this moment has no box and is skipped. */
+async function expectVisibleButtonsTall(page: Page): Promise<void> {
+  for (const b of await page.getByRole('button').all()) {
+    const box = await b.boundingBox();
+    if (box) expect(box.height).toBeGreaterThanOrEqual(48);
+  }
+}
+
 test.describe('Splits and rotation', { tag: '@splits' }, () => {
   test.describe('CRUD: sessions and slots', () => {
     const nav = (page: Page) => page.getByRole('navigation', { name: 'Main' });
@@ -33,7 +41,7 @@ test.describe('Splits and rotation', { tag: '@splits' }, () => {
       await page.getByRole('button', { name: 'Save changes' }).click();
       await expect(page.locator('header')).toContainText('Legs B');
       await page.getByRole('button', { name: 'Delete' }).click();
-      await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
       await expect(page.getByRole('link', { name: 'Legs B', exact: true })).toHaveCount(0);
       await page.getByRole('status', { name: 'Notification' }).getByRole('button', { name: 'Undo' }).click();
       await expect(page.getByRole('link', { name: 'Legs B', exact: true })).toBeVisible();
@@ -43,14 +51,15 @@ test.describe('Splits and rotation', { tag: '@splits' }, () => {
       await more(page, /^Splits/);
       await page.getByRole('link', { name: 'Pull A', exact: true }).click();
       await page.getByRole('link', { name: 'Add exercise' }).click();
-      await page.getByLabel('Exercise', { exact: true }).selectOption({ label: 'Cable Curl' });
+      await page.getByRole('combobox', { name: 'Exercise' }).click();
+      await page.getByRole('option', { name: 'Cable Curl', exact: true }).click();
       await page.getByLabel('Sets x reps').fill('');
       await page.getByRole('button', { name: 'Add exercise' }).click();
       await expect(page.getByRole('alert')).toBeVisible();
       await page.getByLabel('Sets x reps').fill('3 x 12');
       await page.getByLabel('Notes').fill('slow negatives');
       await page.getByRole('button', { name: 'Add exercise' }).click();
-      const cards = page.locator('article');
+      const cards = page.getByRole('main').getByRole('listitem');
       await expect(cards).toHaveCount(3);
       await expect(cards.last()).toContainText('3 x 12');
       for (const b of await cards.last().getByRole('button').all())
@@ -139,6 +148,71 @@ test.describe('Splits and rotation', { tag: '@splits' }, () => {
     });
   });
 
+  test.describe('Session and slot screens in the new look', () => {
+    test('a deep link to a slot: Back lands on its session, then Splits', async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 740 });
+      await page.goto('/#/splits/Pull%20A/slot/0-0');
+      await expect(page.getByRole('heading', { level: 1, name: 'Edit exercise' })).toBeVisible();
+      await page.getByRole('link', { name: 'Back', exact: true }).click();
+      await expect(page.getByRole('heading', { level: 1, name: 'Pull A' })).toBeVisible();
+      await page.getByRole('link', { name: 'Back', exact: true }).click();
+      await expect(page).toHaveURL(/#\/splits$/);
+      await expect(page.getByRole('heading', { level: 1, name: 'Splits' })).toBeVisible();
+    });
+
+    test('at 1280 x 800 the sessions and the picked session sit side by side', async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.goto('/#/splits/Pull%20A');
+      const list = page.getByRole('link', { name: 'Push A', exact: true });
+      const picked = page.getByRole('heading', { level: 2, name: 'Pull A' });
+      await expect(list).toBeVisible();
+      await expect(picked).toBeVisible();
+      const [a, b] = [await list.boundingBox(), await picked.boundingBox()];
+      expect(a!.x + a!.width).toBeLessThanOrEqual(b!.x); // the list is left of the session
+      await list.click();
+      await expect(page.getByRole('heading', { level: 2, name: 'Push A' })).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Push A', exact: true })).toBeVisible(); // the list stays
+      await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1); // one h1 per page
+    });
+
+    test.describe('on a touch screen', () => {
+      test.use({ hasTouch: true });
+      test('the exercise dropdown opens on a tap and picks an option', async ({ page }) => {
+        await page.setViewportSize({ width: 360, height: 740 });
+        await page.goto('/#/splits/Pull%20A/slot/new-0');
+        await page.getByRole('combobox', { name: 'Exercise' }).tap();
+        await page.getByRole('option', { name: 'Cable Curl', exact: true }).tap();
+        await expect(page.getByRole('combobox', { name: 'Exercise' })).toContainText('Cable Curl');
+      });
+    });
+
+    test('the slot form: every button is 48px tall and the action row keeps 12px between its buttons', async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 360, height: 740 });
+      await page.goto('/#/splits/Pull%20A/slot/0-0');
+      await expect(page.getByRole('heading', { level: 1, name: 'Edit exercise' })).toBeVisible();
+      for (const b of await page.getByRole('button').all()) {
+        const box = await b.boundingBox();
+        if (box) expect(box.height).toBeGreaterThanOrEqual(48);
+      }
+      const [cancel, save] = [
+        await page.getByRole('link', { name: 'Cancel' }).boundingBox(),
+        await page.getByRole('button', { name: 'Save changes' }).boundingBox(),
+      ];
+      const gap =
+        Math.abs(cancel!.y - save!.y) > 1
+          ? Math.max(cancel!.y, save!.y) - Math.min(cancel!.y, save!.y) - Math.min(cancel!.height, save!.height)
+          : Math.abs(cancel!.x - save!.x) - (cancel!.x < save!.x ? cancel!.width : save!.width);
+      expect(Math.round(gap)).toBe(12);
+      // 20 px before the action row, and the fields are 48 px tall like the buttons.
+      const before = await page.locator('.tl-ActionRow').evaluate(el => getComputedStyle(el).paddingTop);
+      expect(before).toBe('20px');
+      for (const f of await page.locator('.fui-Input, .fui-Dropdown__button').all())
+        expect((await f.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    });
+  });
+
   test.describe('Splits list and Edit split in the new look', () => {
     test.beforeEach(async ({ page }) => {
       await page.setViewportSize({ width: 360, height: 740 });
@@ -147,8 +221,7 @@ test.describe('Splits and rotation', { tag: '@splits' }, () => {
     test('every button is 48px tall and the action row keeps 12px between its buttons', async ({ page }) => {
       await page.goto('/#/splits');
       await expect(page.getByRole('region', { name: 'Split' })).toBeVisible();
-      for (const b of await page.getByRole('button').all())
-        expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+      await expectVisibleButtonsTall(page);
       const split = page.getByRole('region', { name: 'Split' });
       const [end, pause] = [
         await split.getByRole('button', { name: 'End this split' }).boundingBox(),
@@ -160,8 +233,9 @@ test.describe('Splits and rotation', { tag: '@splits' }, () => {
           : Math.abs(end!.x - pause!.x) - (end!.x < pause!.x ? end!.width : pause!.width);
       expect(Math.round(gap)).toBe(12);
       await page.getByRole('link', { name: 'Edit split' }).click();
-      for (const b of await page.getByRole('button').all())
-        expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+      await expect(page.getByRole('heading', { name: 'Edit split' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Save split' })).toBeVisible();
+      await expectVisibleButtonsTall(page);
     });
 
     test('Edit split asks before leaving changes, and Back from it lands on Splits, then More', async ({ page }) => {
