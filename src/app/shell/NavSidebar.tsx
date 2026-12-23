@@ -14,7 +14,6 @@ export function NavSidebar({ className }: { className?: string }) {
   const tab = useShellContext(s => s.tab);
   const leftHanded = useShellContext(s => s.leftHanded);
   const currentMore = useShellContext(s => s.currentMore);
-  const onTrain = useShellContext(s => s.onTrain);
   const groups = useMoreGroups();
   const counts = useMoreCounts();
   const classes = useNavStyles({ mirrored: leftHanded, className });
@@ -29,7 +28,6 @@ export function NavSidebar({ className }: { className?: string }) {
               glyph={<DestinationGlyph tab={d.tab} />}
               layout="sidebar"
               current={tab === d.tab}
-              {...(d.tab === 'today' ? { onClick: onTrain } : {})}
             />
           </li>
         ))}

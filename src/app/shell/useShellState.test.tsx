@@ -97,13 +97,4 @@ describe('useShellState', () => {
     expect(context.back).toBe('#/splits');
     expect(github).toBe(false);
   });
-
-  it('tells legacy Today that Train was tapped', () => {
-    const { result } = shellAt('#/today');
-    const heard = vi.fn();
-    window.addEventListener('tallylift-today', heard);
-    result.current.onTrain();
-    window.removeEventListener('tallylift-today', heard);
-    expect(heard).toHaveBeenCalledTimes(1);
-  });
 });

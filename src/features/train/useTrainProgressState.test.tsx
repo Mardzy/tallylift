@@ -2,10 +2,12 @@ import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { SessionRow } from '../../../lib/types';
 import { useTrainProgressState } from './useTrainProgressState';
+import { useTrainProgressStore } from '../../shared/storage/useTrainProgressStore';
 
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  useTrainProgressStore.setState({ days: {} });
 });
 
 const row = (id: string, did: string[] | null = null): SessionRow => ({

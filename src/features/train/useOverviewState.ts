@@ -3,7 +3,7 @@ import { useSettingsStore } from '../../shared/settings';
 import { useSession, useSessionIndex } from '../../data/hooks';
 import { isDone } from './entry';
 import { strings } from './strings';
-import { readDoneByHand } from '../../shared/storage/trainProgress';
+import { readDoneByHand } from '../../shared/storage/useTrainProgressStore';
 
 /** What the Overview shows: today's session, each exercise with how far it is, and whether it counts as done. */
 export function useOverviewState() {
