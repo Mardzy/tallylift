@@ -276,8 +276,8 @@ describe('editing a set the page shows', () => {
       const both = '| Exercise | Aliases |\n|---|---|\n| Incline Bench | Bench Press |\n| Bench Press | bp |\n';
       const lines = '- Bench Press: 60x8\n- bp: 70x3\n';
       const { store } = open(lines, { 'exercises.md': both });
-      const actual = (await store.readLogs('alex'))['2026-12-14']!.actual;
-      expect(actual.filter(l => l.exercise === 'Bench Press').flatMap(l => l.sets)).toEqual([
+      const logged = (await store.readLogs('alex'))['2026-12-14']!.actual;
+      expect(logged.filter(l => l.exercise === 'Bench Press').flatMap(l => l.sets)).toEqual([
         { load: '70', reps: '3' },
       ]);
       expect(setAt(`## Actual\n${lines}`, 'Bench Press', 0, parseAliases(both))).toEqual({ load: '70', reps: '3' });

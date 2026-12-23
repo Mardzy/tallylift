@@ -187,8 +187,8 @@ describe('save_exercise: add', () => {
 
   it('refuses a name another exercise has (log name or display name, any case)', async () => {
     for (const name of ['cable curl', ' Band Pull Apart ', 'old machine row']) {
-      const { result, changed } = await run(saveExercise, { ...input, name });
-      expect(result).toMatchObject({ ok: false, code: 'already_exists' });
+      const { result: refused, changed } = await run(saveExercise, { ...input, name });
+      expect(refused).toMatchObject({ ok: false, code: 'already_exists' });
       expect(changed).toEqual({});
     }
     const { result } = await run(saveExercise, { ...input, name: 'CABLE CURL' });

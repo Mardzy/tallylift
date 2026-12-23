@@ -64,12 +64,12 @@ export function parseProfile(markdown: string | null): Profile {
         .slice(1, -1)
         .map(c => c.trim());
       if (cells[0] && DATE.test(cells[0])) {
-        const m: Measurement = { date: cells[0] };
+        const row: Measurement = { date: cells[0] };
         MEASURES.forEach(({ key }, i) => {
           const v = Number(cells[i + 1]);
-          if (cells[i + 1] && Number.isFinite(v)) m[key] = v;
+          if (cells[i + 1] && Number.isFinite(v)) row[key] = v;
         });
-        p.measurements.push(m);
+        p.measurements.push(row);
       }
     } else if (part === 'goals') {
       const g = line.match(/^-\s+(.+)/);
@@ -199,8 +199,8 @@ export function validateMeasurement(
 ): { errors: Record<string, string>; value?: Measurement } {
   const errors: Record<string, string> = {};
   const d = validateDate(date, 'Date');
-  if (d.error) errors['date'] = d.error;
-  else if (existingDates.includes(d.iso!)) errors['date'] = 'There is already an entry for that date. Edit it instead.';
+  if (d.error) errors.date = d.error;
+  else if (existingDates.includes(d.iso!)) errors.date = 'There is already an entry for that date. Edit it instead.';
   const m: Measurement = { date: d.iso ?? '' };
   const [lo, hi] = RANGES.measurement[units];
   for (const { key, label } of MEASURES) {
@@ -211,7 +211,7 @@ export function validateMeasurement(
     if (!inRange(v, 'measurement', units)) errors[key] = `${label} must be ${lo} to ${hi} ${heightUnit(units)}`;
     else m[key] = cm;
   }
-  if (!errors['date'] && !MEASURES.some(({ key }) => m[key] !== undefined) && !Object.keys(errors).length)
-    errors['form'] = 'Enter at least one measurement';
+  if (!errors.date && !MEASURES.some(({ key }) => m[key] !== undefined) && !Object.keys(errors).length)
+    errors.form = 'Enter at least one measurement';
   return Object.keys(errors).length ? { errors } : { errors, value: m };
 }

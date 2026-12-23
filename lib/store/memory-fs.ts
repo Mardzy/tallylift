@@ -24,7 +24,7 @@ export function memoryFs(files: Record<string, string> = {}): DataFs & { files: 
       ),
     ],
     exists: async p => p in store || Object.keys(store).some(k => k.startsWith(prefix(p))),
-    mkdirp: async () => {},
+    mkdirp: async () => undefined,
     remove: async p => void delete store[p],
   };
 }

@@ -30,9 +30,9 @@ class FakeGitHub implements RepoApi {
     for (const [path, text] of Object.entries(changes)) {
       if (text === null) tree.delete(path);
       else {
-        const sha = `blob:${text}`; // stand-in sha; real git shas are checked against gitBlobSha below
-        this.blobs.set(sha, text);
-        tree.set(path, sha);
+        const blobSha = `blob:${text}`; // stand-in sha; real git shas are checked against gitBlobSha below
+        this.blobs.set(blobSha, text);
+        tree.set(path, blobSha);
       }
     }
     const treeSha = `tree${++this.n}`;
@@ -289,7 +289,7 @@ describe('GitHub sync', () => {
     await fs.sync();
     gh.offline = true;
     await store.appendSet('me', '2026-12-14', 'Bench', '80', '5');
-    const again = syncedFs(local, gh, { load: saved, save: () => {} });
+    const again = syncedFs(local, gh, { load: saved, save: () => undefined });
     gh.offline = false;
     expect(await again.sync()).toMatchObject({ ok: true, pushed: 1 });
   });

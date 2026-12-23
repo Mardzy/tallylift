@@ -21,7 +21,7 @@ const entryKind = z.enum(['bodyweight', 'measurements']);
 const measureValues = z
   .array(z.strictObject({ name: z.enum(MEASURE_KEYS), value: amount }))
   .min(1)
-  .refine(values => new Set(values.map(v => v.name)).size === values.length, { message: 'duplicate' });
+  .refine(values => new Set(values.map(v => v.name)).size === values.length, { error: 'duplicate' });
 type MeasureValues = z.output<typeof measureValues>;
 
 /** Thrown inside `updateProfile`'s change, before anything is written, when the edit no longer applies. */
@@ -154,11 +154,11 @@ export const editEntry = defineCommand({
     return changeProfile(store, ctx, (p): Edit<unknown> => {
       if (kind === 'bodyweight') {
         if (!p.weights.some(w => w.date === input.date)) return missing;
-        const entry = { date: input.date, kg: toKg(value!, ctx.units) };
+        const weighIn = { date: input.date, kg: toKg(value!, ctx.units) };
         return {
           ok: true,
-          next: { ...p, weights: p.weights.map(w => (w.date === input.date ? entry : w)) },
-          value: entry,
+          next: { ...p, weights: p.weights.map(w => (w.date === input.date ? weighIn : w)) },
+          value: weighIn,
         };
       }
       const old = p.measurements.find(m => m.date === input.date);

@@ -14,8 +14,8 @@ describe('settings store', () => {
     localStorage.setItem('tallylift.settings', JSON.stringify({ theme: 'dark', leftHanded: true, units: 'imperial' }));
     const { useSettingsStore } = await import('../src/settings');
     expect(useSettingsStore.getState()).toEqual({ theme: 'dark', leftHanded: true, units: 'imperial' });
-    expect(document.documentElement.dataset['theme']).toBe('dark');
-    expect(document.documentElement.dataset['hand']).toBe('left');
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(document.documentElement.dataset.hand).toBe('left');
   });
 
   it('fills missing or unknown values with defaults', async () => {
@@ -29,7 +29,7 @@ describe('settings store', () => {
     const { result } = renderHook(() => useSettings());
     act(() => setSettings({ leftHanded: true }));
     expect(result.current.leftHanded).toBe(true);
-    expect(document.documentElement.dataset['hand']).toBe('left');
+    expect(document.documentElement.dataset.hand).toBe('left');
     expect(saved('tallylift.settings')).toMatchObject({ state: { leftHanded: true }, version: 1 });
   });
 

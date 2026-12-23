@@ -93,8 +93,6 @@ describe('which CI jobs a PR needs', () => {
   it('a shared or unknown file: every e2e job', () => {
     for (const f of [
       'lib/types.ts',
-      'src/Loaded.tsx',
-      'src/Page.tsx',
       'src/settings.ts',
       'src/Shell.tsx',
       'src/routes.tsx',

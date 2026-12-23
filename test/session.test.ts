@@ -580,13 +580,11 @@ describe('profile block', () => {
       date: '2026-12-01',
       waist: 81.28,
     });
-    expect(validateMeasurement('01/12/2026', {}, 'metric', []).errors['form']).toMatch(/at least one/);
-    expect(validateMeasurement('01/12/2026', { neck: '5' }, 'metric', []).errors['neck']).toMatch(
+    expect(validateMeasurement('01/12/2026', {}, 'metric', []).errors.form).toMatch(/at least one/);
+    expect(validateMeasurement('01/12/2026', { neck: '5' }, 'metric', []).errors.neck).toMatch(
       /Neck must be 10 to 250 cm/,
     );
-    expect(validateMeasurement('01/12/2026', { waist: '80' }, 'metric', ['2026-12-01']).errors['date']).toMatch(
-      /already/,
-    );
+    expect(validateMeasurement('01/12/2026', { waist: '80' }, 'metric', ['2026-12-01']).errors.date).toMatch(/already/);
   });
   test('units convert for display and typing only', () => {
     expect(showLoad('45.36', 'imperial')).toBe('100');
@@ -672,9 +670,9 @@ describe('sample splits and the wizard', () => {
   });
   test('sets per round follow the rotation, and the notes name muscles with no direct work', () => {
     const plan = examplePlan(exampleFor('ppl'));
-    const once = roundSets(plan, lib)['chest']!;
+    const once = roundSets(plan, lib).chest!;
     expect(once).toBeGreaterThan(0);
-    expect(roundSets({ ...plan, rotation: [...plan.rotation, 'Push'] }, lib)['chest']).toBe(once * 2);
+    expect(roundSets({ ...plan, rotation: [...plan.rotation, 'Push'] }, lib).chest).toBe(once * 2);
     expect(coverageNotes({ chest: 6, hamstrings: 0 })).toEqual(['No direct hamstrings work']);
   });
   test('writes a real program and a planned log the app reads back', () => {
@@ -686,9 +684,9 @@ describe('sample splits and the wizard', () => {
       exercise: 'Barbell Bench Press',
       sets: '3 x 5–8',
     });
-    const log = parseLog(planToLog(plan, '2026-12-14'));
-    expect(log.plan[0]?.exercise).toBe('Barbell Bench Press');
-    expect(log.plan[0]?.sets).toHaveLength(3);
+    const written = parseLog(planToLog(plan, '2026-12-14'));
+    expect(written.plan[0]?.exercise).toBe('Barbell Bench Press');
+    expect(written.plan[0]?.sets).toHaveLength(3);
     expect(planToLog(plan, '2026-12-14')).toMatch(/Barbell Bench Press: 40 x 5-8, 40 x 5-8, 40 x 5-8/);
   });
 });

@@ -63,7 +63,9 @@ describe('mapError', () => {
 describe('createChatClient', () => {
   it.each([null, undefined, '', '   '])('fails with no_key for %j without calling anything', async key => {
     const client = createChatClient({ apiKey: key });
-    await expect(client.send({ model: 'm', system: [], tools: [], messages: [] }, () => {})).rejects.toMatchObject({
+    await expect(
+      client.send({ model: 'm', system: [], tools: [], messages: [] }, () => undefined),
+    ).rejects.toMatchObject({
       code: 'no_key',
     });
   });

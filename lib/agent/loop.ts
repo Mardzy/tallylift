@@ -317,7 +317,7 @@ export function createAgentLoop(options: AgentLoopOptions): AgentLoop {
     store: options.store,
     context: options.context,
     model: options.model ?? (() => DEFAULT_MODEL),
-    emit: options.onEvent ?? (() => {}),
+    emit: options.onEvent ?? (() => undefined),
     messages: [],
     lastText: '',
     pending: null,
@@ -325,7 +325,7 @@ export function createAgentLoop(options: AgentLoopOptions): AgentLoop {
   let queue: Promise<unknown> = Promise.resolve();
   const serial = <T>(work: () => Promise<T>): Promise<T> => {
     const run = queue.then(work);
-    queue = run.catch(() => {});
+    queue = run.catch(() => undefined);
     return run;
   };
   return {

@@ -306,9 +306,9 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
       const files = JSON.parse(localStorage.getItem('tallylift.demoFiles')!) as Record<string, string>;
       return Object.entries(files).find(([k]) => k.endsWith('/log/2026-12-11.md'))?.[1] ?? '';
     });
-    const actual = file.split('## Actual')[1] ?? '';
-    expect(actual).toMatch(/Underhand Lat Pulldown: 62\.5 ?x ?8\b/);
-    expect(actual).not.toContain('Cable Curl'); // nothing logged there yet
+    const logged = file.split('## Actual')[1] ?? '';
+    expect(logged).toMatch(/Underhand Lat Pulldown: 62\.5 ?x ?8\b/);
+    expect(logged).not.toContain('Cable Curl'); // nothing logged there yet
   });
 
   test('T6 bodyweight loads are accepted', async ({ page }) => {
@@ -575,7 +575,7 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
         const [path, text] = Object.entries(files).find(([k]) => /\/log\/\d{4}-\d{2}-\d{2}\.md$/.test(k))!;
         const d = new Date(Date.now() - 864e5);
         const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        const actual = text
+        const doneLines = text
           .split('\n')
           .filter(l => l.startsWith('- '))
           .map(l => l.replace(/ x (\d+)(-\d+)?/g, 'x$1'))
@@ -583,7 +583,7 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
         delete files[path];
         files[`athletes/me/log/${iso}.md`] =
           text.replace(/date: .*/, `date: ${iso}`).replace('status: planned', 'status: done') +
-          `\n## Actual\n${actual}\n`;
+          `\n## Actual\n${doneLines}\n`;
         localStorage.setItem('tallylift.demoFiles', JSON.stringify(files));
       });
       await page.reload();

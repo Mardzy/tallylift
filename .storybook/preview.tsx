@@ -22,8 +22,8 @@ const viewports = Object.fromEntries(
 
 /** Wraps every story like the app does: the Fluent theme, plus the theme and hand settings the app mirrors on <html>. */
 const withApp: Decorator = (Story, context) => {
-  const dark = context.globals['theme'] === 'dark';
-  const leftHanded = context.globals['leftHanded'] === 'true';
+  const dark = context.globals.theme === 'dark';
+  const leftHanded = context.globals.leftHanded === 'true';
   useEffect(() => setSettings({ theme: dark ? 'dark' : 'light', leftHanded }), [dark, leftHanded]);
   return (
     <FluentProvider theme={sessionTheme(undefined, dark)}>

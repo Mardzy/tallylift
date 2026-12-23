@@ -45,12 +45,12 @@ function fakeGitHub(files: Record<string, string>) {
       const req = route.request();
       const url = new URL(req.url());
       const path = url.pathname.replace('/repos/me/training', '');
-      const json = (body: unknown, status = 200) =>
+      const json = (payload: unknown, code = 200) =>
         route.fulfill({
-          status,
+          status: code,
           contentType: 'application/json',
           headers: { 'access-control-allow-origin': '*' },
-          body: JSON.stringify(body),
+          body: JSON.stringify(payload),
         });
       if (req.method() === 'OPTIONS')
         return route.fulfill({
@@ -76,10 +76,10 @@ function fakeGitHub(files: Record<string, string>) {
       if (m) return json({ encoding: 'base64', content: Buffer.from(blobs.get(m[1]!)!).toString('base64') });
       const body = req.postDataJSON() as Record<string, unknown>;
       if (path === '/git/blobs' && req.method() === 'POST')
-        return json({ sha: put((body['content'] as string) ?? '') }, 201); // the write probe
+        return json({ sha: put((body.content as string) ?? '') }, 201); // the write probe
       if (path === '/git/trees' && req.method() === 'POST') {
-        const t = new Map(trees.get(body['base_tree'] as string));
-        for (const e of body['tree'] as { path: string; content?: string; sha?: null }[]) {
+        const t = new Map(trees.get(body.base_tree as string));
+        for (const e of body.tree as { path: string; content?: string; sha?: null }[]) {
           if (e.sha === null) t.delete(e.path);
           else t.set(e.path, put(e.content!));
         }
@@ -87,11 +87,11 @@ function fakeGitHub(files: Record<string, string>) {
       }
       if (path === '/git/commits' && req.method() === 'POST') {
         const id = `c${commits.size}`;
-        commits.set(id, { tree: body['tree'] as string, message: body['message'] as string });
+        commits.set(id, { tree: body.tree as string, message: body.message as string });
         return json({ sha: id }, 201);
       }
       if (path === '/git/refs/heads/main' && req.method() === 'PATCH') {
-        branch = body['sha'] as string;
+        branch = body.sha as string;
         return json({ object: { sha: branch } });
       }
       return json({ message: 'Not Found' }, 404);
