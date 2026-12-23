@@ -3,7 +3,7 @@ import { freezeClock, FLOW_NOW } from '../.storybook/flow/clock';
 import { seedSampleData } from '../.storybook/flow/seed';
 import { replay, type Step } from '../.storybook/flow/steps';
 import { BROWSER_DIR, DATA_DIR_KEY, DEMO_KEY } from '../src/app/dataFolder';
-import { SETTINGS_KEY } from '../src/shared/settings';
+import { SETTINGS_KEY, setSettings } from '../src/shared/settings';
 
 const RealDate = Date;
 
@@ -53,15 +53,16 @@ describe('freezeClock', () => {
 });
 
 describe('seedSampleData', () => {
-  it('forgets what the app saved, keeps the settings, and opens the browser demo', () => {
+  it('forgets what the app saved, keeps the theme and hand settings, pins kg, and opens the browser demo', () => {
     localStorage.setItem(DEMO_KEY, '{}');
     localStorage.setItem('tallylift.date', '2026-12-01');
-    localStorage.setItem(SETTINGS_KEY, '{"theme":"dark"}');
+    setSettings({ theme: 'dark', units: 'imperial' }); // the settings store holds them, as the toolbar sets them
     localStorage.setItem('other', 'x');
     seedSampleData();
     expect(localStorage.getItem(DEMO_KEY)).toBeNull();
     expect(localStorage.getItem('tallylift.date')).toBeNull();
-    expect(localStorage.getItem(SETTINGS_KEY)).toBe('{"theme":"dark"}');
+    const settings = JSON.parse(localStorage.getItem(SETTINGS_KEY)!).state;
+    expect(settings).toMatchObject({ theme: 'dark', units: 'metric' });
     expect(localStorage.getItem('other')).toBe('x');
     expect(localStorage.getItem(DATA_DIR_KEY)).toBe(BROWSER_DIR);
   });
