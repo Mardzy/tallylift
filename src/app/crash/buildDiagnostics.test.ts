@@ -39,6 +39,27 @@ describe('buildDiagnostics', () => {
   });
 });
 
+describe('buildDiagnostics limits', () => {
+  it.each(['a', 'password', 'a-', '"'])('finishes quickly on 200 KB of %s', unit => {
+    const big = unit.repeat(Math.ceil(200_000 / unit.length));
+    const error = new Error(big);
+    error.stack = big;
+    const started = performance.now();
+    const text = buildDiagnostics({ ...base, error });
+    expect(performance.now() - started).toBeLessThan(1000);
+    expect(text).toContain('[truncated]');
+    expect(text.length).toBeLessThan(50_000);
+  });
+
+  it('shows a placeholder, never the raw value, when the stack is not a string', () => {
+    const error = new Error('boom');
+    (error as unknown as { stack: unknown }).stack = 5;
+    const text = buildDiagnostics({ ...base, error });
+    expect(text).toContain('[could not be shown safely]');
+    expect(text).toContain('Error: Error: boom');
+  });
+});
+
 describe('redactSecrets', () => {
   it.each([
     ['https://api.example.com/x?token=abc123def456', 'https://api.example.com/x?token=[removed]'],
@@ -56,6 +77,12 @@ describe('redactSecrets', () => {
     ['Authorization: Basic YWI=', 'Authorization: [removed]'],
     ['sent Bearer abc123', 'sent [removed]'],
     ['https://user:p@ss@host.com/a', 'https://[removed]@host.com/a'],
+    ['{"password":"a\\"bsecret"}', '{"password":"[removed]"}'],
+    ["'token': 'it\\'s secret' ok", '\'token\': "[removed]" ok'],
+    ['password = "my pass word" rest', 'password = "[removed]" rest'],
+    ['secret="a b"; rest', 'secret="[removed]"; rest'],
+    ["key='a b' z", 'key="[removed]" z'],
+    ['Authorization: Digest username="u", response="RESP123"', 'Authorization: [removed]'],
     ['at Object.key (file.ts:1:1) on line 3', 'at Object.key (file.ts:1:1) on line 3'],
   ])('hides the secret in %s', (input, expected) => {
     expect(redactSecrets(input)).toBe(expected);
