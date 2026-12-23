@@ -127,6 +127,16 @@ export const SHOTS: Shot[] = [
     },
   },
   {
+    name: 'train-plan-sheet',
+    tag: '@train',
+    open: async page => {
+      await goto(page, 'today');
+      await page.getByRole('button', { name: 'More actions' }).click();
+      await page.getByRole('menuitem', { name: 'Plan a session' }).click();
+      await expect(page.getByRole('dialog', { name: 'Plan a session' })).toBeVisible();
+    },
+  },
+  {
     name: 'train-upcoming-sheet',
     tag: '@train',
     open: async page => {
