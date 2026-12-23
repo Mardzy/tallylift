@@ -106,6 +106,16 @@ export const SHOTS: Shot[] = [
   },
   { name: 'quick-add', tag: '@train', open: go('profile/quick-add') },
   { name: 'log-workout', tag: '@train', open: go('oneoff') },
+  { name: 'add-activity', tag: '@train', open: go('activity') },
+  {
+    name: 'add-activity-problems',
+    tag: '@train',
+    open: async page => {
+      await goto(page, 'activity');
+      await page.getByRole('button', { name: 'Save' }).click();
+      await expect(page.getByText('Give the activity a name')).toBeVisible();
+    },
+  },
   {
     name: 'log-workout-copied',
     tag: '@train',
