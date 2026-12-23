@@ -255,7 +255,8 @@ describe('API over any TrainingStore', () => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 10, 12) });
     try {
       const { body } = await handleApiRequest({ store: memory }, '/sessions');
-      expect(body).toMatchObject({ dates: ['2026-12-10'], errors: {} });
+      expect(body).toMatchObject({ dates: ['2026-12-10'], initialDate: '2026-12-10' });
+      expect((body as { errors: object }).errors).toEqual({});
     } finally {
       vi.useRealTimers();
     }
