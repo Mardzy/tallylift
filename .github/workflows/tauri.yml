@@ -3,6 +3,9 @@ name: tauri
 # job in check.yml, which runs on every PR so it can be required.
 # The Android check needs no SDK or NDK: it type-checks the Rust side, including the mobile entry point.
 # Only aarch64 is checked; `pnpm android:build` also targets armv7, i686 and x86_64, which this does not cover.
+# The `android-apk` job goes further and assembles a release APK (aarch64 only) signed with a throwaway key made on the
+# runner, so Gradle, manifest and signing mistakes show up in the PR. It uses no repository secrets; the real signing
+# happens in release.yml.
 on:
   pull_request:
     paths: [src-tauri/**, package.json, pnpm-lock.yaml, .github/workflows/tauri.yml]
@@ -35,3 +38,44 @@ jobs:
       - name: cargo check (Android, aarch64)
         working-directory: src-tauri
         run: cargo check --locked --target aarch64-linux-android
+  android-apk:
+    name: android-apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      # A key made on the runner, thrown away with it. Nothing here reads a repository secret.
+      - name: Make a throwaway signing key
+        run: |
+          keystore="$RUNNER_TEMP/throwaway.jks"
+          password="$(openssl rand -hex 16)"
+          keytool -genkeypair -keystore "$keystore" -storepass "$password" -keypass "$password" \
+            -alias throwaway -keyalg RSA -keysize 2048 -validity 1 -dname "CN=TallyLift CI throwaway"
+          echo "::add-mask::$password"
+          {
+            echo "ANDROID_KEYSTORE_PATH=$keystore"
+            echo "ANDROID_KEYSTORE_PASSWORD=$password"
+            echo "ANDROID_KEY_ALIAS=throwaway"
+            echo "ANDROID_KEY_PASSWORD=$password"
+          } >> "$GITHUB_ENV"
+      - name: Build the release APK (aarch64)
+        run: |
+          export NDK_HOME="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}"
+          pnpm android:build --target aarch64
+      - name: Check the APK is signed
+        run: |
+          apk="$(find src-tauri/gen/android/app/build/outputs/apk -name '*-release.apk' | head -n 1)"
+          [ -n "$apk" ] || { echo "::error::No release APK was built"; exit 1; }
+          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)"
+          "$apksigner" verify --print-certs "$apk"
