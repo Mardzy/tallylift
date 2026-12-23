@@ -17,6 +17,7 @@ const useScrollStyles = makeResetStyles({
   maxHeight: splitCardMaxHeight,
   overflowY: 'auto',
   overscrollBehavior: 'contain',
+  overflowWrap: 'anywhere',
 });
 
 const useSessionStyles = makeResetStyles({

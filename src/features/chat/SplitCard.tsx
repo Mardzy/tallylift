@@ -11,7 +11,8 @@ type Proposal = Extract<ChatItem, { kind: 'proposal' }>;
 /**
  * A new split (#178): the confirm card (#176) with every session, its exercises with sets × reps, and the rotation.
  * Apply also makes today the first session and moves the current split to Saved splits, which the card says. Inside a
- * 20-write overflow card (`write_cap`) a split is listed by its title only. A long split scrolls inside the card, so Start this split and Cancel stay in view. Nothing is written until Apply.
+ * 20-write overflow card (`write_cap`) a split is listed by its title only. A long split scrolls inside the card, so
+ * Start this split and Cancel stay in view. Nothing is written until Apply.
  */
 export function SplitCard({ item, className }: { item: Proposal; className?: string }) {
   const classes = useSplitCardStyles();

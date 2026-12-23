@@ -55,7 +55,7 @@ describe('SplitCard', () => {
     expect(screen.getByText('Lift often')).toBeTruthy();
     expect(screen.getByText('Heavy')).toBeTruthy();
     expect(
-      screen.getByText(/Today becomes A unless you have logged a set today. Your current split goes to Saved splits./),
+      screen.getByText(/Today becomes A unless you have logged a set today. Any current split goes to Saved splits./),
     ).toBeTruthy();
   });
 

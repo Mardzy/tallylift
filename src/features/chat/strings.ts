@@ -160,8 +160,8 @@ export const splitCardStrings = {
   /** What Apply also does besides starting the split. */
   alsoDoes: ({ first }: { first: string }) =>
     first
-      ? `Today becomes ${first} unless you have logged a set today. Your current split goes to Saved splits.`
-      : 'Your current split goes to Saved splits.',
+      ? `Today becomes ${first} unless you have logged a set today. Any current split goes to Saved splits.`
+      : 'Any current split goes to Saved splits.',
   rotationJoin: ' → ',
   bodyweight: 'bodyweight',
   /** The action line after Apply. */
