@@ -41,6 +41,22 @@ describe('buildDiagnostics', () => {
 
 describe('redactSecrets', () => {
   it.each([
+    ['https://api.example.com/x?token=abc123def456', 'https://api.example.com/x?token=[removed]'],
+    ['access_token=abc123 failed', 'access_token=[removed] failed'],
+    ['?api-key=abc123&x=1', '?api-key=[removed]&x=1'],
+    ['password=hunter2', 'password=[removed]'],
+    ['https://user:s3cret@github.com/a/b.git', 'https://[removed]@github.com/a/b.git'],
+    ['Authorization: Basic dXNlcjpwYXNzd29yZDEyMzQ1', 'Authorization: [removed]'],
+  ])('hides the secret in %s', (input, expected) => {
+    expect(redactSecrets(input)).toBe(expected);
+  });
+
+  it('hides a secret in the route too', () => {
+    const text = buildDiagnostics({ ...base, route: '#/sync?token=abc123', error: new Error('x') });
+    expect(text).toContain('Route: #/sync?token=[removed]');
+  });
+
+  it.each([
     'ghp_abcdefghijklmnopqrstuvwxyz0123456789',
     'sk-ant-abcdefghijklmnopqrstuv',
     'Bearer abcdefghijklmnopqrstuvwxyz',

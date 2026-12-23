@@ -26,6 +26,23 @@ describe('useCrashScreenState', () => {
     expect(writeText).toHaveBeenCalledWith(result.current.diagnostics);
   });
 
+  it('reports a copy when the Clipboard API is missing', () => {
+    Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
+    const { result } = renderHook(() => useCrashScreenState(error));
+    act(() => result.current.copy());
+    expect(result.current.copyStatus).toBe('failed');
+  });
+
+  it('reports a copy that throws at once', () => {
+    const writeText = vi.fn(() => {
+      throw new Error('not allowed');
+    });
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const { result } = renderHook(() => useCrashScreenState(error));
+    act(() => result.current.copy());
+    expect(result.current.copyStatus).toBe('failed');
+  });
+
   it('reports a refused copy', async () => {
     const writeText = vi.fn().mockRejectedValue(new Error('denied'));
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });

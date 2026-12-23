@@ -23,6 +23,12 @@ describe('CrashScreen', () => {
     expect(screen.getByRole('link', { name: strings.report }).getAttribute('href')).toBe(ISSUES_URL);
   });
 
+  it('moves focus to the heading and lets the keyboard scroll the diagnostics', () => {
+    wrap(new Error('boom'));
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: strings.title }));
+    expect(screen.getByRole('region', { name: strings.diagnosticsLabel }).tabIndex).toBe(0);
+  });
+
   it('shows the diagnostics, with the error and no file contents', () => {
     wrap(new Error('boom'));
     const text = screen.getByLabelText(strings.diagnosticsLabel).textContent ?? '';

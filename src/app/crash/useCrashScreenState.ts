@@ -13,6 +13,8 @@ export interface CrashScreenState {
   copyStatus: CopyStatus;
   copy: () => void;
   reload: () => void;
+  /** Put on the heading: focus moves there when the crash screen appears. */
+  headingRef: React.RefObject<HTMLHeadingElement | null>;
 }
 
 /** The crash screen's diagnostics text, the copy and reload actions, and whether the last copy worked. */
@@ -30,13 +32,21 @@ export function useCrashScreenState(error: Error): CrashScreenState {
   );
 
   const copy = React.useCallback(() => {
-    navigator.clipboard.writeText(diagnostics).then(
-      () => setCopyStatus('copied'),
-      () => setCopyStatus('failed'),
-    );
+    // The Clipboard API is missing outside secure contexts and in some WebViews, and may throw at once or reject.
+    try {
+      navigator.clipboard.writeText(diagnostics).then(
+        () => setCopyStatus('copied'),
+        () => setCopyStatus('failed'),
+      );
+    } catch {
+      setCopyStatus('failed');
+    }
   }, [diagnostics]);
+
+  const headingRef = React.useRef<HTMLHeadingElement>(null);
+  React.useEffect(() => headingRef.current?.focus(), []);
 
   const reload = React.useCallback(() => window.location.reload(), []);
 
-  return { diagnostics, copyStatus, copy, reload };
+  return { diagnostics, copyStatus, copy, reload, headingRef };
 }
