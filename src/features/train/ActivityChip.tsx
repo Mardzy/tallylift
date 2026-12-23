@@ -10,7 +10,11 @@ export function ActivityChip({ index }: { index: number }) {
   const pick = React.useCallback(() => activity && onPick(activity), [activity, onPick]);
   if (!activity) return null;
   return (
-    <Button appearance="outline" aria-label={strings.addActivity.chip(activity.name, activity.minutes)} onClick={pick}>
+    <Button
+      appearance="outline"
+      aria-label={strings.addActivity.chip({ name: activity.name, minutes: activity.minutes })}
+      onClick={pick}
+    >
       {activity.name}
     </Button>
   );
