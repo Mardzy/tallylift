@@ -231,6 +231,15 @@ export const SHOTS: Shot[] = [
   { name: 'more', key: true, tag: '@shell', open: go('more'), skipFrom: 1024 },
   { name: 'about', key: true, tag: '@shell', open: go('more/about') },
   {
+    name: 'about-licences',
+    tag: '@shell',
+    open: async page => {
+      await goto(page, 'more/about/licences');
+      // The screen is a lazy chunk: wait for it before the picture is taken.
+      await expect(page.getByRole('heading', { name: 'Open-source licences' })).toBeVisible();
+    },
+  },
+  {
     name: 'crash',
     key: true,
     tag: '@shell',
