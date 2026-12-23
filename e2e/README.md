@@ -104,7 +104,7 @@ otherwise reports as `aria-hidden-focus` on every screen.
 shrinks: an entry that no longer fires fails the run ("remove it from known.ts"). To fix one, fix the screen and delete
 its line. Add a screen to `SHOTS` and both specs pick it up; a new screen that fails must be fixed, not listed. An entry is per rule and screen, not per element: a second offending element on a listed screen stays hidden until the entry is removed, so fix a listed screen's problems together. The spec also checks that every entry names a screen that is still scanned.
 
-In CI this runs as an advisory step of the `visual (phone)` job (no extra job). axe finds roughly a third to half of
+In CI this runs as a required step of the `visual (phone)` job (no extra job). axe finds roughly a third to half of
 WCAG problems: keyboard order and screen-reader wording still need a manual pass, and the states the visual spec
 doesn't open (confirm dialogs, toasts, the log-set sheet) are not scanned.
 
