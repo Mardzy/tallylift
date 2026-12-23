@@ -15,8 +15,23 @@ const V1 = `Signer #1 certificate DN: CN=TallyLift\nSigner #1 certificate SHA-25
 describe('signerDigests', () => {
   it('reads a v2-only APK', () => expect(signerDigests(V2_ONLY)).toEqual([DIGEST]));
   it('reads a v1 APK', () => expect(signerDigests(V1)).toEqual([DIGEST]));
-  it('counts one key signing under several schemes once', () =>
-    expect(signerDigests(`${V1}${V2_ONLY}V3 Signer: certificate SHA-256 digest: ${DIGEST}\n`)).toEqual([DIGEST]));
+  it('reads v1, v2 and v3 lines of one key', () =>
+    expect(signerDigests(`${V1}${V2_ONLY}V3 Signer: certificate SHA-256 digest: ${DIGEST}\n`)).toEqual([
+      DIGEST,
+      DIGEST,
+      DIGEST,
+    ]));
+  it('reads every digest line whatever its label', () => {
+    const other = 'ab'.repeat(32);
+    const out = [
+      `V2 Signer #1: certificate SHA-256 digest: ${DIGEST}`,
+      `V2 Signer #2: certificate SHA-256 digest: ${other}`,
+      `V3.1 Signer (minSdkVersion=33, maxSdkVersion=2147483647): certificate SHA-256 digest: ${DIGEST}`,
+      `Signer (minSdkVersion=24): certificate SHA-256 digest: ${DIGEST}`,
+    ].join('\n');
+    expect(signerDigests(out)).toEqual([DIGEST, other, DIGEST, DIGEST]);
+  });
+  it('reads CRLF output', () => expect(signerDigests(V2_ONLY.replaceAll('\n', '\r\n'))).toEqual([DIGEST]));
   it('reads nothing from other lines', () => expect(signerDigests('Verified using v2 scheme: true\n')).toEqual([]));
 });
 
@@ -29,5 +44,18 @@ describe('signerProblem', () => {
     expect(
       signerProblem(`${V1}V2 Signer: certificate SHA-256 digest: ${'ab'.repeat(32)}\n`, FINGERPRINT),
     ).toBeDefined());
+  it('rejects a second signer under an unknown label', () =>
+    expect(
+      signerProblem(`${V2_ONLY}Weird #2 certificate SHA-256 digest: ${'ab'.repeat(32)}\n`, FINGERPRINT),
+    ).toBeDefined());
+  it('rejects a digest line that cannot be read', () =>
+    expect(signerProblem(`${V2_ONLY}Signer #2 certificate SHA-256 digest: <none>\n`, FINGERPRINT)).toBeDefined());
+  it('accepts V3.1 and unprefixed range labels of the expected key', () =>
+    expect(
+      signerProblem(
+        `V3.1 Signer (minSdkVersion=33, maxSdkVersion=99): certificate SHA-256 digest: ${DIGEST}\nSigner (minSdkVersion=24): certificate SHA-256 digest: ${DIGEST}\n`,
+        FINGERPRINT,
+      ),
+    ).toBeUndefined());
   it('rejects output with no certificate', () => expect(signerProblem('', FINGERPRINT)).toContain("signed with ''"));
 });

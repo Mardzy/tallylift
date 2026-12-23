@@ -3,28 +3,25 @@
 import { readFileSync } from 'node:fs';
 
 /**
- * The distinct signing certificate SHA-256 digests in `apksigner verify --print-certs` output, lowercase.
- * apksigner labels them `Signer #1 certificate ...` for a v1 (JAR) signature and `V2 Signer: certificate ...` /
- * `V3 Signer: certificate ...` for the newer schemes, so a v2/v3-only APK has no `Signer #n` line. The same key
- * signs under several schemes, hence distinct.
+ * The signing certificate SHA-256 digests in `apksigner verify --print-certs` output, lowercase, one per
+ * `certificate SHA-256 digest` line whatever its label (`Signer #1`, `V2 Signer: `, `V3.1 Signer (minSdkVersion=33, ...)`,
+ * `Signer (minSdkVersion=...)`). A line whose value is not a hex digest is kept as-is, so it can never match the pin.
+ * One key signs under several schemes, so equal digests are the same signer; callers compare the distinct ones.
  */
 export function signerDigests(output: string): string[] {
-  const digests = new Set<string>();
+  const digests: string[] = [];
   for (const line of output.split(/\r?\n/)) {
-    const match =
-      /^(?:Signer #\d+|V\d+(?:\.\d+)? Signer(?: \(minSdkVersion=\d+[^)]*\))?)(?: #\d+)?:? certificate SHA-256 digest:\s*([0-9a-fA-F:]+)\s*$/.exec(
-        line,
-      );
-    if (match?.[1]) digests.add(match[1].replaceAll(':', '').toLowerCase());
+    const match = /certificate SHA-256 digest:\s*(.*?)\s*$/.exec(line);
+    if (match?.[1] !== undefined) digests.push(match[1].replaceAll(':', '').toLowerCase());
   }
-  return [...digests];
+  return digests;
 }
 
 const normalise = (fingerprint: string): string => fingerprint.replace(/[\s:]/g, '').toLowerCase();
 
 /** An error message, or undefined when exactly one certificate signs the APK and it is the expected one. */
 export function signerProblem(output: string, expected: string): string | undefined {
-  const digests = signerDigests(output);
+  const digests = [...new Set(signerDigests(output))];
   const want = normalise(expected);
   if (digests.length === 1 && digests[0] === want) return undefined;
   return `The APK is signed with '${digests.join(',')}', expected '${want}'.`;
