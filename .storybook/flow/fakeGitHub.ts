@@ -1,0 +1,139 @@
+import { gitBlobSha, toBase64 } from '../../lib/store/git-sha';
+
+/**
+ * Just enough of the GitHub REST API for the sync flow stories: one repository (`me/training`), one branch (`main`)
+ * and the git data endpoints the sync uses. The same fake as `e2e/github-sync.spec.ts`, but answering `fetch` in the
+ * page, since a story cannot use Playwright's `page.route`. It holds made-up files only.
+ */
+export const REPO = 'me/training';
+/** A token the fake accepts; any other fine-grained token is refused with 401, and a classic one by the app itself. */
+export const GOOD_TOKEN = 'github_pat_story';
+
+export const FAKE_FILES: Record<string, string> = {
+  '.coach.json': '{ "schema": 1, "units": "kg", "default_athlete": "me", "athletes": { "me": { "name": "Me" } } }\n',
+  'exercises.md': '| Exercise | Aliases |\n|---|---|\n| Bench Press | bench |\n',
+};
+
+type Tree = Map<string, string>;
+
+export interface FakeGitHub {
+  /** Commits made on the branch so far, oldest first (the first is the repository's own). */
+  commits: () => { message: string }[];
+  /** While true every request fails as if the network were down. */
+  down: boolean;
+  /** Someone else commits to the branch (a coach chat, another phone): a file's new text, or null to delete it. */
+  external: (changes: Record<string, string | null>) => Promise<void>;
+  /** A file's text on the branch now. */
+  file: (path: string) => string | undefined;
+}
+
+/** Whatever the story's steps need to reach the fake: set while the decorator has it installed. */
+export let fakeGitHub: FakeGitHub | null = null;
+
+const json = (payload: unknown, status = 200) =>
+  new Response(JSON.stringify(payload), { status, headers: { 'content-type': 'application/json' } });
+
+/**
+ * Put the fake in front of `fetch` for `https://api.github.com/repos/me/training`; every other request goes to the real
+ * `fetch`. Returns the undo, which puts the real `fetch` back and forgets the fake.
+ */
+export function installFakeGitHub(files: Record<string, string> = FAKE_FILES): () => void {
+  const blobs = new Map<string, string>();
+  const trees = new Map<string, Tree>();
+  const commits = new Map<string, { tree: string; message: string }>();
+  let branch = 'c0';
+  let seeded = false;
+  const put = async (text: string) => {
+    const sha = await gitBlobSha(text);
+    blobs.set(sha, text);
+    return sha;
+  };
+  const makeTree = (entries: Tree) => {
+    const id = `tree${trees.size + 1}`;
+    trees.set(id, entries);
+    return id;
+  };
+  const seed = async () => {
+    if (seeded) return;
+    seeded = true;
+    const first: Tree = new Map();
+    for (const [path, text] of Object.entries(files)) first.set(path, await put(text));
+    commits.set(branch, { tree: makeTree(first), message: 'initial' });
+  };
+  const head = () => commits.get(branch)!;
+
+  const gh: FakeGitHub = {
+    commits: () => [...commits.values()],
+    down: false,
+    async external(changes) {
+      await seed();
+      const t = new Map(trees.get(head().tree));
+      for (const [path, text] of Object.entries(changes)) {
+        if (text === null) t.delete(path);
+        else t.set(path, await put(text));
+      }
+      const id = `c${commits.size}`;
+      commits.set(id, { tree: makeTree(t), message: 'elsewhere' });
+      branch = id;
+    },
+    file: path => blobs.get(trees.get(head().tree)?.get(path) ?? ''),
+  };
+
+  async function handle(request: Request): Promise<Response> {
+    if (gh.down) throw new TypeError('Failed to fetch');
+    if (request.headers.get('authorization') !== `Bearer ${GOOD_TOKEN}`)
+      return json({ message: 'Bad credentials' }, 401);
+    await seed();
+    const path = new URL(request.url).pathname.replace(`/repos/${REPO}`, '');
+    const method = request.method;
+    if (path === '') return json({ permissions: { push: true } });
+    if (path === '/branches/main') return json({ name: 'main' });
+    if (path === '/git/ref/heads/main') return json({ object: { sha: branch } });
+    let m = /^\/git\/commits\/(\w+)$/.exec(path);
+    if (m) return json({ tree: { sha: commits.get(m[1]!)!.tree } });
+    m = /^\/git\/trees\/(\w+)$/.exec(path);
+    if (m)
+      return json({
+        truncated: false,
+        tree: [...trees.get(m[1]!)!].map(([p, sha]) => ({ path: p, type: 'blob', sha })),
+      });
+    m = /^\/git\/blobs\/(\w+)$/.exec(path);
+    if (m) return json({ encoding: 'base64', content: toBase64(blobs.get(m[1]!)!) });
+    const body = method === 'GET' ? {} : ((await request.json()) as Record<string, unknown>);
+    if (path === '/git/blobs' && method === 'POST')
+      return json({ sha: await put((body.content as string) ?? '') }, 201); // the write probe
+    if (path === '/git/trees' && method === 'POST') {
+      const t = new Map(trees.get(body.base_tree as string));
+      for (const e of body.tree as { path: string; content?: string; sha?: null }[]) {
+        if (e.sha === null) t.delete(e.path);
+        else t.set(e.path, await put(e.content!));
+      }
+      return json({ sha: makeTree(t) }, 201);
+    }
+    if (path === '/git/commits' && method === 'POST') {
+      const id = `c${commits.size}`;
+      commits.set(id, { tree: body.tree as string, message: body.message as string });
+      return json({ sha: id }, 201);
+    }
+    if (path === '/git/refs/heads/main' && method === 'PATCH') {
+      branch = body.sha as string;
+      return json({ object: { sha: branch } });
+    }
+    return json({ message: 'Not Found' }, 404);
+  }
+
+  const real = window.fetch;
+  const bound = real.bind(window);
+  const ours: typeof fetch = (input, init) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+    return url.startsWith(`https://api.github.com/repos/${REPO}`)
+      ? handle(new Request(input, init))
+      : bound(input, init);
+  };
+  window.fetch = ours;
+  fakeGitHub = gh;
+  return () => {
+    if (window.fetch === ours) window.fetch = real;
+    if (fakeGitHub === gh) fakeGitHub = null;
+  };
+}

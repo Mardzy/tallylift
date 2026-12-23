@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AppProviders } from '../../src/app/AppProviders';
 import { Shell } from '../../src/app/shell';
 import { freezeClock } from './clock';
-import { seedSampleData } from './seed';
+import { seedConnected, seedSampleData, seedWelcome } from './seed';
 
 /** Run `setup` once, during the first render of this story, before any child mounts; `key` remounts it per story. */
 function useOnce(setup: () => void) {
@@ -12,6 +12,16 @@ function useOnce(setup: () => void) {
 
 function SampleData({ children }: { children: React.ReactNode }) {
   useOnce(seedSampleData);
+  return <>{children}</>;
+}
+
+function Welcome({ children }: { children: React.ReactNode }) {
+  useOnce(seedWelcome);
+  return <>{children}</>;
+}
+
+function Connected({ children }: { children: React.ReactNode }) {
+  useOnce(seedConnected);
   return <>{children}</>;
 }
 
@@ -36,6 +46,20 @@ export const withSampleData: Decorator = (Story, context) => (
   <SampleData key={context.id}>
     <Story />
   </SampleData>
+);
+
+/** Each story starts on a device that has never run the app: the welcome screen, no data folder, no GitHub. */
+export const withWelcome: Decorator = (Story, context) => (
+  <Welcome key={context.id}>
+    <Story />
+  </Welcome>
+);
+
+/** Each story starts on a device already synced with the fake GitHub repository `me/training`. */
+export const withConnected: Decorator = (Story, context) => (
+  <Connected key={context.id}>
+    <Story />
+  </Connected>
 );
 
 /** Time stands at 2026-12-11 09:00, the sample data's planned day, until the story unmounts. */
@@ -82,3 +106,19 @@ export const flowDecoratorsWith = (...extra: Decorator[]): Decorator[] => [
 
 /** Full-bleed, and the story is a flow, so the stories spec and the docs page leave it out. */
 export const flowParameters = { layout: 'fullscreen', docs: { disable: true } } as const;
+
+/** `flowDecoratorsWith(...extra)` for a story that starts on the welcome screen instead of the sample data. */
+export const welcomeDecoratorsWith = (...extra: Decorator[]): Decorator[] => [
+  withAppShell,
+  ...extra,
+  withFrozenClock,
+  withWelcome,
+];
+
+/** `welcomeDecoratorsWith` for a story that starts already connected to the fake GitHub repository. */
+export const connectedDecoratorsWith = (...extra: Decorator[]): Decorator[] => [
+  withAppShell,
+  ...extra,
+  withFrozenClock,
+  withConnected,
+];
