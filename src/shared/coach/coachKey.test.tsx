@@ -111,4 +111,33 @@ describe('the coach key', () => {
       vi.useRealTimers();
     }
   });
+
+  it('says error, not loading, when a save fails while the first read is still pending', async () => {
+    vi.spyOn(getSecretStore(), 'get').mockReturnValueOnce(new Promise(vi.fn()));
+    void loadCoachKey();
+    const set = vi.spyOn(getSecretStore(), 'set').mockRejectedValueOnce(new Error('locked'));
+    await expect(saveKey('sk-ant-new')).rejects.toThrow();
+    set.mockRestore();
+    expect(useCoachStore.getState().keyStatus).toBe('error');
+  });
+
+  it('keeps what the person did when it comes in while the migration write is in flight', async () => {
+    localStorage.setItem(COACH_KEY, JSON.stringify({ state: { apiKey: 'sk-ant-old' }, version: 1 }));
+    const store = getSecretStore();
+    const realSet = store.set.bind(store);
+    let land: () => void = vi.fn();
+    const set = vi
+      .spyOn(store, 'set')
+      .mockImplementationOnce(
+        (key, value) => new Promise(r => (land = () => void realSet(key, value).then(() => r()))),
+      );
+    const loading = loadCoachKey();
+    await vi.waitFor(() => expect(set).toHaveBeenCalled());
+    await removeKey();
+    land();
+    await loading;
+    set.mockRestore();
+    expect(await store.get('anthropicKey')).toBeNull();
+    expect(getApiKey()).toBeNull();
+  });
 });
