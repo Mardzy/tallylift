@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { DISCLAIMER_VERSION } from "../src/shared/storage/disclaimerAck";
 import { more, heading, startSample, clearErrors, appHooks } from "./helpers";
 
 // Silo: Profile, settings and units. Run alone with `pnpm e2e --grep @profile`.
@@ -134,7 +135,7 @@ test.describe("Profile, settings and units", { tag: "@profile" }, () => {
       await dialog.getByRole("button", { name: "I understand" }).click();
       await expect(dialog).toBeHidden();
       const ack = JSON.parse((await page.evaluate(() => localStorage.getItem("tallylift.disclaimer")))!) as { version: number };
-      expect(ack.version).toBe(1);
+      expect(ack.version).toBe(DISCLAIMER_VERSION);
     });
 
     test("on the sample data, Settings shows Reset and Stop and no folder row", async ({ page }) => {
