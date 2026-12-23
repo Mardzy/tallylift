@@ -1,6 +1,7 @@
 name: release
 # A v*.*.* tag builds the signed universal APK and publishes it as a GitHub Release, then the `macos` job adds the
-# signed, notarized, stapled universal dmg to that release (docs/releasing.md).
+# signed, notarized, stapled universal dmg, plus the signed updater tarball (.app.tar.gz and .sig), to that release
+# (docs/releasing.md).
 # workflow_dispatch is the dry run: it builds and signs the same files and uploads them as workflow artifacts, and
 # publishes nothing. The signing secrets live in the `release` environment; the Android secrets are read only by the
 # `release` job and the Apple secrets only by the `macos` job.
@@ -187,6 +188,14 @@ jobs:
             exit 1
           fi
           echo "NOTARY_MODE=$mode" >> "$GITHUB_ENV"
+      - name: Refuse a release with the placeholder updater public key
+        if: github.ref_type == 'tag'
+        run: |
+          # tauri.macos.conf.json (PR 594) holds the updater public key. A release built with the placeholder could never update.
+          if [ -f src-tauri/tauri.macos.conf.json ] && grep -q REPLACE_WITH_UPDATER_PUBLIC_KEY src-tauri/tauri.macos.conf.json; then
+            echo "::error title=Updater public key is a placeholder::src-tauri/tauri.macos.conf.json still has REPLACE_WITH_UPDATER_PUBLIC_KEY. Put the public key from #516 there, merge it, then tag again (docs/releasing.md)."
+            exit 1
+          fi
       - name: Import the certificate into a temporary keychain
         env:
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}

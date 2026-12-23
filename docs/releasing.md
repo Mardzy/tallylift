@@ -123,8 +123,8 @@ Actions > Variables), or change the default in `release.yml`.
 
 The `macos` job (runner `macos-14`) builds one universal (Apple silicon and Intel) app, signs it with a Developer ID
 Application certificate and the hardened runtime, has Apple notarize it, staples the ticket, wraps it in a dmg, signs,
-notarizes and staples the dmg too, and uploads `TallyLift-<version>-universal.dmg` plus its `.sha256`. On a tag run it
-adds them to the release the Android job made (so it starts only after that job succeeds). A dry run builds it on its own
+notarizes and staples the dmg too, and uploads `TallyLift-<version>-universal.dmg` plus its `.sha256`, and the updater
+tarball `TallyLift-<version>-universal.app.tar.gz` plus its `.sig`. On a tag run it adds them to the release the Android job made (so it starts only after that job succeeds). A dry run builds it on its own
 and uploads it as the artifact `TallyLift-<version>-mac-dry-run`, kept 1 day, and publishes nothing.
 
 > **Status: written but never run.** The Apple secrets (#515) did not exist when this was written, so nothing here has
@@ -188,5 +188,7 @@ release exists, the release has an APK but no dmg: re-run only the failed job (t
 
 No entitlements file: the app is not sandboxed and the system web view needs none under the hardened runtime. If the
 first run shows a crash or a blocked feature, add `src-tauri/entitlements.plist` and `bundle.macOS.entitlements`. The
-in-app updater signing key (#516) is separate and not used here. A Homebrew cask can point at the release dmg and its
+in-app updater (#518) reads the tarball and `.sig`; the job signs them with the updater key (#516) and, on a tag run,
+refuses to go on while `src-tauri/tauri.macos.conf.json` still holds the placeholder public key
+`REPLACE_WITH_UPDATER_PUBLIC_KEY`. A dry run does not check that. A Homebrew cask can point at the release dmg and its
 checksum once a signed release exists.
