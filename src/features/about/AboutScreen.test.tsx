@@ -1,9 +1,14 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, render as plainRender, screen } from '@testing-library/react';
+import type * as React from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import pkg from '../../../package.json';
 import { AboutScreen } from './AboutScreen';
 
 afterEach(cleanup);
+
+const render = (ui: React.ReactElement) =>
+  plainRender(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>);
 
 describe('AboutScreen', () => {
   it('has Back to its parent when it is given one', () => {
