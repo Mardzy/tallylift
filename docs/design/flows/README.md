@@ -88,7 +88,7 @@ Entry, steps, branches and exit for each journey, as drawn in the prototype.
 | First run: GitHub or a folder | #48, #55 | Start | Repo, branch, token; connecting | Classic token refused; desktop folder without coach plugin data | Train |
 | Log today's workout | #49 | Train | Inline entry, Log set, Undo, rest timer, AMRAP set 3, extra set, Next | Tap a logged set to edit or delete; Mark exercise done | Workout done, then Results |
 | Different session, one-off, past day | #49 | Train | Up next, session picker, `…` menu, Log a workout, week strip | Different session blocked once sets are logged | Results day, or back to Train |
-| Results and a review | #50 | Results | Done day, edit a set, not-done day, weekly review | Log it now | Back to Results |
+| Results and a review | #50 | Results | Done day, edit a set, not-done day, weekly review. Stories: `flows-results--see-the-list`, `--open-a-done-day`, `--edit-a-set`, `--open-a-day-not-done`, `--open-the-weekly-review` | Log it now | Back to Results |
 | Splits | #51 | More | Splits, session, slot, edit split, pause, saved split | New session, remove (confirm), popular, Build a new split (confirm) | Train paused with Resume, or the builder |
 | Exercise library | #52 | More | Search, Filter sheet, detail, new or edit | No results; archive | Back to the list |
 | Profile | #53 | More | Profile, bodyweight entry, measurements, edit | Imperial height in feet and inches; validation errors | Back to Profile |
