@@ -22,12 +22,7 @@ export function SplitCard({ template }: { template: Template }) {
       </AccordionHeader>
       <AccordionPanel>
         <SplitGuide guide={template.guide} />
-        <Button
-          appearance="primary"
-          className={classes.select}
-          aria-label={strings.select({ name: template.name })}
-          onClick={select}
-        >
+        <Button appearance="primary" className={classes.select} onClick={select}>
           {strings.select({ name: template.name })}
         </Button>
       </AccordionPanel>

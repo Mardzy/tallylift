@@ -13,6 +13,7 @@ export function PopularBody() {
   const classes = usePopularStyles({ mirrored });
   return (
     <main>
+      {/* No backHref yet: the shell still shows its own back bar for this route. When first-run routes become `titled`, pass backHref and backLabel here, as the other titled screens do. */}
       <TitleBar title={strings.title} mirrored={mirrored} />
       <div className={classes.root}>
         <Body1 className={classes.lead}>{strings.lead}</Body1>
