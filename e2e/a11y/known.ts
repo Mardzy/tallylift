@@ -30,12 +30,8 @@ export const KNOWN: Record<string, string> = {
   // region: content outside a landmark.
   'region popular-splits dark-left': '#41',
   'region popular-splits light': '#41',
-  'region session-form dark-left': '#41',
-  'region session-form light': '#41',
   'region slot-form dark-left': '#41',
   'region slot-form light': '#41',
-  'region split-session dark-left': '#41',
-  'region split-session light': '#41',
   'region wizard dark-left': '#41',
   'region wizard light': '#41',
   'region wizard-check dark-left': '#41',

@@ -6,7 +6,7 @@ Both run the real UI in Chromium (touch) against the browser demo's sample data 
 
 | Command | What |
 |---|---|
-| `pnpm e2e` | Behaviour: every spec below, at 390 px wide (some tests switch to 360 px) |
+| `pnpm e2e` | Behaviour: every spec below, at 390 px wide (some tests switch to 360 px). Not the accessibility scan in `a11y/` (`pnpm a11y`) |
 | `pnpm e2e --grep @train` | One silo only |
 | `pnpm visual` | Looks: screenshots compared with the baselines in `visual/__screenshots__/`, at every size |
 | `pnpm a11y` | Accessibility: axe-core on every screen the visual spec opens, in both modes, at phone size (below) |
@@ -102,7 +102,7 @@ otherwise reports as `aria-hidden-focus` on every screen.
 
 `a11y/known.ts` lists today's violations as `<rule> <screen> <mode>` with the issue that removes them. The list only
 shrinks: an entry that no longer fires fails the run ("remove it from known.ts"). To fix one, fix the screen and delete
-its line. Add a screen to `SHOTS` and both specs pick it up; a new screen that fails must be fixed, not listed.
+its line. Add a screen to `SHOTS` and both specs pick it up; a new screen that fails must be fixed, not listed. An entry is per rule and screen, not per element: a second offending element on a listed screen stays hidden until the entry is removed, so fix a listed screen's problems together. The spec also checks that every entry names a screen that is still scanned.
 
 In CI this runs as an advisory step of the `visual (phone)` job (no extra job). axe finds roughly a third to half of
 WCAG problems: keyboard order and screen-reader wording still need a manual pass, and the states the visual spec

@@ -3,7 +3,7 @@
 // project's grep in playwright.config.ts), which between them use every layout and sheet style.
 // Baselines live in e2e/visual/__screenshots__/<size>/ and are made on Linux in the Playwright Docker image
 // (the "update screenshots" workflow), never on a Mac: font rendering differs between systems.
-// The screens themselves are in screens.ts, shared with the accessibility spec.
+// The screens themselves (SHOTS: add a new screen there, not here) are in screens.ts, shared with the accessibility spec.
 import { expect, test } from '@playwright/test';
 import { fitWindowToPage, heading, startSample } from '../helpers';
 import { HIDE_VIEWPORT_SCROLLBAR, MODES, NOW, parkPointer, SHOTS, tags } from './screens';

@@ -53,6 +53,15 @@ const scan = async (page: Parameters<Parameters<typeof test>[2]>[0]['page'], scr
   expect(problems, problems.join('\n')).toEqual([]);
 };
 
+test('known.ts lists only screens and modes that are scanned', () => {
+  const screens = new Set(['welcome', 'start-choice', ...SHOTS.map(s => s.name)]);
+  const stale = Object.keys(KNOWN).filter(key => {
+    const [, screen = '', mode = ''] = key.split(' ');
+    return !screens.has(screen) || !(mode in MODES);
+  });
+  expect(stale, 'remove these from e2e/a11y/known.ts: their screen is no longer scanned').toEqual([]);
+});
+
 for (const [mode, settings] of Object.entries(MODES)) {
   test.describe(mode, () => {
     test.beforeEach(async ({ page }) => {
