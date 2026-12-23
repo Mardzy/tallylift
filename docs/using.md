@@ -71,7 +71,7 @@ and offline.
 
 - **You bring your own key.** The AI coach is Claude, called with your own Anthropic API key. You pay Anthropic for each
   message, pay as you go from prepaid credits. It is not part of a Claude Pro or Max subscription.
-- **To get a key:** in **More > AI coach > Set up the AI coach** open **How to get one**: make a Claude Console account,
+- **To get a key:** tap **More > AI coach > Set up the AI coach**. On the key form, **How to get one** explains it: make a Claude Console account,
   add credits, create an API key and copy it. Paste it into **Anthropic API key** and tap **Check and save**. Set a
   monthly spend limit in the Console so it cannot cost more than you expect.
 - **Your key stays on this device** (in the phone's secure storage). It is never written to your data folder or sent to
