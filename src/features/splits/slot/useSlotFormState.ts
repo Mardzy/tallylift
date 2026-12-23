@@ -18,8 +18,6 @@ export interface SlotFormOptions {
   session: string;
   /** `new-<section>` or `<section>-<index>`, from the address. */
   slot: string;
-  /** Call after a write, so the screens that read by revision read again. */
-  onChanged: () => void;
 }
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -27,7 +25,7 @@ const href = (name: string) => `#/splits/${encodeURIComponent(name)}`;
 const empty: SlotValues = { exercise: '', sets: '', rpe: '', notes: '' };
 
 /** Add exercise and Edit exercise: one slot of a session, written back to program.md. */
-export function useSlotFormState({ store, session: sessionName, slot: address, onChanged }: SlotFormOptions) {
+export function useSlotFormState({ store, session: sessionName, slot: address }: SlotFormOptions) {
   const client = useQueryClient();
   const query = useSplitsQuery(store);
   const mirrored = useSettingsStore(s => s.leftHanded);
@@ -68,7 +66,6 @@ export function useSlotFormState({ store, session: sessionName, slot: address, o
       };
       try {
         await store.updateProgram(data.athlete, md => setSession(md, session.name, withSlotSaved(session, at, slot)));
-        onChanged();
         await client.invalidateQueries({ queryKey: ['data'] });
         showToast(adding ? strings.added : strings.saved);
         guard.navigate(href(session.name));
@@ -78,7 +75,7 @@ export function useSlotFormState({ store, session: sessionName, slot: address, o
         setSaving(false);
       }
     },
-    [data, session, at, adding, store, onChanged, client, guard],
+    [data, session, at, adding, store, client, guard],
   );
   const submit = React.useMemo(() => form.handleSubmit(save), [form, save]);
   return {

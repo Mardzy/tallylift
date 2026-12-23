@@ -7,13 +7,13 @@
 //
 // Same layout as the coach plugin's data folder, so a folder works in both. The store only talks
 // to `DataFs`, so a cloud folder or GitHub store can be added later without touching the app.
-import { addSetToLog, isEmptyDay, setAt, swapPlan, updateSetInLog, type SetChange } from "../log-set.ts";
-import { applyAliases, parseAliases, parseLog } from "../parse-log.ts";
-import { parseReview } from "../parse-review.ts";
-import { NEW_PROGRAM, parseProgram, setMetaLine, setSplitInfo, type SplitStatus } from "../program.ts";
-import { removeExerciseRow, upsertExerciseRow } from "../exercise-edit.ts";
-import type { ExerciseDisplay, ExerciseNames, Logs, Reviews } from "../types.ts";
-import type { TrainingStore } from "./types.ts";
+import { addSetToLog, isEmptyDay, setAt, swapPlan, updateSetInLog, type SetChange } from '../log-set.ts';
+import { applyAliases, parseAliases, parseLog } from '../parse-log.ts';
+import { parseReview } from '../parse-review.ts';
+import { NEW_PROGRAM, parseProgram, setMetaLine, setSplitInfo, type SplitStatus } from '../program.ts';
+import { removeExerciseRow, upsertExerciseRow } from '../exercise-edit.ts';
+import type { ExerciseDisplay, ExerciseNames, Logs, Reviews } from '../types.ts';
+import type { TrainingStore } from './types.ts';
 
 /** Paths are relative to the data folder and use "/". */
 export interface DataFs {
@@ -39,7 +39,14 @@ export interface WritableStore extends TrainingStore {
    * `expected` is the set the page showed at that index: when the file has something else there, nothing is
    * written and StaleLogError is thrown. Pass it whenever the page knows it.
    */
-  updateSet(athlete: string, date: string, exercise: string, index: number, change: SetChange | null, expected?: SetChange): Promise<string>;
+  updateSet(
+    athlete: string,
+    date: string,
+    exercise: string,
+    index: number,
+    change: SetChange | null,
+    expected?: SetChange,
+  ): Promise<string>;
   /** Create a planned day's log unless that day already has one. Returns whether it was created. */
   createDay(athlete: string, date: string, text: string): Promise<boolean>;
   /** Put another session on a day, as long as no set has been logged on it. Only `session:` and `## Plan` change; cardio, notes and other front matter are kept. Returns whether it was done. */
@@ -73,7 +80,7 @@ export interface WritableStore extends TrainingStore {
 }
 
 /** App-only exercise fields and custom exercises; the coach plugin ignores this file. */
-const SIDECAR = "exercises.app.json";
+const SIDECAR = 'exercises.app.json';
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
@@ -82,15 +89,24 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
  * Nothing was written; reload the day and try again.
  */
 export class StaleLogError extends Error {
-  constructor(public readonly path: string, exercise: string) {
-    super(`${exercise} changed in ${path.split("/").pop()} since it was opened, so nothing was saved. Open the day again to see the change, then try again.`);
-    this.name = "StaleLogError";
+  constructor(
+    public readonly path: string,
+    exercise: string,
+  ) {
+    super(
+      `${exercise} changed in ${path.split('/').pop()} since it was opened, so nothing was saved. Open the day again to see the change, then try again.`,
+    );
+    this.name = 'StaleLogError';
   }
 }
 
 /** An exercise's logged sets in a log text, as one comparable string. */
 const setsIn = (markdown: string, exercise: string, aliases: Map<string, string>): string =>
-  JSON.stringify(applyAliases(parseLog(markdown), aliases).actual.filter((a) => a.exercise.toLowerCase() === exercise.trim().toLowerCase()).flatMap((a) => a.sets));
+  JSON.stringify(
+    applyAliases(parseLog(markdown), aliases)
+      .actual.filter(a => a.exercise.toLowerCase() === exercise.trim().toLowerCase())
+      .flatMap(a => a.sets),
+  );
 
 export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableStore {
   const logDir = (athlete: string) => `athletes/${athlete}/log`;
@@ -98,7 +114,11 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
   const splitsDir = (athlete: string) => `athletes/${athlete}/splits`;
   /** Write a split into the saved list under a free file name; returns the name. */
   const saveSplit = async (athlete: string, text: string): Promise<string> => {
-    const base = (parseProgram(text).title || "split").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "split";
+    const base =
+      (parseProgram(text).title || 'split')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '') || 'split';
     let file = `${base}.md`;
     for (let i = 2; await fs.exists(`${splitsDir(athlete)}/${file}`); i++) file = `${base}-${i}.md`;
     await fs.mkdirp(splitsDir(athlete));
@@ -112,7 +132,7 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
     const text = await fs.readText(path);
     const p = parseProgram(text);
     if (!p.sessions.length) return;
-    await saveSplit(athlete, setMetaLine(text, "status", p.status === "active" ? "paused" : p.status));
+    await saveSplit(athlete, setMetaLine(text, 'status', p.status === 'active' ? 'paused' : p.status));
   };
   /** Each log's text as the app last read or wrote it, to notice changes made elsewhere. */
   const seen = new Map<string, string>();
@@ -120,7 +140,10 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
   const queues = new Map<string, Promise<unknown>>();
   const serial = <T>(path: string, job: () => Promise<T>): Promise<T> => {
     const run = (queues.get(path) ?? Promise.resolve()).then(job, job);
-    queues.set(path, run.catch(() => {}));
+    queues.set(
+      path,
+      run.catch(() => {}),
+    );
     return run;
   };
   const write = async (path: string, text: string) => {
@@ -128,12 +151,14 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
     seen.set(path, text);
   };
   /** exercises.md's names and aliases, resolved the same way for reading logs and for editing sets. */
-  const readAliases = async () => ((await fs.exists("exercises.md")) ? parseAliases(await fs.readText("exercises.md")) : new Map<string, string>());
-  const readSidecar = async (): Promise<ExerciseNames> => ((await fs.exists(SIDECAR)) ? (JSON.parse(await fs.readText(SIDECAR)) as ExerciseNames) : {});
+  const readAliases = async () =>
+    (await fs.exists('exercises.md')) ? parseAliases(await fs.readText('exercises.md')) : new Map<string, string>();
+  const readSidecar = async (): Promise<ExerciseNames> =>
+    (await fs.exists(SIDECAR)) ? (JSON.parse(await fs.readText(SIDECAR)) as ExerciseNames) : {};
   return {
     async defaultAthlete() {
-      const config = JSON.parse(await fs.readText(".coach.json")) as { default_athlete?: string };
-      if (!config.default_athlete) throw new Error(".coach.json has no default_athlete");
+      const config = JSON.parse(await fs.readText('.coach.json')) as { default_athlete?: string };
+      if (!config.default_athlete) throw new Error('.coach.json has no default_athlete');
       return config.default_athlete;
     },
 
@@ -143,8 +168,8 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
       const aliases = await readAliases();
       const logs: Logs = {};
       for (const file of (await fs.list(dir)).sort()) {
-        const date = file.replace(/\.md$/, "");
-        if (!DATE.test(date) || !file.endsWith(".md")) continue;
+        const date = file.replace(/\.md$/, '');
+        if (!DATE.test(date) || !file.endsWith('.md')) continue;
         const text = await fs.readText(`${dir}/${file}`);
         seen.set(`${dir}/${file}`, text);
         logs[date] = applyAliases(parseLog(text), aliases);
@@ -156,7 +181,7 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
       const dir = `athletes/${athlete}/reviews`;
       const reviews: Reviews = {};
       for (const file of (await fs.list(dir)).sort()) {
-        if (file.endsWith(".md")) reviews[file.slice(0, -3)] = parseReview(await fs.readText(`${dir}/${file}`));
+        if (file.endsWith('.md')) reviews[file.slice(0, -3)] = parseReview(await fs.readText(`${dir}/${file}`));
       }
       return reviews;
     },
@@ -168,10 +193,10 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
     async saveExercise(id, exercise) {
       const all = await readSidecar();
       all[id] = exercise;
-      await fs.writeText(SIDECAR, JSON.stringify(all, null, 2) + "\n");
-      const md = (await fs.exists("exercises.md")) ? await fs.readText("exercises.md") : null;
+      await fs.writeText(SIDECAR, JSON.stringify(all, null, 2) + '\n');
+      const md = (await fs.exists('exercises.md')) ? await fs.readText('exercises.md') : null;
       const next = upsertExerciseRow(md, id, exercise);
-      if (next !== md) await fs.writeText("exercises.md", next);
+      if (next !== md) await fs.writeText('exercises.md', next);
     },
 
     async replaceDay(athlete, date, text) {
@@ -179,7 +204,7 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
       return serial(path, async () => {
         if (await fs.exists(path)) {
           const old = await fs.readText(path);
-          if (parseLog(old).actual.some((a) => a.sets.length)) return false;
+          if (parseLog(old).actual.some(a => a.sets.length)) return false;
           // Keep the day's cardio, notes and other front matter; only the session and its plan change.
           const next = swapPlan(old, text);
           if (next !== old) await write(path, next);
@@ -194,14 +219,15 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
     async listSplits(athlete) {
       const dir = splitsDir(athlete);
       const out: { file: string; text: string }[] = [];
-      for (const file of (await fs.list(dir)).filter((f) => f.endsWith(".md")).sort()) out.push({ file, text: await fs.readText(`${dir}/${file}`) });
+      for (const file of (await fs.list(dir)).filter(f => f.endsWith('.md')).sort())
+        out.push({ file, text: await fs.readText(`${dir}/${file}`) });
       return out;
     },
 
     async setSplitStatus(athlete, status) {
       const path = programPath(athlete);
       if (!(await fs.exists(path))) return;
-      await fs.writeText(path, setMetaLine(await fs.readText(path), "status", status === "active" ? null : status));
+      await fs.writeText(path, setMetaLine(await fs.readText(path), 'status', status === 'active' ? null : status));
     },
 
     async startSplit(athlete, programMd) {
@@ -214,14 +240,17 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
       const from = `${splitsDir(athlete)}/${file}`;
       const text = await fs.readText(from);
       await keepCurrent(athlete);
-      await fs.writeText(programPath(athlete), setMetaLine(text, "status", null));
+      await fs.writeText(programPath(athlete), setMetaLine(text, 'status', null));
       await fs.remove(from);
     },
 
     async duplicateSplit(athlete, file) {
       const text = await fs.readText(`${splitsDir(athlete)}/${file}`);
-      const title = parseProgram(text).title || "Split";
-      const out = await saveSplit(athlete, setMetaLine(setSplitInfo(text, `${title} copy`, parseProgram(text).description), "status", "paused"));
+      const title = parseProgram(text).title || 'Split';
+      const out = await saveSplit(
+        athlete,
+        setMetaLine(setSplitInfo(text, `${title} copy`, parseProgram(text).description), 'status', 'paused'),
+      );
       return out;
     },
 
@@ -280,11 +309,11 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
     async removeExercise(id) {
       const all = await readSidecar();
       delete all[id];
-      await fs.writeText(SIDECAR, JSON.stringify(all, null, 2) + "\n");
-      if (await fs.exists("exercises.md")) {
-        const md = await fs.readText("exercises.md");
+      await fs.writeText(SIDECAR, JSON.stringify(all, null, 2) + '\n');
+      if (await fs.exists('exercises.md')) {
+        const md = await fs.readText('exercises.md');
         const next = removeExerciseRow(md, id);
-        if (next !== md) await fs.writeText("exercises.md", next);
+        if (next !== md) await fs.writeText('exercises.md', next);
       }
     },
 
@@ -314,20 +343,27 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
         // current text), but if the set there is not the one the page showed, the edit could hit another set.
         if (expected) {
           const there = setAt(current, exercise, index, aliases);
-          const same = (a: string, b: string) => a.trim().replace(/\s+/g, "").toLowerCase() === b.trim().replace(/\s+/g, "").toLowerCase();
-          if (!there || !same(there.load, expected.load) || !same(there.reps, expected.reps)) throw new StaleLogError(path, exercise);
+          const same = (a: string, b: string) =>
+            a.trim().replace(/\s+/g, '').toLowerCase() === b.trim().replace(/\s+/g, '').toLowerCase();
+          if (!there || !same(there.load, expected.load) || !same(there.reps, expected.reps))
+            throw new StaleLogError(path, exercise);
         } else {
           // Without the shown set, fall back to the text last read for the page: refused if that exercise's sets
           // changed since. Weaker (any screen's read counts), so callers should pass `expected`.
           const shown = seen.get(path);
-          if (shown !== undefined && shown !== current && setsIn(shown, exercise, aliases) !== setsIn(current, exercise, aliases)) throw new StaleLogError(path, exercise);
+          if (
+            shown !== undefined &&
+            shown !== current &&
+            setsIn(shown, exercise, aliases) !== setsIn(current, exercise, aliases)
+          )
+            throw new StaleLogError(path, exercise);
         }
         const after = updateSetInLog(current, exercise, index, change, aliases);
         // A day left with nothing at all (no plan, sets, cardio or notes) is removed rather than kept as an empty file.
         if (isEmptyDay(after)) {
           await fs.remove(path);
           seen.delete(path);
-          return "";
+          return '';
         }
         await write(path, after);
         return after;

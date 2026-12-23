@@ -14,17 +14,15 @@ const HOME = '#/today';
 export interface BuilderOptions {
   store: WritableStore;
   library: ExerciseNames;
-  /** Called after the data folder changed. */
-  onChanged: () => void;
 }
 
 /** What the split builder remembers: the draft (saved on every change) and whether Discard is asking. */
-export function useBuilderState({ store, library, onChanged }: BuilderOptions) {
+export function useBuilderState({ store, library }: BuilderOptions) {
   const [draft, setDraft] = React.useState<Draft>(() => loadDraft() ?? freshDraft());
   const [discarding, setDiscarding] = React.useState(false);
   const mirrored = useSettingsStore(s => s.leftHanded);
   const edit = useEditStepState(draft, setDraft, library);
-  const finish = useFinishState({ store, library, onChanged, plan: draft.plan });
+  const finish = useFinishState({ store, library, plan: draft.plan });
   React.useEffect(() => {
     saveDraft(draft);
   }, [draft]);

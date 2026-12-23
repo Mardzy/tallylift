@@ -14,11 +14,9 @@ vi.mock('../../toast', () => toast);
 
 let store: WritableStore;
 const done = vi.fn();
-const onChanged = vi.fn();
 beforeEach(() => {
   store = createFsStore(memoryFs(splitsFiles()), exercises as ExerciseNames);
   done.mockClear();
-  onChanged.mockClear();
   toast.showToast.mockClear();
 });
 afterEach(cleanup);
@@ -27,7 +25,7 @@ async function ready() {
   const hook = renderHook(
     () => {
       const query = useSplitsQuery(store);
-      return useSplitsActionsState(store, query.data, onChanged, done);
+      return useSplitsActionsState(store, query.data, done);
     },
     { wrapper: withClient },
   );
@@ -35,9 +33,7 @@ async function ready() {
   // The data arrives a moment after the hook mounts: wait until an action can find it.
   await waitFor(async () => {
     await act(() => hook.result.current.setStatus('active'));
-    expect(onChanged).toHaveBeenCalled();
   });
-  onChanged.mockClear();
   toast.showToast.mockClear();
   done.mockClear();
   return hook;

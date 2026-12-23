@@ -16,8 +16,6 @@ import { useWorkoutRows } from './useWorkoutRows';
 
 export interface LogWorkoutOptions {
   store: WritableStore;
-  /** Called after the day is written, so screens that read by revision read again. */
-  onChanged?: (() => void) | undefined;
   /** Where Back goes. */
   back: string | null;
 }
@@ -39,7 +37,7 @@ export function problemText(p: WorkoutProblem): string {
   }
 }
 
-export function useLogWorkoutState({ store, onChanged, back }: LogWorkoutOptions) {
+export function useLogWorkoutState({ store, back }: LogWorkoutOptions) {
   const mirrored = useSettingsStore(s => s.leftHanded);
   // Starts with `data`, so a write to a log or the exercises reads it again.
   const query = useQuery({
@@ -85,7 +83,6 @@ export function useLogWorkoutState({ store, onChanged, back }: LogWorkoutOptions
       const logs = await store.readLogs(athlete);
       const ok = await store.replaceDay(athlete, todayIso(), planText(session, logs, todayIso()));
       if (!ok) return setError(text.startedWrite);
-      onChanged?.();
       showToast(text.ready(session.name));
       location.hash = TODAY;
     } catch (e) {

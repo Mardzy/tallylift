@@ -14,7 +14,7 @@ const store = createFsStore(memoryFs({ '.coach.json': JSON.stringify({ default_a
 const wrapper = ({ children }: { children: React.ReactNode }) => (
   <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>
 );
-const build = () => renderHook(() => useBuilderState({ store, library, onChanged: () => undefined }), { wrapper });
+const build = () => renderHook(() => useBuilderState({ store, library }), { wrapper });
 
 beforeEach(() => {
   clearDraft();

@@ -333,6 +333,8 @@ const SHOTS: Shot[] = [
         await page.getByRole('button', { name: 'Cancel' }).click();
         await expect(page.getByText('Left it as it was.')).toBeVisible();
       }
+      // Opening the card scrolls the Train screen behind by a row or not, depending on timing (desktop and wider show it).
+      await settleLayout(page);
     },
   })),
   // The split card (#178): six sessions scroll inside the card; after Start this split, its line has Open.

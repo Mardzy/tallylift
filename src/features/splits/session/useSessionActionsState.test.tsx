@@ -13,10 +13,8 @@ const toast = vi.hoisted(() => ({ showToast: vi.fn() }));
 vi.mock('../../../toast', () => toast);
 
 let store: WritableStore;
-const onChanged = vi.fn();
 beforeEach(() => {
   store = createFsStore(memoryFs(splitsFiles()), exercises as ExerciseNames);
-  onChanged.mockClear();
   toast.showToast.mockClear();
 });
 afterEach(cleanup);
@@ -35,7 +33,7 @@ async function ready() {
     () => {
       const query = useSplitsQuery(store);
       const session = query.data?.program.sessions.find(s => s.name === 'Pull A');
-      return { session, actions: useSessionActionsState(store, query.data, session, onChanged, vi.fn()) };
+      return { session, actions: useSessionActionsState(store, query.data, session, vi.fn()) };
     },
     { wrapper: withClient },
   );
@@ -50,7 +48,6 @@ describe('useSessionActionsState', () => {
     const { result } = await ready();
     await act(() => result.current.actions.move(0, 1));
     expect(await names()).toEqual(['Squat', 'Cable Curl']);
-    expect(onChanged).toHaveBeenCalled();
   });
 
   it('removes an exercise, and Undo puts it back in the same place', async () => {

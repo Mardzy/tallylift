@@ -22,7 +22,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 const show = (slot: string) =>
-  render(<SlotFormScreen store={store} session="Pull A" slot={slot} onChanged={vi.fn()} />, { wrapper: withClient });
+  render(<SlotFormScreen store={store} session="Pull A" slot={slot} />, { wrapper: withClient });
 const slots = async () => parseProgram((await store.readProgramMd('paul')) ?? '').sessions[0]!.sections[0]!.slots;
 
 describe('SlotFormScreen', () => {

@@ -1,23 +1,12 @@
 // Silo 2: the wizard's plan checks before a split is written.
 import { describe, expect, test } from 'vitest';
-import {
-  customPlan,
-  examplePlan,
-  planIssueText,
-  TEMPLATES,
-  validatePlan,
-  type Plan,
-  type PlanIssue,
-  type PlanIssueCode,
-} from '../lib/templates.ts';
+import { customPlan, examplePlan, TEMPLATES, validatePlan, type Plan } from '../lib/templates.ts';
 
 const filled = (names: string[]): Plan => {
   const plan = customPlan(names);
   plan.sessions.forEach(s => s.slots.push({ exercise: 'Leg Press', sets: 3, reps: [8, 12], kg: 60 }));
   return plan;
 };
-
-const texts = (plan: Plan): string[] => validatePlan(plan).map(planIssueText);
 
 describe('validatePlan', () => {
   test('every sample split is valid as built', () => {
@@ -97,36 +86,11 @@ describe('validatePlan', () => {
   });
 });
 
-describe("planIssueText: today's sentences, word for word", () => {
-  const cases: [PlanIssue, string][] = [
-    [{ code: 'session-name-missing', params: {} }, 'Every session needs a name'],
-    [{ code: 'session-name-invalid', params: { name: 'A|B' } }, '"A|B": a name can\'t contain | # → or line breaks'],
-    [{ code: 'session-name-duplicate', params: { name: 'push' } }, 'Two sessions are called "push"'],
-    [{ code: 'session-empty', params: { name: 'Day 1' } }, 'Day 1 has no exercises yet'],
-    [{ code: 'session-empty', params: { name: '' } }, 'A session has no exercises yet'],
-    [{ code: 'slot-exercise-missing', params: { name: 'Push' } }, 'Push: every slot needs an exercise'],
-    [{ code: 'slot-exercise-missing', params: { name: '' } }, 'A session: every slot needs an exercise'],
-    [{ code: 'sets-out-of-range', params: { name: 'Push' } }, 'Push: sets must be 1 to 10'],
-    [{ code: 'rotation-empty', params: {} }, 'The rotation is empty: add at least one session to it'],
-    [{ code: 'rotation-unknown-session', params: {} }, 'The rotation names a session that does not exist'],
-  ];
-  test.each(cases)('%j', (issue, sentence) => expect(planIssueText(issue)).toBe(sentence));
-
-  test('every code is covered', () => {
-    const all: PlanIssueCode[] = [
-      'session-name-missing',
-      'session-name-invalid',
-      'session-name-duplicate',
-      'session-empty',
-      'slot-exercise-missing',
-      'sets-out-of-range',
-      'rotation-empty',
-      'rotation-unknown-session',
-    ];
-    expect(new Set(cases.map(([i]) => i.code))).toEqual(new Set(all));
-  });
-
-  test('a whole plan reads as before', () => {
-    expect(texts(customPlan(['Day 1', 'Day 2']))).toEqual(['Day 1 has no exercises yet', 'Day 2 has no exercises yet']);
+describe('a whole plan', () => {
+  test('reports each empty session as its own issue', () => {
+    expect(validatePlan(customPlan(['Day 1', 'Day 2']))).toEqual([
+      { code: 'session-empty', params: { name: 'Day 1' } },
+      { code: 'session-empty', params: { name: 'Day 2' } },
+    ]);
   });
 });

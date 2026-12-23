@@ -11,6 +11,6 @@ export const routes: Route[] = [
     tab: 'more',
     titled: true,
     parent: () => '#/more',
-    render: c => <SyncContainer dir={c.dir} onChanged={c.onChanged} changeFolder={c.changeFolder} back={c.back} />,
+    render: c => <SyncContainer dir={c.dir} changeFolder={c.changeFolder} back={c.back} />,
   },
 ];

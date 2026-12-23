@@ -31,7 +31,6 @@ export interface ShellState {
     entry: ResolvedRoute['entry'];
     context: Omit<RouteContext, 'sync'>;
     source: SessionSource;
-    revision: number;
     github: boolean;
   };
 }
@@ -49,7 +48,7 @@ export function useShellState(): ShellState {
   const dark = useDarkMode();
   const groups = useMoreGroups();
   const store = useStore();
-  const { dir, source, revision, bump, changeFolder, resetSampleData } = useStoreContext(s => s);
+  const { dir, source, changeFolder, resetSampleData } = useStoreContext(s => s);
   const sampleData = useSampleData(dir);
 
   // From 1024 px the sidebar holds More's rows, so #/more goes to the first one (replacing the address).
@@ -78,8 +77,6 @@ export function useShellState(): ShellState {
       context: {
         store,
         dir,
-        revision,
-        onChanged: bump,
         changeFolder,
         sampleData,
         resetSampleData,
@@ -87,10 +84,9 @@ export function useShellState(): ShellState {
         back,
       },
       source,
-      revision,
       github: isGitHubDir(dir),
     };
-  }, [route.entry, route.params, store, dir, source, revision, bump, changeFolder, sampleData, resetSampleData, back]);
+  }, [route.entry, route.params, store, dir, source, changeFolder, sampleData, resetSampleData, back]);
   const leaving = leavesMore(route.route, layout);
   return {
     layout,

@@ -13,17 +13,15 @@ const toast = vi.hoisted(() => ({ showToast: vi.fn() }));
 vi.mock('../../toast', () => toast);
 
 let store: WritableStore;
-const onChanged = vi.fn();
 beforeEach(() => {
   store = createFsStore(memoryFs(splitsFiles()), exercises as ExerciseNames);
   setSettings({ leftHanded: false });
   toast.showToast.mockClear();
-  onChanged.mockClear();
 });
 afterEach(cleanup);
 
 async function ready() {
-  const hook = renderHook(() => useSplitsState({ store, onChanged, back: '#/more' }), { wrapper: withClient });
+  const hook = renderHook(() => useSplitsState({ store, back: '#/more' }), { wrapper: withClient });
   expect(hook.result.current.status).toBe('loading');
   await waitFor(() => expect(hook.result.current.status).toBe('ready'));
   return hook;
@@ -41,7 +39,7 @@ describe('useSplitsState', () => {
 
   it('says so when the file cannot be read', async () => {
     store.readProgramMd = () => Promise.reject(new Error('disk gone'));
-    const { result } = renderHook(() => useSplitsState({ store, onChanged, back: null }), { wrapper: withClient });
+    const { result } = renderHook(() => useSplitsState({ store, back: null }), { wrapper: withClient });
     await waitFor(() => expect(result.current.status).toBe('failed'));
     expect(result.current.loadError).toContain('disk gone');
   });
@@ -53,7 +51,6 @@ describe('useSplitsState', () => {
     await act(() => result.current.setStatus('paused'));
     expect((await program()).status).toBe('paused');
     expect(result.current.confirming).toBeNull();
-    expect(onChanged).toHaveBeenCalled();
     expect(toast.showToast).toHaveBeenCalledWith('Split paused');
     await waitFor(() => expect(result.current.inactive).toBe(true));
   });
