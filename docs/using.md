@@ -74,9 +74,9 @@ and offline.
 - **To get a key:** tap **More > AI coach > Set up the AI coach**. On the key form, **How to get one** explains it: make a Claude Console account,
   add credits, create an API key and copy it. Paste it into **Anthropic API key** and tap **Check and save**. Set a
   monthly spend limit in the Console so it cannot cost more than you expect.
-- **Your key stays on this device** (in the phone's secure storage). It is never written to your data folder or sent to
-  GitHub.
-- **What it sends.** Your messages, and the training data it looks up to answer them, go to Anthropic. The full list is
+- **Your key stays on this device** (in the phone's protected key storage, the Android Keystore). It is never written to your data folder or sent to
+  GitHub, and it is sent only to Anthropic.
+- **What it sends.** Your messages go to Anthropic with what it looks up to answer them: sets and notes, splits, and, when needed, your profile (birth date, height, goals), bodyweight, measurements and weekly reviews. Do not type anything you do not want Anthropic to receive. The full list is
   under **More > About > What leaves your device**.
 - **It asks before big changes.** Numbers you type are saved straight away, with **Undo**. Changes to your split and
   anything it deletes wait until you tap to confirm.
@@ -90,7 +90,7 @@ set up a copy early.
 
 - **GitHub sync** (**More > GitHub sync**) keeps your files in a GitHub repository: your **Repository**
   (`owner/training`), a **Branch**, and a **Token** (a fine-grained token for that one repository with Contents: Read and
-  write). It stays on the device. Tap **Connect**. The screen then says **Everything is synced.** when it is up to date,
+  write). It stays on the device. **Use a private repository**: your profile, bodyweight and measurements are synced too, and GitHub keeps every earlier version. Tap **Connect**. The screen then says **Everything is synced.** when it is up to date,
   and **Sync now** forces it. If the same lines changed on two devices you get **Keep mine** or **Keep GitHub's**: pick a
   copy. Full details are in [the GitHub sync guide](github-sync.md).
 - **Export my data** (**More > Settings > Data**) saves everything in your data folder as one zip, named

@@ -4,8 +4,11 @@ export const strings = {
   credits: 'Credits',
   appName: 'TallyLift',
   appText:
-    'A training log that keeps your data in plain files. Credits for the exercise data sources will be listed here once the exercise library is imported.',
+    'A training log that keeps your data in plain files. TallyLift is open source under the MIT licence. It is an independent project, not made, endorsed or supported by Anthropic, GitHub or Google. Claude is a trademark of Anthropic; GitHub is a trademark of GitHub, Inc.; Android is a trademark of Google LLC.',
   version: ({ version }: { version: string }) => `Version ${version}`,
+  issues: 'Report a problem or ask a question',
+  issuesText:
+    "Opens the project's Issues page on GitHub. Issues are public: do not post personal data, tokens or keys.",
   inspired: 'Inspired by TylerPath',
   inspiredText: "Tyler Path's training inspired this setup",
 };
@@ -27,19 +30,19 @@ export const privacy = {
   sections: {
     files: {
       heading: 'Your data stays in files',
-      text: 'Your workouts, splits and measurements are plain files on your device, or in the folder you pick. Nothing is sent anywhere unless you turn on one of the two features below, or tap Check for updates, which only asks GitHub for the list of releases.',
+      text: 'Your workouts, splits and measurements are plain files on your device, or in the folder you pick. Nothing is sent anywhere unless you turn on one of the two features below, or tap Check for updates, which only asks GitHub for the list of releases. Like any web request, those services can see your IP address and device type.',
     },
     github: {
       heading: 'GitHub sync',
-      text: 'If you turn on GitHub sync, TallyLift sends your training files to the GitHub repository you choose, and reads them back from it. Apart from that update check, it talks to nobody else.',
+      text: "If you turn on GitHub sync, TallyLift sends your training files, including your profile, bodyweight and measurements, to the GitHub repository you choose, and reads them back. Use a private repository. Anyone who can see the repository can see your data, and GitHub keeps every earlier version in the repository's history, so deleting something in TallyLift does not remove it from GitHub. The token you give TallyLift can read and change that repository; make it for that one repository only. GitHub is a separate company and holds your files under your own account and its terms.",
     },
     coach: {
       heading: 'AI coach',
-      text: 'If you add your own Anthropic key and use the AI coach, TallyLift sends your messages, and the training data its tools read to answer them, to Anthropic. You pay Anthropic with your own key. Without a key nothing is sent.',
+      text: 'If you add your own Anthropic key and use the AI coach, TallyLift sends your messages to Anthropic, together with what the coach looks up to answer them: your logged sets and notes, splits and exercises, and, when it needs them, your profile (birth date, age, height, goals), bodyweight and body measurements, and weekly reviews. Do not type anything you do not want Anthropic to receive. Anthropic is a separate company: it handles this under your account and its own terms and privacy policy, including how long it keeps it. The conversation is not saved in TallyLift once you close the app. You pay Anthropic with your own key. Without a key nothing is sent. Your key is sent to Anthropic only to use the AI coach.',
     },
     secrets: {
       heading: 'Your token and key',
-      text: 'Your GitHub token and Anthropic key are kept in the secure storage of your device. They are never written into your training files or the sync repository.',
+      text: "Your GitHub token and Anthropic key are kept in Android's protected key storage (the Android Keystore), or the macOS Keychain on a Mac. They are not put in your training files, your export, or your sync repository. The key is sent to Anthropic, and the token to GitHub, only to use those services. Remove them any time in More. No storage is perfectly safe: if you think a key has leaked, delete it at Anthropic or GitHub as well.",
     },
     tracking: {
       heading: 'No analytics, no account',

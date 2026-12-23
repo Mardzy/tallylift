@@ -33,7 +33,7 @@ describe('AboutCoachScreen', () => {
     }
     expect(screen.getByText(/isn't part of a Claude Pro or Max subscription/)).toBeTruthy();
     expect(screen.getByText(/sent to Anthropic/)).toBeTruthy();
-    expect(screen.getByText(/never goes into your data folder or to GitHub/)).toBeTruthy();
+    expect(screen.getByText(/never in your data folder or on GitHub/)).toBeTruthy();
     expect(screen.getByText(/separate from the coach plugin/)).toBeTruthy();
   });
 

@@ -1,7 +1,7 @@
 // What the person agreed to on the welcome screen, kept on the device: the disclaimer version and when.
 // Bump DISCLAIMER_VERSION when the wording changes in a way that needs a new agreement.
 
-export const DISCLAIMER_VERSION = 1;
+export const DISCLAIMER_VERSION = 2;
 export const DISCLAIMER_KEY = 'tallylift.disclaimer';
 
 export interface DisclaimerAck {

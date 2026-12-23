@@ -118,7 +118,7 @@ Release builds are signed with the project's release key, and so is the release 
 
 Android settings > Apps > TallyLift > **Uninstall**, or press and hold the app icon. This deletes the data stored on
 the phone (see [What survives what](#what-survives-what)), not your repository, and not the token and key: those are in
-the phone's secure storage and go with the app.
+the phone's protected key storage (the Android Keystore) and go with the app.
 
 ## What leaves your device
 

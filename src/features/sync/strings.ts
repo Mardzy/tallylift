@@ -48,7 +48,7 @@ export const strings = {
   settingsLink: { title: 'GitHub sync', text: 'Status, conflicts and Disconnect' },
   setup: {
     title: 'Sync with GitHub',
-    lead: 'Keep your log in the same GitHub repository as your coach plugin data, so your phone, laptop and coach chats all see it.',
+    lead: 'Keep your log in the same private GitHub repository as your coach plugin data, so your phone, laptop and coach chats all see it.',
     repository: 'Repository',
     repositoryPlaceholder: 'owner/training',
     branch: 'Branch',
@@ -56,7 +56,7 @@ export const strings = {
     tokenHintBefore: 'Make a ',
     tokenLink: 'fine-grained token',
     tokenHintAfter:
-      ' for this one repository with Contents: Read and write. It stays on this device and is never written to your data.',
+      ' for this one repository with Contents: Read and write. Use a private repository: your profile, bodyweight and measurements are synced too, and GitHub keeps every earlier version. The token is stored only on this device and never written to your data.',
     connect: 'Connect',
     connecting: 'Connecting…',
     back: 'Back',

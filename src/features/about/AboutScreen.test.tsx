@@ -37,6 +37,12 @@ describe('AboutScreen', () => {
     expect(screen.getByText(/A training log that keeps your data in plain files/)).toBeTruthy();
   });
 
+  it('opens the project issues page in the system browser from the credits', () => {
+    render(<AboutScreen back={null} />);
+    fireEvent.click(screen.getByRole('button', { name: /Report a problem/ }));
+    expect(opener.openUrl).toHaveBeenCalledWith('https://github.com/Mardzy/tallylift/issues');
+  });
+
   it('shows the app version from package.json', () => {
     render(<AboutScreen back={null} />);
     expect(screen.getByText(`Version ${pkg.version}`)).toBeTruthy();
@@ -56,7 +62,7 @@ describe('AboutScreen', () => {
     const region = screen.getByRole('region', { name: 'What leaves your device' });
     expect(region.textContent).toMatch(/GitHub repository you choose/);
     expect(region.textContent).toMatch(/your own Anthropic key/);
-    expect(region.textContent).toMatch(/secure storage of your device/);
+    expect(region.textContent).toMatch(/protected key storage/);
     expect(region.textContent).toMatch(/no analytics/);
   });
 });

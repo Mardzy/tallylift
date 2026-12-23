@@ -7,7 +7,8 @@ const ABOUT = '#/more/about';
 export function useDisclaimerUpdateState() {
   const [open, setOpen] = React.useState(() => {
     const ack = readDisclaimerAck();
-    return ack !== null && ack.version !== DISCLAIMER_VERSION;
+    // The shell only shows once a data folder is open, so no saved agreement here means an existing person who never agreed: ask once.
+    return ack === null || ack.version !== DISCLAIMER_VERSION;
   });
   const agree = React.useCallback(() => {
     recordDisclaimerAck();

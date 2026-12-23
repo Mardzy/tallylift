@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { makeBigSample } from '../scripts/make-big-sample.ts';
+import { DISCLAIMER_VERSION } from '../src/shared/storage/disclaimerAck';
 import { BUDGET_MS, CPU_SLOWDOWN } from './perf-budgets';
 import { chip, more, openEx, heading, setRow, sheet, appHooks } from './helpers';
 
@@ -678,11 +679,14 @@ test.describe('Performance with two years of data', { tag: ['@train', '@perf'] }
 
   /** The browser demo keeps its files in localStorage; seed them the way the app saves them (useDataFolderStore.ts). */
   const seed = (page: Page) =>
-    page.addInitScript(demo => {
-      localStorage.setItem('tallylift.disclaimer', JSON.stringify({ version: 1, at: '2026-12-01T00:00:00.000Z' }));
-      localStorage.setItem('tallylift.dataDir', '(browser demo, in memory)');
-      localStorage.setItem('tallylift.demoFiles', JSON.stringify(demo));
-    }, files);
+    page.addInitScript(
+      ({ demo, ack }) => {
+        localStorage.setItem('tallylift.disclaimer', ack);
+        localStorage.setItem('tallylift.dataDir', '(browser demo, in memory)');
+        localStorage.setItem('tallylift.demoFiles', JSON.stringify(demo));
+      },
+      { demo: files, ack: JSON.stringify({ version: DISCLAIMER_VERSION, at: '2026-12-01T00:00:00.000Z' }) },
+    );
 
   // The dev server compiles each module the first time a browser asks for it. Visit every screen once, unthrottled,
   // so the timed runs measure the app and not Vite.

@@ -13,10 +13,16 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('useDisclaimerUpdateState', () => {
-  it('stays closed with no agreement saved, and with the current one', () => {
-    expect(renderHook(() => useDisclaimerUpdateState()).result.current.open).toBe(false);
+  it('stays closed with the current agreement saved', () => {
     save(DISCLAIMER_VERSION);
     expect(renderHook(() => useDisclaimerUpdateState()).result.current.open).toBe(false);
+  });
+
+  it('opens once for a person with no agreement saved, and agreeing saves the current version', () => {
+    const { result } = renderHook(() => useDisclaimerUpdateState());
+    expect(result.current.open).toBe(true);
+    act(() => result.current.agree());
+    expect(readDisclaimerAck()?.version).toBe(DISCLAIMER_VERSION);
   });
 
   it('opens when the saved version is not the current one, and agreeing saves the current version', () => {

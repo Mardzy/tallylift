@@ -16,11 +16,13 @@ export interface AboutScreenProps {
 }
 
 const INSPIRED_BY = 'https://www.instagram.com/pathradecha/';
+const ISSUES = 'https://github.com/Mardzy/tallylift/issues';
 
 /** About and credits, at #/more/about. */
 export function AboutScreen({ back, className }: AboutScreenProps) {
   const { mirrored, update } = useAboutState();
   const { open: openInspired } = useExternalOpener(INSPIRED_BY);
+  const { open: openIssues } = useExternalOpener(ISSUES);
   const classes = useAboutStyles({ className });
   const backProps = back === null ? {} : { backHref: back, backLabel: strings.back };
   return (
@@ -31,6 +33,13 @@ export function AboutScreen({ back, className }: AboutScreenProps) {
           <ListRow title={strings.appName} secondary={strings.appText} mirrored={mirrored} />
           <ListRow title={strings.version({ version: APP_VERSION })} mirrored={mirrored} />
           <UpdateCheckRow update={update} mirrored={mirrored} />
+          <ListRow
+            title={strings.issues}
+            secondary={strings.issuesText}
+            onClick={openIssues}
+            hint={externalLinkStrings.opensInBrowser}
+            mirrored={mirrored}
+          />
           <ListRow
             title={strings.inspired}
             secondary={strings.inspiredText}
