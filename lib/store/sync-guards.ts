@@ -106,13 +106,37 @@ function withStatus(md: string, status: string): string {
 export function combineNewDay(path: string, mine: string, theirs: string): string | null {
   if (!isLogPath(path)) return null;
   const [m, t] = [parseLog(mine), parseLog(theirs)];
-  if (!totalSets(m) && !hasCardio(mine) && !section(lf(mine), 'Notes').trim()) return theirs;
+  if (!totalSets(m) && !hasCardio(mine) && !section(lf(mine), 'Notes').trim()) {
+    // A plan here gives way to GitHub's file, but not to a cardio-only day: that would drop the plan for no reason.
+    const planHere = section(lf(mine), 'Plan').trim();
+    return planHere && hasCardio(theirs) && !section(lf(theirs), 'Plan').trim() ? null : theirs;
+  }
   if (totalSets(t)) return null;
   for (const name of ['Cardio', 'Notes'])
     if (section(lf(mine), name).trim() && !section(lf(theirs), name).trim()) return null;
+  // Activities on both sides: the person picks, rather than one side's lines being dropped.
+  if (
+    hasCardio(mine) &&
+    hasCardio(theirs) &&
+    section(lf(mine), 'Cardio').trim() !== section(lf(theirs), 'Cardio').trim()
+  )
+    return null;
   const actual = section(lf(mine), 'Actual')
     .split('\n')
     .filter(line => /^-\s*[^:]+:/.test(line))
     .join('\n');
-  return withStatus(withSection(lf(theirs), 'Actual', actual), 'done');
+  if (!actual) {
+    // Nothing of ours to add (no sets): the same activities on both sides are one copy, anything else the person picks.
+    const same = section(lf(mine), 'Cardio').trim() === section(lf(theirs), 'Cardio').trim();
+    return hasCardio(mine) && same ? theirs : null;
+  }
+  const merged = withStatus(withSection(lf(theirs), 'Actual', actual), 'done');
+  // GitHub's day is cardio only (`session: Cardio`) and sets were lifted here: the day is the session lifted, so the
+  // rotation records it (an activity never moves the rotation, #572).
+  const cardioOnly = hasCardio(theirs) && !section(lf(theirs), 'Plan').trim();
+  return cardioOnly && m.session !== t.session ? withSession(merged, m.session) : merged;
+}
+
+function withSession(md: string, session: string): string {
+  return /^session:.*$/m.test(md) ? md.replace(/^session:.*$/m, `session: ${session}`) : md;
 }

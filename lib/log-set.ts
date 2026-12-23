@@ -94,9 +94,9 @@ function actualRange(lines: string[]): [number, number] | null {
   return [head, end];
 }
 
-const toLines = (markdown: string) => markdown.replace(/\r\n?/g, '\n').replace(/\n+$/, '').split('\n');
+export const toLines = (markdown: string) => markdown.replace(/\r\n?/g, '\n').replace(/\n+$/, '').split('\n');
 /** Lines back to text in the file's own line ending. */
-const fromLines = (lines: string[], original: string) => {
+export const fromLines = (lines: string[], original: string) => {
   const eol = original.includes('\r\n') ? '\r\n' : '\n';
   return lines.join(eol) + eol;
 };
