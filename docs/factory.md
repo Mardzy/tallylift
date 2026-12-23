@@ -36,7 +36,7 @@ them with `scripts/adopt-baselines.sh` as its own commit, so no bot commit waits
 | `agent-guard` check | An agent PR that changes a protected file | Reports on every PR and is a required check on `Main` (step 1 below, applied). The project chat's merge rule (`.claude/loop/dispatch.md#merge`) already waits for it |
 | Main ruleset | Any push to `main` without a PR and a green `ci` and `agent-guard` | Live ([Branch protection](ci.md#branch-protection-for-main-paul)) |
 | Session push limits | A Claude thread pushing anything but its own branch (so no tags, no `main`) | Live, in Claude's own git proxy |
-| Release tag ruleset | Creating, moving or deleting `v*` tags without admin rights | After Paul applies step 2 |
+| Release tag ruleset | Creating, moving or deleting `v*` tags without admin rights | Live (ruleset `Release tags`, `refs/tags/v*`; step 2 below is reference) |
 | CODEOWNERS | Nothing by itself: it records who owns protected paths | Live; code owner review stays off (step 4) |
 
 `agent-guard` runs on `pull_request` for **every** PR, so the check always reports. The step checks out the default
@@ -61,7 +61,7 @@ reviews and ruleset bypass lists tell them apart.
 
 None of this is applied by an agent. Each needs an admin token (`gh` signed in as Paul).
 
-1. **Require `agent-guard`** in the `Main` branch ruleset (id `29531007`). **Applied** (live on 2026-12-21; the ruleset now requires `ci` and `agent-guard`); the steps below are kept for reference only. The check
+1. **Require `agent-guard`** in the `Main` branch ruleset (id `29531007`). **Applied** (the ruleset now requires `ci` and `agent-guard`); the steps below are kept for reference only. The check
    is called `agent-guard` (the job in the `agent guard` workflow, reported by the GitHub Actions app, integration id
    `15368`), and it has reported on PRs since PR 94. It passes for every PR that isn't labelled `agent`, so it never
    blocks a human PR.
