@@ -101,7 +101,10 @@ object UpdateRules {
             return UpdateError.RedirectNotAllowed
         }
         val ok = uri.scheme == "https" && uri.host in REDIRECT_HOSTS && uri.port == -1 && uri.rawUserInfo == null
-        val stays = uri.host != RELEASE_HOST || (uri.rawPath ?: "").startsWith(RELEASE_PATH_PREFIX)
+        val path = uri.rawPath ?: ""
+        // Same guard as the first URL: no dot segments or escapes that GitHub would resolve to another path.
+        val stays = uri.host != RELEASE_HOST ||
+            (path.startsWith(RELEASE_PATH_PREFIX) && !path.contains('%') && !path.contains(".."))
         return if (ok && stays) null else UpdateError.RedirectNotAllowed
     }
 

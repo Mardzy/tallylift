@@ -63,6 +63,11 @@ class UpdateInstallPlugin(private val activity: Activity) : Plugin(activity) {
             if (busy.compareAndSet(false, true)) {
                 try {
                     clearDirectory()
+                    // A session left by a process that died before the user answered.
+                    runCatching {
+                        val installer = context.packageManager.packageInstaller
+                        installer.mySessions.forEach { installer.abandonSession(it.sessionId) }
+                    }
                 } finally {
                     busy.set(false)
                 }
@@ -257,7 +262,7 @@ class UpdateInstallPlugin(private val activity: Activity) : Plugin(activity) {
                 val callback = Intent(STATUS_ACTION).setPackage(context.packageName)
                 session.commit(PendingIntent.getBroadcast(context, sessionId, callback, flags).intentSender)
             }
-            receiver.armTimeout()
+            receiver.outcome.arm()
         } catch (e: Exception) {
             if (registered) runCatching { context.unregisterReceiver(receiver) }
             runCatching { installer.abandonSession(sessionId) }
@@ -265,52 +270,50 @@ class UpdateInstallPlugin(private val activity: Activity) : Plugin(activity) {
         }
     }
 
-    /**
-     * Android's answer to the install session: ask the user, or finish with success or a code. Whatever happens, the
-     * session ends in one of those: if Android never answers, the timeout abandons it so the plugin is not stuck busy.
-     */
+    /** Android's answer to the install session: ask the user, or end the session through [SessionOutcome]. */
     private inner class StatusReceiver(
         private val invoke: Invoke,
         private val installer: PackageInstaller,
         private val sessionId: Int,
     ) : BroadcastReceiver() {
-        private val finished = AtomicBoolean(false)
         private val handler = Handler(Looper.getMainLooper())
-        private val timeout = Runnable {
-            runCatching { installer.abandonSession(sessionId) }
-            done(UpdateError.InstallFailed)
-        }
+        private val scheduler = object : Scheduler {
+            override fun postDelayed(task: Runnable, delayMs: Long) {
+                handler.postDelayed(task, delayMs)
+            }
 
-        fun armTimeout() {
-            handler.postDelayed(timeout, INSTALL_TIMEOUT_MS)
+            override fun cancel(task: Runnable) {
+                handler.removeCallbacks(task)
+            }
         }
+        val outcome = SessionOutcome(
+            scheduler,
+            INSTALL_TIMEOUT_MS,
+            abandon = { runCatching { installer.abandonSession(sessionId) } },
+            onEnd = ::ended,
+        )
 
         override fun onReceive(receiver: Context, intent: Intent) {
+            if (intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1) != sessionId) return
             when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
                 PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                     val confirm = confirmationIntent(intent)
                     val started = confirm != null && try {
-                        confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        context.startActivity(confirm)
+                        // From the activity, so Android treats it as the app in front.
+                        activity.startActivity(confirm)
                         true
                     } catch (e: Exception) {
-                        // For example Android 14+ refusing a background start.
                         false
                     }
-                    if (!started) {
-                        runCatching { installer.abandonSession(sessionId) }
-                        done(UpdateError.InstallFailed)
-                    }
+                    if (!started) outcome.confirmationFailed()
                 }
-                PackageInstaller.STATUS_SUCCESS -> done(null)
-                PackageInstaller.STATUS_FAILURE_ABORTED -> done(UpdateError.InstallCancelled)
-                else -> done(UpdateError.InstallFailed)
+                PackageInstaller.STATUS_SUCCESS -> outcome.end(null)
+                PackageInstaller.STATUS_FAILURE_ABORTED -> outcome.end(UpdateError.InstallCancelled)
+                else -> outcome.end(UpdateError.InstallFailed)
             }
         }
 
-        private fun done(error: UpdateError?) {
-            if (!finished.compareAndSet(false, true)) return
-            handler.removeCallbacks(timeout)
+        private fun ended(error: UpdateError?) {
             runCatching { context.unregisterReceiver(this) }
             when (error) {
                 null -> {

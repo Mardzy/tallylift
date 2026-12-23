@@ -180,6 +180,9 @@ class UpdateRulesTest {
         assertNull(UpdateRules.checkRedirect("${prefix}v0.1.1/TallyLift-0.1.1.apk"))
         assertEquals(UpdateError.RedirectNotAllowed, UpdateRules.checkRedirect("https://github.com/Other/repo/releases/download/v1/x.apk"))
         assertEquals(UpdateError.RedirectNotAllowed, UpdateRules.checkRedirect("https://github.com/Mardzy/tallylift/raw/main/x"))
+        for (url in listOf("${prefix}../../../Other/repo/raw/x", "${prefix}%2e%2e/x", "${prefix}v1/..%2fx")) {
+            assertEquals(url, UpdateError.RedirectNotAllowed, UpdateRules.checkRedirect(url))
+        }
     }
 
     // Codes
