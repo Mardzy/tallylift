@@ -22,12 +22,12 @@ export function exerciseOptions(names: ExerciseNames): ExerciseOption[] {
   };
   const sameName = tally(o => o.name);
   const withKit = (o: (typeof live)[number]) =>
-    (sameName.get(o.name) ?? 0) > 1 && o.kit ? strings.exerciseVariant(o.name, o.kit) : o.name;
+    (sameName.get(o.name) ?? 0) > 1 && o.kit ? strings.exerciseVariant({ name: o.name, variant: o.kit }) : o.name;
   const sameKit = tally(withKit);
   return live
     .map(o => ({
       id: o.id,
-      name: (sameKit.get(withKit(o)) ?? 0) > 1 ? strings.exerciseVariant(o.name, o.id) : withKit(o),
+      name: (sameKit.get(withKit(o)) ?? 0) > 1 ? strings.exerciseVariant({ name: o.name, variant: o.id }) : withKit(o),
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
