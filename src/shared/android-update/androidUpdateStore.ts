@@ -23,7 +23,9 @@ export interface AndroidUpdateStore {
   /** Download and install `version`. Ignored while one is running. */
   start: (version: string) => void;
   openSettings: () => void;
-  /** Back to idle. For tests; the app never calls it. */
+  /** Forget a finished run's error or `done`, so an old message is not shown on a later visit. Ignored while one runs. */
+  clearFinished: () => void;
+  /** Back to idle. For tests. */
   reset: () => void;
 }
 
@@ -41,12 +43,16 @@ export function createAndroidUpdateStore(api: AndroidInstallApi): AndroidUpdateS
     snapshot = next;
     listeners.forEach(l => l());
   };
-  const onProgress = (p: DownloadProgress) =>
+  let run = 0;
+  const onProgress = (p: DownloadProgress, mine: number) => {
+    // A message that arrives after its run ended, or from an older run, must not bring a finished state back to life.
+    if (mine !== run || !running()) return;
     set({
       ...snapshot,
       step: p.phase === 'downloading' ? 'downloading' : p.phase === 'verifying' ? 'verifying' : 'installing',
       progress: p.phase === 'ready' ? snapshot.progress : { received: p.received, total: p.total },
     });
+  };
   const running = () => snapshot.step !== 'idle' && snapshot.step !== 'done';
   return {
     subscribe: listener => {
@@ -56,13 +62,20 @@ export function createAndroidUpdateStore(api: AndroidInstallApi): AndroidUpdateS
     getSnapshot: () => snapshot,
     start: version => {
       if (running()) return;
+      const mine = ++run;
       set({ step: 'downloading', progress: { received: 0, total: 0 }, error: null });
-      installAndroidUpdate(api, version, onProgress).then(
-        () => set({ ...IDLE, step: 'done' }),
-        (e: unknown) => set({ ...IDLE, error: e instanceof AndroidInstallError ? e.code : 'failed' }),
+      installAndroidUpdate(api, version, p => onProgress(p, mine)).then(
+        () => mine === run && set({ ...IDLE, step: 'done' }),
+        (e: unknown) => mine === run && set({ ...IDLE, error: e instanceof AndroidInstallError ? e.code : 'failed' }),
       );
     },
-    reset: () => set(IDLE),
+    clearFinished: () => {
+      if (!running() && snapshot !== IDLE) set(IDLE);
+    },
+    reset: () => {
+      run++;
+      set(IDLE);
+    },
     openSettings: () => void api.openSettings().catch(() => undefined),
   };
 }

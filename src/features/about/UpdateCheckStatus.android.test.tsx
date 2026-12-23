@@ -44,6 +44,7 @@ beforeEach(() => {
     vi.fn(async () => new Response(JSON.stringify(releasesBody([{ tag: 'v99.0.0' }])), { status: 200 })),
   );
   core.invoke.mockReset();
+  core.channel.current = null;
   appAndroidUpdateStore.reset();
 });
 afterEach(() => {
@@ -181,5 +182,17 @@ describe('Update now on Android', () => {
     await findNewer();
     expect(screen.queryByRole('button', { name: t.update })).toBeNull();
     expect(screen.getByRole('link', { name: 'Open release page' })).toBeTruthy();
+  });
+
+  it('does not show an old error on a later visit', async () => {
+    plugin({ download_update: () => Promise.reject('ERR_HASH_MISMATCH') });
+    const first = await findNewer();
+    fireEvent.click(screen.getByRole('button', { name: t.update }));
+    await screen.findByText(t.unverified);
+    first.unmount();
+    renderAbout();
+    await checkAgain();
+    expect(screen.queryByText(t.unverified)).toBeNull();
+    expect(screen.getByRole('button', { name: t.update })).toHaveProperty('disabled', false);
   });
 });

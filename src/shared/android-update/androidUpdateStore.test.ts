@@ -125,4 +125,51 @@ describe('createAndroidUpdateStore', () => {
     store.reset();
     expect(store.getSnapshot().error).toBeNull();
   });
+
+  it('ignores a progress message that arrives after its run failed', async () => {
+    const { a, h } = slowApi();
+    const store = createAndroidUpdateStore(a);
+    store.start('1.2.3');
+    await settle();
+    const late = h.report;
+    (a.download as ReturnType<typeof vi.fn>).mockRejectedValueOnce('ERR_HASH_MISMATCH');
+    store.reset();
+    store.start('1.2.3');
+    await settle();
+    expect(store.getSnapshot()).toMatchObject({ step: 'idle', error: 'unverified' });
+    late({ phase: 'verifying', received: 1, total: 1 }); // from the run before
+    expect(store.getSnapshot()).toMatchObject({ step: 'idle', error: 'unverified' });
+    store.start('1.2.3');
+    expect(store.getSnapshot().step).toBe('downloading');
+  });
+
+  it('ignores progress after its own run has ended', async () => {
+    let report!: (p: DownloadProgress) => void;
+    const store = createAndroidUpdateStore(
+      api({
+        download: vi.fn(async (_u, _v, on) => {
+          report = on;
+          throw 'ERR_HASH_MISMATCH';
+        }),
+      }),
+    );
+    store.start('1.2.3');
+    await settle();
+    report({ phase: 'verifying', received: 1, total: 1 });
+    expect(store.getSnapshot()).toMatchObject({ step: 'idle', error: 'unverified' });
+  });
+
+  it('clearFinished forgets an error or done, but not a run in progress', async () => {
+    const { a } = slowApi();
+    const store = createAndroidUpdateStore(a);
+    store.start('1.2.3');
+    store.clearFinished();
+    expect(store.getSnapshot().step).toBe('downloading');
+    const failed = createAndroidUpdateStore(api({ install: vi.fn().mockRejectedValue('ERR_OFFLINE') }));
+    failed.start('1.2.3');
+    await settle();
+    expect(failed.getSnapshot().error).toBe('offline');
+    failed.clearFinished();
+    expect(failed.getSnapshot().error).toBeNull();
+  });
 });

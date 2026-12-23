@@ -49,6 +49,8 @@ export const appAndroidUpdateStore = createAndroidUpdateStore(pluginApi);
 
 /** State of the "Update now" button on Android. Runs only when tapped; survives leaving the screen. `store` is for tests. */
 export function useAndroidUpdateState(store: AndroidUpdateStore = appAndroidUpdateStore): AndroidUpdate {
+  // An error or `done` from an earlier visit is old news; a run that is still going keeps showing.
+  React.useEffect(() => store.clearFinished(), [store]);
   const snapshot = React.useSyncExternalStore(store.subscribe, store.getSnapshot);
   return {
     available: androidUpdaterAvailable(),

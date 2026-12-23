@@ -20,17 +20,11 @@ const text = {
 const NO_FALLBACK: readonly AndroidInstallErrorCode[] = ['permission', 'cancelled', 'busy', 'not-newer', 'offline'];
 
 /** Why the last Update now stopped, with the release page as the way out where it helps. */
-export function AndroidUpdateMessage({
-  error,
-  releaseUrl,
-}: {
-  error: AndroidInstallErrorCode;
-  releaseUrl: string | null;
-}) {
+export function AndroidUpdateMessage({ error, releaseUrl }: { error: AndroidInstallErrorCode; releaseUrl: string }) {
   return (
     <MessageBar intent={error === 'cancelled' || error === 'not-newer' ? 'warning' : 'error'}>
       <MessageBarBody>{text[error]}</MessageBarBody>
-      {releaseUrl && !NO_FALLBACK.includes(error) && (
+      {!NO_FALLBACK.includes(error) && (
         <MessageBarActions>
           <ExternalLinkButton href={releaseUrl}>{updateStrings.openRelease}</ExternalLinkButton>
         </MessageBarActions>

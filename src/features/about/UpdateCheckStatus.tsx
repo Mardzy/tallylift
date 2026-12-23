@@ -59,8 +59,8 @@ export function UpdateCheckStatus({ update }: { update: UpdateCheckState }) {
           )}
         </MessageBar>
       )}
-      {android.available && android.error && (
-        <AndroidUpdateMessage error={android.error} releaseUrl={result?.status === 'available' ? result.url : null} />
+      {android.available && android.error && result?.status === 'available' && (
+        <AndroidUpdateMessage error={android.error} releaseUrl={result.url} />
       )}
       {error && (
         <MessageBar intent="error">
