@@ -2,9 +2,9 @@
 // microsoft/fluentui) and adds the TallyLift rules from the cleanup plan. See docs/ci.md#lint-and-formatting.
 //
 // Two levels:
-// - New code: src/app, src/ui, src/shared and src/features pass every rule below from day one.
-// - Legacy: every other path. The rules today's code breaks are switched off for it in one block near the end, so a
-//   cleanup slice turns a rule back on by moving its files into the new folders, never by editing that list.
+// - New code: src/app, src/ui, src/shared and src/features pass every rule below, including TallyLift's own.
+// - Everything else (lib/, e2e/, test/, scripts/ and the few files left directly in src/) passes the general rules
+//   but not the UI-only ones.
 import js from '@eslint/js';
 import { fixupPluginRules } from '@eslint/compat';
 import griffel from '@griffel/eslint-plugin';
@@ -33,7 +33,7 @@ const STORE_FILES = [
   'src/shared/storage/**',
   // Secrets: localStorage only in the browser build's fallback store (#314).
   'src/shared/secrets/browserSecretStore.ts',
-  // App foundation (#101): the stores legacy screens read through src/settings.ts, src/Onboarding.tsx and src/data/github-sync.ts.
+  // App foundation (#101): the stores read through src/settings.ts and src/data/github-sync.ts.
   'src/shared/settings/useSettingsStore.ts',
   'src/shared/onboarding/useOnboardingStore.ts',
   'src/shared/sync/useSyncStore.ts',

@@ -6,6 +6,8 @@ import { gitBlobSha, toBase64 } from '../../lib/store/git-sha';
  * page, since a story cannot use Playwright's `page.route`. It holds the files it is given (the made-up sample data).
  */
 export const REPO = 'me/training';
+/** The same repository under another name, which GitHub says is public (`private: false`). */
+export const PUBLIC_REPO = 'me/open-training';
 /** A token the fake accepts; any other fine-grained token is refused with 401, and a classic one by the app itself. */
 export const GOOD_TOKEN = 'github_pat_story';
 
@@ -29,6 +31,8 @@ const json = (payload: unknown, status = 200) =>
 
 /** The `fetch` the page had before any fake, and how many fakes are installed. */
 let original: typeof fetch | undefined;
+/** The window `original` was taken from, so the restore lands there even if a deferred undo runs after it is gone. */
+let patched: Window | undefined;
 let installed = 0;
 
 /**
@@ -85,9 +89,10 @@ export function installFakeGitHub(files: Record<string, string>): { gh: FakeGitH
     if (request.headers.get('authorization') !== `Bearer ${GOOD_TOKEN}`)
       return json({ message: 'Bad credentials' }, 401);
     await seed();
-    const path = new URL(request.url).pathname.replace(`/repos/${REPO}`, '');
+    const path = new URL(request.url).pathname.replace(`/repos/${REPO}`, '').replace(`/repos/${PUBLIC_REPO}`, '');
+    const isPublic = request.url.startsWith(`https://api.github.com/repos/${PUBLIC_REPO}`);
     const method = request.method;
-    if (path === '') return json({ permissions: { push: true } });
+    if (path === '') return json({ permissions: { push: true }, private: !isPublic });
     if (path === '/branches/main') return json({ name: 'main' });
     if (path === '/git/ref/heads/main') return json({ object: { sha: branch } });
     let m = /^\/git\/commits\/(\w+)$/.exec(path);
@@ -125,11 +130,15 @@ export function installFakeGitHub(files: Record<string, string>): { gh: FakeGitH
 
   // The real `fetch` is captured once, by the first fake installed, and put back when the last one is undone, so
   // overlapping installs (a story's deferred undo running after the next story's install) never leave a stale fake.
-  original ??= window.fetch;
+  if (!original) {
+    original = window.fetch;
+    patched = window;
+  }
   const bound = original.bind(window);
   const ours: typeof fetch = (input, init) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-    if (!url.startsWith(`https://api.github.com/repos/${REPO}`)) return bound(input, init);
+    if (![REPO, PUBLIC_REPO].some(repo => url.startsWith(`https://api.github.com/repos/${repo}`)))
+      return bound(input, init);
     inFlight++;
     return handle(new Request(input, init)).finally(() => {
       if (--inFlight > 0) return;
@@ -147,8 +156,10 @@ export function installFakeGitHub(files: Record<string, string>): { gh: FakeGitH
       if (undone) return;
       undone = true;
       if (--installed > 0 || !original) return;
-      window.fetch = original;
+      // `patched`, not `window`: a deferred undo can run after the test environment is torn down, when `window` is gone.
+      if (patched) patched.fetch = original;
       original = undefined;
+      patched = undefined;
     },
   };
 }

@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { startedHistory } from '../lib/active.ts';
+import { parseLog } from '../lib/parse-log.ts';
 import { combineNewDay, damage, lostSets, mergeProblem } from '../lib/store/sync-guards.ts';
 
 const DAY = 'athletes/me/log/2026-12-14.md';
@@ -76,5 +78,28 @@ describe('combineNewDay', () => {
         plan.replace('## Notes\nCoach: go easy.\n', ''),
       ),
     ).toBeNull();
+  });
+  it("never drops one side's activities: both cardio-only days with different lines ask the person", () => {
+    const cardio = (line: string) => `${HEAD.replace('Push', 'Cardio')}## Cardio\n${line}\n`;
+    expect(combineNewDay(DAY, cardio('- Spin 45min'), cardio('- Run 30min'))).toBeNull();
+    expect(combineNewDay(DAY, cardio('- Run 30min'), cardio('- Run 30min'))).toBe(cardio('- Run 30min'));
+  });
+  it('does not replace a plan here with a cardio-only day from GitHub', () => {
+    const cardioOnly = `${HEAD.replace('Push', 'Cardio')}## Cardio\n- Run 30min\n`;
+    expect(combineNewDay(DAY, `${HEAD}## Plan\n- Bench: 80 x 5\n`, cardioOnly)).toBeNull();
+  });
+  it('keeps the lifted session name when GitHub has a cardio-only day for the same date', () => {
+    const run = `${HEAD.replace('Push', 'Cardio')}## Cardio\n- Run 30min\n`;
+    const out = combineNewDay(DAY, `${HEAD}## Actual\n- Bench: 80x5\n`, run);
+    expect(out).toContain('session: Push');
+    expect(out).toContain('- Run 30min');
+    expect(out).toContain('- Bench: 80x5');
+    expect(startedHistory({ '2026-12-14': parseLog(out ?? '') })).toEqual(['Push']);
+  });
+  it('asks when sets and one activity are here and a different activity is on GitHub', () => {
+    const mine = `${HEAD}## Actual\n- Bench: 80x5\n\n## Cardio\n- Spin 45min\n`;
+    const theirs = `${HEAD.replace('Push', 'Cardio')}## Cardio\n- Run 30min\n`;
+    expect(combineNewDay(DAY, mine, theirs)).toBeNull();
+    expect(combineNewDay(DAY, mine, theirs.replace('Run 30min', 'Spin 45min'))).toContain('- Bench: 80x5');
   });
 });

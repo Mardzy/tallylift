@@ -33,20 +33,23 @@ no account.
 
 ## Get TallyLift
 
-TallyLift installs on Android from a file on the GitHub Releases page. The first release is coming soon, so that page is empty for now. There is no Mac download yet.
+TallyLift installs on Android from a file on the GitHub Releases page. The first release is coming soon, so that page is empty for now. There is no Mac download yet; a Homebrew install for Macs is planned.
 
-- [How to install and update TallyLift](docs/install.md): install it once, then update by hand or let Obtainium do it.
+- [How to install and update TallyLift](docs/install.md): install it once, then update by hand or let Obtainium do it. Mac users: [the planned Homebrew install](docs/install.md#install-on-a-mac-with-homebrew).
 - [Your first week with TallyLift](docs/using.md): from the first screen to a logged workout.
+- [Set up GitHub sync with a private repository](docs/sync-setup.md): a backup that outlives the phone.
 
 ## Privacy
 
 This text is also in the app, under More > About > What leaves your device.
 
-**Your data stays in files.** Your workouts, splits and measurements are plain files on your device, or in the folder you pick. Nothing is sent anywhere unless you turn on one of the two features below, or tap Check for updates, which only asks GitHub for the list of releases. Like any web request, those services can see your IP address and device type.
+**Your data stays in files.** Your workouts, splits and measurements are plain files on your device, or in the folder you pick. Nothing is sent anywhere unless you turn on one of the two features below, or tap Check for updates (see App updates below). Like any web request, those services can see your IP address and device type.
 
 **GitHub sync.** If you turn on GitHub sync, TallyLift sends your training files, including your profile, bodyweight and measurements, to the GitHub repository you choose, and reads them back. Use a private repository. Anyone who can see the repository can see your data, and GitHub keeps every earlier version in the repository's history, so deleting something in TallyLift does not remove it from GitHub. The token you give TallyLift can read and change that repository; make it for that one repository only. GitHub is a separate company and holds your files under your own account and its terms.
 
 **AI coach.** If you add your own Anthropic key and use the AI coach, TallyLift sends your messages to Anthropic, together with what the coach looks up to answer them: your logged sets and notes, splits and exercises, and, when it needs them, your profile (birth date, age, height, goals), bodyweight and body measurements, and weekly reviews. Do not type anything you do not want Anthropic to receive. Anthropic is a separate company: it handles this under your account and its own terms and privacy policy, including how long it keeps it. The conversation is not saved in TallyLift once you close the app. You pay Anthropic with your own key. Without a key nothing is sent. Your key is sent to Anthropic only to use the AI coach.
+
+**App updates.** Check for updates asks GitHub for the list of this project's releases. It is a public list: TallyLift sends no login and nothing from your phone, no training data, keys or tokens. If GitHub sync is on, TallyLift also asks as part of a sync, at most once a day, at the same GitHub address that sync uses, and shows "Update available" in More if there is a newer version. It checks only as part of a sync (the app syncs when it opens, shortly after you save changes, when you leave the app, when you come back online and when you tap Sync now), never on a timer of its own, and without sync it never checks by itself. This is on by default; you can turn it off in More > Settings. TallyLift has no analytics. GitHub can see your IP address and device type, as with any web request.
 
 **Your token and key.** Your GitHub token and Anthropic key are kept in Android's protected key storage (the Android Keystore), or the macOS Keychain on a Mac. They are not put in your training files, your export, or your sync repository. The key is sent to Anthropic, and the token to GitHub, only to use those services. Remove them any time in More. No storage is perfectly safe: if you think a key has leaked, delete it at Anthropic or GitHub as well.
 

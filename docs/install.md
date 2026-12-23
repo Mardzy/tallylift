@@ -6,7 +6,8 @@
 TallyLift for Android is not on Google Play. Each version is a signed APK on the
 [GitHub Releases page](https://github.com/Mardzy/tallylift/releases), built by the release workflow
 ([how releases are made](releasing.md)). You install it by hand once, and then either update by hand or let
-[Obtainium](https://obtainium.imranr.dev/) do it. There is no Mac download yet.
+[Obtainium](https://obtainium.imranr.dev/) do it. There is no Mac download yet; the
+plan for Macs is in [Install on a Mac with Homebrew](#install-on-a-mac-with-homebrew).
 
 Until version 1.0.0 every release is marked **Pre-release** on GitHub. That mark is the only sign that a build isn't
 final; there is no `-beta` in the version number.
@@ -15,7 +16,7 @@ final; there is no `-beta` in the version number.
 
 Your training files live in the app's private storage on the phone. They are kept when you update, and lost when you
 uninstall (see [What survives what](#what-survives-what)). The way to keep a copy that outlives the phone is to turn on
-GitHub sync before you rely on the app: **More > GitHub sync**. The steps are in [the GitHub sync guide](github-sync.md).
+GitHub sync before you rely on the app: **More > GitHub sync**. The steps are in [the private-repository setup guide](sync-setup.md).
 Once it says "Everything is synced.", your files are also in your repository.
 
 ## Install by hand
@@ -87,6 +88,34 @@ In the app, **More > About > Check for updates** looks up the newest release on 
 newer version than yours. It installs nothing. **Open release page** takes you to the download. The check is the only
 thing it sends: a request to GitHub for the list of releases.
 
+While GitHub sync is on, the app also looks once after a sync, at most once a day, and shows **Update available** at the
+top of More if there is a newer version (tap it to open the release page). It checks only as part of a sync, never on a
+timer of its own. Turn it off in **More > Settings > Check for updates when syncing**. When you disconnect sync, the
+Update available row goes away; Check for updates in About still works.
+
+## Update inside the app (planned, not in the app yet)
+
+> **Not available yet.** This section describes the in-app update from
+> [#524](https://github.com/Mardzy/tallylift/issues/524). Until it ships ([#526](https://github.com/Mardzy/tallylift/issues/526),
+> [#527](https://github.com/Mardzy/tallylift/issues/527)), update by hand or with Obtainium. Remove this note when it does.
+
+- **Update now.** In **More > About**, tap **Update now**. TallyLift downloads `TallyLift-<version>.apk` from the
+  project's GitHub release (a github.com address), checks that it is the same app, newer than yours and signed with the same key, and hands it
+  to Android. Android shows its own **Update** prompt: after the first-time permission below, that tap is the only one.
+  Your data stays.
+- **Allow installs from TallyLift (first time only).** The first time, TallyLift sends you to Android's **Install unknown apps** setting
+  for TallyLift. Switch it on. TallyLift uses it only to install its own updates. Switch it off again any time.
+- **One updater rule.** Use **either** Update now **or** Obtainium **or** update by hand, not a mix (see
+  [Get updates with Obtainium](#get-updates-with-obtainium)). Android records who installed the app, and mixing makes
+  Obtainium's background updates ask for a tap again.
+- **Nothing from your phone is sent.** No training data, keys or tokens. GitHub sees your IP address and device type, as
+  with any download.
+- **Troubleshooting.** *Play Protect asks to scan the app:* that is Android's own feature, and it may send information
+  about an app it does not know to Google. Choose to install anyway if you trust the release. *"App not installed":*
+  see [Troubleshooting](#troubleshooting). *Signature mismatch:* the installed build was signed with a different key
+  (for example a debug build); uninstall it first, after syncing or exporting your data. *Update now says it is not
+  allowed:* switch on Install unknown apps for TallyLift. *Android 7:* the setting is Android's global **Unknown sources** switch, not a per-app one.
+
 ## What survives what
 
 | | Your data on the phone | Your data on GitHub |
@@ -120,9 +149,68 @@ Android settings > Apps > TallyLift > **Uninstall**, or press and hold the app i
 the phone (see [What survives what](#what-survives-what)), not your repository, and not the token and key: those are in
 the phone's protected key storage (the Android Keystore) and go with the app.
 
+## Install on a Mac with Homebrew
+
+> **Not available yet.** None of this works until the Mac build is signed and notarized, the release has a dmg, and the
+> Homebrew tap `Mardzy/homebrew-tallylift` exists ([#519](https://github.com/Mardzy/tallylift/issues/519)). Until then
+> `brew` will answer that it can't find the tap or the cask. Remove this note when the tap is live and its install has
+> been checked on a Mac.
+
+[Homebrew](https://brew.sh/) is a package manager for macOS. It installs TallyLift from a *tap*, which is a GitHub
+repository of install recipes. Ours is `Mardzy/homebrew-tallylift`, and its recipe for TallyLift is a *cask* that
+downloads the signed dmg from the [Releases page](https://github.com/Mardzy/tallylift/releases) and puts
+`TallyLift.app` in your Applications folder.
+
+### Install
+
+```sh
+brew install --cask mardzy/tallylift/tallylift
+```
+
+The long name tells Homebrew which tap to use, so you don't need `brew tap` first. Then open TallyLift from
+Applications or Spotlight. TallyLift needs macOS 11 (Big Sur) or newer. Because the dmg is signed and notarized, macOS should open it without a Gatekeeper warning.
+
+The shorter `brew install tallylift` only works once TallyLift is in Homebrew's official cask list
+([#522](https://github.com/Mardzy/tallylift/issues/522)). That is a separate request to the Homebrew project, and it
+may not be accepted. Use the long form until this page says otherwise.
+
+### Update
+
+```sh
+brew update
+brew upgrade --cask tallylift
+```
+
+`brew update` refreshes the list of versions, and `brew upgrade` installs the newer one over the old. Your training
+files are in the folder you picked, not in the app, so an update keeps them.
+
+### Uninstall
+
+```sh
+brew uninstall --cask tallylift
+```
+
+This removes `TallyLift.app`. Your training files stay where you chose to keep them, and your GitHub copy is untouched.
+To also remove the small files the app keeps for itself, such as settings, use `--zap`:
+
+```sh
+brew uninstall --cask --zap tallylift
+```
+
+`--zap` never deletes the folder you picked for your training files. It also leaves your GitHub token and AI coach key,
+which TallyLift keeps in the macOS Keychain. Delete them in Keychain Access (search for `tallylift`), or remove them in
+the app first (**More > GitHub sync** and the AI coach settings). If you don't use GitHub sync, export your data
+first (**More > Settings > Data > Export my data**).
+
+### Without Homebrew
+
+Download the signed `TallyLift-<version>-universal.dmg` from the Releases page, open it, and drag TallyLift to Applications. To
+update, download the new dmg and replace the app. Don't mix this with Homebrew: if Homebrew installed the app, update
+it with `brew upgrade`.
+
 ## What leaves your device
 
-Nothing, unless you turn on GitHub sync or the AI coach, or tap Check for updates. The full list is in the app under
+Nothing, unless you turn on GitHub sync or the AI coach, or tap Check for updates. With GitHub sync on, a sync also asks GitHub for the release list, at most once a day (you can turn that off in Settings). The full list is in the app under
 **More > About > What leaves your device**, and in the [README's Privacy section](../README.md#privacy).
 
 ## Troubleshooting

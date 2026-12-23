@@ -9,6 +9,7 @@ const ORDER = [
   'files',
   'github',
   'coach',
+  'updates',
   'secrets',
   'tracking',
 ] as const satisfies readonly (keyof typeof privacy.sections)[];

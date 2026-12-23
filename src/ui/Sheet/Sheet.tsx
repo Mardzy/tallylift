@@ -4,13 +4,14 @@ import { createPortal } from 'react-dom';
 import { ActionRow, type ActionRowProps } from '../ActionRow';
 import { useMediaQuery } from '../ListDetail/useMediaQuery';
 import { breakpointMedium } from '../tokens';
+import { useBackToClose } from '../useBackToClose';
 import { SheetContent } from './SheetContent';
 import { useSheetStyles } from './useSheetStyles.styles';
 
 export interface SheetProps {
   /** Whether the sheet is showing. */
   open: boolean;
-  /** Called with the new value when the user dismisses it (backdrop, Escape). */
+  /** Called with the new value when the user dismisses it (backdrop, Escape, system Back). */
   onOpenChange: (open: boolean) => void;
   /** The heading, also the accessible name of the bottom sheet. */
   title: string;
@@ -68,6 +69,8 @@ export function Sheet({ open, onOpenChange, title, children, actions, mirrored =
   const change = React.useCallback((_: unknown, data: { open: boolean }) => onOpenChange(data.open), [onOpenChange]);
   const focusSurface = useFocusOnMount();
   useRestoreFocus(open);
+  const close = React.useCallback(() => onOpenChange(false), [onOpenChange]);
+  useBackToClose(open, close);
   const body = (
     <>
       <h2 className={classes.title}>{title}</h2>

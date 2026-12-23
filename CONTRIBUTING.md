@@ -81,7 +81,7 @@ the reason. The steps, labels and each agent's instructions are in [.claude/loop
 - **One feature branch and one PR into `main` per silo** (a big silo can be split into a few PRs; its issue says so).
   The PR says `Closes #<issue>`.
 - **Write code to the [Code rules](AGENTS.md#code-rules)** ([conventions](docs/conventions.md)). New code goes in
-  `src/app`, `src/ui`, `src/shared` or `src/features`, where lint enforces them; never copy patterns from legacy files.
+  `src/app`, `src/ui`, `src/shared` or `src/features`, where lint enforces them.
 - **Touch only the files listed under Scope.** Anything another silo needs goes on that silo's issue.
 - CI (`check.yml`) must be green: lint and formatting, typecheck, unit tests, build, e2e per silo, visual and
   `cargo check`. Each runs locally with the command in [docs/ci.md](docs/ci.md).

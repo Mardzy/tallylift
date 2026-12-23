@@ -13,6 +13,7 @@ import { memoryFs } from '../../lib/store/memory-fs';
 import { syncedFs, type Sync, type SyncState } from '../../lib/store/synced-fs';
 import { getSecretStore, type SecretStore } from '../shared/secrets';
 import { setSyncState, useSyncStore } from '../shared/sync';
+import { checkAfterSync, setUpdateState } from '../shared/updates';
 import { tauriFs } from './tauri-fs';
 
 export interface GitHubConfig extends RepoRef {
@@ -146,9 +147,23 @@ export async function loadGitHubToken(
   }
 }
 
-/** Check the token can push to the repo, then save it to the secret store and the repo to this device. */
-export async function connect(config: GitHubConfig): Promise<void> {
-  await githubApi(config, config.token).checkAccess();
+/** Thrown by `connect` for a public repository the person has not agreed to use: nothing was saved. */
+export class PublicRepositoryError extends Error {
+  constructor() {
+    super('public repository');
+  }
+}
+
+/** Whether anyone on the internet can read the connected repo. Rejects when GitHub can't be reached. */
+export const isRepoPublic = (config: GitHubConfig): Promise<boolean> => githubApi(config, config.token).isPublic();
+
+/**
+ * Check the token can push to the repo, then save it to the secret store and the repo to this device. A public repo
+ * throws `PublicRepositoryError` before anything is saved, unless `allowPublic`.
+ */
+export async function connect(config: GitHubConfig, { allowPublic = false } = {}): Promise<void> {
+  const { isPublic } = await githubApi(config, config.token).checkAccess();
+  if (isPublic && !allowPublic) throw new PublicRepositoryError();
   await getSecretStore().set('githubToken', config.token);
   legacyToken = null;
   saveRepo(toRepo(config));
@@ -168,6 +183,8 @@ export async function disconnect(): Promise<void> {
   active?.stop();
   active = null;
   setSyncState(null);
+  // The Update available row came from syncing; without sync it goes (About's manual check can bring it back).
+  setUpdateState({ available: null });
   await getSecretStore().remove('githubToken');
 }
 
@@ -220,6 +237,13 @@ export function githubFs(onPulled: () => void): (DataFs & Sync) | null {
     },
     { device: device() },
   );
+  // Every sync run (timer, manual, first pull) ends in one look for a new release; it never changes the sync's result.
+  const runSync = fs.sync.bind(fs);
+  fs.sync = async () => {
+    const result = await runSync();
+    void checkAfterSync(result);
+    return result;
+  };
   let timer: ReturnType<typeof setTimeout> | undefined;
   const run = () => void fs.sync().then(r => r.ok && r.pulled && onPulled());
   const unsub = fs.subscribe(() => {

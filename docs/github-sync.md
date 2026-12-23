@@ -3,6 +3,8 @@
 TallyLift can keep its data in a GitHub repository, the same one the coach plugin commits to (for example
 `training`). Decided in `docs/native/android-folder-access.md` (option C on top of A). Issue #16.
 
+Setting it up with a private repository, step by step: [sync-setup.md](sync-setup.md).
+
 ## How it works
 
 - **Local first.** Every read and write goes to a local copy: Tauri app storage (`<appData>/github`) on Android and
@@ -44,7 +46,8 @@ TallyLift retries from the new head, up to three times. Any other error from tha
 - **A day started on both sides is combined by structure**, not by asking. A day the app created with no sets gives
   way to GitHub's file (the app's copy is set aside). Sets logged here go into the `## Actual` of a plan written on
   GitHub, and the day becomes `done`. Only when both have sets (or this copy has cardio or notes that GitHub's lacks)
-  does the person pick.
+  does the person pick. Activities on both sides that differ always ask, so neither side's lines are dropped, and a
+  plan here is not replaced by a cardio-only day from GitHub.
 
 Still open from the deep dive: when `program.md` conflicts after a split switch, save GitHub's version into `splits/`
 automatically; atomic writes on Android (temp file, then rename).

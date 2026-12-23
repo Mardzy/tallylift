@@ -16,8 +16,8 @@ what the rule already does.
   nothing. Reason: an out-of-turn session counts only until the due one is done, so repeats months ago can't change
   today's Next up (a queue that remembers every session did, on a real three-month log).
 - The rule lives in the plan engine (`lib/active.ts`) and is documented in the Rotation section of
-  `lib/store/CONTRACT.md`. The coach plugin counts the rotation too, so the app and the coach can disagree after a
-  swap until the coach uses the same rule; that is tracked separately and #29 waits on Paul's call about it.
+  `lib/store/CONTRACT.md`. The coach plugin picks its next session by its own rule, which TallyLift does not change,
+  so the app and the coach can differ after a swap.
 
 ## Rest timer
 

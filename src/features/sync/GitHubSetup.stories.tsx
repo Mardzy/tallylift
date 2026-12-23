@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { connectWithToken } from '../../../.storybook/scene/syncSteps';
+import { connectPublicRepository, connectWithToken } from '../../../.storybook/scene/syncSteps';
 import { withScreen } from '../../../.storybook/scene/screen';
 import { withFakeGitHub } from '../../../.storybook/scene/withGitHub';
 import { GitHubSetup } from './GitHubSetup';
@@ -28,6 +28,11 @@ export const Form: Story = {};
 /** A fine-grained token that GitHub answers 401 to is refused in words, and nothing is saved. */
 export const TokenRefused: Story = {
   play: connectWithToken('github_pat_expired', "didn't accept that token"),
+};
+
+/** A public repository is not connected at once: the form warns, and Connect becomes Connect anyway. */
+export const PublicRepository: Story = {
+  play: connectPublicRepository,
 };
 
 /** A classic token is refused before any request, and the message says to make a fine-grained one. */

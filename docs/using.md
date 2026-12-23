@@ -92,7 +92,7 @@ set up a copy early.
   (`owner/training`), a **Branch**, and a **Token** (a fine-grained token for that one repository with Contents: Read and
   write). It stays on the device. **Use a private repository**: your profile, bodyweight and measurements are synced too, and GitHub keeps every earlier version. Tap **Connect**. The screen then says **Everything is synced.** when it is up to date,
   and **Sync now** forces it. If the same lines changed on two devices you get **Keep mine** or **Keep GitHub's**: pick a
-  copy. Full details are in [the GitHub sync guide](github-sync.md).
+  copy. The click-by-click setup is in [the sync setup guide](sync-setup.md); how it works is in [the GitHub sync guide](github-sync.md).
 - **Export my data** (**More > Settings > Data**) saves everything in your data folder as one zip, named
   `tallylift-YYYY-MM-DD.zip` with today's date, a backup you can open on any computer. A save screen asks where to put it
   (on Android the system's "create document" screen, on desktop a save dialog); closing it saves nothing. A toast says
