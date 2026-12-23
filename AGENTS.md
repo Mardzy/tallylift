@@ -24,8 +24,7 @@ This file is a map, not a manual: follow the links, read the code, and decide ho
 
 ## Code rules
 
-These rules are the source of truth, not existing code. Files outside `src/app`, `src/ui`, `src/shared` and
-`src/features` are legacy being replaced ([#41](https://github.com/Mardzy/tallylift/issues/41)): never copy them. Breaking
+These rules are the source of truth, not existing code. Breaking
 a rule is a defect, not a style nit, and reviewers report it. Reasons and examples: [docs/conventions.md](docs/conventions.md).
 
 1. **No inline styles.** Styles live in `use<Name>Styles.styles.ts` (`makeResetStyles` for the base, `makeStyles` for

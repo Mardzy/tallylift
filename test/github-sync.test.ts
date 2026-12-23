@@ -465,6 +465,19 @@ describe('GitHub REST client', () => {
     );
     expect(calls).toEqual(['GET ', 'GET /branches/main', 'POST /git/blobs']);
   });
+
+  it('reads the private flag: only an explicit false is public', async () => {
+    const repo = (body: object) =>
+      (async () =>
+        new Response(JSON.stringify({ permissions: { push: true }, ...body }), {
+          status: 200,
+        })) as unknown as typeof fetch;
+    expect(await githubApi(R, 'github_pat_x', repo({ private: false })).checkAccess()).toEqual({ isPublic: true });
+    expect(await githubApi(R, 'github_pat_x', repo({ private: true })).checkAccess()).toEqual({ isPublic: false });
+    expect(await githubApi(R, 'github_pat_x', repo({})).checkAccess()).toEqual({ isPublic: false });
+    expect(await githubApi(R, 't', repo({ private: false })).isPublic()).toBe(true);
+    expect(await githubApi(R, 't', repo({ private: true })).isPublic()).toBe(false);
+  });
 });
 
 describe('git blob sha', () => {

@@ -37,12 +37,36 @@ describe('GitHubSetup', () => {
     fill('Token', 'github_pat_x');
     fireEvent.click(screen.getByRole('button', { name: 'Connect' }));
     await waitFor(() => expect(onConnected).toHaveBeenCalledOnce());
-    expect(github.connect).toHaveBeenCalledWith({
-      owner: 'me',
-      repo: 'training',
-      branch: 'main',
-      token: 'github_pat_x',
-    });
+    expect(github.connect).toHaveBeenCalledWith(
+      { owner: 'me', repo: 'training', branch: 'main', token: 'github_pat_x' },
+      { allowPublic: false },
+    );
+  });
+
+  it('warns about a public repository instead of connecting, and Connect anyway connects it', async () => {
+    vi.mocked(github.connect).mockRejectedValueOnce(new github.PublicRepositoryError());
+    render(<GitHubSetup onConnected={onConnected} onBack={onBack} />);
+    fill('Repository', 'me/open');
+    fill('Token', 'github_pat_x');
+    fireEvent.click(screen.getByRole('button', { name: 'Connect' }));
+    const warning = await screen.findByRole('alert');
+    expect(warning.textContent).toContain('This repository is public');
+    expect(onConnected).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Connect anyway' }));
+    await waitFor(() => expect(onConnected).toHaveBeenCalledOnce());
+    expect(github.connect).toHaveBeenLastCalledWith(expect.objectContaining({ repo: 'open' }), { allowPublic: true });
+  });
+
+  it('drops the public warning when the repository is changed', async () => {
+    vi.mocked(github.connect).mockRejectedValueOnce(new github.PublicRepositoryError());
+    render(<GitHubSetup onConnected={onConnected} onBack={onBack} />);
+    fill('Repository', 'me/open');
+    fill('Token', 'github_pat_x');
+    fireEvent.click(screen.getByRole('button', { name: 'Connect' }));
+    await screen.findByRole('alert');
+    fill('Repository', 'me/other');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Connect' })).toBeTruthy();
   });
 
   it('shows why it did not connect, as an alert', async () => {
@@ -81,12 +105,10 @@ describe('GitHubSetup', () => {
     fill('Token', ' github_pat_x ');
     fireEvent.click(screen.getByRole('button', { name: 'Connect' }));
     await waitFor(() => expect(onConnected).toHaveBeenCalledOnce());
-    expect(github.connect).toHaveBeenCalledWith({
-      owner: 'me',
-      repo: 'training',
-      branch: 'main',
-      token: 'github_pat_x',
-    });
+    expect(github.connect).toHaveBeenCalledWith(
+      { owner: 'me', repo: 'training', branch: 'main', token: 'github_pat_x' },
+      { allowPublic: false },
+    );
   });
 
   it('goes back', () => {

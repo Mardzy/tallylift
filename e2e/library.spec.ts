@@ -160,7 +160,7 @@ test.describe('Exercise library', { tag: '@library' }, () => {
       await expect(page.getByText('No such exercise')).toBeVisible();
       await expect(page.getByRole('link', { name: 'All exercises' })).toBeVisible();
       await page.goto('/#/today');
-      await page.getByRole('link', { name: 'Details for Underhand Lat Pulldown' }).click();
+      await page.getByRole('button', { name: 'Details for Underhand Lat Pulldown' }).click();
       await expect(page.locator('header')).toContainText('Underhand Lat Pulldown');
       await page.goBack();
       await expect(heading(page)).toContainText('Underhand Lat Pulldown');

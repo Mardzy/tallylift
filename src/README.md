@@ -3,10 +3,11 @@
 The React UI (Fluent UI components, themed in `theme.ts`). It gets all its data through [`data/`](#data) and never
 touches files itself. Pure logic lives in [`lib/`](../lib/README.md).
 
-**Layout is changing** ([#41](https://github.com/Mardzy/tallylift/issues/41)). New code goes in `app/`, `ui/`, `shared/`
-and `features/<name>/` and follows the [Code rules](../AGENTS.md#code-rules) and [conventions](../docs/conventions.md).
-The flat files described below are legacy: each cleanup slice rebuilds one feature under `features/` and deletes the
-files it replaces. Don't add to them or copy their patterns.
+Code goes in `app/` (the shell, crash screen and chat wiring), `ui/` (components), `shared/` (cross-feature state and
+strings) and `features/<name>/` (one folder per screen group), and follows the [Code rules](../AGENTS.md#code-rules) and
+[conventions](../docs/conventions.md). What is left directly in `src/` is the entry point (`main.tsx`, `vite-env.d.ts`),
+the route table (`routes.tsx`), and small app-wide modules (`settings.ts`, `theme.ts`, `useDarkMode.ts`, `toast.tsx`);
+the cleanup that moved every screen into `features/` ([#41](https://github.com/Mardzy/tallylift/issues/41)) is done.
 
 ## Screens and routes
 
@@ -24,7 +25,7 @@ bar's order and puts the rail and sidebar on the right.
 
 **Back goes up, not back.** Every screen below a destination has Back to its `parent` route; none of Train, Results, More
 and (from 1024 px) the sidebar items has one. A screen with its own `TitleBar` sets `titled: true` on its route and reads
-`back` from the route context; a legacy screen gets a Back bar from the shell until its feature is rebuilt.
+`back` from the route context; every screen today has one. A route without `titled` would get a Back bar from the shell instead.
 
 - **Train** shows the active workout: one in progress, else today's planned session, else the next session of the
   split's rotation. The day picker opens any other day. From here you can also do a different session or log a
@@ -59,11 +60,11 @@ Each silo owns its files; see [CONTRIBUTING.md](../CONTRIBUTING.md) for how silo
 
 | Silo | Files |
 |---|---|
-| 0 Test harness | `main.tsx` (bundled fonts) |
+| 0 Test harness | `main.tsx` (bundled fonts), `vite-env.d.ts` |
 | 1 Data and storage | `data/hooks.tsx`, `data/source.ts`, `data/sample.ts` |
 | 3 Train | `features/train/` (Train, Log a workout, Quick add) |
 | 4 Results and review | `features/results/` (the list, the days and the review) |
-| 5 Library, splits, first run | `features/splits/` (Splits, sessions, slots), `features/first-run/` (welcome, start, the split builder and the popular splits guide), `shared/onboarding/` (the draft), `FirstRun.tsx`, `Onboarding.tsx` |
+| 5 Library, splits, first run | `features/splits/` (Splits, sessions, slots), `features/first-run/` (welcome, start, the split builder and the popular splits guide), `shared/onboarding/` (the draft) |
 | 6 Profile, settings, units | `features/profile/` (Profile and Settings), `settings.ts`, `useDarkMode.ts`, `theme.ts` |
 | 7 App shell | `app/shell/` (bar, rail, sidebar, Back), `app/crash/` (the crash screen: catches errors thrown while a screen renders, not ones in event handlers or async code, nor in the bars or chat button outside the boundary), `features/more/`, `features/about/`, `routes.tsx`, `toast.tsx` |
 | 8 Native shell | `data/tauri-fs.ts` |
@@ -95,8 +96,8 @@ Do not add a store for loading status.
   (`invalidateForPath`), and a completed sync or the window regaining focus invalidates all (`invalidateAll`).
 - **Sync status** (`shared/sync/useSyncStore.ts`) is app state about a running job, not folder content. It stays a small
   zustand store in memory only.
-- **`DataProvider`** only hands the hooks their source. The old `revision` and `bump` (legacy screens re-reading after a
-  write) are gone with those screens: every screen reads through queries and a write invalidates what reads it.
+- **`DataProvider`** only hands the hooks their source. The old `revision` and `bump` (screens re-reading after a
+  write) are gone: every screen reads through queries and a write invalidates what reads it.
 
 Rejected: moving everything into zustand (duplicates the query cache, loses its dedupe and refetch), and a new
 `revision`-style counter (the invalidation above does that precisely).

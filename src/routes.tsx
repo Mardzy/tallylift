@@ -52,8 +52,8 @@ export type RouteContext = {
  * `flag`: the route exists only while that feature flag is on; otherwise its link goes home like an unknown one.
  * `parent`: the hash Back goes to (`#/splits`), up one level and never back in history, so deep links and reloads
  * work. Absent on the destinations: Train, Results and More (docs/design/flows/navigation.md#back-navigation).
- * `titled`: the screen draws its own `TitleBar` and shows Back from `RouteContext.back`; any other screen is legacy,
- * and the shell puts a Back bar above it until its feature is rebuilt.
+ * `titled`: the screen draws its own `TitleBar` and shows Back from `RouteContext.back`; a route without it gets a Back bar
+ * from the shell above its screen (every route is titled today).
  */
 export type Route = {
   path: string;

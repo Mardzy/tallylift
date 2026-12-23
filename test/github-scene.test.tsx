@@ -48,4 +48,16 @@ describe('installFakeGitHub', () => {
     third.undo(); // undoing twice changes nothing
     expect(window.fetch).toBe(realFetch);
   });
+
+  it('puts fetch back on its own window when the undo runs after the environment is torn down', () => {
+    const target = window;
+    const fake = installFakeGitHub(sampleFiles);
+    Reflect.deleteProperty(globalThis, 'window'); // what a story's deferred undo meets once the test file is done
+    try {
+      expect(() => fake.undo()).not.toThrow();
+    } finally {
+      Object.defineProperty(globalThis, 'window', { value: target, configurable: true, writable: true });
+    }
+    expect(target.fetch).toBe(realFetch);
+  });
 });
