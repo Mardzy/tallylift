@@ -7,7 +7,7 @@ import { useSettingsStore } from '../../../shared/settings';
 const BUILDER = '#/build';
 
 /** The guide to popular splits: which example is waiting for "Replace your unfinished split?", and what picking one does. */
-export function usePopularState() {
+export function usePopularState(parent: string | null = null) {
   const mirrored = useSettingsStore(s => s.leftHanded);
   const [replacing, setReplacing] = React.useState<ExampleId | null>(null);
   const copy = React.useCallback((id: ExampleId) => {
@@ -20,7 +20,7 @@ export function usePopularState() {
     if (replacing) copy(replacing);
     setReplacing(null);
   }, [replacing, copy]);
-  return { mirrored, templates: TEMPLATES, replacing: replacing !== null, select, cancel, confirm };
+  return { mirrored, parent, templates: TEMPLATES, replacing: replacing !== null, select, cancel, confirm };
 }
 
 export type PopularState = ReturnType<typeof usePopularState>;

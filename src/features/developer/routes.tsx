@@ -2,7 +2,6 @@ import type { Route } from '../../routes';
 import { DeveloperPage } from './DeveloperPage';
 import { FlagExample } from './FlagExample';
 import { FlagsScreen } from './FlagsScreen';
-import { GalleryScreen } from './GalleryScreen';
 import { strings } from './strings';
 
 /** Feature flags, and the example screen that stays hidden until its flag is on. */
@@ -15,17 +14,6 @@ export const routes: Route[] = [
     render: c => (
       <DeveloperPage title={strings.flagsTitle} back={c.back}>
         <FlagsScreen />
-      </DeveloperPage>
-    ),
-  },
-  {
-    path: 'more/settings/developer/gallery',
-    tab: 'more',
-    titled: true,
-    parent: () => '#/more/settings/developer',
-    render: c => (
-      <DeveloperPage title={strings.galleryTitle} back={c.back}>
-        <GalleryScreen />
       </DeveloperPage>
     ),
   },

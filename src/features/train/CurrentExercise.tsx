@@ -23,7 +23,7 @@ export function CurrentExercise({ row }: { row: SessionRow }) {
         <Caption1Strong>{strings.now}</Caption1Strong>
       )}
       <div className={c.head}>
-        <Subtitle2 as="h2" className={c.name}>
+        <Subtitle2 as="h3" className={c.name}>
           {row.name}
         </Subtitle2>
         {row.kit && <Caption1 className={c.muted}>{row.kit}</Caption1>}

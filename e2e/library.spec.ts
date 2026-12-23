@@ -66,6 +66,19 @@ test.describe('Exercise library', { tag: '@library' }, () => {
       await count(page, '61 of 61 exercises');
     });
 
+    test('the Filter sheet is a centred dialog clear of the bottom edge at 820 px, not a bottom drawer', async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 820, height: 1180 });
+      const { sheet, box } = await openFilter(page);
+      await page.waitForTimeout(400); // the open animation
+      const dialog = (await box())!;
+      await expect(sheet).toBeVisible();
+      // Centred in the window less its scrollbar, which takes up to 15 px.
+      expect(Math.abs(dialog.x + dialog.width / 2 - 410), 'centred').toBeLessThan(10);
+      expect(dialog.y + dialog.height, 'clear of the bottom edge').toBeLessThan(1180 - 8);
+    });
+
     test('the Filter bottom sheet takes focus and is not hidden from assistive technology (#218)', async ({ page }) => {
       const { sheet } = await openFilter(page);
       await expect(sheet).toBeFocused();
@@ -118,7 +131,10 @@ test.describe('Exercise library', { tag: '@library' }, () => {
       page,
     }) => {
       await page.getByLabel('Search exercises').fill('cable curl');
-      await page.getByRole('link', { name: 'Cable Curl', exact: true }).first().click();
+      await page
+        .getByRole('link', { name: /^Cable Curl/ })
+        .first()
+        .click();
       await expect(page).toHaveURL(/#\/exercises\/Cable%20Curl$/);
       await expect(page.locator('header')).toContainText('Cable Curl');
       await expect(page.getByRole('region', { name: 'Details' })).toContainText('Also called');
@@ -160,7 +176,10 @@ test.describe('Exercise library', { tag: '@library' }, () => {
     test('from 1024 px the list and the picked exercise show side by side, with no Back', async ({ page }) => {
       await expect(page.getByText('Pick an exercise to see it here.')).toBeVisible();
       await page.getByLabel('Search exercises').fill('cable curl');
-      await page.getByRole('link', { name: 'Cable Curl', exact: true }).first().click();
+      await page
+        .getByRole('link', { name: /^Cable Curl/ })
+        .first()
+        .click();
       await expect(page).toHaveURL(/#\/exercises\/Cable%20Curl$/);
       const list = await page.getByLabel('Search exercises').boundingBox();
       const detail = page.getByRole('region', { name: 'Your history' });
@@ -170,10 +189,7 @@ test.describe('Exercise library', { tag: '@library' }, () => {
       await expect(page.getByRole('heading', { level: 2, name: 'Cable Curl' })).toBeVisible();
       await expect(page.getByRole('link', { name: 'Back', exact: true })).toHaveCount(0);
       await expect(page.getByLabel('Search exercises')).toHaveValue('cable curl'); // picking keeps the search
-      await expect(page.getByRole('link', { name: 'Cable Curl', exact: true }).first()).toHaveAttribute(
-        'aria-current',
-        'page',
-      ); // the open row
+      await expect(page.getByRole('link', { name: /^Cable Curl/ }).first()).toHaveAttribute('aria-current', 'page'); // the open row
       await expect(page.getByRole('region', { name: 'Cable Curl' })).toBeVisible(); // the pane is named by its heading
     });
 

@@ -4,7 +4,7 @@ import { ListRowContent } from './ListRowContent';
 import { useListRowStyles } from './useListRowStyles.styles';
 
 export interface ListRowProps {
-  /** The row's name. A linked row is a link named by it. */
+  /** The row's title. A linked row is a link named by what it shows: title, secondary text and trailing value. */
   title: string;
   /** A second line under the title in `Caption1`, such as a short description. Used on More, Settings and Exercises rows. */
   secondary?: string;
@@ -16,6 +16,8 @@ export interface ListRowProps {
   href?: string;
   /** Makes the row a button that does something instead of going somewhere, with a chevron. Use `href` or `onClick`, not both. */
   onClick?: () => void;
+  /** Extra words read out after the row's own, for an `onClick` row that does more than it says, such as opening the browser. */
+  hint?: string;
   /** An `onClick` row that can't be used yet: dimmed, no chevron, still read out with its secondary text. */
   disabled?: boolean;
   /** The row is the open one of a list beside its detail: `aria-current` and a selected background. Linked rows only. */
@@ -33,6 +35,7 @@ export function ListRow({
   tile,
   href,
   onClick,
+  hint,
   disabled = false,
   current = false,
   mirrored = false,
@@ -52,7 +55,7 @@ export function ListRow({
   return (
     <li className={classes.root}>
       {href === undefined && onClick !== undefined ? (
-        <Link as="button" type="button" className={classes.link} disabled={disabled} onClick={onClick}>
+        <Link as="button" type="button" className={classes.link} disabled={disabled} onClick={onClick} title={hint}>
           {content}
         </Link>
       ) : href === undefined ? (

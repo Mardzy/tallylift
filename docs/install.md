@@ -5,7 +5,7 @@
 
 TallyLift for Android is not on Google Play. Each version is a signed APK on the
 [GitHub Releases page](https://github.com/Mardzy/tallylift/releases), built by the release workflow
-([releasing.md](releasing.md)). You install it by hand once, and then either update by hand or let
+([how releases are made](releasing.md)). You install it by hand once, and then either update by hand or let
 [Obtainium](https://obtainium.imranr.dev/) do it. There is no Mac download yet.
 
 Until version 1.0.0 every release is marked **Pre-release** on GitHub. That mark is the only sign that a build isn't
@@ -15,7 +15,7 @@ final; there is no `-beta` in the version number.
 
 Your training files live in the app's private storage on the phone. They are kept when you update, and lost when you
 uninstall (see [What survives what](#what-survives-what)). The way to keep a copy that outlives the phone is to turn on
-GitHub sync before you rely on the app: **More > GitHub sync**. The steps are in [github-sync.md](github-sync.md).
+GitHub sync before you rely on the app: **More > GitHub sync**. The steps are in [the GitHub sync guide](github-sync.md).
 Once it says "Everything is synced.", your files are also in your repository.
 
 ## Install by hand
@@ -39,17 +39,44 @@ The app id is `app.tallylift`. You can turn the "Install unknown apps" permissio
 Obtainium is a free, open-source Android app that watches a GitHub repository's releases and installs new APKs when
 they appear. It is not made by TallyLift.
 
+**Pick one updater and stay with it.** Android remembers which app installed the version you have now. Updates that
+need no tap only work when Obtainium itself installed the current version. If you switch between installing by hand,
+Obtainium and (later) an updater inside TallyLift, updates ask for a tap again. So choose Obtainium for updates, or
+update by hand, but don't mix them.
+
 1. Install Obtainium from [its own page](https://github.com/ImranR98/Obtainium/releases) and open it. Allow it to
    install apps when Android asks.
 2. Tap **Add App** and paste `https://github.com/Mardzy/tallylift`.
 3. While TallyLift is below 1.0.0, turn on **Include prereleases** on the Add App screen, after you paste the URL.
    Without it, Obtainium sees no release at all, because every release is a pre-release.
 4. Tap **Add**, then install the version it finds.
-5. Obtainium checks in the background and notifies you when a new version is out. If it doesn't, allow notifications for
-   Obtainium in Android's app settings.
+5. Turn on background updates and notifications, so Obtainium checks without you opening it:
+   - In Obtainium, open **Settings** and make sure background updates are on (the setting may be worded a little
+     differently in your version).
+   - In Android settings > Apps > Obtainium > **Notifications**, allow notifications. Without them Obtainium can
+     find an update and you never hear about it.
 
-If you already installed TallyLift by hand from the same Releases page, Obtainium picks it up on the first check and
-updates it from then on, as long as it was signed with the same key (every release is).
+### When does an update need a tap?
+
+Obtainium tries to install in the background, and it is best effort, not a promise. It can do it without a tap only
+when all of these are true:
+
+- Your phone runs Android 12 or newer.
+- Obtainium installed the version you have now.
+- Background updates are on.
+
+Otherwise Obtainium shows a notification and you tap it to install. That is normal, not a fault.
+
+If you installed TallyLift by hand first, Obtainium picks it up on the first check, as long as it was signed with the
+same key (every release is). That first Obtainium update may ask for a tap, because Obtainium didn't install the
+version you have. After that, Obtainium is the installer of record and later updates can run in the background.
+
+Your data is safe through all of this. An update keeps what is on the phone, and
+[GitHub sync](github-sync.md) is your backup: if something is still waiting to sync when an update installs, it stays
+on the phone and syncs afterwards. Details: [What survives what](#what-survives-what).
+
+Obtainium's own description of when it can update in the background is in its
+[wiki](https://hamster45105.github.io/Obtainium-Wiki/app_tracking).
 
 ## Update by hand
 
@@ -115,6 +142,12 @@ Check the SHA-256 first if you are unsure where the file came from: only downloa
 
 **Obtainium says it found no release.** Turn on **Include prereleases** for TallyLift in Obtainium (every release is a
 pre-release until 1.0.0).
+
+**Obtainium installed it, but asks me to tap every time.** Background installs without a tap are best effort. They need
+Android 12 or newer, background updates turned on in Obtainium, and Obtainium as the app that installed the current
+version. Check each in turn. If you installed or updated TallyLift by hand or with another updater since, Obtainium is
+no longer the installer of record: update once with Obtainium (tap when it asks) and stop using other updaters.
+A tap on the notification always works.
 
 **Check for updates says GitHub is limiting requests.** Try again in a few minutes, or on another network.
 

@@ -19,6 +19,8 @@ export const strings = {
 export const transcriptStrings = {
   transcript: 'Conversation',
   working: 'Working…',
+  /** What the working line says while this tool runs; any other tool says `working`. */
+  workingTool: { create_split: 'Building your split…' } as Record<string, string>,
 };
 
 /** The empty chat (#172). */

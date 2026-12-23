@@ -88,7 +88,7 @@ const SAVE_EXERCISE = z.strictObject({
         url: z
           .string()
           .trim()
-          .regex(/^https?:\/\/\S+$/i),
+          .regex(/^https:\/\/\S+$/i),
       }),
     )
     .optional(),

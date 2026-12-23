@@ -39,13 +39,13 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       const nav = page.getByRole('navigation', { name: 'Main' });
       await expect(nav.getByRole('link')).toHaveCount(3);
       for (const name of ['Train', 'Results', 'More']) {
-        const b = await box(nav.getByRole('link', { name, exact: true }));
+        const b = await box(nav.getByRole('link', { name: new RegExp(`^${name}`) }));
         expect(b.height).toBeGreaterThanOrEqual(48);
         expect(b.x + b.width).toBeLessThanOrEqual(360);
       }
       await more(page, /^Splits/);
       await expect(nav.getByRole('link', { name: 'More', exact: true })).toHaveAttribute('aria-current', 'page'); // More stays active on its child routes
-      await expect(page.getByRole('link', { name: 'Pull A', exact: true })).toContainText('Cable Curl');
+      await expect(page.getByRole('link', { name: /^Pull A/ })).toContainText('Cable Curl');
       await more(page, /^Exercises/);
       await expect(page.getByText('Underhand Lat Pulldown').first()).toBeVisible();
       await nav.getByRole('link', { name: 'Results' }).click();
@@ -154,7 +154,6 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       for (const [old, now] of [
         ['profile/settings', 'more/settings'],
         ['profile/settings/developer', 'more/settings/developer'],
-        ['profile/settings/developer/gallery', 'more/settings/developer/gallery'],
       ]) {
         await page.goto(`/#/${old}`);
         await expect(page, old).toHaveURL(new RegExp(`#/${now}$`));
@@ -166,7 +165,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       const nav = page.getByRole('navigation', { name: 'Main' });
       await nav.getByRole('link', { name: 'Results' }).click();
       await more(page, /^Splits/);
-      await page.getByRole('link', { name: 'Pull A', exact: true }).click();
+      await page.getByRole('link', { name: /^Pull A/ }).click();
       await expect(page.locator('header').first()).toContainText('Pull A');
       await page.goBack();
       await expect(page.locator('header').first()).toContainText('Splits');
@@ -208,7 +207,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       const main = page.getByRole('main');
       await expect(main.getByRole('link')).toHaveCount(rows.length); // GitHub sync and the flag example stay hidden
       for (const [name, href] of rows) {
-        const link = main.getByRole('link', { name, exact: true });
+        const link = main.getByRole('link', { name: new RegExp(`^${name}`) });
         await expect(link).toHaveAttribute('href', href);
         expect((await box(link)).height).toBeGreaterThanOrEqual(48);
       }
@@ -341,13 +340,17 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       test(`each ${size} item navigates to its route and is marked current`, async ({ page }) => {
         await page.setViewportSize(viewport);
         for (const [name, url] of [...destinations].reverse()) {
-          await nav(page).getByRole('link', { name, exact: true }).click();
+          await nav(page)
+            .getByRole('link', { name: new RegExp(`^${name}`) })
+            .click();
           await expect(page).toHaveURL(url);
           await expect(nav(page).locator('[aria-current=page]')).toHaveText(name);
         }
         if (size === 'sidebar') {
           for (const name of MORE_ITEMS) {
-            await nav(page).getByRole('link', { name, exact: true }).click();
+            await nav(page)
+              .getByRole('link', { name: new RegExp(`^${name}`) })
+              .click();
             await expect(nav(page).locator('[aria-current=page]')).toHaveText(name);
           }
         } else {
@@ -453,7 +456,8 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       const b = await box(nav(page));
       return b.x + b.width;
     };
-    const x = async (page: Page, name: string) => (await box(nav(page).getByRole('link', { name, exact: true }))).x;
+    const x = async (page: Page, name: string) =>
+      (await box(nav(page).getByRole('link', { name: new RegExp(`^${name}`) }))).x;
 
     test("the bar's order is mirrored", async ({ page }) => {
       await page.setViewportSize({ width: 360, height: 740 });
@@ -482,7 +486,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       await page.setViewportSize({ width: 360, height: 740 });
     });
     const check = async (page: Page, name: string, side: 'right' | 'left') => {
-      const add = page.getByRole('link', { name, exact: true });
+      const add = page.getByRole('link', { name: new RegExp(`^${name}`) });
       const b = await box(add);
       expect(b.width).toBeGreaterThanOrEqual(48);
       expect(b.height).toBeGreaterThanOrEqual(48);
@@ -508,7 +512,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
         await check(page, 'Add exercise', side);
         await page.goto('/#/splits');
         await check(page, 'Add session', side);
-        await page.getByRole('link', { name: 'Pull A', exact: true }).click();
+        await page.getByRole('link', { name: /^Pull A/ }).click();
         await check(page, 'Add exercise', side);
       });
     }
@@ -548,46 +552,6 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       await page.reload(); // the init script runs on the next load, so the app starts with the flag on
       await page.goto('/#/more/flag-example');
       await expect(page.locator('header')).toContainText('Flag example');
-    });
-  });
-
-  test.describe('UI gallery', () => {
-    test('Segmented: real arrow keys select and focus together, wrapping, and Tab reaches the chosen option only', async ({
-      page,
-    }) => {
-      await page.goto('/#/more/settings/developer/gallery');
-      const group = page.getByRole('radiogroup', { name: 'Theme' });
-      const light = group.getByRole('radio', { name: 'Light' });
-      const dark = group.getByRole('radio', { name: 'Dark' });
-      const system = group.getByRole('radio', { name: 'Match system' });
-      await light.focus();
-      await page.keyboard.press('ArrowRight');
-      await expect(dark).toBeFocused();
-      await expect(dark).toHaveAttribute('aria-checked', 'true');
-      await page.keyboard.press('ArrowDown');
-      await expect(system).toBeFocused();
-      await expect(system).toHaveAttribute('aria-checked', 'true');
-      await page.keyboard.press('ArrowRight'); // wraps to the first
-      await expect(light).toBeFocused();
-      await expect(light).toHaveAttribute('aria-checked', 'true');
-      await page.keyboard.press('ArrowLeft'); // and back to the last
-      await expect(system).toBeFocused();
-      await expect(system).toHaveAttribute('aria-checked', 'true');
-      await page.keyboard.press('ArrowUp');
-      await expect(dark).toBeFocused();
-      await expect(dark).toHaveAttribute('aria-checked', 'true');
-      await expect(light).toHaveAttribute('tabindex', '-1');
-      await expect(dark).toHaveAttribute('tabindex', '0');
-    });
-
-    test('Segmented: Alt+Arrow is left to the browser and does not change the choice', async ({ page }) => {
-      await page.goto('/#/more/settings/developer/gallery');
-      const group = page.getByRole('radiogroup', { name: 'Theme' });
-      const light = group.getByRole('radio', { name: 'Light' });
-      await light.focus();
-      await page.keyboard.press('Alt+ArrowRight');
-      await expect(light).toBeFocused();
-      await expect(group.getByRole('radio', { name: 'Dark' })).toHaveAttribute('aria-checked', 'false');
     });
   });
 });

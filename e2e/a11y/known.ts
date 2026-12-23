@@ -4,20 +4,6 @@
 // removes its screens' entries.
 export const KNOWN: Record<string, string> = {
   // heading-order: a heading level skipped.
-  // label-content-name-mismatch: an aria-label that replaces the visible text (WCAG 2.5.3).
-  'label-content-name-mismatch about dark-left': '#41',
-  'label-content-name-mismatch about light': '#41',
-  'label-content-name-mismatch more dark-left': '#41',
-  'label-content-name-mismatch more light': '#41',
-  'label-content-name-mismatch settings dark-left': '#41',
-  'label-content-name-mismatch settings light': '#41',
-  // region: content outside a landmark.
-  'region popular-splits dark-left': '#41',
-  'region popular-splits light': '#41',
-  'region wizard dark-left': '#41',
-  'region wizard light': '#41',
-  'region wizard-check dark-left': '#41',
-  'region wizard-check light': '#41',
-  'region wizard-sessions dark-left': '#41',
-  'region wizard-sessions light': '#41',
+  'heading-order results-past-day dark-left': '#41',
+  'heading-order results-past-day light': '#41',
 };

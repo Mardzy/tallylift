@@ -10,11 +10,15 @@ import { usePopularStyles } from './usePopularStyles.styles';
 export function PopularBody() {
   const templates = usePopularContext(s => s.templates);
   const mirrored = usePopularContext(s => s.mirrored);
+  const parent = usePopularContext(s => s.parent);
   const classes = usePopularStyles({ mirrored });
   return (
     <main>
-      {/* No backHref yet: the shell still shows its own back bar for this route. When first-run routes become `titled`, pass backHref and backLabel here, as the other titled screens do. */}
-      <TitleBar title={strings.title} mirrored={mirrored} />
+      <TitleBar
+        title={strings.title}
+        mirrored={mirrored}
+        {...(parent !== null && { backHref: parent, backLabel: strings.up })}
+      />
       <div className={classes.root}>
         <Body1 className={classes.lead}>{strings.lead}</Body1>
         <Button as="a" href="#/build">

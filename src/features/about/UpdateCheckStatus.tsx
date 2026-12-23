@@ -1,5 +1,5 @@
 import { MessageBar, MessageBarActions, MessageBarBody } from '@fluentui/react-components';
-import { Button } from '../../ui';
+import { ExternalLinkButton } from '../../shared/external-link';
 import type { UpdateCheck as UpdateCheckState } from './useUpdateCheck';
 import { updateStrings } from './strings';
 
@@ -23,9 +23,7 @@ export function UpdateCheckStatus({ update }: { update: UpdateCheckState }) {
         <MessageBar intent="info">
           <MessageBarBody>{updateStrings.available({ version: result.version })}</MessageBarBody>
           <MessageBarActions>
-            <Button as="a" href={result.url} target="_blank" rel="noopener noreferrer" appearance="primary">
-              {updateStrings.openRelease}
-            </Button>
+            <ExternalLinkButton href={result.url}>{updateStrings.openRelease}</ExternalLinkButton>
           </MessageBarActions>
         </MessageBar>
       )}

@@ -16,10 +16,11 @@ const row = (props: ListRowProps) =>
   );
 
 describe('ListRow', () => {
-  it('with an href is a link named by its whole text, with a chevron', () => {
-    const { container } = row({ title: 'Splits', secondary: 'Your rotation', href: '#/splits' });
-    const link = screen.getByRole('link', { name: /^Splits.*Your rotation/ });
+  it('with an href is a link named by its title and secondary text, with a chevron', () => {
+    const { container } = row({ title: 'Splits', secondary: 'Your rotation', trailing: '3', href: '#/splits' });
+    const link = screen.getByRole('link', { name: /^Splits\s*Your rotation\s*3$/ }); // jsdom adds no space between block children
     expect(link.getAttribute('href')).toBe('#/splits');
+    expect(link.getAttribute('aria-describedby')).toBeNull(); // everything it shows is in the name (label in name)
     expect(container.querySelector('svg')).not.toBeNull();
   });
 
@@ -58,10 +59,11 @@ describe('ListRow', () => {
     expect(mirrored).not.toBe(normal);
   });
 
-  it('with an onClick is a button named by its whole text, with a chevron, that does its thing when pressed', () => {
+  it('with an onClick is a button named by its title and secondary text, with a chevron, that does its thing when pressed', () => {
     const onClick = vi.fn();
-    const { container } = row({ title: 'Build my split', secondary: 'Set up your own', onClick });
-    const button = screen.getByRole('button', { name: /^Build my split.*Set up your own/ });
+    const { container } = row({ title: 'Build my split', secondary: 'Set up your own', trailing: 'New', onClick });
+    const button = screen.getByRole('button', { name: /^Build my split\s*Set up your own\s*New$/ });
+    expect(button.getAttribute('aria-describedby')).toBeNull();
     expect(container.querySelector('svg')).not.toBeNull();
     fireEvent.click(button);
     expect(onClick).toHaveBeenCalledTimes(1);

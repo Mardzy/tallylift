@@ -87,7 +87,6 @@ export const REDIRECTS: { from: string; to: string }[] = [
   { from: 'sessions/*', to: 'today' }, // the old Sessions tab: Train shows the active workout now
   { from: 'profile/settings', to: 'more/settings' }, // Settings opens from More, so it lives under it
   { from: 'profile/settings/developer', to: 'more/settings/developer' },
-  { from: 'profile/settings/developer/gallery', to: 'more/settings/developer/gallery' },
 ];
 
 /** Where an empty or unknown hash goes. */

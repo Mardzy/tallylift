@@ -6,7 +6,7 @@ TallyLift is a training log that gets out of your way. Open it in the gym, see w
 today, tap in your set, and get on with the next one. It runs on Android and Mac, works offline, and needs
 no account.
 
-Install and update steps: [docs/install.md](docs/install.md). First week with the app: [docs/using.md](docs/using.md).
+[**Get TallyLift**](#get-tallylift)
 
 <p>
   <img src="docs/images/train.png" alt="Train: today's session, with last time's sets and today's targets" width="23%">
@@ -30,6 +30,13 @@ Install and update steps: [docs/install.md](docs/install.md). First week with th
 - **Made for one thumb.** Dark mode and a left-handed mode that moves the controls to where your thumb is.
 - **Your files, not ours.** Workouts are plain markdown in a folder you pick (desktop) or in app storage (Android). No
   account, no server, and you can export everything as one zip. Open them in any text editor, or let your coach read them.
+
+## Get TallyLift
+
+TallyLift installs on Android from a file on the GitHub Releases page. The first release is coming soon, so that page is empty for now. There is no Mac download yet.
+
+- [How to install and update TallyLift](docs/install.md): install it once, then update by hand or let Obtainium do it.
+- [Your first week with TallyLift](docs/using.md): from the first screen to a logged workout.
 
 ## Privacy
 
@@ -63,6 +70,10 @@ This text is also in the app, under More > About > Health and safety.
 
 **Your data.** Your training data stays in files you control (on your device or in your own GitHub repository). You're responsible for keeping a backup.
 
+## Licence
+
+TallyLift is released under the [MIT licence](LICENSE).
+
 ---
 
-Building or contributing? See [docs/development.md](docs/development.md). The [component and design docs](https://mardzy.github.io/tallylift/) are published daily (the link works after the first publish).
+Building or contributing? Start with the [developer guide](docs/development.md). The [component and design docs](https://mardzy.github.io/tallylift/) are published daily (the link works after the first publish).

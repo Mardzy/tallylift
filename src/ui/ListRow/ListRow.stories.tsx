@@ -29,7 +29,7 @@ type Story = StoryObj<typeof meta>;
 /** Plain content: no link, no chevron. */
 export const Plain: Story = { args: { trailing: '3' } };
 
-/** A link named by its title, with a chevron. */
+/** A link named by its title and secondary text (everything it shows), with a chevron. */
 export const Linked: Story = { args: { secondary: 'Secondary text', href: '#' } };
 
 /** A button row: it does something instead of going somewhere, so it takes `onClick` rather than `href`. Same look as a link. */

@@ -13,6 +13,7 @@ export function useChatLoop({
   generation,
   loopRef,
   setItems,
+  setRunningTool,
   nextKey,
   queryClient,
 }: {
@@ -21,10 +22,15 @@ export function useChatLoop({
   generation: React.RefObject<number>;
   loopRef: React.RefObject<AgentLoop | null>;
   setItems: React.Dispatch<React.SetStateAction<ChatItem[]>>;
+  setRunningTool: (tool: string | null) => void;
   nextKey: () => string;
   queryClient: QueryClient;
 }): () => AgentLoop {
   const onEvent = useEventCallback((event: LoopEvent) => {
+    if (event.type === 'tool') {
+      setRunningTool(event.tool);
+      return;
+    }
     const { units, today } = latest.current.env.context();
     setItems(list => applyEvent(list, event, nextKey(), { units, today }));
     if (event.type === 'action') {

@@ -7,6 +7,6 @@ afterEach(cleanup);
 describe('SettingsSyncLink', () => {
   it('is one row that opens the sync screen', () => {
     render(<SettingsSyncLink />);
-    expect(screen.getByRole('link', { name: /^GitHub\ sync/ }).getAttribute('href')).toBe('#/more/sync');
+    expect(screen.getByRole('link', { name: /^GitHub sync/ }).getAttribute('href')).toBe('#/more/sync');
   });
 });

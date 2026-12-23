@@ -4,9 +4,9 @@ import type { ChatItem, ChatStatus } from './items';
 /** How far from the bottom (px) still counts as "at the bottom", so a rounding gap does not stop the follow. */
 export const BOTTOM_SLACK = 24;
 
-/** The working line shows while Claude works and no answer text is streaming into the last item. */
-export function showWorkingLine(items: ChatItem[], status: ChatStatus): boolean {
-  return status === 'working' && items.at(-1)?.kind !== 'answer';
+/** The working line shows while Claude works and no answer text is streaming into the last item, or while a tool runs. */
+export function showWorkingLine(items: ChatItem[], status: ChatStatus, runningTool: string | null = null): boolean {
+  return status === 'working' && (runningTool !== null || items.at(-1)?.kind !== 'answer');
 }
 
 export interface ScrollBox {

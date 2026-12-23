@@ -25,9 +25,7 @@ describe('ResultsScreen', () => {
     renderScreen(sampleFiles);
     expect(screen.getByRole('heading', { level: 1, name: 'Results' })).toBeTruthy();
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Dec. 2026' })).toBeTruthy());
-    expect(screen.getByRole('link', { name: /^Week\ 50,\ 2026/ }).getAttribute('href')).toBe(
-      '#/history/review/2026-W50',
-    );
+    expect(screen.getByRole('link', { name: /^Week 50, 2026/ }).getAttribute('href')).toBe('#/history/review/2026-W50');
     expect(screen.getAllByRole('heading', { level: 2 }).map(h => h.textContent)).toEqual([
       'Weekly reviews',
       'Dec. 2026',

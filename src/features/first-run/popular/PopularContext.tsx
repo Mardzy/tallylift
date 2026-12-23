@@ -12,7 +12,7 @@ export function usePopularContext<T>(selector: (state: PopularState) => T): T {
   });
 }
 
-export function PopularProvider({ children }: { children: React.ReactNode }) {
-  const state = usePopularState();
+export function PopularProvider({ children, parent }: { children: React.ReactNode; parent: string | null }) {
+  const state = usePopularState(parent);
   return <PopularContext.Provider value={state}>{children}</PopularContext.Provider>;
 }
