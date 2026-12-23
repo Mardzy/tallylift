@@ -61,7 +61,7 @@ Each silo owns its files; see [CONTRIBUTING.md](../CONTRIBUTING.md) for how silo
 |---|---|
 | 0 Test harness | `main.tsx` (bundled fonts) |
 | 1 Data and storage | `data/hooks.tsx`, `data/source.ts`, `data/sample.ts` |
-| 3 Train | `Workout.tsx`, `TodayPlan.tsx`, `OneOff.tsx`, `LogSet.tsx` (Quick add) |
+| 3 Train | `features/train/` (Train, Log a workout, Quick add) |
 | 4 Results and review | `features/results/` (the list, the days and the review) |
 | 5 Library, splits, first run | `SessionsScreen.tsx` (Splits), `Wizard.tsx`, `PopularSplits.tsx`, `draft.ts`, `FirstRun.tsx`, `Onboarding.tsx` |
 | 6 Profile, settings, units | `features/profile/` (Profile and Settings), `settings.ts`, `useDarkMode.ts`, `theme.ts` |
