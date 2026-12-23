@@ -43,15 +43,20 @@ async function setUp(scene: SyncScene, cancelled: () => boolean): Promise<() => 
     void disconnect().catch(() => undefined); // stops the running sync and forgets the repo and token in memory
     void gh.idle().then(() => setTimeout(undo, 0));
   };
-  await disconnect().catch(() => undefined); // the last story's connection, if it is still running
-  if (cancelled()) return undoAll;
-  await connect({ ...REPO_REF, token: GOOD_TOKEN });
-  writeDataDir(dirFor(REPO_REF));
-  const fs = githubFs(() => undefined);
-  if (!fs || cancelled()) return undoAll;
-  await fs.sync(); // the first pull: the repository's files are now the local copy
-  if (!cancelled()) await arrange(scene, fs, gh);
-  return undoAll;
+  try {
+    await disconnect().catch(() => undefined); // the last story's connection, if it is still running
+    if (cancelled()) return undoAll;
+    await connect({ ...REPO_REF, token: GOOD_TOKEN });
+    writeDataDir(dirFor(REPO_REF));
+    const fs = githubFs(() => undefined);
+    if (!fs || cancelled()) return undoAll;
+    await fs.sync(); // the first pull: the repository's files are now the local copy
+    if (!cancelled()) await arrange(scene, fs, gh);
+    return undoAll;
+  } catch (error) {
+    undoAll(); // a failed setup leaves no fake in front of `fetch`
+    throw error;
+  }
 }
 
 // Setups run one at a time, so a StrictMode remount never has two touching the one running sync.
@@ -68,14 +73,14 @@ export function GitHubScene({ scene, children }: { scene: SyncScene; children: R
   const [ready, setReady] = useState(false);
   const [failure, setFailure] = useState<Error | null>(null);
   useEffect(() => {
+    setReady(false);
     let gone = false;
     let undo: (() => void) | undefined;
     const run = queue.then(async () => {
       if (gone) return;
       try {
         undo = await setUp(scene, () => gone);
-        if (gone) undo();
-        else setReady(true);
+        if (!gone) setReady(true);
       } catch (error) {
         if (!gone) setFailure(error instanceof Error ? error : new Error(String(error)));
       }
@@ -83,7 +88,7 @@ export function GitHubScene({ scene, children }: { scene: SyncScene; children: R
     queue = run;
     return () => {
       gone = true;
-      void run.then(() => undo?.());
+      void run.then(() => undo?.()); // runs once, whether setup finished before or after the unmount
     };
   }, [scene]);
   if (failure) throw failure;

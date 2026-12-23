@@ -23,7 +23,10 @@ export const Synced: Story = {
   decorators: [withScreen({ route: 'more/sync', github: 'synced' })],
 };
 
-/** A set logged on this device waits as "1 change waiting to sync". */
+/**
+ * A set logged on this device waits as "1 change waiting to sync". The sync pushes when the page goes to the background
+ * (and 10 minutes after the last change), so leaving this tab and coming back shows it synced.
+ */
 export const ChangeWaiting: Story = {
   decorators: [withScreen({ route: 'more/sync', github: 'waiting' })],
 };

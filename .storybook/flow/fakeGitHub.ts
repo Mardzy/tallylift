@@ -27,6 +27,10 @@ export interface FakeGitHub {
 const json = (payload: unknown, status = 200) =>
   new Response(JSON.stringify(payload), { status, headers: { 'content-type': 'application/json' } });
 
+/** The `fetch` the page had before any fake, and how many fakes are installed. */
+let original: typeof fetch | undefined;
+let installed = 0;
+
 /**
  * Put the fake in front of `fetch` for `https://api.github.com/repos/me/training`; every other request goes to the real
  * `fetch`. Returns the fake, for a story's setup to change what it holds, and the undo, which puts the real `fetch` back.
@@ -119,8 +123,10 @@ export function installFakeGitHub(files: Record<string, string>): { gh: FakeGitH
     return json({ message: 'Not Found' }, 404);
   }
 
-  const real = window.fetch;
-  const bound = real.bind(window);
+  // The real `fetch` is captured once, by the first fake installed, and put back when the last one is undone, so
+  // overlapping installs (a story's deferred undo running after the next story's install) never leave a stale fake.
+  original ??= window.fetch;
+  const bound = original.bind(window);
   const ours: typeof fetch = (input, init) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
     if (!url.startsWith(`https://api.github.com/repos/${REPO}`)) return bound(input, init);
@@ -133,10 +139,16 @@ export function installFakeGitHub(files: Record<string, string>): { gh: FakeGitH
     });
   };
   window.fetch = ours;
+  installed++;
+  let undone = false;
   return {
     gh,
     undo: () => {
-      if (window.fetch === ours) window.fetch = real;
+      if (undone) return;
+      undone = true;
+      if (--installed > 0 || !original) return;
+      window.fetch = original;
+      original = undefined;
     },
   };
 }
