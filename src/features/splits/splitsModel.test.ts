@@ -8,12 +8,15 @@ import {
   firstLine,
   flatSlots,
   moved,
+  parseSlotAddress,
   rotationChain,
   sameList,
   savedName,
+  slotAtAddress,
   slotParts,
   swapSlots,
   withSlotAt,
+  withSlotSaved,
   withoutSlot,
 } from './splitsModel';
 
@@ -118,5 +121,49 @@ describe('splitsModel', () => {
     });
     expect(firstLine('one\ntwo')).toBe('one');
     expect(firstLine('')).toBe('');
+  });
+});
+
+describe('slot addresses', () => {
+  const slot = (exercise: string) => ({ exercise, sets: '3 x 5', rpe: '', notes: '' });
+  const session = {
+    name: 'A',
+    description: '',
+    extra: '',
+    sections: [
+      { name: '', slots: [slot('a'), slot('b')] },
+      { name: 'Finisher', slots: [slot('c')] },
+    ],
+  } as ProgramSession;
+
+  it('reads new-N as an add and N-M as an edit, and nothing else', () => {
+    expect(parseSlotAddress('new-1')).toEqual({ si: 1, ki: null });
+    expect(parseSlotAddress('1-0')).toEqual({ si: 1, ki: 0 });
+    expect(parseSlotAddress('new')).toBeNull();
+    expect(parseSlotAddress('1-x')).toBeNull();
+  });
+
+  it('finds the slot an address edits, null for an add, undefined for nothing', () => {
+    expect(slotAtAddress(session, { si: 1, ki: 0 })?.exercise).toBe('c');
+    expect(slotAtAddress(session, { si: 1, ki: null })).toBeNull();
+    expect(slotAtAddress(session, { si: 0, ki: 5 })).toBeUndefined();
+    expect(slotAtAddress(session, { si: 4, ki: null })).toBeUndefined();
+  });
+
+  it('saves in place for an edit, and at the end of its section for an add', () => {
+    expect(withSlotSaved(session, { si: 0, ki: 1 }, slot('z')).sections[0]!.slots.map(s => s.exercise)).toEqual([
+      'a',
+      'z',
+    ]);
+    expect(withSlotSaved(session, { si: 1, ki: null }, slot('z')).sections[1]!.slots.map(s => s.exercise)).toEqual([
+      'c',
+      'z',
+    ]);
+    expect(session.sections[0]!.slots).toHaveLength(2); // the original is untouched
+  });
+
+  it('adds to a session with no sections yet', () => {
+    const bare = { ...session, sections: [] } as ProgramSession;
+    expect(withSlotSaved(bare, { si: 0, ki: null }, slot('z')).sections[0]!.slots).toHaveLength(1);
   });
 });

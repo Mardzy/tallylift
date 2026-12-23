@@ -11,7 +11,7 @@ import { useSessionStyles } from './useSessionStyles.styles';
 const PARENT = '#/splits';
 
 /** A session, at #/splits/:session: its description, its exercises in order, and Edit, Duplicate and Delete. */
-export function SessionScreen() {
+export function SessionScreen({ embedded = false }: { embedded?: boolean }) {
   const status = useSessionContext(s => s.status);
   const loadError = useSessionContext(s => s.loadError);
   const failure = useSessionContext(s => s.failure);
@@ -27,13 +27,14 @@ export function SessionScreen() {
       icon={<AddGlyph />}
     />
   );
+  const Root = embedded ? 'div' : 'main';
+  const backProps = embedded ? {} : { backHref: PARENT, backLabel: strings.back };
   return (
-    <main>
+    <Root>
       <TitleBar
         title={session?.name ?? strings.notFound}
         mirrored={mirrored}
-        backHref={PARENT}
-        backLabel={strings.back}
+        {...backProps}
         {...(add && { actions: [add] as [React.ReactNode] })}
       />
       {status === 'loading' && <SkeletonRows count={3} label={strings.loading} className={classes.root} />}
@@ -72,6 +73,6 @@ export function SessionScreen() {
         </div>
       )}
       <SessionDialog />
-    </main>
+    </Root>
   );
 }

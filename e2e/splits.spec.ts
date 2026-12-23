@@ -51,7 +51,11 @@ test.describe('Splits and rotation', { tag: '@splits' }, () => {
       await more(page, /^Splits/);
       await page.getByRole('link', { name: 'Pull A', exact: true }).click();
       await page.getByRole('link', { name: 'Add exercise' }).click();
-      await page.getByLabel('Exercise', { exact: true }).selectOption({ label: 'Cable Curl' });
+      // Keyboard, not a click: a mouse click on the Fluent dropdown does not open it in Playwright (see the PR).
+      const exercise = page.getByRole('combobox', { name: 'Exercise' });
+      await exercise.focus();
+      await exercise.press('Enter');
+      await page.getByRole('option', { name: 'Cable Curl', exact: true }).click();
       await page.getByLabel('Sets x reps').fill('');
       await page.getByRole('button', { name: 'Add exercise' }).click();
       await expect(page.getByRole('alert')).toBeVisible();
@@ -144,6 +148,54 @@ test.describe('Splits and rotation', { tag: '@splits' }, () => {
       await expect(page.getByRole('link', { name: /^(Push A|Pull A)$/ }).first()).toHaveAccessibleName('Push A');
       await page.reload();
       await expect(page.getByRole('region', { name: 'Split' })).toContainText("Sam's two-day split");
+    });
+  });
+
+  test.describe('Session and slot screens in the new look', () => {
+    test('a deep link to a slot: Back lands on its session, then Splits', async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 740 });
+      await page.goto('/#/splits/Pull%20A/slot/0-0');
+      await expect(page.getByRole('heading', { level: 1, name: 'Edit exercise' })).toBeVisible();
+      await page.getByRole('link', { name: 'Back', exact: true }).click();
+      await expect(page.getByRole('heading', { level: 1, name: 'Pull A' })).toBeVisible();
+      await page.getByRole('link', { name: 'Back', exact: true }).click();
+      await expect(page).toHaveURL(/#\/splits$/);
+      await expect(page.getByRole('heading', { level: 1, name: 'Splits' })).toBeVisible();
+    });
+
+    test('at 1280 x 800 the sessions and the picked session sit side by side', async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.goto('/#/splits/Pull%20A');
+      const list = page.getByRole('link', { name: 'Push A', exact: true });
+      const picked = page.getByRole('heading', { level: 1, name: 'Pull A' });
+      await expect(list).toBeVisible();
+      await expect(picked).toBeVisible();
+      const [a, b] = [await list.boundingBox(), await picked.boundingBox()];
+      expect(a!.x + a!.width).toBeLessThanOrEqual(b!.x); // the list is left of the session
+      await list.click();
+      await expect(page.getByRole('heading', { level: 1, name: 'Push A' })).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Push A', exact: true })).toBeVisible(); // the list stays
+    });
+
+    test('the slot form: every button is 48px tall and the action row keeps 12px between its buttons', async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 360, height: 740 });
+      await page.goto('/#/splits/Pull%20A/slot/0-0');
+      await expect(page.getByRole('heading', { level: 1, name: 'Edit exercise' })).toBeVisible();
+      for (const b of await page.getByRole('button').all()) {
+        const box = await b.boundingBox();
+        if (box) expect(box.height).toBeGreaterThanOrEqual(48);
+      }
+      const [cancel, save] = [
+        await page.getByRole('link', { name: 'Cancel' }).boundingBox(),
+        await page.getByRole('button', { name: 'Save changes' }).boundingBox(),
+      ];
+      const gap =
+        Math.abs(cancel!.y - save!.y) > 1
+          ? Math.max(cancel!.y, save!.y) - Math.min(cancel!.y, save!.y) - Math.min(cancel!.height, save!.height)
+          : Math.abs(cancel!.x - save!.x) - (cancel!.x < save!.x ? cancel!.width : save!.width);
+      expect(Math.round(gap)).toBe(12);
     });
   });
 

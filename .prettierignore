@@ -39,7 +39,6 @@ src/Loaded.tsx
 src/LogSet.tsx
 src/OneOff.tsx
 src/Page.tsx
-src/SessionsScreen.tsx
 src/TodayPlan.tsx
 src/Wizard.tsx
 src/Workout.tsx

@@ -43,6 +43,9 @@ export const formMessages = {
   'form.session.nameTooLong': 'Name is too long (50 characters at most)',
   'form.session.nameChars': "Name can't contain | or #",
   'form.session.nameTaken': 'A session with this name already exists',
+  'form.slot.exerciseRequired': 'Choose an exercise',
+  'form.slot.setsRequired': 'Sets x reps is required, e.g. 3 x 6–10',
+  'form.slot.tooLong': 'Text is too long',
   'form.split.nameRequired': 'Name is required',
   'form.split.nameChars': "Name can't contain | or line breaks",
 } as const satisfies Record<string, Message>;
