@@ -716,12 +716,15 @@ test.describe('Dirty-state guard in a real browser', { tag: '@shell' }, () => {
 
   test('Details opened from Train keeps Train highlighted; from the library it is More (#601)', async ({ page }) => {
     const nav = page.getByRole('navigation', { name: 'Main' });
-    await page.getByRole('link', { name: /^Details/ }).click();
+    await page.getByRole('button', { name: /^Details/ }).click();
     await expect(page).toHaveURL(/#\/exercises\//);
     await expect(nav.getByRole('link', { name: 'Train' })).toHaveAttribute('aria-current', 'page');
     await expect(nav.getByRole('link', { name: 'More' })).not.toHaveAttribute('aria-current', 'page');
     await page.goto('/#/exercises');
-    await page.getByRole('main').getByRole('link').nth(1).click();
+    await page
+      .getByRole('link', { name: /^Cable Curl/ })
+      .first()
+      .click();
     await expect(nav.getByRole('link', { name: 'More' })).toHaveAttribute('aria-current', 'page');
   });
 });
