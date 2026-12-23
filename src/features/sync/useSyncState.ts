@@ -59,7 +59,7 @@ function useRefreshData() {
   return React.useCallback(() => void invalidateAll(client), [client]);
 }
 
-/** Ask GitHub once in a while whether the repository is still public: it can be changed on GitHub at any time. */
+/** Ask GitHub whether the repository is still public (it can change on GitHub any time): on open, and again after a data refresh. */
 function useRepoIsPublic(config: ReturnType<typeof useGitHubConfigStore.getState>['config']): boolean {
   const query = useQuery({
     queryKey: ['github-repo-public', config?.owner, config?.repo],
