@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -7,6 +7,7 @@ import {
   affected,
   FEATURE_DIRS,
   e2eGroups,
+  SHELL_FANOUT,
   githubOutputs,
   SILO_FILES,
   SILO_TAGS,
@@ -39,13 +40,13 @@ describe('which CI jobs a PR needs', () => {
   });
 
   it('a silo file: that silo, @shell and visual', () => {
-    expect(affected(['src/Workout.tsx'])).toMatchObject({
+    expect(affected(['e2e/train.spec.ts'])).toMatchObject({
       app: true,
       e2e: ['@train', '@shell'],
       visual: true,
       cargo: false,
     });
-    expect(affected(['src/HistoryScreen.tsx', 'e2e/library.spec.ts']).e2e).toEqual(['@shell', '@library', '@results']);
+    expect(affected(['e2e/results.spec.ts', 'e2e/library.spec.ts']).e2e).toEqual(['@shell', '@library', '@results']);
   });
 
   it('the smoke spec: typecheck, no silo e2e (the smoke job runs it on every PR)', () => {
@@ -60,6 +61,21 @@ describe('which CI jobs a PR needs', () => {
     });
     expect(affected(['src/features/first-run/wizard/steps/EditStep.tsx']).e2e).toEqual(['@shell', '@first-run']);
     expect(affected(['src/features/about/AboutScreen.tsx']).e2e).toEqual(['@shell']);
+  });
+
+  it('the More screens and the app shell: @shell and visual, not every job (#182)', () => {
+    for (const f of ['src/features/more/MoreScreen.tsx', 'src/features/more/routes.tsx', 'src/app/shell/NavBar.tsx']) {
+      expect(affected([f]), f).toMatchObject({ app: true, e2e: ['@shell'], visual: true, cargo: false });
+    }
+    // Shell files that reach into first run, chat or sync run every job: the shell spec does not cover those.
+    for (const f of SHELL_FANOUT) expect(affected([f]).e2e, f).toEqual(ALL);
+    // The shared app files next to the shell still run everything.
+    expect(affected(['src/app/AppProviders.tsx']).e2e).toEqual(ALL);
+  });
+
+  it('every mapped path still exists, so a deleted screen cannot linger in the map', () => {
+    const stale = [...Object.values(SILO_FILES).flat(), ...Object.keys(FEATURE_DIRS)].filter(path => !existsSync(path));
+    expect(stale).toEqual([]);
   });
 
   it('a test next to the code: typecheck, unit and build only', () => {
