@@ -33,8 +33,8 @@ const IDLE_MS = 10 * 60 * 1000;
 type SavedRepo = RepoRef;
 
 /** A saved repo (owner, repo, branch; branch defaults to main), or null. Any token in the value is ignored. */
-export function toRepo(saved: unknown): SavedRepo | null {
-  const c = saved as Partial<GitHubConfig> | null;
+export function toRepo(value: unknown): SavedRepo | null {
+  const c = value as Partial<GitHubConfig> | null;
   return c && typeof c === 'object' && c.owner && c.repo
     ? { owner: c.owner, repo: c.repo, branch: c.branch || 'main' }
     : null;

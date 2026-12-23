@@ -47,27 +47,7 @@ jobs:
             cp scripts/ci-affected.ts "$RUNNER_TEMP/ci-affected.ts"
             echo package.json > changed.txt   # not a PR, or the base has no script yet: run everything
           fi
-          node "$RUNNER_TEMP/ci-affected.ts" < changed.txt > affected.json
-          node -e '
-            const a = require("./affected.json");
-            const out = ["app", "visual", "cargo"].map((k) => `${k}=${a[k]}`);
-            // Few jobs, not one per silo: each job costs about 40 s of container start and install, and the repo has
-            // 20 runner slots shared by every PR. Each bucket runs its silos one after another (docs/ci.md).
-            const buckets = [["@train", "@results"], ["@shell", "@profile", "@chat"],
-              ["@library", "@splits", "@first-run", "@github-sync", "untagged"]];
-            const groups = buckets.map((b, i) => ({ name: `group-${i + 1}`, tags: b.filter((t) => a.e2e.includes(t)) }))
-              .filter((g) => g.tags.length > 0)
-              .map((g) => ({ name: g.name, silos: g.tags.join(" ") }));
-            const known = buckets.flat();
-            const extra = a.e2e.filter((t) => !known.includes(t));
-            if (extra.length) groups.push({ name: "group-extra", silos: extra.join(" ") });
-            out.push(`e2e=${JSON.stringify(groups)}`);
-            require("fs").appendFileSync(process.env.GITHUB_OUTPUT, out.join("\n") + "\n");
-            const summary = ["### Jobs this PR runs", "", `- typecheck, unit, build: ${a.app}`, `- e2e: ${a.e2e.join(", ") || "none"}`,
-              `- visual: ${a.visual}`, `- cargo check: ${a.cargo}`, "", "<details><summary>Why</summary>", "", ...a.reasons.map((r) => `- ${r}`), "", "</details>"];
-            require("fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary.join("\n") + "\n");
-            console.log(JSON.stringify(a, null, 2));
-          '
+          node "$RUNNER_TEMP/ci-affected.ts" --github < changed.txt
 
   # The cheap checks in one job: a runner, a checkout and a pnpm install for all of them, instead of five jobs each
   # waiting in the queue (#326). Every step runs even after an earlier one failed, so one run shows every failure;
@@ -189,6 +169,30 @@ jobs:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - run: pnpm exec playwright test --project=visual-phone
+      # The accessibility scan (axe on every screen above, e2e/a11y/) shares this job's image and checkout, so it adds no
+      # job. Advisory for now: a red scan warns and uploads its report but is not part of `ci`. It becomes a gate once
+      # e2e/a11y/known.ts has no #41 entries left to carry.
+      - name: accessibility (axe)
+        id: a11y
+        continue-on-error: true
+        run: pnpm a11y
+      - name: accessibility (axe) is red
+        if: steps.a11y.outcome == 'failure'
+        run: |
+          echo "::warning title=accessibility (axe) is red::A screen has a violation that e2e/a11y/known.ts does not list (advisory). Open the run summary."
+          {
+            echo "### accessibility (axe) found a violation not in known.ts"
+            echo
+            echo "The \`a11y-report\` artifact has the page of each failed scan. Fix the screen, or if the problem is old and"
+            echo "can't be fixed here, add it to \`e2e/a11y/known.ts\` with the issue that removes it (docs/ci.md)."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: steps.a11y.outcome == 'failure'
+        with:
+          name: a11y-report
+          path: |
+            playwright-report/
+            test-results/
       - name: How to accept the change
         if: failure()
         run: |

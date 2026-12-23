@@ -50,7 +50,7 @@ export const withFrozenClock: Decorator = (Story, context) => (
  * `parameters.flow.route` (`today` by default). The story's own render is not drawn; the app is the story.
  */
 export const withAppShell: Decorator = (_Story, context) => {
-  const route = (context.parameters['flow'] as { route?: string } | undefined)?.route ?? 'today';
+  const route = (context.parameters.flow as { route?: string } | undefined)?.route ?? 'today';
   return <AppShell key={context.id} route={route} />;
 };
 

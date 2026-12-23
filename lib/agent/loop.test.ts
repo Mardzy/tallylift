@@ -30,8 +30,8 @@ function setup(script: Scripted[], tools = [getToday, ...TEST_TOOLS]) {
 }
 
 /** The tool_result blocks of the user message that follows the Nth model call (0-based). */
-const resultsAfter = (requests: { messages: { role: string; content: unknown }[] }[], call: number) => {
-  const last = requests[call]?.messages.at(-1);
+const resultsAfter = (requests: { messages: { role: string; content: unknown }[] }[], turn: number) => {
+  const last = requests[turn]?.messages.at(-1);
   return (last?.content as { tool_use_id: string; content: string; is_error?: boolean }[]).map(b => ({
     ...b,
     content: JSON.parse(b.content) as Record<string, unknown>,
@@ -200,7 +200,7 @@ describe('a failed Apply', () => {
     );
 
   it('drops the card after partial_write, so the same call can not run twice', async () => {
-    let edit = () => {};
+    let edit: () => void = () => undefined;
     const { loop, requests, writes, fs, events } = setup(
       [call([['flaky', {}]]), say('Check profile.md.')],
       [flaky(() => edit())],
@@ -221,7 +221,7 @@ describe('a failed Apply', () => {
   });
 
   it('drops the card on any failure and tells Claude the code', async () => {
-    const { loop, requests, writes } = setup([call([['flaky', {}]]), say('Sorry.')], [flaky(() => {})]);
+    const { loop, requests, writes } = setup([call([['flaky', {}]]), say('Sorry.')], [flaky(() => undefined)]);
     await loop.send('do it');
     await loop.resume('p1', 'apply');
     expect(resultsAfter(requests, 1)[0]?.content).toMatchObject({ status: 'failed', code: 'refused_format' });

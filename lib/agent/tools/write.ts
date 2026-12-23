@@ -145,9 +145,9 @@ const failure = (code: ToolFailureCode, detail?: FailureDetail): Failure =>
   detail ? { ok: false, code, detail } : { ok: false, code };
 
 /** Take back what a failed call wrote, and report the failure; `partial_write` if a file changed in between. */
-async function rollback(fs: DataFs, wrote: FileChange[], failed: Failure): Promise<Failure> {
+async function rollback(fs: DataFs, wrote: FileChange[], cause: Failure): Promise<Failure> {
   const reverted = await revert(fs, wrote);
-  return reverted.ok ? failed : failure(PARTIAL_WRITE, { path: reverted.path });
+  return reverted.ok ? cause : failure(PARTIAL_WRITE, { path: reverted.path });
 }
 
 /** Run one command; on any failure revert what it wrote, so a failed call leaves the files as they were. */
@@ -234,7 +234,7 @@ function serializer() {
   let queue: Promise<unknown> = Promise.resolve();
   return <T>(work: () => Promise<T>): Promise<T> => {
     const result = queue.then(work);
-    queue = result.catch(() => {});
+    queue = result.catch(() => undefined);
     return result;
   };
 }

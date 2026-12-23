@@ -27,8 +27,8 @@ export function closedIssues(prBody: string): number[] {
 }
 
 /** The paths in backticks in an issue's `## Scope` section, or null when it has none. */
-export function scopeOf(issueBody: string): string[] | null {
-  const section = /^##\s+Scope\s*$([\s\S]*?)(?=^##\s|(?![\s\S]))/im.exec(issueBody.replaceAll('\r\n', '\n'));
+export function scopeOf(body: string): string[] | null {
+  const section = /^##\s+Scope\s*$([\s\S]*?)(?=^##\s|(?![\s\S]))/im.exec(body.replaceAll('\r\n', '\n'));
   if (!section) {
     return null;
   }

@@ -6,9 +6,10 @@ Both run the real UI in Chromium (touch) against the browser demo's sample data 
 
 | Command | What |
 |---|---|
-| `pnpm e2e` | Behaviour: every spec below, at 390 px wide (some tests switch to 360 px) |
+| `pnpm e2e` | Behaviour: every spec below, at 390 px wide (some tests switch to 360 px). Not the accessibility scan in `a11y/` (`pnpm a11y`) |
 | `pnpm e2e --grep @train` | One silo only |
 | `pnpm visual` | Looks: screenshots compared with the baselines in `visual/__screenshots__/`, at every size |
+| `pnpm a11y` | Accessibility: axe-core on every screen the visual spec opens, in both modes, at phone size (below) |
 | `pnpm visual --grep @train` | One silo's screenshots |
 | `pnpm exec playwright test --project=visual-tablet` | One size's screenshots (sizes below) |
 
@@ -42,7 +43,7 @@ reopening, steppers, and persistence (data, tab and selected exercise) across a 
 
 ## Visual regression
 
-`visual/screens.visual.ts` takes one screenshot per screen, in **light** and in **dark + left-handed**, at every form
+`visual/screens.visual.ts` (the screens are listed in `visual/screens.ts`) takes one screenshot per screen, in **light** and in **dark + left-handed**, at every form
 factor in `visual/sizes.ts`. A PR is gated on the **phone** size only; the other sizes are checked after a merge (below). Each size is its own Playwright project (`visual-<size>`) with its baselines in
 `visual/__screenshots__/<size>/`:
 
@@ -89,6 +90,23 @@ For a restyle that changes many screens at once (#47), add the label once the PR
 images in the diff, and add it again after any later visual fix.
 
 Locally, `pnpm visual:update` regenerates baselines for a quick look, but CI's copy is the one to commit.
+
+## Accessibility (axe)
+
+`a11y/a11y.spec.ts` opens the same screens as the visual spec (`visual/screens.ts`: the welcome screen, the start
+choice and every entry of `SHOTS`, in light and in dark + left-handed) and scans each with axe-core
+(`@axe-core/playwright`, tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`, `best-practice`). A scan fails on
+any violation not listed in `a11y/known.ts`, naming the rule, the screen, the mode and the first elements. It waits
+for transitions to finish first, and ignores Fluent's own focus-guard `<i data-tabster-dummy>` elements, which axe
+otherwise reports as `aria-hidden-focus` on every screen.
+
+`a11y/known.ts` lists today's violations as `<rule> <screen> <mode>` with the issue that removes them. The list only
+shrinks: an entry that no longer fires fails the run ("remove it from known.ts"). To fix one, fix the screen and delete
+its line. Add a screen to `SHOTS` and both specs pick it up; a new screen that fails must be fixed, not listed. An entry is per rule and screen, not per element: a second offending element on a listed screen stays hidden until the entry is removed, so fix a listed screen's problems together. The spec also checks that every entry names a screen that is still scanned.
+
+In CI this runs as an advisory step of the `visual (phone)` job (no extra job). axe finds roughly a third to half of
+WCAG problems: keyboard order and screen-reader wording still need a manual pass, and the states the visual spec
+doesn't open (confirm dialogs, toasts, the log-set sheet) are not scanned.
 
 ## What these tests can't cover
 
