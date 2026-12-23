@@ -168,6 +168,10 @@ jobs:
           case "$BRANCH" in screenshots/*) echo "::error::Branch $BRANCH is itself under screenshots/; rename it."; exit 1;; esac
           # Only PNG files are taken from the artifact (the update job runs the branch's code, so it could write anything).
           for s in $SIZES; do
+            if [ ! -d "$BASELINES/$s" ]; then
+              echo "::error::No baselines for $s in the downloaded artifacts."
+              exit 1
+            fi
             if [ -n "$(find "$BASELINES/$s" ! -type d ! -name '*.png' -o -type l)" ]; then
               echo "::error::$s holds something other than PNG files."
               exit 1
