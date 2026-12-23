@@ -108,6 +108,7 @@ describe('which CI jobs a PR needs', () => {
   it('unit tests and visual baselines run only their own job', () => {
     expect(affected(['test/units.test.ts'])).toMatchObject({ app: true, e2e: [], visual: false });
     expect(affected(['e2e/visual/__screenshots__/train-light.png'])).toMatchObject({ e2e: [], visual: true });
+    expect(affected(['e2e/a11y/known.ts'])).toMatchObject({ e2e: [], visual: true });
   });
 
   it('every e2e spec in the repo is mapped to its own silo (the smoke spec has its own job)', () => {
