@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { coachPlay, seeEmptyChat } from '../../../.storybook/flow/chatScreen';
-import { withScreen } from '../../../.storybook/flow/screen';
-import { oneSetLogged } from '../../../.storybook/flow/screenData';
+import { coachPlay, seeEmptyChat } from '../../../.storybook/scene/chatScreen';
+import { withScreen } from '../../../.storybook/scene/screen';
+import { oneSetLogged } from '../../../.storybook/scene/screenData';
 import { FloatingButton } from './FloatingButton';
 
 const LAT_PULLDOWN = 'Underhand Lat Pulldown';

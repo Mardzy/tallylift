@@ -20,9 +20,9 @@ body:
     validations:
       required: true
   - type: input
-    id: flow-story
+    id: story
     attributes:
-      label: Flow story
+      label: Story
       description: The Storybook story id that shows the bug (for example `ui-button--disabled`); "none, add one" if no story shows it yet (the fix adds one); or "none (not a UI bug)" for data, plan engine or native bugs. See [Storybook](https://github.com/Mardzy/tallylift/blob/main/docs/development.md#storybook).
       placeholder: ui-button--disabled
     validations:

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { renderApp, withDraft } from '../../../.storybook/flow/appScreens';
-import { withScreen } from '../../../.storybook/flow/screen';
+import { renderApp, withDraft } from '../../../.storybook/scene/appScreens';
+import { withScreen } from '../../../.storybook/scene/screen';
 import { exampleDraft } from '../../shared/onboarding';
 
 /**

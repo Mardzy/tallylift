@@ -10,8 +10,7 @@ import * as previewAnnotations from '../.storybook/preview';
 //
 // Scope: a smoke test. Rendering is synchronous, so async or Suspense content that throws after the first commit
 // fails only if it surfaces as an unhandled error. happy-dom has no layout or CSS, so visuals are not checked, and
-// console errors (act or prop warnings) are not checked. `.storybook/flow` is left out on purpose: its stories
-// are play-only and render an empty fragment, and the flow stories are being replaced by per-screen stories.
+// console errors (act or prop warnings) are not checked.
 setProjectAnnotations(previewAnnotations);
 
 type StoryModule = { default: Meta } & Record<string, unknown>;

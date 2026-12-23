@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { connectWithToken } from '../../../.storybook/flow/syncSteps';
-import { withScreen } from '../../../.storybook/flow/screen';
-import { withFakeGitHub } from '../../../.storybook/flow/withGitHub';
+import { connectWithToken } from '../../../.storybook/scene/syncSteps';
+import { withScreen } from '../../../.storybook/scene/screen';
+import { withFakeGitHub } from '../../../.storybook/scene/withGitHub';
 import { GitHubSetup } from './GitHubSetup';
 
 const connected = async () => undefined;

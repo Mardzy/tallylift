@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { withScreen } from '../../../.storybook/flow/screen';
-import { oneSetLogged, sessionFinished } from '../../../.storybook/flow/screenData';
-import { openSetEditor } from '../../../.storybook/flow/screenSteps';
-import { WithStore } from '../../../.storybook/flow/withStore';
+import { withScreen } from '../../../.storybook/scene/screen';
+import { oneSetLogged, sessionFinished } from '../../../.storybook/scene/screenData';
+import { openSetEditor } from '../../../.storybook/scene/screenSteps';
+import { WithStore } from '../../../.storybook/scene/withStore';
 import { TrainScreen } from './TrainScreen';
 
 /**

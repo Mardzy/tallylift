@@ -1,4 +1,3 @@
-import type { Decorator } from '@storybook/react-vite';
 import { useState } from 'react';
 import { saveDemoFiles } from '../../src/app/dataFolder';
 import { sampleFiles } from '../../src/data/sample';
@@ -43,7 +42,7 @@ function reviewOf(from: string, to: string): string {
     `# Sam, review, ${from} to ${to}`,
     '',
     '## Analysis',
-    'Made-up text for the Results flow stories.',
+    'Made-up text for the Results stories.',
     '',
     '## Proposals',
     '1. [point] Keep every load for another week',
@@ -99,13 +98,3 @@ export function LongHistory({ children }: { children: React.ReactNode }) {
   useState(() => saveDemoFiles(longHistory.files));
   return <>{children}</>;
 }
-
-/**
- * Sam's data with about a year of made-up earlier days and reviews, for the stories that need Results to window its
- * list. Use it as `decorators: flowDecoratorsWith(withLongHistory)`: it must sit inside the seed, which resets the files.
- */
-export const withLongHistory: Decorator = (Story, context) => (
-  <LongHistory key={context.id}>
-    <Story />
-  </LongHistory>
-);

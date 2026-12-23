@@ -1,4 +1,3 @@
-import type { Decorator } from '@storybook/react-vite';
 import { useEffect, useRef, useState } from 'react';
 import {
   COACH_KEY_SLOT,
@@ -52,34 +51,3 @@ export function ChatMock({
   }, [replies, withKey]);
   return <>{children}</>;
 }
-
-/**
- * A mocked Claude for the story (the same one the e2e tests use): each request the AI coach makes gets the next of
- * `replies`, streamed like the API streams, and no request leaves the page. A saved key is installed too, so the
- * coach opens ready to use (`{ key: false }` for the no-key screens). Both are removed when the story unmounts.
- *
- * Use it as `decorators: flowDecoratorsWith(withChatMock(replies))`: it must sit inside the seed, which clears every saved key, and outside the app.
- */
-export const withChatMock =
-  (replies: CannedReply[], options: { key?: boolean } = {}): Decorator =>
-  (Story, context) => (
-    <ChatMock key={context.id} replies={replies} withKey={options.key ?? true}>
-      <Story />
-    </ChatMock>
-  );
-
-/** What `parameters.chat` holds for `withChatParameters`. */
-export interface ChatParameters {
-  replies: CannedReply[];
-  /** False for the no-key screens. */
-  key?: boolean;
-}
-
-/**
- * `withChatMock`, with the replies read from the story's `parameters.chat`, so one file of stories gives each story its
- * own script: `decorators: flowDecoratorsWith(withChatParameters)` on the meta, `parameters: { chat: { replies } }` on a story.
- */
-export const withChatParameters: Decorator = (Story, context) => {
-  const { replies, key } = (context.parameters.chat as ChatParameters | undefined) ?? { replies: [] };
-  return withChatMock(replies, { key: key ?? true })(Story, context);
-};

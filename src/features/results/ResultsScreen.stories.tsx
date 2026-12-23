@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { withScreen } from '../../../.storybook/flow/screen';
-import { noHistory } from '../../../.storybook/flow/screenData';
-import { WithStore } from '../../../.storybook/flow/withStore';
+import { withScreen } from '../../../.storybook/scene/screen';
+import { noHistory } from '../../../.storybook/scene/screenData';
+import { WithStore } from '../../../.storybook/scene/withStore';
 import { ResultsContainer } from './ResultsContainer';
 import { ReviewContainer } from './ReviewContainer';
 

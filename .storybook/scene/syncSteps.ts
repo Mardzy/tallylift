@@ -1,5 +1,5 @@
 import { expect, userEvent } from 'storybook/test';
-import { flowContext } from './steps';
+import { sceneContext } from './steps';
 
 /**
  * For the GitHub setup form's `play`: fill the repository and a token, then Connect, so the form shows what GitHub or
@@ -9,7 +9,7 @@ import { flowContext } from './steps';
 export const connectWithToken =
   (token: string, message: string) =>
   async ({ canvasElement }: { canvasElement: HTMLElement }): Promise<void> => {
-    const { canvas } = flowContext(canvasElement);
+    const { canvas } = sceneContext(canvasElement);
     await userEvent.type(await canvas.findByLabelText('Repository'), 'me/training');
     await userEvent.type(canvas.getByLabelText('Token'), token);
     await userEvent.click(canvas.getByRole('button', { name: 'Connect' }));

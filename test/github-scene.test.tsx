@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { installFakeGitHub } from '../.storybook/flow/fakeGitHub';
-import { GitHubScene } from '../.storybook/flow/withGitHub';
+import { installFakeGitHub } from '../.storybook/scene/fakeGitHub';
+import { GitHubScene } from '../.storybook/scene/withGitHub';
 import { getConfig } from '../src/data/github-sync';
 import { sampleFiles } from '../src/data/sample';
 
