@@ -74,7 +74,7 @@ This text is also in the app, under More > About > Health and safety.
 
 **Who it is for.** TallyLift is for adults (18 and over). It records health-related information such as bodyweight, and the AI coach needs your own account with a paid service. It is not designed for children.
 
-**Who makes TallyLift.** TallyLift is a free, open-source project by its maintainers and contributors. Report a problem or ask a question at https://github.com/Mardzy/tallylift/issues. Issues are public: do not post personal data, tokens or keys there. To report a security problem privately, use the Report a vulnerability button on the repository's Security tab.
+**Who makes TallyLift.** TallyLift is a free, open-source project by its maintainers and contributors. Report a problem or ask a question on the project's Issues page on GitHub (the row under Credits in About opens it). Issues are public: do not post personal data, tokens or keys there. To report a security problem privately, use the Report a vulnerability button on the repository's Security tab.
 
 **Changes.** This text may change. When a change affects your rights or risks, TallyLift asks you to read it and agree again.
 

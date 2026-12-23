@@ -6,14 +6,15 @@ export const strings = {
   noticeText:
     'TallyLift is a training log, not medical advice. Check with a doctor before you start or change an exercise program. Stop if you feel pain, dizziness or shortness of breath. You train at your own risk.',
   /** Said under the notice: Get started is the agreement. */
-  noticeAgree: 'By tapping Get started you agree to the Health and safety text below. TallyLift is for adults.',
+  noticeAgree:
+    'By tapping Get started you agree to the full Health and safety text, which you can open under this notice. TallyLift is for adults.',
   /** The expander on the welcome screen that shows the full text before the person agrees. */
   readFull: 'Read the full Health and safety text',
   /** Shown on launch when the agreed wording is older than the current one. */
   updatedTitle: 'Health and safety has changed',
   /** Said in the re-ask dialog, after the short notice, so the person knows why they are asked. */
   updatedChanged:
-    'What changed: a note about the AI coach, a new limit of liability, new text about your data and backups, and who TallyLift is for and who makes it.',
+    'It now covers the AI coach, the limit of liability, your data and backups, who TallyLift is for and who makes it. Tapping I understand means you agree to the Health and safety text.',
   updatedRead: 'Read the full text',
   updatedAgree: 'I understand',
   sections: {
@@ -55,7 +56,7 @@ export const strings = {
     },
     who: {
       heading: 'Who makes TallyLift',
-      text: "TallyLift is a free, open-source project by its maintainers and contributors. Report a problem or ask a question at https://github.com/Mardzy/tallylift/issues. Issues are public: do not post personal data, tokens or keys there. To report a security problem privately, use the Report a vulnerability button on the repository's Security tab.",
+      text: "TallyLift is a free, open-source project by its maintainers and contributors. Report a problem or ask a question on the project's Issues page on GitHub (the row under Credits in About opens it). Issues are public: do not post personal data, tokens or keys there. To report a security problem privately, use the Report a vulnerability button on the repository's Security tab.",
     },
     changes: {
       heading: 'Changes',

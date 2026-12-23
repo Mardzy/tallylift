@@ -48,7 +48,7 @@ export const strings = {
   settingsLink: { title: 'GitHub sync', text: 'Status, conflicts and Disconnect' },
   setup: {
     title: 'Sync with GitHub',
-    lead: 'Keep your log in the same GitHub repository as your coach plugin data, so your phone, laptop and coach chats all see it.',
+    lead: 'Keep your log in the same private GitHub repository as your coach plugin data, so your phone, laptop and coach chats all see it.',
     repository: 'Repository',
     repositoryPlaceholder: 'owner/training',
     branch: 'Branch',

@@ -6,6 +6,9 @@ export const strings = {
   appText:
     'A training log that keeps your data in plain files. TallyLift is open source under the MIT licence. It is an independent project, not made, endorsed or supported by Anthropic, GitHub or Google. Claude is a trademark of Anthropic; GitHub is a trademark of GitHub, Inc.; Android is a trademark of Google LLC.',
   version: ({ version }: { version: string }) => `Version ${version}`,
+  issues: 'Report a problem or ask a question',
+  issuesText:
+    "Opens the project's Issues page on GitHub. Issues are public: do not post personal data, tokens or keys.",
   inspired: 'Inspired by TylerPath',
   inspiredText: "Tyler Path's training inspired this setup",
 };
