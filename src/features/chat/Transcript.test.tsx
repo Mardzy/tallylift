@@ -14,6 +14,7 @@ const noop = () => undefined;
 const state = (items: ChatItem[], status: ChatStatus): ChatState => ({
   items,
   status,
+  runningTool: null,
   draft: '',
   setDraft: noop,
   composerRef: { current: null },
@@ -79,6 +80,16 @@ describe('Transcript', () => {
     expect(screen.queryByText('Working…')).toBeNull();
     view.rerender(ui(state([user], 'idle')));
     expect(screen.queryByText('Working…')).toBeNull();
+  });
+
+  it('names the split build while create_split runs, after text has streamed', () => {
+    show({ ...state([user, answer('Let me build that.')], 'working'), runningTool: 'create_split' });
+    expect(screen.getByText('Building your split…')).toBeTruthy();
+  });
+
+  it('says Working… for a tool with no name of its own', () => {
+    show({ ...state([user, answer('Checking.')], 'working'), runningTool: 'get_today' });
+    expect(screen.getByText('Working…')).toBeTruthy();
   });
 
   it('renders nothing for a tool failure its action line will show', () => {

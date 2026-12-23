@@ -23,6 +23,7 @@ const options = {
 
 function setup(generation = 0) {
   const items: ChatItem[] = [];
+  const setRunningTool = vi.fn();
   const setItems = vi.fn((update: ChatItem[] | ((list: ChatItem[]) => ChatItem[])) => {
     const next = typeof update === 'function' ? update(items) : update;
     items.splice(0, items.length, ...next);
@@ -36,11 +37,12 @@ function setup(generation = 0) {
       generation: generationRef,
       loopRef,
       setItems,
+      setRunningTool,
       nextKey: () => 'k1',
       queryClient: new QueryClient(),
     }),
   );
-  return { getLoop: result.current, items, loopRef, generationRef };
+  return { getLoop: result.current, items, loopRef, generationRef, setRunningTool };
 }
 
 describe('useChatLoop', () => {
@@ -51,6 +53,14 @@ describe('useChatLoop', () => {
     expect(loopRef.current).toBe(loop);
     await act(async () => void (await loop.send('hello')));
     expect(items).toEqual([{ key: 'k1', kind: 'answer', text: 'Hi there.' }]);
+  });
+
+  it('reports the running tool without adding a transcript item', async () => {
+    const { getLoop, items, setRunningTool } = setup();
+    const loop = getLoop();
+    await act(async () => void (await loop.send('hello')));
+    expect(setRunningTool).not.toHaveBeenCalled();
+    expect(items).toHaveLength(1);
   });
 
   it('ignores what an older conversation still reports', async () => {

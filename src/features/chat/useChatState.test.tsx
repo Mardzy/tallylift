@@ -435,3 +435,42 @@ describe('re-rendering with a new env object', () => {
     expect(result.current.items).toEqual([]);
   });
 });
+
+describe('runningTool', () => {
+  it('names the tool while it runs and clears once the turn ends', async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>(resolve => (release = resolve));
+    const slow = writeTool(
+      defineCommand({
+        name: 'create_split',
+        input: z.strictObject({}),
+        run: async () => {
+          await gate;
+          return ok(null);
+        },
+      }),
+      { tier: 'apply', description: 'Takes a while.' },
+    );
+    const { fs, runner } = sampleWrites();
+    const { client } = fakeClient([call([['create_split', {}]]), say('Done.')]);
+    const env = { writes: createAgentWrites(runner, fs), store: runner.store, context: () => SAMPLE_CTX };
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>
+    );
+    const { result } = renderHook(() => useChatState({ env, client, registry: createToolRegistry([slow]) }), {
+      wrapper,
+    });
+    expect(result.current.runningTool).toBeNull();
+    let sent: Promise<void> = Promise.resolve();
+    act(() => {
+      sent = result.current.send('build me a split');
+    });
+    await vi.waitFor(() => expect(result.current.runningTool).toBe('create_split'));
+    await act(async () => {
+      release();
+      await sent;
+    });
+    expect(result.current.runningTool).toBeNull();
+    expect(result.current.status).toBe('idle');
+  });
+});

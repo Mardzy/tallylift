@@ -48,6 +48,24 @@ describe('tool calls', () => {
     expect(events).toContainEqual({ type: 'text', delta: 'Bench is next.' });
   });
 
+  it('names each tool as it starts and clears the name when the calls are done', async () => {
+    const { loop, events } = setup([
+      call([
+        ['get_today', {}],
+        ['log_set', SET],
+      ]),
+      say('Done.'),
+    ]);
+    await loop.send('go');
+    const tools = events.filter(e => e.type === 'tool');
+    expect(tools).toEqual([
+      { type: 'tool', tool: 'get_today' },
+      { type: 'tool', tool: 'log_set' },
+      { type: 'tool', tool: null },
+    ]);
+    expect(events.indexOf(tools[2]!)).toBeGreaterThan(events.findIndex(e => e.type === 'action'));
+  });
+
   it('runs an apply write, reports its action, and sends the result back', async () => {
     const { loop, fs, requests, events } = setup([call([['log_set', SET]]), say('Logged.')]);
     expect(await loop.send('80 for 8')).toEqual({ status: 'done' });
