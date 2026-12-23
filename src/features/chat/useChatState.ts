@@ -157,6 +157,7 @@ export function useChatState(options: ChatOptions): ChatState {
     loopRef.current = null;
     setItems([]);
     setStatus('idle');
+    setRunningTool(null);
     setDraft('');
   });
 

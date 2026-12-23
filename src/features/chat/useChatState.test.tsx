@@ -437,7 +437,8 @@ describe('re-rendering with a new env object', () => {
 });
 
 describe('runningTool', () => {
-  it('names the tool while it runs and clears once the turn ends', async () => {
+  /** A chat whose `create_split` call stays open until `release()`. */
+  function held() {
     let release: () => void = () => undefined;
     const gate = new Promise<void>(resolve => (release = resolve));
     const slow = writeTool(
@@ -452,7 +453,7 @@ describe('runningTool', () => {
       { tier: 'apply', description: 'Takes a while.' },
     );
     const { fs, runner } = sampleWrites();
-    const { client } = fakeClient([call([['create_split', {}]]), say('Done.')]);
+    const { client } = fakeClient([call([['create_split', {}]]), say('Done.'), say('Next.')]);
     const env = { writes: createAgentWrites(runner, fs), store: runner.store, context: () => SAMPLE_CTX };
     const wrapper = ({ children }: { children: React.ReactNode }) => (
       <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>
@@ -460,12 +461,34 @@ describe('runningTool', () => {
     const { result } = renderHook(() => useChatState({ env, client, registry: createToolRegistry([slow]) }), {
       wrapper,
     });
+    return { result, release };
+  }
+
+  it('names the tool while it runs and clears once the turn ends', async () => {
+    const { result, release } = held();
     expect(result.current.runningTool).toBeNull();
     let sent: Promise<void> = Promise.resolve();
     act(() => {
       sent = result.current.send('build me a split');
     });
     await vi.waitFor(() => expect(result.current.runningTool).toBe('create_split'));
+    await act(async () => {
+      release();
+      await sent;
+    });
+    expect(result.current.runningTool).toBeNull();
+    expect(result.current.status).toBe('idle');
+  });
+
+  it('a new conversation mid-tool clears the name, and the next turn does not show it', async () => {
+    const { result, release } = held();
+    let sent: Promise<void> = Promise.resolve();
+    act(() => {
+      sent = result.current.send('build me a split');
+    });
+    await vi.waitFor(() => expect(result.current.runningTool).toBe('create_split'));
+    act(() => result.current.newConversation());
+    expect(result.current.runningTool).toBeNull();
     await act(async () => {
       release();
       await sent;

@@ -87,6 +87,11 @@ describe('Transcript', () => {
     expect(screen.getByText('Building your split…')).toBeTruthy();
   });
 
+  it('says Working… for a model-supplied name that is an Object property', () => {
+    show({ ...state([user, answer('Checking.')], 'working'), runningTool: 'constructor' });
+    expect(screen.getByText('Working…')).toBeTruthy();
+  });
+
   it('says Working… for a tool with no name of its own', () => {
     show({ ...state([user, answer('Checking.')], 'working'), runningTool: 'get_today' });
     expect(screen.getByText('Working…')).toBeTruthy();

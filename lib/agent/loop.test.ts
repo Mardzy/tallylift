@@ -66,6 +66,16 @@ describe('tool calls', () => {
     expect(events.indexOf(tools[2]!)).toBeGreaterThan(events.findIndex(e => e.type === 'action'));
   });
 
+  it('clears the tool name before pausing on a proposal, and after a failed call', async () => {
+    const paused = setup([call([['remove_split', { file: 'ppl.md' }]])]);
+    expect((await paused.loop.send('drop it')).status).toBe('paused');
+    expect(paused.events.filter(e => e.type === 'tool').at(-1)).toEqual({ type: 'tool', tool: null });
+    const failed = setup([call([['nope', {}]]), say('Sorry.')]);
+    await failed.loop.send('go');
+    const names = failed.events.filter(e => e.type === 'tool');
+    expect(names.at(-1)).toEqual({ type: 'tool', tool: null });
+  });
+
   it('runs an apply write, reports its action, and sends the result back', async () => {
     const { loop, fs, requests, events } = setup([call([['log_set', SET]]), say('Logged.')]);
     expect(await loop.send('80 for 8')).toEqual({ status: 'done' });
