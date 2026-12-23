@@ -6,7 +6,8 @@ can read them. This page is the step-by-step. How the sync works inside (queue, 
 
 **Use a private repository.** The files include your profile, bodyweight and measurements, and GitHub keeps every earlier
 version in the repository's history. In a public repository anyone can read all of it, and deleting something in
-TallyLift does not remove it from the history. TallyLift works with a public repository, but don't.
+TallyLift does not remove it from the history. TallyLift warns you if the repository is public (see
+[If the repository is public](#if-the-repository-is-public)) but lets you connect anyway, so don't.
 
 You need a GitHub account. The whole setup takes about five minutes.
 
@@ -62,8 +63,8 @@ repository, so Connect says `Can't see owner/repo…`; ask an owner to approve i
 5. Tap **Connect**.
 
 TallyLift checks that it can see the repository and the branch, and that the token can write (it creates an empty
-object on GitHub that no commit refers to; nothing visible changes). If a check fails, nothing is saved and the screen
-says why:
+object on GitHub that no commit refers to; nothing visible changes). It also reads from GitHub whether the repository
+is public. If a check fails, nothing is saved and the screen says why:
 
 | Message | What to do |
 |---|---|
@@ -78,9 +79,30 @@ says why:
 Anything else shows GitHub's own message, such as `GitHub 403: …` or a `GitHub 5xx` error. A 5xx is GitHub's problem:
 wait a few minutes and try again.
 
+### If the repository is public
+
+If the repository is public, Connect does not connect. Nothing is saved yet (no token, no repository setting), and the
+form shows **This repository is public**: "Anyone can read your workouts, bodyweight and measurements, and every
+earlier version. Make the repository private in its GitHub settings and connect again, or connect anyway." The button
+now reads **Connect anyway**.
+
+- To keep your data private, make the repository private in its GitHub settings (**Settings > General > Danger Zone >
+  Change visibility**), then tap **Connect** again. Making it private does not hide what anyone has already copied
+  while it was public.
+- To use the public repository as it is, tap **Connect anyway**. It connects, and from then on everything you sync is
+  readable by anyone.
+
+TallyLift asks again on every new connection: **Connect anyway** is not remembered.
+
+If you connected a public repository, or made a connected one public later, the sync screen shows the same warning
+(**This repository is public**: "Anyone can read your workouts, bodyweight and measurements, and every earlier version.
+Make the repository private in its GitHub settings, or disconnect."). Syncing keeps working. To stop, **Disconnect**
+(see [Revoke access](#revoke-access)).
+
 ## 4. Check that it works
 
-- The sync screen says **Everything is synced.** and a **Last synced** time.
+- The sync screen says **Everything is synced.** and a **Last synced** time, with no **This repository is public**
+  warning.
 - Log a set in TallyLift, then tap **Sync now** on the sync screen. On GitHub, open the repository's **Commits**: a
   commit such as `Log 2026-12-23 (TallyLift, Android)` appears, and your files are under `athletes/`.
 
