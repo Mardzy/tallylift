@@ -7,7 +7,7 @@
 //
 // Same layout as the coach plugin's data folder, so a folder works in both. The store only talks
 // to `DataFs`, so a cloud folder or GitHub store can be added later without touching the app.
-import { addActivityToLog, removeActivityFromLog, type ActivityInput } from '../cardio.ts';
+import { addActivityToLog, planOverCardio, removeActivityFromLog, type ActivityInput } from '../cardio.ts';
 import { addSetToLog, isEmptyDay, setAt, swapPlan, updateSetInLog, type SetChange } from '../log-set.ts';
 import { applyAliases, parseAliases, parseLog } from '../parse-log.ts';
 import { parseReview } from '../parse-review.ts';
@@ -214,7 +214,7 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
           const old = await fs.readText(path);
           if (parseLog(old).actual.some(a => a.sets.length)) return false;
           // Keep the day's cardio, notes and other front matter; only the session and its plan change.
-          const next = swapPlan(old, text);
+          const next = planOverCardio(old, text) ?? swapPlan(old, text);
           if (next !== old) await write(path, next);
           return true;
         }
@@ -277,7 +277,13 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
     async createDay(athlete, date, text) {
       const path = `${logDir(athlete)}/${date}.md`;
       return serial(path, async () => {
-        if (await fs.exists(path)) return false;
+        if (await fs.exists(path)) {
+          // A day with only activities takes the plan too (its cardio and notes stay); any other file is left as it is.
+          const over = planOverCardio(await fs.readText(path), text);
+          if (over === null) return false;
+          await write(path, over);
+          return true;
+        }
         await fs.mkdirp(logDir(athlete));
         await write(path, text);
         return true;

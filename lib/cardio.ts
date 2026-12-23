@@ -8,7 +8,7 @@
 // A day with only activities is `session: Cardio`, `status: done`, with no `## Actual`; the plugin never counts it
 // as a session. See lib/store/CONTRACT.md.
 import { fromLines, isEmptyDay, toLines } from './log-set.ts';
-import { section } from './parse-log.ts';
+import { isCardioOnlyLog, parseLog, section } from './parse-log.ts';
 
 export interface Activity {
   name: string;
@@ -142,4 +142,30 @@ export function removeActivityFromLog(markdown: string, index: number): { text: 
   const bare = !section(text.replace(/\r\n?/g, '\n'), 'Actual').trim() && !activitiesOf(text).length;
   if (bare && !isEmptyDay(text)) text = text.replace(/^status:\s*(["']?)done\1\s*$/m, 'status: planned');
   return { text, removed: hit.l };
+}
+
+/** The day's `## Cardio` and `## Notes` sections as written (heading included), in the coach's order. */
+function keptSections(lines: string[]): string[] {
+  const out: string[] = [];
+  for (const heading of [HEADING, NOTES_HEADING]) {
+    const at = lines.findIndex(l => heading.test(l));
+    if (at === -1) continue;
+    let end = lines.findIndex((l, i) => i > at && /^## /.test(l));
+    if (end === -1) end = lines.length;
+    const body = lines.slice(at, end);
+    while (body.length > 1 && !(body.at(-1) ?? '').trim()) body.pop();
+    out.push('', ...body);
+  }
+  return out;
+}
+
+/**
+ * The planned session `plan` (a whole day file, from `planText`) put on a cardio-only day: the coach's own rule
+ * (its `plan` skill adds `## Plan` and sets `status: planned`, keeping the cardio). The day's `## Cardio` and
+ * `## Notes` come along as written. Null when the day is not cardio only.
+ */
+export function planOverCardio(existing: string, plan: string): string | null {
+  if (!isCardioOnlyLog(parseLog(existing))) return null;
+  const kept = keptSections(toLines(existing));
+  return fromLines([...toLines(plan), ...kept], existing);
 }

@@ -2,7 +2,9 @@
 import { describe, expect, test } from 'vitest';
 import { activitiesOf, addActivityToLog, formatActivity, parseActivity, removeActivityFromLog } from '../lib/cardio.ts';
 import { parseLog } from '../lib/parse-log.ts';
-import { startedHistory } from '../lib/active.ts';
+
+import { planNext, startedHistory } from '../lib/active.ts';
+import { program } from './plan-helpers.ts';
 import { createFsStore } from '../lib/store/fs-store.ts';
 import { memoryFs } from '../lib/store/memory-fs.ts';
 import { coachLogErrors } from './store-helpers.ts';
@@ -193,5 +195,52 @@ describe('through the store', () => {
     const out = await store.removeActivity('sam', '2026-12-14', 0);
     expect(activitiesOf(out.text)).toHaveLength(1);
     expect(await fs.exists('athletes/sam/log/2026-12-14.md')).toBe(true);
+  });
+});
+
+describe('a session planned on a day that only has activities', () => {
+  const PPL = program(['Push', 'Pull'], ['Push', 'Pull']);
+  const morning =
+    '---\ndate: 2026-12-14\nsession: Cardio\nstatus: done\n---\n\n## Cardio\n- Run 30min Z2, 5km, 08:00 — easy\n\n## Notes\nCold.\n';
+
+  test('Train still plans the next session on it', () => {
+    const logs = { '2026-12-14': parseLog(morning) };
+    expect(planNext(logs, PPL, '2026-12-14')?.text).toContain('session: Push');
+    // a day with sets, or a plan, still holds it back
+    const lifted = parseLog(day('## Actual\n- Squat: 100x5\n'));
+    expect(planNext({ '2026-12-14': lifted }, PPL, '2026-12-14')).toBeNull();
+  });
+
+  test('the plan goes on the cardio day: planned, cardio and notes kept, the coach reads it, rotation unchanged', async () => {
+    const fs = memoryFs({
+      '.coach.json': '{"schema":1,"default_athlete":"sam","athletes":{"sam":{"name":"Sam"}}}',
+      'athletes/sam/log/2026-12-14.md': morning,
+    });
+    const store = createFsStore(fs, {});
+    const plan = planNext({ '2026-12-14': parseLog(morning) }, PPL, '2026-12-14')!;
+    expect(await store.createDay('sam', '2026-12-14', plan.text)).toBe(true);
+    const out = await fs.readText('athletes/sam/log/2026-12-14.md');
+    expect(out).toContain('session: Push');
+    expect(out).toContain('status: planned');
+    expect(out).toContain('## Plan');
+    expect(out).toContain('- Run 30min Z2, 5km, 08:00 — easy');
+    expect(out).toContain('## Notes\nCold.');
+    expect(coachLogErrors(out)).toEqual([]);
+    expect(startedHistory({ '2026-12-14': parseLog(out) })).toEqual([]);
+    // a second create finds a plan and leaves the file alone
+    expect(await store.createDay('sam', '2026-12-14', plan.text)).toBe(false);
+  });
+
+  test('Log a workout / a different session (replaceDay) does the same, never leaving a done day with a plan', async () => {
+    const fs = memoryFs({
+      '.coach.json': '{"schema":1,"default_athlete":"sam","athletes":{"sam":{"name":"Sam"}}}',
+      'athletes/sam/log/2026-12-14.md': morning,
+    });
+    const store = createFsStore(fs, {});
+    const plan = planNext({ '2026-12-14': parseLog(morning) }, PPL, '2026-12-14')!;
+    expect(await store.replaceDay('sam', '2026-12-14', plan.text)).toBe(true);
+    const out = await fs.readText('athletes/sam/log/2026-12-14.md');
+    expect(out).toContain('status: planned');
+    expect(activitiesOf(out)).toHaveLength(1);
   });
 });
