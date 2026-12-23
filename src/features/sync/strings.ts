@@ -50,7 +50,7 @@ export const strings = {
     text: 'Status, conflicts and Disconnect',
     checkUpdates: 'Check for updates when syncing',
     checkUpdatesHint:
-      'After a sync, asks GitHub once a day whether a newer version of TallyLift is out. Nothing else is sent.',
+      'After a sync, asks GitHub, at most once a day, whether a newer version of TallyLift is out. Nothing else is sent.',
   },
   setup: {
     title: 'Sync with GitHub',

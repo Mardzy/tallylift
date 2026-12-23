@@ -1,6 +1,6 @@
 import * as React from 'react';
 import type { ChatItem } from './items';
-import { isAtBottom } from './transcript';
+import { isAtBottom } from './transcriptModel';
 
 /**
  * Keeps the newest item in view as the conversation grows (a new item, or text streaming into the last one), unless
