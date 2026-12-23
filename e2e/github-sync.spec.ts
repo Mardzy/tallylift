@@ -172,6 +172,8 @@ test(
     await page.getByLabel('Reps', { exact: true }).fill('5');
     await page.getByRole('button', { name: 'Save set' }).click();
     await expect(page.getByRole('status')).toContainText('80 × 5');
+    // Quick add keeps the weight for the next set but clears the reps, so type them again.
+    await page.getByLabel('Reps', { exact: true }).fill('5');
     await page.getByRole('button', { name: 'Save set' }).click();
     expect(gh.commits.size).toBe(1); // nothing pushed per set
 
