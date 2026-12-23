@@ -114,6 +114,8 @@ export const strings = {
     stopSampleTitle: 'Stop using sample data?',
     stopSampleText: 'Opens the welcome screen, where you can build your own split or start empty.',
     resetFailed: ({ message }: { message: string }) => `Not reset: ${message}`,
+    healthHeader: 'About',
+    healthHint: 'Not medical advice. Read before you train.',
     cancel: 'Cancel',
   },
   confirmCancel: 'Cancel',

@@ -7,6 +7,10 @@ export const strings = {
     'TallyLift is a training log, not medical advice. Check with a doctor before you start or change an exercise program. Stop if you feel pain, dizziness or shortness of breath. You train at your own risk.',
   /** Said under the notice: Get started is the agreement. */
   noticeAgree: 'By tapping Get started you agree to the Health and safety text in About.',
+  /** Shown on launch when the agreed wording is older than the current one. */
+  updatedTitle: 'Health and safety has changed',
+  updatedRead: 'Read the full text',
+  updatedAgree: 'I understand',
   sections: {
     advice: {
       heading: 'Not medical or professional advice',

@@ -4,6 +4,7 @@ import { SettingsAppearance } from './SettingsAppearance';
 import { SettingsConfirm } from './SettingsConfirm';
 import { useSettingsContext } from './SettingsContext';
 import { SettingsData } from './SettingsData';
+import { SettingsHealth } from './SettingsHealth';
 import { SettingsUnits } from './SettingsUnits';
 import { strings } from './strings';
 import { useSettingsStyles } from './useSettingsStyles.styles';
@@ -31,6 +32,7 @@ export function SettingsBody({
         <SettingsAppearance />
         <SettingsUnits />
         <SettingsData sync={sync} />
+        <SettingsHealth />
       </div>
       <SettingsConfirm />
     </main>
