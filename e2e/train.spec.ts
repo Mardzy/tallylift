@@ -73,9 +73,7 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     await expect(page.getByText('Now', { exact: true })).toHaveCount(0);
   });
 
-  test('T1 opening Train does not scroll the page (#605)', async ({
-    page,
-  }) => {
+  test('T1 opening Train does not scroll the page (#605)', async ({ page }) => {
     await expect(heading(page)).toBeVisible();
     expect(await page.evaluate(() => scrollY)).toBe(0);
   });
