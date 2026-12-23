@@ -15,6 +15,9 @@ export function SettingsData({ sync }: { sync?: React.ReactNode }) {
   const askFolder = useSettingsContext(s => s.askFolder);
   const askReset = useSettingsContext(s => s.askReset);
   const askStop = useSettingsContext(s => s.askStop);
+  const exportNote = useSettingsContext(s => s.exportNote);
+  const exporting = useSettingsContext(s => s.exporting);
+  const startExport = useSettingsContext(s => s.startExport);
   const mirrored = useSettingsContext(s => s.leftHanded);
   const classes = useSettingsStyles({ mirrored });
   return (
@@ -45,6 +48,20 @@ export function SettingsData({ sync }: { sync?: React.ReactNode }) {
           </div>
         </>
       )}
+      {exportNote && (
+        <MessageBar intent="warning">
+          <MessageBarBody>{exportNote}</MessageBarBody>
+        </MessageBar>
+      )}
+      <ListGroup>
+        <ListRow
+          title={text.exportRow}
+          secondary={text.exportHint}
+          onClick={startExport}
+          disabled={exporting}
+          mirrored={mirrored}
+        />
+      </ListGroup>
     </section>
   );
 }

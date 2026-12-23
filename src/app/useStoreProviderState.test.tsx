@@ -3,7 +3,7 @@
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import type * as React from 'react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { dataKeys } from '../data/hooks';
 import { sampleFiles } from '../data/sample';
 import { BROWSER_DIR, DATA_DIR_KEY } from './dataFolder';
@@ -126,5 +126,16 @@ describe('useStoreProviderState', () => {
     seed();
     window.dispatchEvent(new Event('focus'));
     expect(stale(dataKeys.index())).toBe(false);
+  });
+
+  it('exportData zips the folder and downloads it in the browser demo', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:zip');
+    URL.revokeObjectURL = vi.fn();
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    const { result } = renderHook(() => useStoreProviderState(), { wrapper });
+    const saved = await act(() => result.current.exportData());
+    expect(saved?.name).toMatch(/^tallylift-\d{4}-\d{2}-\d{2}\.zip$/);
+    expect(click).toHaveBeenCalledOnce();
+    click.mockRestore();
   });
 });
