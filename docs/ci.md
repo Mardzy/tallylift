@@ -45,8 +45,8 @@ the PR, so review changes under `.github/` and `scripts/` with care.
 Pushes to `main` and manual runs always run everything.
 
 New code needs no list: a file under `src/features/<name>/` runs that feature's e2e job (`FEATURE_DIRS` in the script),
-and a test next to the code (`src/**/*.test.ts(x)`) runs typecheck, unit and build only. For a legacy screen or
-component that only one silo uses, add it to `SILO_FILES` to get the faster run. `pnpm test` checks the script (`test/ci-affected.test.ts`). To see what a branch would run:
+and a test next to the code (`src/**/*.test.ts(x)`) runs typecheck, unit and build only. For a file outside those
+folders that only one silo uses, add it to `SILO_FILES` to get the faster run. `pnpm test` checks the script (`test/ci-affected.test.ts`). To see what a branch would run:
 `git diff --name-only origin/main... | node scripts/ci-affected.ts`.
 
 ## Checks
@@ -88,13 +88,11 @@ Two levels, set once:
   TallyLift's own: no `style` props, no text in JSX or in text props and `showToast(…)` (it comes from the feature's
   `strings.ts`), no raw colours or sizes in `*.styles.ts`, `import * as React`, no `forwardRef`, functions under 80
   lines, and imports that point down (`ui/` never imports `features/`, `shared/`, `app/` or `data/`).
-- **Legacy**: everything else. The rules today's code breaks (`react/jsx-no-bind`, `no-shadow`, `@griffel/styles-file`
-  and a few more) are off for it in the "Legacy quarantine" blocks. A cleanup moves files into the new folders rather
-  than editing that list; once no legacy file breaks a rule, delete its line.
+- **Everything else** (`lib/`, `e2e/`, `test/`, `scripts/` and the few files left directly in `src/`) passes the
+  general rules (`no-shadow`, `dot-notation`, `no-empty-function` and the rest) but not the UI-only ones above.
 
-**Files not yet formatted** are listed in `.prettierignore`, below the generated paths. Every other file, including
-every new file, must be formatted. Formatting the rest waits for the lib fixes in #36 and #37. To adopt a file:
-`pnpm exec prettier --write <file>`, then delete its line. Markdown is not formatted.
+**Formatting.** Every file is formatted except the generated and third-party paths listed in `.prettierignore`.
+Markdown is not formatted.
 
 **TypeScript 7.** `typescript-eslint` needs TypeScript's JS API, which TypeScript 7 (the Go compiler `pnpm typecheck`
 uses) doesn't ship. `.pnpmfile.cjs` gives `typescript-eslint`'s packages TypeScript 6 of their own; drop it once
