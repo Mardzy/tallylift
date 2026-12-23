@@ -39,7 +39,7 @@ export const NoCredit: Story = {
 /** Offline: everything else still works. */
 export const Offline: Story = {
   parameters: { chat: { replies: [{ offline: true }, { offline: true }, { offline: true }] } },
-  play: play('offline', /You're offline/),
+  play: play('offline', /You're offline/, 'Try again'),
 };
 
 /** Claude is busy (the client retries twice first). */

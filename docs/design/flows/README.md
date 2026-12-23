@@ -96,7 +96,7 @@ Entry, steps, branches and exit for each journey, as drawn in the prototype.
 | Sync | #55 | More | Synced, waiting, unreachable, conflict, set-aside copy | Keep mine or Keep GitHub's; Put back or Delete | Disconnect (confirm), Welcome |
 | Shared states | #56 | Any screen | Offline, loading, error, empty Results, empty Train | Try again | The screen it came from |
 | AI coach (ten journeys) | #118 | The AI coach button on any screen | See [coach.md](coach.md#journey-map), which names the stories (`flows-ai-coach--`, `flows-ai-coach-setup--`, `flows-ai-coach-errors--`) | | |
-| App shell | #85 | Any screen | Navigation, Results, a More screen, Settings, Back. Stories (`flows-shell--`): `see-the-navigation`, `open-results`, `open-a-more-screen`, `open-settings`, `go-back` | Back never uses the browser's history in the app; the story uses the browser's | The screen it came from |
+| App shell | #85 | Any screen | Navigation, Results, a More screen, Settings, Back. Stories (`flows-shell--`): `see-the-navigation`, `open-results`, `open-a-more-screen`, `open-settings`, `go-back` | The app's Back goes up a level; the story's last step uses the browser's Back | The screen it came from |
 
 ## Route coverage
 
