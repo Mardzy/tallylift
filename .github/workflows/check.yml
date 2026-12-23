@@ -168,18 +168,19 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
-      - run: pnpm exec playwright test --project=visual-phone
+      - name: visual (phone)
+        id: visual
+        run: pnpm exec playwright test --project=visual-phone
       # The accessibility scan (axe on every screen above, e2e/a11y/) shares this job's image and checkout, so it adds no
-      # job. Advisory for now: a red scan warns and uploads its report but is not part of `ci`. It becomes a gate once
-      # e2e/a11y/known.ts has no #41 entries left to carry.
+      # job. Required: a red scan fails this job, and so `ci`. e2e/a11y/known.ts is empty; an old problem that can't be
+      # fixed in a PR goes in it with the issue that removes it.
       - name: accessibility (axe)
         id: a11y
-        continue-on-error: true
         run: pnpm a11y
       - name: accessibility (axe) is red
-        if: steps.a11y.outcome == 'failure'
+        if: failure() && steps.a11y.outcome == 'failure'
         run: |
-          echo "::warning title=accessibility (axe) is red::A screen has a violation that e2e/a11y/known.ts does not list (advisory). Open the run summary."
+          echo "::error title=accessibility (axe) is red::A screen has a violation that e2e/a11y/known.ts does not list. Open the run summary."
           {
             echo "### accessibility (axe) found a violation not in known.ts"
             echo
@@ -187,14 +188,14 @@ jobs:
             echo "can't be fixed here, add it to \`e2e/a11y/known.ts\` with the issue that removes it (docs/ci.md)."
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
-        if: steps.a11y.outcome == 'failure'
+        if: failure() && steps.a11y.outcome == 'failure'
         with:
           name: a11y-report
           path: |
             playwright-report/
             test-results/
       - name: How to accept the change
-        if: failure()
+        if: failure() && steps.visual.outcome == 'failure'
         run: |
           {
             echo "### visual (phone) differs from its baselines"
@@ -205,7 +206,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
       # The HTML report shows expected, actual and diff for each failed screenshot.
       - uses: actions/upload-artifact@v7
-        if: failure()
+        if: failure() && steps.visual.outcome == 'failure'
         with:
           name: visual-report-phone
           path: |
