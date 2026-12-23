@@ -36,13 +36,17 @@ export const librarySteps: Step[] = [
     run: async ({ canvas, canvasElement }) => {
       await userEvent.click(canvas.getByRole('button', { name: 'Filter', exact: true }));
       const sheet = within(await page(canvasElement).findByRole('dialog', { name: 'Filter exercises' }));
+      const all = /^(\d+) of/.exec(count(canvas).textContent!)![1]!;
       await userEvent.click(sheet.getAllByRole('checkbox')[0]!);
       await userEvent.click(sheet.getByRole('button', { name: /^Show \d+ results?$/ }));
       await canvas.findByLabelText('Active filters');
       await expect(await canvas.findAllByLabelText(/^Remove filter /)).toHaveLength(1);
       await expect(canvas.getByRole('button', { name: /^Filter \(1\)$/ })).toBeVisible();
+      await waitFor(() => expect(count(canvas)).not.toHaveTextContent(new RegExp(`^${all} of`)));
+      await expect(canvas.queryByRole('link', { name: /^Underhand Lat Pulldown/ })).toBeNull(); // not a barbell lift
       await userEvent.click(await canvas.findByLabelText(/^Remove filter /));
       await waitFor(() => expect(canvas.queryByLabelText('Active filters')).toBeNull());
+      await waitFor(() => expect(count(canvas)).toHaveTextContent(new RegExp(`^${all} of`)));
     },
   },
   {
@@ -70,6 +74,7 @@ export const librarySteps: Step[] = [
     run: async ({ canvas, canvasElement }) => {
       await userEvent.click(await page(canvasElement).findByRole('button', { name: 'Undo' }));
       await waitFor(() => expect(canvas.getByRole('button', { name: 'Archive' })).toBeVisible());
+      await expect(await canvas.findByRole('link', { name: /^Underhand Lat Pulldown/ })).toBeVisible(); // back in the list
     },
   },
   {
