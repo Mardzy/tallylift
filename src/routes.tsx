@@ -66,9 +66,7 @@ export type Route = {
 };
 
 /** Results' day slot, filled with Train's past-day view. */
-const renderDay: RenderDay = (day, c) => (
-  <DayView key={day} store={c.store} revision={c.revision} day={day} onChanged={c.onChanged} />
-);
+const renderDay: RenderDay = (day, c) => <DayView key={day} store={c.store} day={day} onChanged={c.onChanged} />;
 
 export const ROUTES: Route[] = [
   ...train,

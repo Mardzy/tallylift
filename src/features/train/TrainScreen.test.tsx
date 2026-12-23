@@ -1,6 +1,5 @@
 import { FluentProvider, webLightTheme } from '@fluentui/react-components';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import * as React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import exercises from '../../../exercises.json';
@@ -33,14 +32,10 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/** Like the shell: every write bumps the revision, so the split is read again. */
+/** Like the shell: every write refetches what is on screen. */
 function Harness({ client }: { client: QueryClient }) {
-  const [revision, setRevision] = React.useState(0);
-  const onChanged = () => {
-    setRevision(r => r + 1);
-    void client.invalidateQueries();
-  };
-  return <TrainScreen store={store} revision={revision} onChanged={onChanged} />;
+  const onChanged = () => void client.invalidateQueries();
+  return <TrainScreen store={store} onChanged={onChanged} />;
 }
 
 function show() {

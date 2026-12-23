@@ -1,9 +1,11 @@
 // What Train's today screen shows (#199): the active workout, or, when there is none, the split's next session or
 // the no-split state. Reads and the Up next proposal live here; the components only render.
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as React from 'react';
 import { isComplete, planNext } from '../../../lib/active';
 import { todayIso } from '../../../lib/dates';
 import type { WritableStore } from '../../../lib/store/fs-store';
+import { dataKeys } from '../../data/hooks';
 import { useSettingsStore } from '../../shared/settings';
 import { breakpointLarge, phoneLandscape, useMediaQuery } from '../../ui';
 import { useSessionSwapState } from './useSessionSwapState';
@@ -17,13 +19,13 @@ export type TrainMode = 'loading' | 'error' | 'upnext' | 'nosplit' | 'workout';
 
 export interface TrainScreenOptions {
   store: WritableStore;
-  revision: number;
   onChanged: () => void;
 }
 
-export function useTrainScreenState({ store, revision, onChanged }: TrainScreenOptions) {
+export function useTrainScreenState({ store, onChanged }: TrainScreenOptions) {
+  const client = useQueryClient();
   const train = useTrainState(store, undefined, onChanged);
-  const split = useSplitInfoState(store, revision);
+  const split = useSplitInfoState(store);
   const units = useSettingsStore(s => s.units);
   const mirrored = useSettingsStore(s => s.leftHanded);
   // From 1024 px the exercises sit beside the open one; in phone landscape the title bar shrinks and the entry sits beside the sets.
@@ -31,23 +33,18 @@ export function useTrainScreenState({ store, revision, onChanged }: TrainScreenO
   const compact = useMediaQuery(phoneLandscape);
   // Nothing active (the newest day is finished and older than today): offer the split's next session. It is only
   // written when tapped (UpNext), so opening the app never leaves a planned day behind.
-  const [proposal, setProposal] = React.useState<{ date: string; text: string } | null>(null);
-  React.useEffect(() => {
-    let on = true;
-    void (async () => {
+  const { data: proposal = null } = useQuery({
+    queryKey: dataKeys.proposal(),
+    queryFn: async () => {
       const athlete = await store.defaultAthlete();
-      const next = planNext(await store.readLogs(athlete), await store.readProgramMd(athlete), todayIso());
-      if (on) setProposal(next);
-    })().catch(() => {
-      /* the screen reports read errors */
-    });
-    return () => {
-      on = false;
-    };
-  }, [store, revision]);
+      return planNext(await store.readLogs(athlete), await store.readProgramMd(athlete), todayIso());
+    },
+  });
 
+  // Hide the proposal at once; the write that follows refetches it through `watchWrites` (and the bump from
+  // `onChanged`, until #431). It is only recomputed on a write, a sync or a window focus, not on every mount.
   const reset = () => {
-    setProposal(null);
+    client.setQueryData(dataKeys.proposal(), null);
     onChanged();
   };
   const [sheet, setSheet] = React.useState<TrainSheet | null>(null);
@@ -85,7 +82,6 @@ export function useTrainScreenState({ store, revision, onChanged }: TrainScreenO
     compact,
     reset,
     store,
-    revision,
     onChanged,
     sheet,
     closeSheet,

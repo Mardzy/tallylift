@@ -58,14 +58,14 @@ describe('keysReading', () => {
     expect(keysReading('athletes/sam/reviews/2026-W50.md')).toEqual([dataKeys.index(), dataKeys.review('2026-W50')]);
   });
 
-  it('the program, profile, splits and the athlete marker feed none of them', () => {
-    for (const path of [
-      'athletes/sam/program.md',
-      'athletes/sam/profile.md',
-      'athletes/sam/splits/a.md',
-      '.coach.json',
-    ])
-      expect(keysReading(path), path).toEqual([]);
+  it('the program and the splits beside it feed Train, and the profile feeds its profile card', () => {
+    for (const path of ['athletes/sam/program.md', 'athletes/sam/splits/a.md'])
+      expect(keysReading(path), path).toEqual([dataKeys.splitInfo(), dataKeys.proposal()]);
+    expect(keysReading('athletes/sam/profile.md')).toEqual([dataKeys.profileCard()]);
+  });
+
+  it('the athlete marker feeds none of them', () => {
+    expect(keysReading('.coach.json')).toEqual([]);
   });
 });
 

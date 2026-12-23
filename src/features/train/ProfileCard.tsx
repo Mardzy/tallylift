@@ -9,8 +9,7 @@ import { useTrainHomeStyles } from './useTrainHomeStyles.styles';
 export function ProfileCard() {
   const c = useTrainHomeStyles();
   const store = useTrainContext(s => s.store);
-  const revision = useTrainContext(s => s.revision);
-  const { show, dismiss } = useProfileCardState(store, revision);
+  const { show, dismiss } = useProfileCardState(store);
   if (!show) return null;
   return (
     <section className={c.card} aria-label={strings.aboutYou}>
