@@ -37,11 +37,7 @@ export function CurrentExercise({ row }: { row: SessionRow }) {
             {row.side}
           </Badge>
         )}
-        <Button
-          appearance="subtle"
-          onClick={openDetails}
-          aria-label={strings.detailsFor(row.name)}
-        >
+        <Button appearance="subtle" onClick={openDetails} aria-label={strings.detailsFor(row.name)}>
           {strings.details}
         </Button>
         <Caption1 className={c.muted}>{done ? '✓' : strings.progress({ logged, goals: row.goals.length })}</Caption1>
