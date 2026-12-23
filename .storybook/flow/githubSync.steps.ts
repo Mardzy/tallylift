@@ -1,4 +1,5 @@
 import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { todayIso } from '../../lib/dates';
 import { fakeGitHub } from './fakeGitHub';
 import type { FlowContext, Step } from './steps';
 
@@ -26,14 +27,14 @@ async function logSet({ canvas, canvasElement }: FlowContext) {
 /** The same line changed on GitHub and here: this device logs a set, and someone else edits the first one. */
 async function makeConflict(ctx: FlowContext) {
   await logSet(ctx);
-  const day = gh().commits().length > 0 ? dayFile() : '';
+  const day = dayFile();
   await gh().external({ [day]: gh().file(day)!.replace('80x5', '80x3') });
   await syncNow(ctx);
   await expect(await ctx.canvas.findByRole('region', { name: 'Files that need a choice' })).toBeVisible();
 }
 
-/** The log file the sets go to: today's, in the fake repository's one athlete. */
-const dayFile = () => `athletes/me/log/${new Date().toISOString().slice(0, 10)}.md`;
+/** The log file the sets go to: today's (the local date, as the app reads it), in the fake repository's one athlete. */
+const dayFile = () => `athletes/me/log/${todayIso()}.md`;
 
 /**
  * The GitHub sync screen on a device already connected to the fake repository (`me/training`), as steps for
