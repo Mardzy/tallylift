@@ -115,10 +115,8 @@ test.describe('Splits and rotation', { tag: '@splits' }, () => {
       await page.getByLabel('Name', { exact: true }).fill("Sam's two-day split");
       await page.getByLabel('Description').fill('Pull then push.');
       const rot = page
-        .getByRole('list')
-        .filter({ has: page.getByRole('button', { name: /^Move .*, position \d+, up$/ }) })
-        .first()
-        .locator('> li');
+        .getByRole('heading', { name: 'Rotation', exact: true })
+        .locator('xpath=following-sibling::ul[1]/li');
       const n = await rot.count();
       await page.getByLabel('Add a session to the rotation').selectOption('Push A');
       await expect(rot).toHaveCount(n + 1);
@@ -310,6 +308,7 @@ test.describe('Splits and rotation', { tag: '@splits' }, () => {
       await page.goto('/#/splits');
       await page.getByRole('button', { name: 'Pause this split' }).click();
       await page.getByRole('dialog').getByRole('button', { name: 'Pause split' }).click();
+      await expect(page.getByRole('region', { name: 'Split', exact: true })).toBeFocused();
       await expect(page.getByRole('region', { name: 'Split' })).toContainText('paused');
       await page.getByRole('button', { name: 'Resume this split' }).click();
       await expect(page.getByRole('button', { name: 'Pause this split' })).toBeVisible();

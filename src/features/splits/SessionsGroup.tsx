@@ -18,7 +18,7 @@ export function SessionsGroup() {
         text={strings.noSessionsText}
         action={
           <Button as="a" href="#/splits/new" appearance="primary">
-            {strings.addSession}
+            {strings.addFirstSession}
           </Button>
         }
       />

@@ -1,4 +1,4 @@
-import { makeResetStyles, mergeClasses, tokens } from '@fluentui/react-components';
+import { makeResetStyles, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 
 export const editSplitClassNames = { root: 'tl-EditSplit', row: 'tl-EditSplit__row' };
 
@@ -16,11 +16,14 @@ const useRowBaseClassName = makeResetStyles({
   columnGap: tokens.spacingHorizontalS,
 });
 
-export function useEditSplitStyles(props: { className?: string | undefined }) {
+const useStyles = makeStyles({ mirrored: { flexDirection: 'row-reverse' } });
+
+export function useEditSplitStyles(props: { className?: string | undefined; mirrored?: boolean }) {
+  const s = useStyles();
   const root = useRootBaseClassName();
   const row = useRowBaseClassName();
   return {
     root: mergeClasses(editSplitClassNames.root, root, props.className),
-    row: mergeClasses(editSplitClassNames.row, row),
+    row: mergeClasses(editSplitClassNames.row, row, props.mirrored && s.mirrored),
   };
 }

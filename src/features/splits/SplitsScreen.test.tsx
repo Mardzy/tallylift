@@ -104,7 +104,8 @@ describe('SplitsScreen', () => {
     await store.updateProgram('paul', () => '# Program: Empty\n\n## Meta\n- rotation: \n\n## Sessions\n');
     show();
     expect(await screen.findByRole('heading', { name: 'No sessions yet' })).toBeTruthy();
-    expect(screen.getAllByRole('link', { name: 'Add session' })).toHaveLength(2);
+    expect(screen.getByRole('link', { name: 'Add your first session' }).getAttribute('href')).toBe('#/splits/new');
+    expect(screen.getAllByRole('link', { name: 'Add session' })).toHaveLength(1);
   });
 
   it('says so when the data cannot be read', async () => {

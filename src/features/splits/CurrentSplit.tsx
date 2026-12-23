@@ -16,6 +16,14 @@ export function CurrentSplit() {
   const setStatus = useSplitsContext(s => s.setStatus);
   const resume = React.useCallback(() => void setStatus('active'), [setStatus]);
   const classes = useSplitsStyles({});
+  const region = React.useRef<HTMLElement>(null);
+  const changed = `${program?.status}|${program?.title}`;
+  const seen = React.useRef(changed);
+  // Pause, End, Resume and Use replace the pressed button: focus moves to the split, so it isn't lost on the page.
+  React.useEffect(() => {
+    if (seen.current !== changed) region.current?.focus();
+    seen.current = changed;
+  }, [changed]);
   if (!program) return null;
   const chain = rotationChain(program.rotation);
   const title = strings.splitTitle({
@@ -24,7 +32,7 @@ export function CurrentSplit() {
   });
   const header = <SectionHeader>{inactive ? strings.noActiveSplit : strings.activeSplit}</SectionHeader>;
   return (
-    <section aria-label={strings.split} className={classes.group}>
+    <section ref={region} tabIndex={-1} aria-label={strings.split} className={classes.group}>
       <ListGroup header={header}>
         <ListRow title={title} {...(program.description && { secondary: program.description })} mirrored={mirrored} />
         <ListRow title={strings.rotation} secondary={chain || strings.rotationNotSet} mirrored={mirrored} />

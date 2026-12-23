@@ -39,6 +39,7 @@ export const strings = {
   sessionsHeading: 'Sessions',
   sessionCount: (count: number) => `${count} ${count === 1 ? 'exercise' : 'exercises'}`,
   noSessionsTitle: 'No sessions yet',
+  addFirstSession: 'Add your first session',
   noSessionsText: 'Add your first session, then the exercises in it.',
   savedHeading: 'Saved splits',
   savedLabel: ({ name }: { name: string }) => `Saved split ${name}`,

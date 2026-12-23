@@ -13,7 +13,7 @@ export function SessionOrderRow({ index }: { index: number }) {
   const move = useEditSplitContext(s => s.moveSession);
   const up = React.useCallback(() => move(index, -1), [move, index]);
   const down = React.useCallback(() => move(index, 1), [move, index]);
-  const classes = useEditSplitStyles({});
+  const classes = useEditSplitStyles({ mirrored });
   return (
     <ListRow
       title={name}
