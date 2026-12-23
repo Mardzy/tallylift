@@ -3,6 +3,7 @@ import { AppProviders } from '../../src/app/AppProviders';
 import type { CannedReply } from '../../src/shared/testing/chatMock';
 import { FrozenClock, SampleData, useOnce } from './decorators';
 import { LongHistory } from './longHistory';
+import { WithFiles } from './withFiles';
 import { FreshInstall } from './withFreshInstall';
 import { ChatMock } from './withChatMock';
 
@@ -16,6 +17,8 @@ export interface ScreenOptions {
   freshInstall?: boolean;
   /** Sam's data plus about a year of made-up earlier days and reviews. Not with `freshInstall`, which clears it (fresh install wins). */
   longHistory?: boolean;
+  /** Replace the data folder's files (path to text, as `sampleFiles`): for a story whose state is data. Not with `longHistory` or `freshInstall`. */
+  files?: Record<string, string>;
 }
 
 function Route({ route, children }: { route?: string | undefined; children: React.ReactNode }) {
@@ -28,7 +31,7 @@ function Route({ route, children }: { route?: string | undefined; children: Reac
 /**
  * The one decorator a screen story needs. It draws the story's own render (the screen) inside `AppProviders`, on the
  * bundled sample data (athlete Sam, kg), with the clock frozen at 2026-12-11 09:00 until the story unmounts. Options
- * add a route, a mocked Claude, a fresh install or a long history. Setup runs in the first render, outermost first
+ * add a route, a mocked Claude, a fresh install, a long history or the data folder's files. Setup runs in the first render, outermost first
  * (seed, clock, history, fresh install, chat, route), so each layer reads what the one outside it wrote.
  *
  * Use it as `decorators: [withScreen({ route: 'today' })]`, or per story in `decorators`.
@@ -43,6 +46,7 @@ export const withScreen =
         </AppProviders>
       </Route>
     );
+    if (options.files) body = <WithFiles files={options.files}>{body}</WithFiles>;
     if (options.chat) {
       body = (
         <ChatMock replies={options.chat.replies} withKey={options.chat.key ?? true}>

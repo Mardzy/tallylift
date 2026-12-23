@@ -72,7 +72,7 @@ the steps up to the named one, so each story reproduces its step alone. A story 
 
 **Screen stories.** Plain per-screen state stories (the direction after the flow stories, epic #226) use one decorator,
 `withScreen(options)` from `.storybook/flow/screen.tsx`: the story's own render inside `AppProviders`, on the sample data,
-with the clock frozen at 2026-12-11 09:00. Options: `route`, `chat` (mocked Claude), `freshInstall`, `longHistory`.
+with the clock frozen at 2026-12-11 09:00. Options: `route`, `chat` (mocked Claude), `freshInstall`, `longHistory`, `files` (the data folder's files, for a state that is data). A screen takes `store` as a prop: `WithStore` (`.storybook/flow/withStore.tsx`) hands it to the story's render.
 
 **Chat stories.** The AI coach talks to Claude, so a flow story that uses it gets the e2e tests' mocked Claude: no request
 leaves the page. `decorators: flowDecoratorsWith(withChatMock([{ text: 'Logged.' }, { tools: [['log_set', {...}]] }]))`
