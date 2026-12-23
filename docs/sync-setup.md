@@ -34,21 +34,24 @@ The token is the password TallyLift uses for this one repository. Make it as nar
    (Direct link: <https://github.com/settings/personal-access-tokens/new>.)
 3. Click **Generate new token**.
 4. **Token name:** for example `TallyLift sync`.
-5. **Expiration:** choose a date. 90 days or a year is a good choice (see [When the token expires](#when-the-token-expires)).
-   A token that never expires is a standing risk if the phone is ever lost.
+5. **Expiration:** choose one. GitHub offers 7, 30, 60 and 90 days, **Custom** (up to a year) and no expiration; an
+   organization may cap it. 90 days, or Custom up to a year, is a good choice (see
+   [When the token expires](#when-the-token-expires)). A token that never expires is a standing risk if the phone is
+   ever lost.
 6. **Resource owner:** your own account (where you made the repository).
 7. **Repository access:** choose **Only select repositories**, then pick your repository in the **Selected
    repositories** list. Don't choose **All repositories**.
 8. Under **Permissions**, open **Repository permissions** and set **Contents** to **Read and write**. Leave every other
-   permission at **No access**. GitHub adds **Metadata: Read-only** by itself; that is expected and needed.
+   permission at **No access**. GitHub shows **Metadata: Read-only**; leave it as it is.
 9. Click **Generate token**, then copy the token. It starts with `github_pat_` and GitHub shows it only once. Keep the
    page open until you have pasted it into TallyLift.
 
-Don't use a classic token (`ghp_…`, under **Tokens (classic)**). It reaches every repository you own, so TallyLift
-refuses it.
+Don't use a classic token (under **Tokens (classic)**). It reaches every repository you own. TallyLift refuses any
+token that starts with `ghp_`, which is how classic tokens usually look.
 
 If the repository belongs to an organization, pick the organization as **Resource owner**. Some organizations block
-fine-grained tokens or hold them until an owner approves them; ask an owner if the token is shown as pending.
+fine-grained tokens or hold them until an owner approves them. A token that is still pending can't see a private
+repository, so Connect says `Can't see owner/repo…`; ask an owner to approve it.
 
 ## 3. Connect in TallyLift
 
@@ -69,7 +72,11 @@ says why:
 | Can't see owner/repo. Check the name, and that the token has access to that repository. | Fix the name, or add the repository under the token's **Repository access** |
 | The repository has no branch called "main". | Tick **Add a README file** (step 1), or type the branch's real name |
 | That token can read the repository but not write to it. Give it Contents: Read and write. | Edit the token's **Contents** permission to **Read and write** |
+| Your GitHub account can't write to that repository. | You are a read-only collaborator; ask the owner for write access, or use your own repository |
 | Can't reach GitHub. | Check your connection and try again |
+
+Anything else shows GitHub's own message, such as `GitHub 403: …` or a `GitHub 5xx` error. A 5xx is GitHub's problem:
+wait a few minutes and try again.
 
 ## 4. Check that it works
 
@@ -89,8 +96,8 @@ expires, but don't count on it: put the date in your calendar.
 To replace it:
 
 1. Make a new token (step 2). You can reuse the name.
-2. In TallyLift, open **More > GitHub sync** and tap **Disconnect**. This removes only the token from the phone. Your
-   data on GitHub is not touched, and waiting changes stay on the phone.
+2. In TallyLift, open **More > GitHub sync** and tap **Disconnect**. This removes the token and the repository setting from
+   the phone. Your data on GitHub is not touched, and waiting changes stay on the phone.
 3. Open **More > GitHub sync** again, enter the same repository and branch, paste the new token, and tap **Connect**.
    TallyLift picks up where it left off and pushes the waiting changes.
 
@@ -113,6 +120,6 @@ on GitHub (the history keeps old versions until the repository itself is deleted
 | The token | The Android Keystore (the macOS Keychain on a Mac). Never in your training files, the export zip, or the repository |
 | Repository name and branch | On the device, in the app's own storage |
 | A working copy of your files and the queue of changes waiting to sync | On the device, in the app's own storage |
-| Your files | In the repository, as plain markdown |
+| Your files | In the repository, as plain text files (markdown, plus a few small JSON files) |
 
 More on the key storage: [Secret storage](native/secret-storage.md).
