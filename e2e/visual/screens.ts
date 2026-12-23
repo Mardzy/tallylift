@@ -126,6 +126,7 @@ export const SHOTS: Shot[] = [
       await page.getByRole('textbox', { name: 'Minutes' }).fill('60');
       await page.getByRole('button', { name: 'Save' }).click();
       await expect(page).toHaveURL(/#\/today$/);
+      await expect(page.getByText('Hockey added')).toHaveCount(0, { timeout: 15000 }); // the toast stays about 7 s
       await goto(page, 'activity');
       await expect(page.getByRole('button', { name: 'Hockey, 60 minutes last time' })).toBeVisible();
     },
