@@ -6,29 +6,39 @@ export interface DiagnosticsInput {
   error: Error;
 }
 
-/** Credentials that could end up in an error message or stack, replaced before the text leaves the screen. */
-const SECRET_PATTERNS = [
-  /\bgh[pousr]_[A-Za-z0-9]{20,}/g,
-  /\bgithub_pat_[A-Za-z0-9_]{20,}/g,
-  /\bsk-[A-Za-z0-9_-]{16,}/g,
-  /\b(Bearer|Basic|token)\s+[A-Za-z0-9._~+/=-]{16,}/gi,
-  // key=value pairs such as ?token=..., access_token=..., api-key=..., password=...
-  /\b((?:access[_-]?|auth[_-]?|api[_-]?|private[_-]?)?(?:token|key|secret|password|passwd|pwd))=[^\s&"'#]+/gi,
-  // credentials in a URL: https://user:secret@host
-  /(\b[a-z][a-z0-9+.-]*:\/\/)[^\s/@:]+:[^\s/@]+@/gi,
-];
-
 const REDACTED = '[removed]';
 
-const replacement = (match: string, prefix?: string) => {
-  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(match)) return `${prefix}${REDACTED}@`; // keep the scheme of a URL
-  const key = /^([\w-]+)=/.exec(match)?.[1];
-  return key ? `${key}=${REDACTED}` : REDACTED;
-};
+/** A name that holds a credential: token, secret, password, api key, authorization, credential, any key. */
+const SECRET_NAME =
+  '(?:[\\w-]*(?:token|secret|password|passwd|pwd|apikey|authorization|credential)[\\w-]*|(?:[\\w-]*[_-])?key)';
 
-/** Hides anything that looks like a token or API key. */
+type Rule = [pattern: RegExp, replace: string];
+
+/**
+ * Credentials that could end up in an error message, stack or route, replaced before the text leaves the screen.
+ * General rules first (the value after any secret-looking name, in JSON, key=value and header form), then the
+ * shapes that have no name in front of them.
+ */
+const RULES: Rule[] = [
+  // "access_token": "abc"   'x-api-key': 'abc'
+  [new RegExp(`(["']?${SECRET_NAME}["']?\\s*:\\s*)(["'])(?:(?!\\2).)*\\2`, 'gi'), `$1"${REDACTED}"`],
+  // token=abc   x-api-key: abc   Authorization: Bearer abc   client_secret=abc
+  [
+    new RegExp(`(\\b${SECRET_NAME}\\s*[=:]\\s*)(?:(?:Bearer|Basic|Digest|Token)\\s+)?[^\\s&;,"')\\]}]+`, 'gi'),
+    `$1${REDACTED}`,
+  ],
+  // https://user:pa@ss@host: everything up to the last @ before the path is the login
+  [/(\b[a-z][a-z0-9+.-]*:\/\/)[^\s/:@]+:[^\s/]*@/gi, `$1${REDACTED}@`],
+  [/\bBearer\s+[\w.~+/=-]+/gi, REDACTED],
+  [/\bBasic\s+(?=[A-Za-z0-9+/]*[0-9=])[A-Za-z0-9+/=]{6,}/g, REDACTED],
+  [/\bgh[pousr]_[A-Za-z0-9]{20,}/g, REDACTED],
+  [/\bgithub_pat_[A-Za-z0-9_]{20,}/g, REDACTED],
+  [/\bsk-[A-Za-z0-9_-]{16,}/g, REDACTED],
+];
+
+/** Hides anything that looks like a token, password or API key. */
 export function redactSecrets(text: string): string {
-  return SECRET_PATTERNS.reduce((out, pattern) => out.replace(pattern, replacement), text);
+  return RULES.reduce((out, [pattern, replace]) => out.replace(pattern, replace), text);
 }
 
 /**

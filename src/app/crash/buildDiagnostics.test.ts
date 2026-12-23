@@ -47,6 +47,16 @@ describe('redactSecrets', () => {
     ['password=hunter2', 'password=[removed]'],
     ['https://user:s3cret@github.com/a/b.git', 'https://[removed]@github.com/a/b.git'],
     ['Authorization: Basic dXNlcjpwYXNzd29yZDEyMzQ1', 'Authorization: [removed]'],
+    ['{"token":"abc123","ok":true}', '{"token":"[removed]","ok":true}'],
+    ["{ 'access_token' : 'abc 123' }", '{ \'access_token\' : "[removed]" }'],
+    ['x-api-key: abc123 sent', 'x-api-key: [removed] sent'],
+    ['client_secret=abc123', 'client_secret=[removed]'],
+    ['refresh_token=abc123&id_token=def456', 'refresh_token=[removed]&id_token=[removed]'],
+    ['Authorization: Bearer abc', 'Authorization: [removed]'],
+    ['Authorization: Basic YWI=', 'Authorization: [removed]'],
+    ['sent Bearer abc123', 'sent [removed]'],
+    ['https://user:p@ss@host.com/a', 'https://[removed]@host.com/a'],
+    ['at Object.key (file.ts:1:1) on line 3', 'at Object.key (file.ts:1:1) on line 3'],
   ])('hides the secret in %s', (input, expected) => {
     expect(redactSecrets(input)).toBe(expected);
   });
