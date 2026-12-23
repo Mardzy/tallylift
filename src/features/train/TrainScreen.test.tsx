@@ -14,6 +14,7 @@ import { useSettingsStore } from '../../shared/settings';
 import { stubNoAnimation } from '../../ui/noAnimation';
 import { phoneLandscape } from '../../ui/tokens';
 import { TrainScreen } from './TrainScreen';
+import { useTrainProgressStore } from '../../shared/storage/useTrainProgressStore';
 
 vi.mock('../../toast', () => ({ showToast: vi.fn() }));
 stubNoAnimation();
@@ -28,6 +29,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   cleanup();
   localStorage.clear();
+  useTrainProgressStore.setState({ days: {} });
   vi.useRealTimers();
 });
 

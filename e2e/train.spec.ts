@@ -539,7 +539,6 @@ test.describe("Train: log a workout", { tag: "@train" }, () => {
         delete files[path];
         files[`athletes/me/log/${iso}.md`] = text.replace(/date: .*/, `date: ${iso}`).replace("status: planned", "status: done") + `\n## Actual\n${actual}\n`;
         localStorage.setItem("tallylift.demoFiles", JSON.stringify(files));
-        localStorage.removeItem("tallylift.date");
       });
       await page.reload();
       await expect(page.getByRole("heading", { name: "Up next: Full body" })).toBeVisible();

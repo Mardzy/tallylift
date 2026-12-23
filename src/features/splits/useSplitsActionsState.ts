@@ -2,7 +2,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import * as React from 'react';
 import type { SplitStatus } from '../../../lib/program';
 import type { WritableStore } from '../../../lib/store/fs-store';
-import { clearChosenDay } from '../../shared/storage/trainProgress';
 import { showToast } from '../../toast';
 import type { SplitsData } from './splitsModel';
 import { strings } from './strings';
@@ -42,7 +41,6 @@ export function useSplitsActionsState(
       if (!data) return;
       const worked = await attempt(async () => {
         await store.setSplitStatus(data.athlete, status);
-        clearChosenDay();
         await reread();
       });
       if (worked) showToast(strings[status === 'active' ? 'resumed' : status === 'paused' ? 'paused' : 'ended']);
@@ -54,7 +52,6 @@ export function useSplitsActionsState(
       if (!data) return;
       const worked = await attempt(async () => {
         await store.activateSplit(data.athlete, file);
-        clearChosenDay();
         await reread();
       });
       if (worked) showToast(strings.switched);
