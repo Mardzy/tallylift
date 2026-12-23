@@ -1,4 +1,5 @@
 import { expect, userEvent } from 'storybook/test';
+import { GOOD_TOKEN, PUBLIC_REPO } from './fakeGitHub';
 import { sceneContext } from './steps';
 
 /**
@@ -15,3 +16,12 @@ export const connectWithToken =
     await userEvent.click(canvas.getByRole('button', { name: 'Connect' }));
     await expect(await canvas.findByRole('alert')).toHaveTextContent(message);
   };
+
+/** For the setup form's `play`: the fake's public repository, so Connect stops at the public-repository warning. */
+export const connectPublicRepository = async ({ canvasElement }: { canvasElement: HTMLElement }): Promise<void> => {
+  const { canvas } = sceneContext(canvasElement);
+  await userEvent.type(await canvas.findByLabelText('Repository'), PUBLIC_REPO);
+  await userEvent.type(canvas.getByLabelText('Token'), GOOD_TOKEN);
+  await userEvent.click(canvas.getByRole('button', { name: 'Connect' }));
+  await expect(await canvas.findByRole('button', { name: 'Connect anyway' })).toBeVisible();
+};

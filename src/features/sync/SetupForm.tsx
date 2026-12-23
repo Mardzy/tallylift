@@ -1,4 +1,4 @@
-import { Body1, MessageBar, MessageBarBody } from '@fluentui/react-components';
+import { Body1, MessageBar, MessageBarBody, MessageBarTitle } from '@fluentui/react-components';
 import { ExternalLink } from '../../shared/external-link';
 import { TextField } from '../../shared/forms';
 import { ActionRow, Button } from '../../ui';
@@ -37,6 +37,13 @@ export function SetupForm({ state }: { state: GitHubSetupState }) {
           </>
         }
       />
+      {state.publicRepo && (
+        <MessageBar intent="warning" role="alert">
+          <MessageBarBody>
+            <MessageBarTitle>{text.publicRepo.title}</MessageBarTitle> {text.publicRepo.text}
+          </MessageBarBody>
+        </MessageBar>
+      )}
       {state.error && (
         <MessageBar intent="error" role="alert">
           <MessageBarBody>{state.error}</MessageBarBody>
@@ -51,7 +58,7 @@ export function SetupForm({ state }: { state: GitHubSetupState }) {
         }
         primary={
           <Button type="submit" appearance="primary" disabled={state.busy}>
-            {state.busy ? text.connecting : text.connect}
+            {state.busy ? text.connecting : state.publicRepo ? text.connectAnyway : text.connect}
           </Button>
         }
       />

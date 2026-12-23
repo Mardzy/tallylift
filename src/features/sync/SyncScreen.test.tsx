@@ -19,6 +19,7 @@ function screenState(patch: Partial<SyncScreenState> = {}): SyncScreenState {
     status: syncStatus(state, false),
     conflicts: [],
     copies: [],
+    publicRepo: false,
     busy: false,
     failure: null,
     confirming: false,
@@ -111,6 +112,16 @@ describe('SyncScreen', () => {
     expect(state.confirmDisconnect).toHaveBeenCalledOnce();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     expect(state.cancelDisconnect).toHaveBeenCalledOnce();
+  });
+
+  it('warns above the status when the repository is public, and not otherwise', () => {
+    show({ publicRepo: true });
+    const warning = screen.getByRole('alert');
+    expect(warning.textContent).toContain('This repository is public');
+    expect(warning.textContent).toContain('Anyone can read your workouts, bodyweight and measurements');
+    cleanup();
+    show();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('opens the question from Disconnect, and shows a failed choice', () => {

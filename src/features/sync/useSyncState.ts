@@ -1,7 +1,7 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as React from 'react';
 import { invalidateAll } from '../../data/hooks';
-import { disconnect, isGitHubDir, useGitHubConfigStore, useSync } from '../../data/github-sync';
+import { disconnect, isGitHubDir, isRepoPublic, useGitHubConfigStore, useSync } from '../../data/github-sync';
 import { useSettingsStore } from '../../shared/settings';
 import { strings } from './strings';
 import { useSyncCopiesState } from './useSyncCopiesState';
@@ -25,6 +25,8 @@ export interface SyncScreenState {
   status: SyncStatus | null;
   conflicts: ConflictRow[];
   copies: CopyRow[];
+  /** GitHub says the repository is public: the screen warns. False until it answers, and when it can't be reached. */
+  publicRepo: boolean;
   /** A sync is running. */
   busy: boolean;
   /** The last choice that did not work, as a sentence, or null. */
@@ -55,6 +57,18 @@ function useHomeUnlessConnected(connected: boolean) {
 function useRefreshData() {
   const client = useQueryClient();
   return React.useCallback(() => void invalidateAll(client), [client]);
+}
+
+/** Ask GitHub once in a while whether the repository is still public: it can be changed on GitHub at any time. */
+function useRepoIsPublic(config: ReturnType<typeof useGitHubConfigStore.getState>['config']): boolean {
+  const query = useQuery({
+    queryKey: ['github-repo-public', config?.owner, config?.repo],
+    queryFn: () => isRepoPublic(config!),
+    enabled: Boolean(config?.token),
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  });
+  return query.data === true;
 }
 
 /** The GitHub sync screen's state: the sync's status, its choices, set-aside copies and Disconnect. */
@@ -124,6 +138,7 @@ export function useSyncState({ dir, changeFolder, back }: SyncOptions): SyncScre
     status: state ? syncStatus(state, busy) : null,
     conflicts: state ? conflictRows(state) : [],
     copies: copyRows(copies),
+    publicRepo: useRepoIsPublic(config),
     busy,
     failure,
     confirming,
