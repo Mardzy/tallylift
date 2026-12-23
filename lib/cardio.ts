@@ -88,6 +88,16 @@ export function formatActivity({ name, minutes, calories = null, note = '' }: Ac
   return line;
 }
 
+/** `status: done` in the front matter (and only there) turned into `status: planned`; every other byte stays, CRLF too. */
+function statusPlanned(markdown: string): string {
+  const lines = markdown.split('\n');
+  if (lines[0]?.trimEnd() !== '---') return markdown;
+  const close = lines.findIndex((l, i) => i > 0 && l.trimEnd() === '---');
+  for (let i = 1; i < (close === -1 ? lines.length : close); i++)
+    lines[i] = (lines[i] ?? '').replace(/^status:[ \t]*(["']?)done\1[ \t]*(\r?)$/, 'status: planned$2');
+  return lines.join('\n');
+}
+
 /** [head, end) of `## Cardio`, or null. `end` is the next heading or the end of the file. */
 function cardioRange(lines: string[]): [number, number] | null {
   const head = lines.findIndex(l => HEADING.test(l));
@@ -147,7 +157,7 @@ export function removeActivityFromLog(markdown: string, index: number): { text: 
   lines.splice(hit.i, 1);
   let text = fromLines(lines, markdown);
   const bare = !section(text.replace(/\r\n?/g, '\n'), 'Actual').trim() && !activitiesOf(text).length;
-  if (bare && !isEmptyDay(text)) text = text.replace(/^status:\s*(["']?)done\1\s*$/m, 'status: planned');
+  if (bare && !isEmptyDay(text)) text = statusPlanned(text);
   return { text, removed: hit.l };
 }
 
@@ -159,5 +169,5 @@ export function removeActivityFromLog(markdown: string, index: number): { text: 
  */
 export function planOverCardio(existing: string, plan: string): string | null {
   if (!isCardioOnlyLog(parseLog(existing))) return null;
-  return swapPlan(existing, plan).replace(/^status:\s*(["']?)done\1\s*$/m, 'status: planned');
+  return statusPlanned(swapPlan(existing, plan));
 }

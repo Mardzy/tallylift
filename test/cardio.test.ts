@@ -1,6 +1,13 @@
 // Activities in a day's `## Cardio`: what the app writes must read back, and must pass the coach plugin's grammar.
 import { describe, expect, test } from 'vitest';
-import { activitiesOf, addActivityToLog, formatActivity, parseActivity, removeActivityFromLog } from '../lib/cardio.ts';
+import {
+  planOverCardio,
+  activitiesOf,
+  addActivityToLog,
+  formatActivity,
+  parseActivity,
+  removeActivityFromLog,
+} from '../lib/cardio.ts';
 import { parseLog } from '../lib/parse-log.ts';
 
 import { planNext, startedHistory } from '../lib/active.ts';
@@ -260,5 +267,18 @@ describe('a session planned on a day that only has activities', () => {
     expect(out).toContain('session: Push');
     expect(out).toContain('status: planned');
     expect(coachLogErrors(out)).toEqual([]);
+  });
+
+  test('only the front matter status changes: a note line, a blank line and CRLF stay as written', () => {
+    const plan = planNext({ '2026-12-14': parseLog(morning) }, PPL, '2026-12-14')!.text;
+    const withNote =
+      '---\ndate: 2026-12-14\nsession: Cardio\n---\n\n## Cardio\n- Run 30min\n\n## Notes\nstatus: done\n';
+    expect(planOverCardio(withNote, plan)).toContain('## Notes\nstatus: done\n');
+    const blank = '---\ndate: 2026-12-14\nsession: Cardio\nstatus: done\n\n---\n\n## Cardio\n- Run 30min\n';
+    expect(planOverCardio(blank, plan)).toContain('status: planned\n\n---');
+    const crlf = morning.replace(/\n/g, '\r\n');
+    const out = planOverCardio(crlf, plan.replace(/\n/g, '\r\n'))!;
+    expect(out).toContain('status: planned\r\n');
+    expect(out.replace(/\r\n/g, '')).not.toContain('\n');
   });
 });
