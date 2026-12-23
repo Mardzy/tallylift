@@ -33,6 +33,8 @@ export const numberFont = '"Barlow Condensed", sans-serif';
 export const sheetMaxHeight = '95dvh';
 /** The tallest the AI coach's split card's list of sessions grows before it scrolls inside the card. */
 export const splitCardMaxHeight = '40dvh';
+/** The tallest the AI coach's batch card's list of changes grows before it scrolls inside the card. */
+export const batchCardMaxHeight = '25dvh';
 export const iconTileSize = '32px';
 export const listPaneWidth = '360px';
 export const detailMaxWidth = '960px';

@@ -22,6 +22,10 @@ describe('noticeFor', () => {
   it('shows the guard refusals not_found and stale, and the step limit, and nothing for other failures', () => {
     expect(noticeFor({ key: 'k', kind: 'failed', tool: 'log_sets', code: 'not_found' })?.intent).toBe('error');
     expect(noticeFor({ key: 'k', kind: 'failed', tool: 'log_sets', code: 'stale' })?.action).toBe('retry');
+    expect(noticeFor({ key: 'k', kind: 'failed', tool: 'proposal', code: 'partial_write' })).toEqual({
+      intent: 'error',
+      action: null,
+    });
     expect(noticeFor({ key: 'k', kind: 'failed', tool: 'log_sets', code: 'invalid_input' })).toBeNull();
     expect(noticeFor({ key: 'k', kind: 'failed', tool: 'get_split', code: 'not_found', read: true })).toBeNull();
     expect(noticeFor({ key: 'k', kind: 'stepLimit' })?.intent).toBe('info');

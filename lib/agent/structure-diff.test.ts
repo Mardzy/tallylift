@@ -147,6 +147,13 @@ describe('exercise names the command resolves', () => {
     const input = { session: 'Pull A', name: 'Pull A', exercises: [slot('Zercher Curl', 2, 8, 10)] };
     expect(diffSession(sessionDetail(PROGRAM, input, {}), input).unknownExercises).toEqual(['Zercher Curl']);
   });
+
+  it('lists an exercise that matches more than one as ambiguous, not as unknown', () => {
+    const input = { session: 'Pull A', name: 'Pull A', exercises: [slot('Curl', 2, 8, 10)] };
+    const d = diffSession(sessionDetail(PROGRAM, input, {}, ['curl']), input);
+    expect(d.ambiguousExercises).toEqual(['Curl']);
+    expect(d.unknownExercises).toEqual([]);
+  });
 });
 
 describe('a name that would fail on Apply', () => {
