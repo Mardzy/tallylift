@@ -102,7 +102,7 @@ export function sessionDetail(
           section: section.name,
         })),
       ),
-      inRotation: program.rotation.some(name => key(name) === key(session.name)),
+      inRotation: program.rotation.some(entry => key(entry) === key(session.name)),
     },
   };
 }

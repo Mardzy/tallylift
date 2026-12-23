@@ -13,7 +13,9 @@ const finishedAnimation = () => ({
   set onfinish(done: (() => void) | null) {
     setTimeout(() => done?.(), 0);
   },
-  set oncancel(_cancelled: (() => void) | null) {},
+  set oncancel(_cancelled: (() => void) | null) {
+    /* the toast never cancels */
+  },
   cancel: () => undefined,
   finish: () => undefined,
   pause: () => undefined,

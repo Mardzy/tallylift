@@ -230,9 +230,9 @@ export function syncedFs(local: DataFs, api: RepoApi, store: StateStore, options
       const mine = await readLocal(path);
       const mineSha = await shaOf(mine);
       const theirSha = remote.get(path) ?? null;
-      const hold = (reason: string) => {
+      const hold = (text: string) => {
         found[path] = theirSha;
-        why[path] = reason;
+        why[path] = text;
       };
       /** Why `text` must not be pushed (damaged, or it drops sets from a finished day), unless the person allowed it. */
       const refuse = async (text: string | null, before: string | null) => {
@@ -244,9 +244,9 @@ export function syncedFs(local: DataFs, api: RepoApi, store: StateStore, options
         continue;
       }
       if (theirSha === base) {
-        const problem = await refuse(mine, base !== null && isLogPath(path) ? await api.blob(base) : null);
-        if (problem) {
-          hold(problem);
+        const unsafe = await refuse(mine, base !== null && isLogPath(path) ? await api.blob(base) : null);
+        if (unsafe) {
+          hold(unsafe);
           continue;
         }
         changes.push({ path, text: mine });
@@ -261,8 +261,8 @@ export function syncedFs(local: DataFs, api: RepoApi, store: StateStore, options
       if (mine !== null && theirs !== null && base !== null) {
         merged = merge3(await api.blob(base), mine, theirs);
         reason = 'Changed on GitHub and here, on the same lines.';
-        const problem = merged === null ? null : mergeProblem(path, mine, theirs, merged);
-        if (problem) [merged, reason] = [null, problem];
+        const clash = merged === null ? null : mergeProblem(path, mine, theirs, merged);
+        if (clash) [merged, reason] = [null, clash];
       } else if (mine !== null && theirs !== null) {
         // Created on both sides: no common version, so combine a day by its structure.
         merged = combineNewDay(path, mine, theirs);
@@ -270,8 +270,8 @@ export function syncedFs(local: DataFs, api: RepoApi, store: StateStore, options
           ? 'This day was started here and on GitHub, and both have sets logged.'
           : 'Created here and on GitHub.';
         yielded = merged === theirs;
-        const problem = merged === null || yielded ? null : mergeProblem(path, mine, theirs, merged);
-        if (problem) [merged, reason] = [null, problem];
+        const clash = merged === null || yielded ? null : mergeProblem(path, mine, theirs, merged);
+        if (clash) [merged, reason] = [null, clash];
       }
       const problem = merged === null ? null : await refuse(merged, theirs);
       if (merged === null || problem) {

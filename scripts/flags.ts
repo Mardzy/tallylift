@@ -8,7 +8,7 @@ const lines = [`### Feature flags (${Object.keys(FLAGS).length})`, ''];
 if (stale.length === 0) lines.push(`None older than ${FLAG_MAX_AGE_DAYS} days.`);
 for (const f of stale) {
   lines.push(`- \`${f.name}\` is ${f.days} days old: ship and remove it, or say why it stays, on #${f.issue}`);
-  if (process.env['GITHUB_ACTIONS'])
+  if (process.env.GITHUB_ACTIONS)
     console.error(`::warning::Feature flag ${f.name} is ${f.days} days old (#${f.issue})`);
 }
 console.log(lines.join('\n'));

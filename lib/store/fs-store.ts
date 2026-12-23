@@ -142,7 +142,7 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
     const run = (queues.get(path) ?? Promise.resolve()).then(job, job);
     queues.set(
       path,
-      run.catch(() => {}),
+      run.catch(() => undefined),
     );
     return run;
   };

@@ -8,7 +8,7 @@
 // - Docs and editor config (markdown, docs/, .claude/) need nothing beyond lint.
 // - A file owned by one silo runs that silo's e2e job, plus @shell (navigation crosses every screen) and visual.
 //   Only files used inside their own silo are listed (test/ci-affected.test.ts checks the imports); a file other
-//   silos import, such as Page.tsx or settings.ts, is shared.
+//   silos import, such as routes.tsx or settings.ts, is shared.
 // - A shared file, or any file not listed here, runs every e2e job: when in doubt, test everything.
 // - The smoke spec (e2e/smoke.spec.ts, @smoke) runs in its own `smoke` job on every PR, so it isn't picked here.
 // The silo of each file comes from src/README.md and lib/README.md (Files by silo). Keep the two in step.
@@ -41,29 +41,13 @@ export const SILO_TAGS = [
 
 // Exact paths owned by one silo's e2e tag.
 export const SILO_FILES: Record<string, string[]> = {
-  '@train': [
-    'src/Workout.tsx',
-    'src/TodayPlan.tsx',
-    'src/OneOff.tsx',
-    'src/LogSet.tsx',
-    'src/components/SessionSheet.tsx',
-    'src/components/ExerciseRow.tsx',
-    'src/components/SetCell.tsx',
-    'e2e/train.spec.ts',
-  ],
-  '@results': [
-    'src/HistoryScreen.tsx',
-    'src/pages/ReviewPage.tsx',
-    'src/components/Analysis.tsx',
-    'src/components/ReviewLifts.tsx',
-    'src/components/Proposals.tsx',
-    'e2e/results.spec.ts',
-  ],
-  '@library': ['src/ExercisesScreen.tsx', 'e2e/library.spec.ts'],
-  '@splits': ['src/SessionsScreen.tsx', 'e2e/splits.spec.ts'],
-  '@first-run': ['src/Wizard.tsx', 'e2e/first-run.spec.ts'],
-  '@profile': ['src/ProfileScreen.tsx', 'src/SettingsScreen.tsx', 'e2e/profile.spec.ts'],
-  '@shell': ['src/AboutScreen.tsx', 'e2e/shell.spec.ts'],
+  '@train': ['e2e/train.spec.ts'],
+  '@results': ['e2e/results.spec.ts'],
+  '@library': ['e2e/library.spec.ts'],
+  '@splits': ['e2e/splits.spec.ts'],
+  '@first-run': ['e2e/first-run.spec.ts'],
+  '@profile': ['e2e/profile.spec.ts'],
+  '@shell': ['e2e/shell.spec.ts'],
   '@github-sync': ['e2e/github-sync.spec.ts'],
   '@chat': ['e2e/chat.spec.ts'],
 };

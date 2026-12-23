@@ -92,8 +92,8 @@ async function exerciseFor(
 /** A load in the person's units. With `bodyweight` it is what is added (+) or taken off (-, assisted) bodyweight. */
 const load = z.number();
 const reps = z.number().int().min(1);
-const date = z.iso.date().optional();
-const exercise = z.string().min(1).optional();
+const dateField = z.iso.date().optional();
+const exerciseField = z.string().min(1).optional();
 /** A set in the person's units. `bodyweight`: the load is added to bodyweight (BW+10); no load means plain BW. */
 const setInput = z.strictObject({ load: load.optional(), bodyweight: z.boolean().optional(), reps });
 type SetInput = z.output<typeof setInput>;
@@ -118,7 +118,7 @@ const shown = (set: LogSet, units: Units): LogSet => ({ load: showLoad(set.load,
 
 export const logSets = defineCommand({
   name: 'log_sets',
-  input: z.strictObject({ date, exercise, sets: z.array(setInput).min(1) }),
+  input: z.strictObject({ date: dateField, exercise: exerciseField, sets: z.array(setInput).min(1) }),
   run: async (store, ctx, input) => {
     const day = input.date ?? ctx.today;
     const logs = await store.readLogs(ctx.athlete);
@@ -165,7 +165,12 @@ async function findSet(
 }
 
 /** Which set: `set` counts from 1, as people do ("the second set"). */
-const whichSet = { date, exercise, set: z.number().int().min(1), expected: expectedSet.optional() };
+const whichSet = {
+  date: dateField,
+  exercise: exerciseField,
+  set: z.number().int().min(1),
+  expected: expectedSet.optional(),
+};
 
 export const editSet = defineCommand({
   name: 'edit_set',
@@ -225,7 +230,7 @@ function whyNotDue(logs: Logs, athlete: string, day: string): CommandFailure {
 
 export const startSession = defineCommand({
   name: 'start_session',
-  input: z.strictObject({ date }),
+  input: z.strictObject({ date: dateField }),
   run: async (store, ctx, input) => {
     const day = input.date ?? ctx.today;
     const { md, program, logs } = await readSplit(store, ctx.athlete);
@@ -241,7 +246,7 @@ const sessionNames = (sessions: ProgramSession[]) => new Map(sessions.map(s => [
 
 export const swapSession = defineCommand({
   name: 'swap_session',
-  input: z.strictObject({ date, session: z.string().min(1) }),
+  input: z.strictObject({ date: dateField, session: z.string().min(1) }),
   run: async (store, ctx, input) => {
     const day = input.date ?? ctx.today;
     const { program, logs } = await readSplit(store, ctx.athlete);

@@ -355,29 +355,6 @@ export default defineConfig(
     },
   },
 
-  // Legacy quarantine: rules today's code breaks, off everywhere except the new folders. Each cleanup slice moves
-  // files into the new folders; once nothing legacy breaks a rule, delete its line here.
-  {
-    ignores: NEW_CODE,
-    rules: {
-      '@typescript-eslint/no-shadow': 'off',
-      '@typescript-eslint/no-empty-function': 'off',
-      '@typescript-eslint/no-deprecated': 'off',
-      'dot-notation': 'off',
-      'preserve-caught-error': 'off',
-    },
-  },
-  {
-    files: ['src/**/*.{ts,tsx}'],
-    ignores: NEW_CODE,
-    rules: {
-      'react/jsx-no-bind': 'off',
-      '@griffel/styles-file': 'off',
-      'react-hooks/set-state-in-effect': 'off',
-      'react-hooks/immutability': 'off',
-    },
-  },
-
   {
     files: TEST_FILES,
     rules: { 'react/jsx-no-bind': 'off', 'no-console': 'off', 'max-lines-per-function': 'off' },

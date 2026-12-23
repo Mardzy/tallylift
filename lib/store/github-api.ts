@@ -99,12 +99,15 @@ export function githubApi(
         repo = await call('GET', '');
       } catch (e) {
         if (e instanceof GitHubError && e.status === 401)
-          throw new Error("GitHub didn't accept that token. Check it was copied in full and hasn't expired.");
+          throw new Error("GitHub didn't accept that token. Check it was copied in full and hasn't expired.", {
+            cause: e,
+          });
         if (e instanceof GitHubError && e.status === 404)
           throw new Error(
             `Can't see ${ref.owner}/${ref.repo}. Check the name, and that the token has access to that repository.`,
+            { cause: e },
           );
-        if (isOffline(e)) throw new Error("Can't reach GitHub. Check your connection and try again.");
+        if (isOffline(e)) throw new Error("Can't reach GitHub. Check your connection and try again.", { cause: e });
         throw e;
       }
       if (repo.permissions && repo.permissions.push === false)
@@ -113,7 +116,7 @@ export function githubApi(
         await call('GET', `/branches/${branch}`);
       } catch (e) {
         if (e instanceof GitHubError && e.status === 404)
-          throw new Error(`The repository has no branch called "${ref.branch}".`);
+          throw new Error(`The repository has no branch called "${ref.branch}".`, { cause: e });
         throw e;
       }
       // `permissions` above is the account's role, not the token's. Prove the token can write: an empty blob needs
@@ -122,7 +125,9 @@ export function githubApi(
         await call('POST', '/git/blobs', { content: '', encoding: 'utf-8' });
       } catch (e) {
         if (e instanceof GitHubError && (e.status === 403 || e.status === 404))
-          throw new Error('That token can read the repository but not write to it. Give it Contents: Read and write.');
+          throw new Error('That token can read the repository but not write to it. Give it Contents: Read and write.', {
+            cause: e,
+          });
         throw e;
       }
     },

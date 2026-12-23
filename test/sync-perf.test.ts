@@ -23,8 +23,8 @@ class FakeRemote implements RepoApi {
   parents = new Map<string, string | null>();
   branch = '';
   private n = 0;
-  constructor(files: Record<string, string>) {
-    this.branch = this.make(null, files);
+  constructor(initial: Record<string, string>) {
+    this.branch = this.make(null, initial);
   }
   private make(parent: string | null, changes: Record<string, string | null>): string {
     const tree = new Map(parent ? this.trees.get(this.treeOf(parent)) : []);

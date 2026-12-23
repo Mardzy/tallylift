@@ -79,8 +79,8 @@ describe('next up after a planned day that was never logged', () => {
 });
 
 describe('only done days count, the same days the coach counts', () => {
-  const withStatus = (session: string, status: string) =>
-    parseLog(`---\nsession: ${session}\nstatus: ${status}\n---\n\n## Actual\n- Leg Press: 60x10\n`);
+  const withStatus = (name: string, status: string) =>
+    parseLog(`---\nsession: ${name}\nstatus: ${status}\n---\n\n## Actual\n- Leg Press: 60x10\n`);
   test('sets on a day still marked planned or skipped do not move the rotation', () => {
     expect(startedHistory({ '2026-12-01': day('Push'), '2026-12-02': withStatus('Pull', 'planned') })).toEqual([
       'Push',

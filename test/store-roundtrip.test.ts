@@ -89,8 +89,8 @@ for (const [label, files] of Object.entries(folders)) {
     test('through the store: every unchanged save leaves every file as it was', async () => {
       const { fs, store } = storeOver(files);
       const athlete = await store.defaultAthlete();
-      const logs = await store.readLogs(athlete);
-      for (const [date, log] of Object.entries(logs)) {
+      const allLogs = await store.readLogs(athlete);
+      for (const [date, log] of Object.entries(allLogs)) {
         const seen = new Map<string, number>();
         for (const line of log.actual) {
           for (const s of line.sets) {

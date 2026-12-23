@@ -38,13 +38,13 @@ describe('which CI jobs a PR needs', () => {
   });
 
   it('a silo file: that silo, @shell and visual', () => {
-    expect(affected(['src/Workout.tsx'])).toMatchObject({
+    expect(affected(['e2e/train.spec.ts'])).toMatchObject({
       app: true,
       e2e: ['@train', '@shell'],
       visual: true,
       cargo: false,
     });
-    expect(affected(['src/HistoryScreen.tsx', 'e2e/library.spec.ts']).e2e).toEqual(['@shell', '@library', '@results']);
+    expect(affected(['e2e/results.spec.ts', 'e2e/library.spec.ts']).e2e).toEqual(['@shell', '@library', '@results']);
   });
 
   it('the smoke spec: typecheck, no silo e2e (the smoke job runs it on every PR)', () => {
@@ -76,8 +76,6 @@ describe('which CI jobs a PR needs', () => {
   it('a shared or unknown file: every e2e job', () => {
     for (const f of [
       'lib/types.ts',
-      'src/Loaded.tsx',
-      'src/Page.tsx',
       'src/settings.ts',
       'src/Shell.tsx',
       'src/routes.tsx',
