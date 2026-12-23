@@ -2,6 +2,7 @@ import { Body1, Dialog, DialogBody, DialogContent, DialogSurface, DialogTitle } 
 import * as React from 'react';
 import { ActionRow } from '../ActionRow';
 import { Button } from '../Button';
+import { useBackToClose } from '../useBackToClose';
 import { DangerIcon } from './DangerIcon';
 import { useConfirmDialogStyles } from './useConfirmDialogStyles.styles';
 
@@ -18,7 +19,7 @@ export interface ConfirmDialogProps {
   confirmLabel: string;
   /** The confirm button was pressed. */
   onConfirm: () => void;
-  /** Cancel, Escape or the backdrop. */
+  /** Cancel, Escape, the backdrop or system Back. */
   onCancel: () => void;
   /** For something that can't be undone: a danger icon and outline on the confirm button, never the accent fill. */
   danger?: boolean;
@@ -43,6 +44,7 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   const classes = useConfirmDialogStyles({ className });
   const onOpenChange = React.useCallback((_: unknown, data: { open: boolean }) => !data.open && onCancel(), [onCancel]);
+  useBackToClose(open, onCancel);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogSurface className={classes.surface}>

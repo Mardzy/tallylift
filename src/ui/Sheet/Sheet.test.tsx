@@ -100,4 +100,13 @@ describe('Sheet', () => {
     expect(screen.getByLabelText('Note')).toBe(input);
     expect((input as HTMLInputElement).value).toBe('typed');
   });
+
+  it('closes on the system Back instead of leaving the page', async () => {
+    const onOpenChange = sheet(390);
+    await act(async () => {
+      history.back();
+      await new Promise(resolve => setTimeout(resolve, 20));
+    });
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
 });
