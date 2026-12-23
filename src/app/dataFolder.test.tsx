@@ -12,8 +12,12 @@ import {
   saveDemoFiles,
   writeDataDir,
 } from './dataFolder';
+import { useDataFolderStore } from '../shared/storage/useDataFolderStore';
 
-beforeEach(() => localStorage.clear());
+beforeEach(() => {
+  localStorage.clear();
+  useDataFolderStore.setState({ dir: null, demoFiles: null });
+});
 
 describe('the data folder path', () => {
   it('keeps the keys the shell always used', () => {

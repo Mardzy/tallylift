@@ -1,33 +1,34 @@
-// Where the data folder is kept and how to open it: the path in localStorage, the browser demo's files, and the file
+// Where the data folder is kept and how to open it: the path and the browser demo's files (in useDataFolderStore), and the file
 // system for each kind of folder. Moved out of Shell.tsx; the keys are the ones it always used.
 import type { DataFs } from '../../lib/store/fs-store';
 import { memoryFs } from '../../lib/store/memory-fs';
 import { githubFs, isGitHubDir } from '../data/github-sync';
 import { sampleFiles } from '../data/sample';
 import { tauriFs } from '../data/tauri-fs';
+import { DATA_DIR_KEY, DEMO_KEY, useDataFolderStore } from '../shared/storage/useDataFolderStore';
 
-export const DATA_DIR_KEY = 'tallylift.dataDir';
-/** The browser demo's files, so the sample data survives a reload (clear site data to reset). */
-export const DEMO_KEY = 'tallylift.demoFiles';
+export { DATA_DIR_KEY, DEMO_KEY };
+
 /** The data folder's name while the app runs on the browser demo. */
 export const BROWSER_DIR = '(browser demo, in memory)';
 
-export const readDataDir = (): string | null => localStorage.getItem(DATA_DIR_KEY);
+export const readDataDir = (): string | null => useDataFolderStore.getState().dir;
 
 /** Remember the data folder, or forget it with null. */
 export function writeDataDir(dir: string | null): void {
-  if (dir === null) localStorage.removeItem(DATA_DIR_KEY);
-  else localStorage.setItem(DATA_DIR_KEY, dir);
+  useDataFolderStore.setState({ dir });
 }
 
-export const saveDemoFiles = (files: Record<string, string>): void =>
-  localStorage.setItem(DEMO_KEY, JSON.stringify(files));
-export const clearDemoFiles = (): void => localStorage.removeItem(DEMO_KEY);
+export function saveDemoFiles(files: Record<string, string>): void {
+  useDataFolderStore.setState({ demoFiles: { ...files } });
+}
+export function clearDemoFiles(): void {
+  useDataFolderStore.setState({ demoFiles: null });
+}
 
 /** Browser demo: sample data kept in localStorage, so it survives a reload. */
 export function demoFs(): DataFs {
-  const saved = JSON.parse(localStorage.getItem(DEMO_KEY) ?? 'null') as Record<string, string> | null;
-  const fs = memoryFs(saved ?? sampleFiles);
+  const fs = memoryFs({ ...(useDataFolderStore.getState().demoFiles ?? sampleFiles) });
   const write = fs.writeText;
   fs.writeText = async (p, text) => {
     await write(p, text);
