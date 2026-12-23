@@ -4,7 +4,7 @@
 import { MEASURES } from '../../../lib/profile';
 import { heightUnit, weightUnit, type Units } from '../../../lib/units';
 import type { ChatItem } from './items';
-import { actionStrings as t } from './strings';
+import { actionStrings as t, splitCardStrings } from './strings';
 
 type Action = Extract<ChatItem, { kind: 'action' }>;
 export interface ActionText {
@@ -73,7 +73,8 @@ export function actionText(item: Action): ActionText {
   const incomplete =
     (item.tool === 'log_sets' && (!str(value.exercise) || given.length === 0)) ||
     ((item.tool === 'edit_set' || item.tool === 'delete_set') && !str(value.exercise)) ||
-    (item.tool === 'start_session' && !str(value.session));
+    (item.tool === 'start_session' && !str(value.session)) ||
+    (item.tool === 'create_split' && !str(value.split));
   if (incomplete) return { text: t.fallback, undoName: t.undoFallback };
   switch (item.tool) {
     case 'log_sets': {
@@ -109,6 +110,10 @@ export function actionText(item: Action): ActionText {
     case 'start_session': {
       const session = str(value.session);
       return { text: t.startedSession({ session }), undoName: t.undoSession({ session }) };
+    }
+    case 'create_split': {
+      const split = str(value.split);
+      return { text: splitCardStrings.started({ split }), undoName: splitCardStrings.undoStarted({ split }) };
     }
     case 'add_bodyweight':
     case 'add_measurement':

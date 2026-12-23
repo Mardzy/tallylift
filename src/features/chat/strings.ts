@@ -149,6 +149,32 @@ export const confirmStrings = {
   times: ({ load, reps }: { load: string; reps: number }) => `${load} × ${reps}`,
 };
 
+/** The split card and its Open link (#178). */
+export const splitCardStrings = {
+  /** What the card asks. */
+  title: ({ name }: { name: string }) => (name ? `Start the split “${name}”?` : 'Start this split?'),
+  apply: 'Start this split',
+  /** The scrolling list of sessions, named for a screen reader. */
+  sessionsLabel: 'Sessions',
+  sessionCount: ({ count }: { count: number }) => (count === 1 ? '1 session' : `${count} sessions`),
+  /** One exercise: "Bench Press 3 × 8–12 at 60 kg". */
+  exercise: ({ name, sets, reps, load }: { name: string; sets: number; reps: string; load: string }) =>
+    load ? `${name} ${sets} × ${reps} at ${load}` : `${name} ${sets} × ${reps}`,
+  rotation: ({ order }: { order: string }) => `Rotation: ${order}`,
+  /** What Apply also does besides starting the split. */
+  alsoDoes: ({ first }: { first: string }) =>
+    first
+      ? `Today becomes ${first} unless you have logged a set today. Any current split goes to Saved splits.`
+      : 'Any current split goes to Saved splits.',
+  rotationJoin: ' → ',
+  bodyweight: 'bodyweight',
+  /** The action line after Apply. */
+  started: ({ split }: { split: string }) => `Started the split ${split}`,
+  undoStarted: ({ split }: { split: string }) => `the split ${split}`,
+  open: 'Open',
+  openNamed: 'Open in plan editor',
+};
+
 /** The delete card (#177): the confirm card in the danger style, for every write that removes something. */
 export const deleteStrings = {
   pill: 'Delete · needs your OK',

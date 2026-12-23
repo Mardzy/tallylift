@@ -970,6 +970,83 @@ test.describe('AI coach delete card', { tag: '@chat' }, () => {
   });
 });
 
+// The split card (#178).
+/** The browser demo's program.md, as the app wrote it. */
+const programMd = (page: Page) =>
+  page.evaluate(() => {
+    const files = JSON.parse(localStorage.getItem('tallylift.demoFiles') ?? '{}') as Record<string, string>;
+    return Object.entries(files).find(([k]) => k.endsWith('/program.md'))?.[1] ?? '';
+  });
+
+const splitLift = (exercise: string) => ({ exercise, sets: 3, reps: { min: 8, max: 12 }, load: 40 });
+const sixSessions = Array.from({ length: 6 }, (_, i) => ({
+  name: `Day ${i + 1}`,
+  exercises: ['Barbell Bench Press', 'Barbell Row', 'Cable Curl'].map(splitLift),
+}));
+const SIX_DAY_SPLIT = {
+  name: 'Six day grind',
+  rotation: sixSessions.map(s => s.name),
+  sessions: sixSessions,
+};
+
+test.describe('AI coach split card', { tag: '@chat' }, () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.clock.setFixedTime(new Date(`${DAY}T18:00:00`));
+  });
+
+  test('a proposal shows every session and the rotation, and writes nothing until Apply', async ({ page }) => {
+    await mockChat(page, [{ tools: [['create_split', SIX_DAY_SPLIT]] }, { text: 'Started.' }]);
+    await openChat(page);
+    const before = await programMd(page);
+    await send(page, 'build me a six day split');
+    const card = page.getByRole('group', { name: 'Start the split “Six day grind”?' });
+    await expect(card).toContainText('Needs your OK');
+    await expect(card).toContainText('6 sessions');
+    await expect(card).toContainText('Rotation: Day 1 → Day 2');
+    expect(await programMd(page)).toBe(before);
+
+    await card.getByRole('button', { name: 'Start this split' }).click();
+    await expect(page.getByRole('log').getByText('Started.')).toBeVisible();
+    await expect(page.getByRole('group')).toHaveCount(0);
+    const line = page.getByRole('log').getByRole('status');
+    await expect(line).toContainText('Started the split Six day grind');
+    expect(await programMd(page)).toContain('Six day grind');
+
+    await line.getByRole('button', { name: 'Open in plan editor' }).click();
+    await expect(page).toHaveURL(/#\/splits$/);
+    await expect(page.getByRole('region', { name: 'Split', exact: true })).toContainText('Six day grind');
+  });
+
+  test('Cancel writes nothing and the next reply sees the cancel', async ({ page }) => {
+    const mock = await mockChat(page, [{ tools: [['create_split', SIX_DAY_SPLIT]] }, { text: 'Okay, left it.' }]);
+    await openChat(page);
+    const before = await programMd(page);
+    await send(page, 'build me a six day split');
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByRole('log').getByText('Okay, left it.')).toBeVisible();
+    await expect(page.getByRole('log').getByRole('status')).toContainText('Cancelled, nothing changed');
+    expect(await programMd(page)).toBe(before);
+    const last = (await mock.requests()).at(-1)!.messages.at(-1)!;
+    expect(JSON.stringify(last.content)).toContain('cancelled');
+  });
+
+  test('six sessions scroll inside the card at 360 px and keep both buttons in view', async ({ page }) => {
+    await mockChat(page, [{ tools: [['create_split', SIX_DAY_SPLIT]] }]);
+    await openChat(page);
+    await send(page, 'build me a six day split');
+    const list = page.getByRole('region', { name: 'Sessions' });
+    await expect(list).toBeVisible();
+    const scrolls = await list.evaluate(el => el.scrollHeight > el.clientHeight);
+    expect(scrolls).toBe(true);
+    const apply = (await page.getByRole('button', { name: 'Start this split' }).boundingBox())!;
+    expect(apply.y + apply.height).toBeLessThanOrEqual(740);
+    expect(apply.height).toBeGreaterThanOrEqual(48);
+    const card = (await page.getByRole('group').boundingBox())!;
+    expect(card.width).toBeLessThanOrEqual(360);
+  });
+});
+
 // The session diff card and the rotation card (#179).
 /** The active split's program.md as written to the browser demo's files. */
 const programFile = (page: Page) =>
@@ -1051,8 +1128,7 @@ test.describe('AI coach session and rotation cards', { tag: '@chat' }, () => {
     await page.goto('/#/splits');
     const main = page.getByRole('main');
     await main.getByRole('link', { name: 'Edit split' }).click();
-    await main.getByLabel('Session to add').selectOption('Push A');
-    await main.getByRole('button', { name: 'Add to rotation' }).click();
+    await main.getByLabel('Add a session to the rotation').selectOption('Push A');
     await main.getByRole('button', { name: 'Save split' }).click();
     const moved = await programFile(page);
     expect(moved).toContain('Pull A → Push A → Push A');

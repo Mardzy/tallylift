@@ -171,19 +171,6 @@ const SHOTS: Shot[] = [
   { name: 'split-form', key: true, tag: '@splits', open: go('splits/~edit'), full: true },
   { name: 'session-form', tag: '@splits', open: go('splits/new'), full: true },
   { name: 'slot-form', tag: '@splits', open: go('splits/' + encodeURIComponent('Pull A') + '/slot/0-0'), full: true },
-  {
-    name: 'new-split',
-    tag: '@splits',
-    full: true,
-    open: async page => {
-      await goto(page, 'splits');
-      await page
-        .getByRole('button', { name: /Start a new split/ })
-        .first()
-        .click();
-      await expect(page.getByRole('link', { name: 'View popular workout splits' })).toBeVisible();
-    },
-  },
   { name: 'popular-splits', tag: '@splits', open: go('splits/~popular'), full: true },
   { name: 'wizard', key: true, tag: '@first-run', open: go('build'), full: true },
   {
@@ -337,6 +324,30 @@ const SHOTS: Shot[] = [
       if (name === 'chat-cancelled') {
         await page.getByRole('button', { name: 'Cancel' }).click();
         await expect(page.getByText('Left it as it was.')).toBeVisible();
+      }
+    },
+  })),
+  // The split card (#178): six sessions scroll inside the card; after Start this split, its line has Open.
+  ...(['chat-split', 'chat-split-started'] as const).map((name): Shot => ({
+    name,
+    tag: '@chat',
+    open: async page => {
+      await goto(page, 'today');
+      const lift = (exercise: string) => ({ exercise, sets: 3, reps: { min: 8, max: 12 }, load: 40 });
+      const sessions = Array.from({ length: 6 }, (_, i) => ({
+        name: `Day ${i + 1}`,
+        exercises: ['Barbell Bench Press', 'Barbell Row', 'Cable Curl'].map(lift),
+      }));
+      const split = { name: 'Six day grind', rotation: sessions.map(x => x.name), sessions };
+      await mockChat(page, [{ tools: [['create_split', split]] }, { text: 'Started your split.' }]);
+      await openChat(page);
+      await page.getByRole('textbox', { name: 'Message the AI coach' }).fill('build me a six day split');
+      await page.getByRole('button', { name: 'Send' }).click();
+      await expect(page.getByRole('group', { name: /Six day grind/ })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Send' })).toBeVisible();
+      if (name === 'chat-split-started') {
+        await page.getByRole('button', { name: 'Start this split' }).click();
+        await expect(page.getByText('Started your split.')).toBeVisible();
       }
     },
   })),

@@ -14,7 +14,16 @@ type Proposal = Extract<ChatItem, { kind: 'proposal' }>;
  * buttons wait while the AI coach carries on from the choice. Apply turns the card into the action line (#175),
  * Cancel into the Cancelled line.
  */
-export function ConfirmCard({ item, className }: { item: Proposal; className?: string }) {
+export function ConfirmCard({
+  item,
+  className,
+  children,
+}: {
+  item: Proposal;
+  className?: string;
+  /** A body of its own (the split card's sessions), shown after the title and the lines. */
+  children?: React.ReactNode;
+}) {
   const resume = useChatContext(s => s.resume);
   const working = useChatContext(s => s.status === 'working');
   const classes = useConfirmCardStyles({ className });
@@ -38,6 +47,7 @@ export function ConfirmCard({ item, className }: { item: Proposal; className?: s
           ))}
         </ul>
       )}
+      {children}
       {note && <Caption1>{note}</Caption1>}
       <div className={classes.buttons}>
         <Button appearance="primary" disabled={working} onClick={onApply}>
