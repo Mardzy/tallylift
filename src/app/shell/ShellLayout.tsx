@@ -2,6 +2,7 @@ import { FluentProvider } from '@fluentui/react-components';
 import { FloatingButton } from '../../features/chat';
 import { appTheme } from '../../theme';
 import { BackBar } from './BackBar';
+import { DisclaimerUpdate } from './DisclaimerUpdate';
 import { NavBar } from './NavBar';
 import { NavRail } from './NavRail';
 import { NavSidebar } from './NavSidebar';
@@ -27,6 +28,7 @@ export function ShellLayout({ className }: { className?: string }) {
       </div>
       {layout === 'bar' && <NavBar />}
       {coachButton && <FloatingButton bar={layout === 'bar'} mirrored={leftHanded} />}
+      <DisclaimerUpdate />
     </FluentProvider>
   );
 }
