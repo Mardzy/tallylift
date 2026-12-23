@@ -20,14 +20,19 @@ export function exerciseOptions(names: ExerciseNames): ExerciseOption[] {
     for (const o of live) count.set(label(o), (count.get(label(o)) ?? 0) + 1);
     return count;
   };
-  const sameName = tally(o => o.name);
+  // Grouped the way the chat resolver reads names: trimmed and lower case.
+  const key = (o: (typeof live)[number]) => o.name.trim().toLowerCase();
+  const sameName = tally(key);
   const withKit = (o: (typeof live)[number]) =>
-    (sameName.get(o.name) ?? 0) > 1 && o.kit ? strings.exerciseVariant({ name: o.name, variant: o.kit }) : o.name;
-  const sameKit = tally(withKit);
+    (sameName.get(key(o)) ?? 0) > 1 && o.kit ? strings.exerciseVariant({ name: o.name, variant: o.kit }) : o.name;
+  const sameKit = tally(o => withKit(o).trim().toLowerCase());
   return live
     .map(o => ({
       id: o.id,
-      name: (sameKit.get(withKit(o)) ?? 0) > 1 ? strings.exerciseVariant({ name: o.name, variant: o.id }) : withKit(o),
+      name:
+        (sameKit.get(withKit(o).trim().toLowerCase()) ?? 0) > 1
+          ? strings.exerciseVariant({ name: o.name, variant: o.id })
+          : withKit(o),
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }

@@ -7,7 +7,7 @@ import { showLoad } from '../../../lib/units';
 import { markSetLogged } from '../../shared/onboarding';
 import { useSettingsStore } from '../../shared/settings';
 import { showToast } from '../../toast';
-import { isValidEntry, toStoredLoad } from './entry';
+import { isBadEntry, isValidEntry, toStoredLoad } from './entry';
 import { exerciseOptions, isDay, startExercise } from './quickAdd';
 import { strings } from './strings';
 
@@ -96,7 +96,7 @@ export function useQuickAddState({ store, back }: QuickAddOptions) {
     reps,
     setReps,
     valid,
-    showHint: edited && !valid && (load !== '' || reps !== ''),
+    showHint: edited && isBadEntry(load, reps),
     busy,
     cooling,
     error,

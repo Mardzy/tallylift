@@ -28,6 +28,14 @@ describe('exerciseOptions duplicates', () => {
     const opts = exerciseOptions({ A: twin(''), B: twin('') } as unknown as ExerciseNames);
     expect(opts.map(o => o.name)).toEqual(['Bayesian Curl (A)', 'Bayesian Curl (B)']);
   });
+  it('groups names that differ only in case or spaces', () => {
+    const opts = exerciseOptions({
+      A: twin('X'),
+      B: { ...twin('Y'), name: 'bayesian curl ' },
+    } as unknown as ExerciseNames);
+    expect(opts.map(o => o.id).sort()).toEqual(['A', 'B']);
+    expect(opts.every(o => /\((X|Y)\)$/.test(o.name))).toBe(true);
+  });
   it('never lists one name twice', () => {
     const opts = exerciseOptions({
       A: twin('X'),

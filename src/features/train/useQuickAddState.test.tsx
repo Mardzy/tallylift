@@ -130,6 +130,17 @@ describe('useQuickAddState, more', () => {
     expect(r.result.current.showHint).toBe(false);
   });
 
+  it('does not show the hint for a good weight with the reps still empty', async () => {
+    const r = setup();
+    await ready(r);
+    fill(r, '20', '');
+    expect(r.result.current.showHint).toBe(false);
+    fill(r, '', '8');
+    expect(r.result.current.showHint).toBe(false);
+    fill(r, 'abc', '8');
+    expect(r.result.current.showHint).toBe(true);
+  });
+
   it('stores pounds as kilograms', async () => {
     setSettings({ units: 'imperial', leftHanded: false });
     const r = setup();

@@ -42,9 +42,19 @@ export const normLoad = (load: string): string =>
     .replace(/^bw/i, 'BW')
     .replace(/(\d),(\d)/g, '$1.$2');
 
+/** A weight like 62.5 or BW+10. */
+export const isValidLoad = (load: string): boolean =>
+  /^(BW(\s*[+-]\s*\d+([.,]\d+)?)?|\d+([.,]\d+)?)$/i.test(load.trim());
+
+/** Whole reps. */
+export const isValidReps = (reps: string): boolean => /^\d+$/.test(reps.trim());
+
 /** A weight like 62.5 or BW+10 and whole reps. */
-export const isValidEntry = (load: string, reps: string): boolean =>
-  /^(BW(\s*[+-]\s*\d+([.,]\d+)?)?|\d+([.,]\d+)?)$/i.test(load.trim()) && /^\d+$/.test(reps.trim());
+export const isValidEntry = (load: string, reps: string): boolean => isValidLoad(load) && isValidReps(reps);
+
+/** Whether a typed field is wrong: something is typed and it fails its own check. A field not typed yet is not wrong. */
+export const isBadEntry = (load: string, reps: string): boolean =>
+  (load.trim() !== '' && !isValidLoad(load)) || (reps.trim() !== '' && !isValidReps(reps));
 
 /**
  * The weight to give the store. An untouched weight goes back as it was in kg: converting the rounded lb value back
