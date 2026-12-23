@@ -87,6 +87,32 @@ In the app, **More > About > Check for updates** looks up the newest release on 
 newer version than yours. It installs nothing. **Open release page** takes you to the download. The check is the only
 thing it sends: a request to GitHub for the list of releases.
 
+## Update inside the app (planned, not in the app yet)
+
+> **Not available yet.** This section describes the in-app update from
+> [#524](https://github.com/Mardzy/tallylift/issues/524). Until it ships ([#526](https://github.com/Mardzy/tallylift/issues/526),
+> [#527](https://github.com/Mardzy/tallylift/issues/527)), update by hand or with Obtainium. Remove this note when it does.
+
+- **Update available row.** If GitHub sync is on, the app looks for a new release as part of a sync, at most once a day,
+  and shows **Update available** on More. It never checks on a timer of its own. This is on by default; turn it off in
+  **More > Settings > Check for updates when syncing**. With sync off it never checks by itself; **More > About > Check for updates** always works.
+- **Update now.** In **More > About**, tap **Update now**. TallyLift downloads `TallyLift-<version>.apk` from the
+  project's GitHub release (a github.com address), checks that it is the same app, newer than yours and signed with the same key, and hands it
+  to Android. Android shows its own **Update** prompt: after the first-time permission below, that tap is the only one.
+  Your data stays.
+- **Allow installs from TallyLift (first time only).** The first time, TallyLift sends you to Android's **Install unknown apps** setting
+  for TallyLift. Switch it on. TallyLift uses it only to install its own updates. Switch it off again any time.
+- **One updater rule.** Use **either** Update now **or** Obtainium **or** update by hand, not a mix (see
+  [Get updates with Obtainium](#get-updates-with-obtainium)). Android records who installed the app, and mixing makes
+  Obtainium's background updates ask for a tap again.
+- **Nothing from your phone is sent.** No training data, keys or tokens. GitHub sees your IP address and device type, as
+  with any download.
+- **Troubleshooting.** *Play Protect asks to scan the app:* that is Android's own feature, and it may send information
+  about an app it does not know to Google. Choose to install anyway if you trust the release. *"App not installed":*
+  see [Troubleshooting](#troubleshooting). *Signature mismatch:* the installed build was signed with a different key
+  (for example a debug build); uninstall it first, after syncing or exporting your data. *Update now says it is not
+  allowed:* switch on Install unknown apps for TallyLift. *Android 7:* the setting is Android's global **Unknown sources** switch, not a per-app one.
+
 ## What survives what
 
 | | Your data on the phone | Your data on GitHub |
