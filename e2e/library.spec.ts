@@ -66,6 +66,19 @@ test.describe('Exercise library', { tag: '@library' }, () => {
       await count(page, '61 of 61 exercises');
     });
 
+    test('the Filter sheet is a centred dialog clear of the bottom edge at 820 px, not a bottom drawer', async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 820, height: 1180 });
+      const { sheet, box } = await openFilter(page);
+      await page.waitForTimeout(400); // the open animation
+      const dialog = (await box())!;
+      await expect(sheet).toBeVisible();
+      // Centred in the window less its scrollbar, which takes up to 15 px.
+      expect(Math.abs(dialog.x + dialog.width / 2 - 410), 'centred').toBeLessThan(10);
+      expect(dialog.y + dialog.height, 'clear of the bottom edge').toBeLessThan(1180 - 8);
+    });
+
     test('the Filter bottom sheet takes focus and is not hidden from assistive technology (#218)', async ({ page }) => {
       const { sheet } = await openFilter(page);
       await expect(sheet).toBeFocused();
