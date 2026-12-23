@@ -43,6 +43,8 @@ export interface ChatOptions {
 export interface ChatState {
   items: ChatItem[];
   status: ChatStatus;
+  /** The tool call the loop is running now, or null (the working line names it). */
+  runningTool: string | null;
   /** The composer's text, so suggestion chips can fill it. */
   draft: string;
   setDraft: (text: string) => void;
@@ -73,6 +75,7 @@ export function useChatState(options: ChatOptions): ChatState {
   const [items, setItems] = React.useState<ChatItem[]>([]);
   const itemsRef = React.useRef<ChatItem[]>([]);
   const [status, setStatus] = React.useState<ChatStatus>('idle');
+  const [runningTool, setRunningTool] = React.useState<string | null>(null);
   const composer = useComposer();
   const { setDraft } = composer;
   const keys = React.useRef(0);
@@ -88,7 +91,7 @@ export function useChatState(options: ChatOptions): ChatState {
   const loopRef = React.useRef<AgentLoop | null>(null);
   const nextKey = () => `c${++keys.current}`;
 
-  const getLoop = useChatLoop({ latest, generation, loopRef, setItems, nextKey, queryClient });
+  const getLoop = useChatLoop({ latest, generation, loopRef, setItems, setRunningTool, nextKey, queryClient });
 
   const { fill: fillCards, guardFor } = useProposalCardsState({ latest, generation, setItems });
   const add = (item: NewItem) => setItems(list => [...list, { ...item, key: nextKey() } as ChatItem]);
@@ -102,6 +105,7 @@ export function useChatState(options: ChatOptions): ChatState {
     const result: LoopResult = await work(controller.signal).catch(() => ({ status: 'error', code: 'unknown' }));
     if (mine !== generation.current) return;
     abort.current = null;
+    setRunningTool(null);
     const ending = endOf(result);
     if (ending) add(ending);
     if (result.status === 'paused') await fillCards(result.proposals, mine);
@@ -153,6 +157,7 @@ export function useChatState(options: ChatOptions): ChatState {
     loopRef.current = null;
     setItems([]);
     setStatus('idle');
+    setRunningTool(null);
     setDraft('');
   });
 
@@ -160,5 +165,5 @@ export function useChatState(options: ChatOptions): ChatState {
   const writes = options.env.writes;
   React.useEffect(() => newConversation(), [writes, newConversation]);
 
-  return { items, status, ...composer, send, retry, stop, newConversation, resume, undo };
+  return { items, status, runningTool, ...composer, send, retry, stop, newConversation, resume, undo };
 }
