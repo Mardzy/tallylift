@@ -19,8 +19,6 @@ interface Inputs {
   refetch: () => void;
   select: (id: string) => void;
   endEdit: () => void;
-  /** Called after every write, so screens that read by revision (the rotation card) read again. */
-  onChanged?: (() => void) | undefined;
 }
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -48,7 +46,6 @@ export function useSetWritesState(i: Inputs) {
     try {
       await job(await store.defaultAthlete());
       after();
-      i.onChanged?.();
       holdUntilRead();
       markSetLogged();
       return true;

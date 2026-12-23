@@ -18,12 +18,10 @@ const names: ExerciseNames = {
 };
 
 let store: WritableStore;
-const onChanged = vi.fn();
 beforeEach(() => {
   store = createFsStore(memoryFs({ '.coach.json': JSON.stringify({ default_athlete: 'paul' }) }), names);
   setSettings({ units: 'metric', leftHanded: false });
   toast.showToast.mockClear();
-  onChanged.mockClear();
 });
 afterEach(cleanup);
 
@@ -32,7 +30,7 @@ function setup(back: string | null = null) {
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
-  return renderHook(() => useQuickAddState({ store, onChanged, back }), { wrapper });
+  return renderHook(() => useQuickAddState({ store, back }), { wrapper });
 }
 
 const ready = (r: ReturnType<typeof setup>) => waitFor(() => expect(r.result.current.status).toBe('ready'));
@@ -75,7 +73,6 @@ describe('useQuickAddState', () => {
     await act(async () => r.result.current.onSave());
     const logs = await store.readLogs('paul');
     expect(logs['2026-12-01']?.actual).toEqual([{ exercise: 'Squat', sets: [{ load: '62.5', reps: '8' }] }]);
-    expect(onChanged).toHaveBeenCalledTimes(1);
     expect(toast.showToast).toHaveBeenCalledWith('Saved Squat: 62.5 × 8 on 2026-12-01');
     expect(r.result.current.back).toBe('#/profile');
   });
@@ -100,7 +97,6 @@ describe('useQuickAddState', () => {
     act(() => r.result.current.onDay(null, { value: '2026-12-01' }));
     await act(async () => r.result.current.onSave());
     expect(r.result.current.error).toBe('Not saved: disk full');
-    expect(onChanged).not.toHaveBeenCalled();
   });
 });
 

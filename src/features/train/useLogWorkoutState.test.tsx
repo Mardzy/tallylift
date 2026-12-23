@@ -31,7 +31,6 @@ const PROGRAM = `# Program: Test
 `;
 
 let store: WritableStore;
-const onChanged = vi.fn();
 const files = (extra: Record<string, string> = {}) => ({
   '.coach.json': JSON.stringify({ default_athlete: 'paul' }),
   'athletes/paul/program.md': PROGRAM,
@@ -43,7 +42,7 @@ function setup(initial = files(), back: string | null = null) {
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
-  return renderHook(() => useLogWorkoutState({ store, onChanged, back }), { wrapper });
+  return renderHook(() => useLogWorkoutState({ store, back }), { wrapper });
 }
 const ready = (r: ReturnType<typeof setup>) => waitFor(() => expect(r.result.current.status).toBe('ready'));
 const add = (r: ReturnType<typeof setup>, id: string) => act(() => r.result.current.onAdd(null, { value: id }));
@@ -52,7 +51,6 @@ beforeEach(() => {
   history.replaceState(null, '', '#/oneoff');
   setSettings({ units: 'metric', leftHanded: false });
   toast.showToast.mockClear();
-  onChanged.mockClear();
 });
 afterEach(cleanup);
 
@@ -111,7 +109,6 @@ describe('useLogWorkoutState', () => {
     const day = (await store.readLogs('paul'))[todayIso()];
     expect(day?.plan.map(p => p.exercise)).toEqual(['Squat']);
     expect(day?.session).toBe('Legs with a friend');
-    expect(onChanged).toHaveBeenCalledTimes(1);
     expect(toast.showToast).toHaveBeenCalledWith('Legs with a friend is ready');
     expect(location.hash).toBe('#/today');
   });
@@ -123,7 +120,6 @@ describe('useLogWorkoutState', () => {
     await waitFor(() => expect(r.result.current.startedToday).toBe(true));
     add(r, 'Squat');
     await act(async () => r.result.current.onStart());
-    expect(onChanged).not.toHaveBeenCalled();
     expect(location.hash).toBe('#/oneoff');
   });
 });

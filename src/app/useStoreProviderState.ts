@@ -15,18 +15,12 @@ import { watchWrites } from './watchWrites';
 /**
  * The data folder and the store over it, and what keeps the queries honest: a write invalidates the queries that read
  * the file, a completed GitHub sync and the window regaining focus invalidate all of them.
- *
- * `revision` and `bump` are for the legacy screens, which re-read the data when `revision` changes; they go at the
- * close-out (#107).
  */
 export function useStoreProviderState() {
   const client = useQueryClient();
   const [dir, setDirState] = React.useState<string | null>(readDataDir);
-  const [revision, setRevision] = React.useState(0);
-  const bump = useEventCallback(() => setRevision(r => r + 1));
   const onPulled = useEventCallback(() => {
     void invalidateAll(client);
-    bump();
   });
   const onWrite = useEventCallback((path: string) => void invalidateForPath(client, path));
 
@@ -72,7 +66,6 @@ export function useStoreProviderState() {
       }
     }
     void invalidateAll(client);
-    bump();
   });
 
   /** Zip every file of the data folder and let the person save it; null when they cancel the save screen. */
@@ -82,7 +75,7 @@ export function useStoreProviderState() {
     return (await saveExportFile(name, bytes)) ? { name, skipped } : null;
   });
 
-  return { dir, fs, store, source, revision, bump, onPulled, setDir, changeFolder, resetSampleData, exportData };
+  return { dir, fs, store, source, onPulled, setDir, changeFolder, resetSampleData, exportData };
 }
 
 export type StoreProviderState = ReturnType<typeof useStoreProviderState>;

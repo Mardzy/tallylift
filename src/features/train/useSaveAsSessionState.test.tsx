@@ -12,6 +12,7 @@ import { sampleFiles } from '../../data/sample';
 import { showToast } from '../../toast';
 import { useSaveAsSessionState } from './useSaveAsSessionState';
 import { useSplitInfoState } from './useSplitInfoState';
+import { queryWrapper } from '../../../test/query-wrapper';
 
 vi.mock('../../toast', () => ({ showToast: vi.fn() }));
 
@@ -26,7 +27,7 @@ const onClose = vi.fn();
 const onDone = vi.fn();
 
 function Form({ sessionName }: { sessionName: string }) {
-  const info = useSplitInfoState(store, 0);
+  const info = useSplitInfoState(store);
   const form = useSaveAsSessionState({ store, info, date: '2026-12-11', sessionName, onClose, onDone });
   return (
     <FluentProvider theme={webLightTheme}>
@@ -50,7 +51,7 @@ function Form({ sessionName }: { sessionName: string }) {
 const open = async (name: string) => {
   onClose.mockClear();
   onDone.mockClear();
-  render(<Form sessionName={name} />);
+  render(<Form sessionName={name} />, { wrapper: queryWrapper() });
   await waitFor(() => expect(screen.getByLabelText('Name')).toBeTruthy());
   await new Promise(r => setTimeout(r, 20));
 };

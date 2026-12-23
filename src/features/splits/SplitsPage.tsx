@@ -16,26 +16,26 @@ export interface SplitsPageProps extends SplitsOptions {
  * Splits at #/splits and a session at #/splits/:session. Under 1024 px they take the screen one at a time, with Back
  * from the session; from 1024 px the sessions and the picked session sit side by side and the session has no Back.
  */
-export function SplitsPage({ store, onChanged, back, session }: SplitsPageProps) {
+export function SplitsPage({ store, back, session }: SplitsPageProps) {
   const { wide, mirrored } = useSplitsPageState();
   const classes = useSplitsPageStyles({});
   if (!wide) {
     return session === null ? (
-      <SplitsContainer store={store} onChanged={onChanged} back={back} />
+      <SplitsContainer store={store} back={back} />
     ) : (
-      <SessionContainer store={store} name={session} onChanged={onChanged} />
+      <SessionContainer store={store} name={session} />
     );
   }
   const picked =
     session === null ? (
       <Body1 className={classes.hint}>{pairStrings.pickSession}</Body1>
     ) : (
-      <SessionContainer key={session} store={store} name={session} onChanged={onChanged} embedded />
+      <SessionContainer key={session} store={store} name={session} embedded />
     );
   return (
     <main>
       <ListDetail
-        list={<SplitsContainer store={store} onChanged={onChanged} back={back} embedded />}
+        list={<SplitsContainer store={store} back={back} embedded />}
         detail={picked}
         showDetail={session !== null}
         mirrored={mirrored}

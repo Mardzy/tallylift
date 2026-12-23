@@ -27,9 +27,7 @@ function setup(day?: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={client}>
-      <DataProvider source={storeSource(store)} revision={0}>
-        {children}
-      </DataProvider>
+      <DataProvider source={storeSource(store)}>{children}</DataProvider>
     </QueryClientProvider>
   );
   return { ...renderHook(() => useTrainState(store, day), { wrapper }), client };

@@ -9,18 +9,12 @@ import { strings } from './strings';
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 /** What the Splits list can do to a split: pause, end or resume it, use, duplicate or delete a saved one. */
-export function useSplitsActionsState(
-  store: WritableStore,
-  data: SplitsData | undefined,
-  onChanged: () => void,
-  done: () => void,
-) {
+export function useSplitsActionsState(store: WritableStore, data: SplitsData | undefined, done: () => void) {
   const client = useQueryClient();
   const [failure, setFailure] = React.useState<string | null>(null);
   const reread = React.useCallback(async () => {
-    onChanged();
     await client.invalidateQueries({ queryKey: ['data'] });
-  }, [onChanged, client]);
+  }, [client]);
   /** Runs a write; a failure becomes the sentence shown on the screen. Returns whether it worked. */
   const attempt = React.useCallback(
     async (work: () => Promise<void>) => {

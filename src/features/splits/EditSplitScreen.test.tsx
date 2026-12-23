@@ -21,7 +21,7 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-const show = () => render(<EditSplitScreen store={store} onChanged={vi.fn()} />, { wrapper: withClient });
+const show = () => render(<EditSplitScreen store={store} />, { wrapper: withClient });
 const saved = async () => parseProgram((await store.readProgramMd('paul')) ?? '');
 const nameField = () => screen.findByRole('textbox', { name: 'Name' });
 

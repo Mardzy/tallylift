@@ -32,10 +32,6 @@ export type RouteContext = {
   store: WritableStore;
   /** The data folder, or "(browser demo, in memory)". */
   dir: string;
-  /** Bumped after every write, so legacy screens re-read the data. */
-  revision: number;
-  /** Call after a write. */
-  onChanged: () => void;
   /** Forget the data folder and go back to setup. */
   changeFolder: () => void;
   /** The folder is the bundled sample data: Settings offers Reset and Stop instead of the folder row. */
@@ -69,9 +65,7 @@ export type Route = {
 };
 
 /** Results' day slot, filled with Train's past-day view. */
-const renderDay: RenderDay = (day, c) => (
-  <DayView key={day} store={c.store} revision={c.revision} day={day} onChanged={c.onChanged} />
-);
+const renderDay: RenderDay = (day, c) => <DayView key={day} store={c.store} day={day} />;
 
 export const ROUTES: Route[] = [
   ...train,

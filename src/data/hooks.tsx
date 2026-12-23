@@ -5,9 +5,8 @@
 // shape they had, so screens written against them don't change. What refetches, and when:
 //   - a write to a file invalidates the queries that read that file (`invalidateForPath`, called from the store);
 //   - a completed GitHub sync, and the window regaining focus, invalidate everything (`invalidateAll`);
-//   - bumping `revision` (what legacy screens do after a write) invalidates everything too.
-import { useQuery, useQueryClient, type QueryClient, type QueryKey } from '@tanstack/react-query';
-import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useQuery, type QueryClient, type QueryKey } from '@tanstack/react-query';
+import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import type { ReviewData, SessionData, SessionIndex } from '../../lib/types';
 import type { SessionSource } from './source';
 
@@ -17,19 +16,31 @@ export const dataKeys = {
   index: () => ['data', 'index'] as const,
   session: (date: string) => ['data', 'session', date] as const,
   review: (id: string) => ['data', 'review', id] as const,
+  /** Train's reads of the active split: its program with the logs, the next session it proposes, and the profile card. */
+  splitInfo: () => ['data', 'split-info'] as const,
+  proposal: () => ['data', 'proposal'] as const,
+  profileCard: () => ['data', 'profile-card'] as const,
+  /** The Profile screen's read of the profile file, and the Splits screens' read of the program and the saved splits. */
+  profile: () => ['data', 'profile'] as const,
+  splits: () => ['data', 'splits'] as const,
 };
 
 const LOG = /^athletes\/[^/]+\/log\/[^/]+\.md$/;
 const REVIEW = /^athletes\/[^/]+\/reviews\/([^/]+)\.md$/;
+const PROGRAM = /^athletes\/[^/]+\/(?:program\.md|splits\/[^/]+\.md)$/;
+const PROFILE = /^athletes\/[^/]+\/profile\.md$/;
 const EXERCISES = new Set(['exercises.md', 'exercises.app.json']);
 
 /**
  * The queries that read a file, as key prefixes. A day's log feeds every page (history and previous results come from
- * all logs), and so do the exercise names; a review file feeds only that review and the list of reviews. Everything else
- * in the folder (program, profile, splits, the athlete marker) is read by no query here, so a write there refetches nothing.
+ * all logs), and so do the exercise names; a review file feeds only that review and the list of reviews. The program (and the splits kept
+ * beside it) feeds Train's split info and next-session proposal, and the profile feeds Train's profile card. The Profile and Splits screens read the same files under their own keys. Everything
+ * else in the folder (the athlete marker) is read by no query here, so a write there refetches nothing.
  */
 export function keysReading(path: string): QueryKey[] {
   if (LOG.test(path) || EXERCISES.has(path)) return [dataKeys.all];
+  if (PROGRAM.test(path)) return [dataKeys.splitInfo(), dataKeys.proposal(), dataKeys.splits()];
+  if (PROFILE.test(path)) return [dataKeys.profileCard(), dataKeys.profile()];
   const review = REVIEW.exec(path)?.[1];
   return review === undefined ? [] : [dataKeys.index(), dataKeys.review(review)];
 }
@@ -39,33 +50,15 @@ export async function invalidateForPath(client: QueryClient, path: string): Prom
   await Promise.all(keysReading(path).map(queryKey => client.invalidateQueries({ queryKey })));
 }
 
-/** After a completed sync, a focus, or a legacy bump: refetch everything on screen. */
+/** After a completed sync or a focus: refetch everything on screen. */
 export async function invalidateAll(client: QueryClient): Promise<void> {
   await client.invalidateQueries();
 }
 
 const DataContext = createContext<SessionSource | null>(null);
 
-/**
- * Gives the hooks a source. Bump `revision` (after writing a log) and every query fetches again; a new `source`
- * (another data folder) is the caller's cue to clear the cache.
- */
-export function DataProvider({
-  source,
-  revision,
-  children,
-}: {
-  source: SessionSource;
-  revision: number;
-  children: ReactNode;
-}) {
-  const client = useQueryClient();
-  const seen = useRef(revision);
-  useEffect(() => {
-    if (seen.current === revision) return;
-    seen.current = revision;
-    void invalidateAll(client);
-  }, [client, revision]);
+/** Gives the hooks a source. A new `source` (another data folder) is the caller's cue to clear the cache. */
+export function DataProvider({ source, children }: { source: SessionSource; children: ReactNode }) {
   const value = useMemo(() => source, [source]);
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }

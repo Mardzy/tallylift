@@ -16,15 +16,13 @@ export interface SessionFormOptions {
   store: WritableStore;
   /** The session being edited, or null to add one. */
   name: string | null;
-  /** Call after a write, so the screens that read by revision read again. */
-  onChanged: () => void;
 }
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 const href = (name: string) => `#/splits/${encodeURIComponent(name)}`;
 
 /** Add session and Edit session: the name and description form over program.md, and the question before losing changes. */
-export function useSessionFormState({ store, name, onChanged }: SessionFormOptions) {
+export function useSessionFormState({ store, name }: SessionFormOptions) {
   const client = useQueryClient();
   const query = useSplitsQuery(store);
   const mirrored = useSettingsStore(s => s.leftHanded);
@@ -56,7 +54,6 @@ export function useSessionFormState({ store, name, onChanged }: SessionFormOptio
       } as ProgramSession;
       try {
         await store.updateProgram(data.athlete, md => setSession(md, existing?.name ?? null, next));
-        onChanged();
         await client.invalidateQueries({ queryKey: ['data'] });
         showToast((existing ? strings.form.saved : strings.form.added)({ name: next.name }));
         guard.navigate(href(next.name));
@@ -66,7 +63,7 @@ export function useSessionFormState({ store, name, onChanged }: SessionFormOptio
         setSaving(false);
       }
     },
-    [data, existing, store, onChanged, client, guard],
+    [data, existing, store, client, guard],
   );
   const submit = React.useMemo(() => form.handleSubmit(save), [form, save]);
   const missing = data !== undefined && name !== null && !existing;

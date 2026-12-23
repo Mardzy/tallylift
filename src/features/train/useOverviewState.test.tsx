@@ -26,9 +26,7 @@ afterEach(() => {
 
 const wrapper = ({ children }: { children: React.ReactNode }) => (
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-    <DataProvider source={storeSource(store)} revision={0}>
-      {children}
-    </DataProvider>
+    <DataProvider source={storeSource(store)}>{children}</DataProvider>
   </QueryClientProvider>
 );
 

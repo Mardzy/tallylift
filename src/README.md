@@ -94,9 +94,8 @@ Do not add a store for loading status.
   (`invalidateForPath`), and a completed sync or the window regaining focus invalidates all (`invalidateAll`).
 - **Sync status** (`shared/sync/useSyncStore.ts`) is app state about a running job, not folder content. It stays a small
   zustand store in memory only.
-- **`DataProvider` + `revision` + `bump`** stay only until the last legacy code that reads them (the shell and
-  routes, `ProfileCard.tsx`, among others) is deleted in the close-out ([#107](https://github.com/Mardzy/tallylift/issues/107)); then `revision` goes with them.
-  No follow-up issue is needed: #107 already owns it.
+- **`DataProvider`** only hands the hooks their source. The old `revision` and `bump` (legacy screens re-reading after a
+  write) are gone with those screens: every screen reads through queries and a write invalidates what reads it.
 
 Rejected: moving everything into zustand (duplicates the query cache, loses its dedupe and refetch), and a new
-`revision`-style counter for the new screens (the invalidation above already does that precisely).
+`revision`-style counter (the invalidation above does that precisely).

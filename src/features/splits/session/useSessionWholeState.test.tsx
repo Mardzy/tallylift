@@ -27,7 +27,7 @@ async function ready(name: string) {
     () => {
       const query = useSplitsQuery(store);
       const session = query.data?.program.sessions.find(s => s.name === name);
-      return { session, actions: useSessionActionsState(store, query.data, session, vi.fn(), closeAsk) };
+      return { session, actions: useSessionActionsState(store, query.data, session, closeAsk) };
     },
     { wrapper: withClient },
   );
