@@ -15,9 +15,10 @@ interface ListedPackage {
   homepage?: string;
 }
 
-const FILE = /^(licen[sc]e|copying|notice)(\.(md|txt))?$/i;
+// LICENSE, LICENCE.md, COPYING, NOTICE.txt, LICENSE-MIT, LICENSE-APACHE-2.0 ... but not LICENSE.spdx, which is only a tag.
+export const FILE = /^(?!.*\.spdx$)(licen[sc]e|copying|notice)([-_.].*)?$/i;
 
-function licenceText(dir: string): string {
+export function licenceText(dir: string): string {
   const files = readdirSync(dir)
     .filter(name => FILE.test(name))
     .sort();

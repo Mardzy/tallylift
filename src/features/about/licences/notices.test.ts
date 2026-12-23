@@ -2,7 +2,10 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { buildNotices } from '../../../../scripts/gen-notices.ts';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { buildNotices, FILE, licenceText } from '../../../../scripts/gen-notices.ts';
 import { notices } from './notices';
 
 const pkg = JSON.parse(readFileSync(resolve(import.meta.dirname, '../../../../package.json'), 'utf8')) as {
@@ -69,4 +72,29 @@ describe('freshness', () => {
       .sort();
     expect(listed).toEqual(installed);
   }, 60_000);
+});
+
+describe('licence file names', () => {
+  it.each([
+    'LICENSE',
+    'LICENCE.md',
+    'license.txt',
+    'COPYING',
+    'NOTICE',
+    'LICENSE-MIT',
+    'LICENSE-APACHE-2.0',
+    'LICENSE_APACHE',
+  ])('matches %s', name => expect(FILE.test(name)).toBe(true));
+
+  it.each(['LICENSE.spdx', 'package.json', 'README.md'])('does not match %s', name =>
+    expect(FILE.test(name)).toBe(false),
+  );
+
+  it('reads every licence file in a package directory, and ignores an SPDX tag', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'notices-'));
+    writeFileSync(join(dir, 'LICENSE-MIT'), 'MIT License\n\nCopyright (c) Example\n');
+    writeFileSync(join(dir, 'LICENSE-APACHE'), 'Apache License\n');
+    writeFileSync(join(dir, 'LICENSE.spdx'), 'SPDXVersion: SPDX-2.3\n');
+    expect(licenceText(dir)).toBe('Apache License\n\nMIT License\n\nCopyright (c) Example');
+  });
 });
