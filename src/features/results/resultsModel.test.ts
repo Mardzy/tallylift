@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Logs, ParsedLog } from '../../../lib/types';
-import { groupByMonth, newestFirst, reviewLabel, tileFor } from './resultsModel';
+import {
+  groupByMonth,
+  newestFirst,
+  reviewLabel,
+  tileFor,
+  visibleMonths,
+  visibleReviews,
+  type MonthGroup,
+} from './resultsModel';
 
 const log = (session: string, sets: number): ParsedLog => ({
   session,
@@ -55,5 +63,30 @@ describe('newestFirst', () => {
     const ids = ['a', 'b'];
     expect(newestFirst(ids)).toEqual(['b', 'a']);
     expect(ids).toEqual(['a', 'b']);
+  });
+});
+
+describe('visibleMonths', () => {
+  const group = (key: string): MonthGroup => ({ key, label: key, days: [] });
+  const all = ['2026-12', '2026-11', '2026-10', '2026-09', '2026-08'].map(group);
+
+  it('keeps the newest months', () => {
+    expect(visibleMonths(all, 2, null).map(m => m.key)).toEqual(['2026-12', '2026-11']);
+  });
+  it('reaches back to the picked day', () => {
+    expect(visibleMonths(all, 2, '2026-09-04')).toHaveLength(4);
+  });
+  it('ignores a picked day that is not logged', () => {
+    expect(visibleMonths(all, 2, '2020-01-01')).toHaveLength(2);
+  });
+});
+
+describe('visibleReviews', () => {
+  const ids = ['2026-W50', '2026-W49', '2026-W48', '2026-W47', '2026-W46'];
+  it('keeps the newest reviews', () => {
+    expect(visibleReviews(ids, 2, null)).toEqual(['2026-W50', '2026-W49']);
+  });
+  it('reaches back to the picked review', () => {
+    expect(visibleReviews(ids, 2, '2026-W47')).toHaveLength(4);
   });
 });
