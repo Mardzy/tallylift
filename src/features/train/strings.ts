@@ -36,7 +36,6 @@ export const strings = {
     `After ${session}, in your ${count}-session rotation.`,
   outsideRotation: (session: string) => `${session} is outside your rotation, which stays as it is.`,
   saveAsSession: 'Save as a session',
-  saveName: 'Session name',
   saveNameLabel: 'Name',
   saveWhere: 'Where to keep it',
   saveSpare: 'Spare session, outside the rotation',
