@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { DISCLAIMER_VERSION } from '../src/shared/storage/disclaimerAck';
 import { startSample } from './helpers';
 
 // GitHub sync end to end, against a fake GitHub API served by page.route (no network, no token).
@@ -200,8 +201,10 @@ test(
   async ({ page }) => {
     const gh = fakeGitHub(FILES);
     await page.route('https://api.github.com/**', r => gh.handle(r));
-    await page.addInitScript(() => {
+    const savedAck = JSON.stringify({ version: DISCLAIMER_VERSION, at: '2026-12-01T00:00:00.000Z' });
+    await page.addInitScript(ack => {
       if (localStorage.getItem('tallylift.github') || localStorage.getItem('tallylift.dataDir')) return;
+      localStorage.setItem('tallylift.disclaimer', ack);
       localStorage.setItem('tallylift.dataDir', 'github:me/training@main');
       localStorage.setItem(
         'tallylift.github',
@@ -210,7 +213,7 @@ test(
           version: 1,
         }),
       );
-    });
+    }, savedAck);
     await page.goto('/');
     await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
     const saved = await page.evaluate(() => ({
