@@ -170,6 +170,8 @@ export const strings = {
   reps: 'Reps',
   repsLess: 'Reps minus',
   repsMore: 'Reps plus',
+  /** An exercise whose name another exercise shares, told apart by its kit or id. */
+  exerciseVariant: ({ name, variant }: { name: string; variant: string }) => `${name} (${variant})`,
   badEntry: 'Weight like 62.5 (or BW+10) and whole reps.',
   logSet: (n: number) => `Log set ${n}`,
   updateSet: (n: number) => `Update set ${n}`,

@@ -7,6 +7,7 @@ import { SetEntry } from './SetEntry';
 import { SetTable } from './SetTable';
 import { strings } from './strings';
 import { useExerciseStyles } from './useExerciseStyles.styles';
+import { useRevealOpened } from './useRevealOpened';
 import { useTrainContext } from './TrainContext';
 
 /** The exercise being done: its sets, the entry for the next one, and what to do when it is finished. */
@@ -16,12 +17,13 @@ export function CurrentExercise({ row }: { row: SessionRow }) {
   const editing = useTrainContext(s => s.train.editing);
   const at = useTrainContext(s => s.train.setIndex);
   const logged = row.did?.length ?? 0;
+  const ref = useRevealOpened<HTMLLIElement>(row.id, useTrainContext(s => s.train.revealing) === row.id);
   // A button, not a link: on Android a link's node text is its URL, so the screen reader said "Barbell%20Back%20Squat".
   const openDetails = React.useCallback(() => {
     location.hash = `#/exercises/${encodeURIComponent(row.id)}`;
   }, [row.id]);
   return (
-    <li className={c.root} aria-current="step">
+    <li ref={ref} className={c.root} aria-current="step">
       {done ? (
         <Caption1Strong className={c.success}>{strings.doneTag}</Caption1Strong>
       ) : (

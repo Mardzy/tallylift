@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, renderHook, waitFor } from '@testing-library/react';
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import type * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import exercises from '../../../exercises.json';
@@ -29,7 +29,7 @@ function setup() {
       <DataProvider source={storeSource(store)}>{children}</DataProvider>
     </QueryClientProvider>
   );
-  return renderHook(() => useTrainScreenState({ store }), { wrapper });
+  return { ...renderHook(() => useTrainScreenState({ store }), { wrapper }), client };
 }
 
 describe('useTrainScreenState', () => {
@@ -47,6 +47,41 @@ describe('useTrainScreenState', () => {
     const { result } = setup();
     await waitFor(() => expect(['upnext', 'workout', 'nosplit']).toContain(result.current.mode));
     await waitFor(() => expect(result.current.proposal !== null || result.current.mode === 'workout').toBe(true));
+  });
+
+  it('stays on the day with its last set logged instead of jumping to Up next (#600)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-20T18:00:00') });
+    const { result, client } = setup();
+    await waitFor(() => expect(result.current.mode).toBe('workout'));
+    const { date, rows } = result.current.train;
+    const athlete = await store.defaultAthlete();
+    for (const row of rows) {
+      for (const [i] of row.goals.entries()) {
+        if (i >= (row.did?.length ?? 0)) await store.appendSet(athlete, date!, row.id, '20', '10');
+      }
+    }
+    await act(() => client.invalidateQueries());
+    await waitFor(() => expect(result.current.train.rows.every(r => result.current.train.isRowDone(r))).toBe(true));
+    await waitFor(() => expect(result.current.proposal).not.toBeNull());
+    expect(result.current.mode).toBe('workout');
+  });
+
+  it('offers Up next when a finished day is opened', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-20T18:00:00') });
+    const { result, client } = setup();
+    await waitFor(() => expect(result.current.mode).toBe('workout'));
+    const { date, rows } = result.current.train;
+    const athlete = await store.defaultAthlete();
+    for (const row of rows) {
+      for (const [i] of row.goals.entries()) {
+        if (i >= (row.did?.length ?? 0)) await store.appendSet(athlete, date!, row.id, '20', '10');
+      }
+    }
+    await act(() => client.invalidateQueries());
+    await waitFor(() => expect(result.current.proposal).not.toBeNull());
+    // A fresh mount never saw the day unfinished.
+    const fresh = setup();
+    await waitFor(() => expect(fresh.result.current.mode).toBe('upnext'));
   });
 
   it('reset clears the proposal and tells the app', async () => {

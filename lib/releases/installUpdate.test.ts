@@ -18,6 +18,30 @@ describe('installUpdate', () => {
     expect(relaunch).not.toHaveBeenCalled();
   });
 
+  it('treats a missing manifest (release not found) as none, not a failure', async () => {
+    const relaunch = vi.fn().mockResolvedValue(undefined);
+    const check = async () => {
+      throw new Error('Could not fetch a valid release JSON from the remote');
+    };
+    expect(await installUpdate({ check, relaunch })).toBe('none');
+    expect(relaunch).not.toHaveBeenCalled();
+  });
+
+  it('treats a plain string rejection with the release-not-found text as none', async () => {
+    const check = () => Promise.reject('Could not fetch a valid release JSON from the remote');
+    expect(await installUpdate({ check, relaunch: vi.fn() })).toBe('none');
+  });
+
+  it.each(['Could not fetch the release', 'invalid JSON in response', 'signature verification failed'])(
+    'does not treat "%s" as a missing manifest',
+    async message => {
+      const check = async () => {
+        throw new Error(message);
+      };
+      await expect(installUpdate({ check, relaunch: vi.fn() })).rejects.toMatchObject({ code: 'failed' });
+    },
+  );
+
   it('reports offline, and does not restart', async () => {
     const relaunch = vi.fn().mockResolvedValue(undefined);
     const check = async () => {
@@ -26,6 +50,16 @@ describe('installUpdate', () => {
     await expect(installUpdate({ check, relaunch })).rejects.toMatchObject({ code: 'offline' });
     expect(relaunch).not.toHaveBeenCalled();
   });
+
+  it.each(['network error', 'Connection refused', 'request timed out', 'You appear to be offline'])(
+    'reports "%s" as offline',
+    async message => {
+      const check = async () => {
+        throw new Error(message);
+      };
+      await expect(installUpdate({ check, relaunch: vi.fn() })).rejects.toMatchObject({ code: 'offline' });
+    },
+  );
 
   it('reports a bad signature or any other failure as failed, and does not restart', async () => {
     const relaunch = vi.fn().mockResolvedValue(undefined);

@@ -270,3 +270,36 @@ export function swapPlan(markdown: string, plan: string): string {
   }
   return fromLines(lines, markdown);
 }
+
+/** A day's front-matter `date:` changed to `date` (added when the file has none). Everything else stays as written. */
+export function setPlanDate(markdown: string, date: string): string {
+  const lines = toLines(markdown);
+  const close = lines[0] === '---' ? lines.indexOf('---', 1) : -1;
+  if (close === -1) return fromLines(['---', `date: ${date}`, '---', '', ...lines], markdown);
+  const at = lines.findIndex((l, i) => i > 0 && i < close && /^date:/.test(l));
+  if (at === -1) lines.splice(1, 0, `date: ${date}`);
+  else lines[at] = `date: ${date}`;
+  return fromLines(lines, markdown);
+}
+
+/** A day without its `## Plan` section. Cardio left on the day makes it `done`, notes alone make it `skipped`. */
+export function removePlanFromLog(markdown: string): string {
+  const lines = toLines(markdown);
+  const head = lines.findIndex(l => /^## Plan\s*$/.test(l));
+  if (head === -1) return markdown;
+  let end = lines.findIndex((l, i) => i > head && /^## /.test(l));
+  if (end === -1) end = lines.length;
+  lines.splice(head, end - head);
+  while (lines.length && !lines.at(-1)!.trim()) lines.pop();
+  // The coach rejects `planned` with no plan: cardio counts as a done day, notes alone as a skipped one.
+  if (hasContent(markdown, 'Cardio')) setStatus(lines, ['planned'], 'done');
+  else setStatus(lines, ['planned'], 'skipped');
+  return fromLines(lines, markdown);
+}
+
+/** A day has cardio or notes written on it, which belong to that date. */
+export const hasCardioOrNotes = (markdown: string): boolean =>
+  hasContent(markdown, 'Cardio') || hasContent(markdown, 'Notes');
+
+/** A day has a `## Plan` with a line in it. */
+export const hasPlan = (markdown: string): boolean => hasContent(markdown, 'Plan');

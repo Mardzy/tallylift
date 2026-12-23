@@ -67,6 +67,11 @@ on width (`#/more` to `#/profile` from 1024 px) lives in the shell and replaces 
   the detail has no Back, because the list is beside it. So a chain of Backs depends on width: under 1024 px
   `#/splits/Pull%20A/edit` goes up three times to `#/more`; from 1024 px `#/splits` is a sidebar item and the chain
   ends there.
+- **Overlays close on the system Back** (Android's button, the browser's Back): a sheet, a dialog or the AI coach over
+  the screen closes first and the screen stays (`useBackToClose`). The unsaved-changes dialog keeps its own Back
+  handling. One exception: a link followed from inside an overlay (an answer that opens a day, a day in Pick a day)
+  leaves the overlay's history layer behind, so Back from the new screen takes one extra press that shows the old screen
+  again before it goes up.
 - **Edit screens** (`…/edit`, `new`) keep Cancel and Save in the action row; Cancel and Back both go to the parent.
 
 ### How the shell draws Back while features are rebuilt

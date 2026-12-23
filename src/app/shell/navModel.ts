@@ -59,3 +59,14 @@ export function backFor(
 export function showsCoachButton(route: string): boolean {
   return route !== 'more/coach' && !route.startsWith('more/coach/');
 }
+
+/** The exercise's own screens: reached from Train's Details link as well as from the library under More. */
+const EXERCISE_PATHS = ['exercises/:id', 'exercises/:id/edit'];
+
+/**
+ * The tab that stays highlighted. An exercise's screens belong to More, but opened from Train (`from` is the tab
+ * the person came from) they keep Train highlighted, and so does Edit under them.
+ */
+export function tabFor(entry: Pick<Route, 'path' | 'tab'>, from: Tab | null): Tab {
+  return from === 'today' && EXERCISE_PATHS.includes(entry.path) ? 'today' : entry.tab;
+}

@@ -1,8 +1,9 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setSettings } from '../../shared/settings';
 import { stubMatchMedia } from '../../ui/ListDetail/stubMatchMedia';
 import { stubNoAnimation } from '../../ui/noAnimation';
+import { layers, layersAre } from '../../ui/useBackToClose/layers';
 import { ChatSurface } from './ChatSurface';
 import { chatStore } from './useChatStore';
 
@@ -10,10 +11,11 @@ beforeAll(stubNoAnimation);
 
 beforeEach(() => setSettings({ leftHanded: false, theme: 'light' }));
 
-afterEach(() => {
+afterEach(async () => {
   cleanup();
   chatStore.setState({ isOpen: false, opener: null });
   vi.unstubAllGlobals();
+  await layersAre(0);
 });
 
 const open = (width: number, props: Parameters<typeof ChatSurface>[0] = {}) => {
@@ -136,5 +138,23 @@ describe('ChatSurface', () => {
     act(() => chatStore.getState().open());
     expect(screen.getByLabelText('Note')).toBe(input);
     expect(input.value).toBe('typed');
+  });
+
+  it('closes on the system Back on a phone and as a side panel, and leaves no layer behind', async () => {
+    for (const width of [360, 820]) {
+      open(width);
+      expect(layers()).toBe(1);
+      await act(async () => {
+        history.back();
+      });
+      await waitFor(() => expect(chatStore.getState().isOpen).toBe(false));
+      await layersAre(0);
+      cleanup();
+    }
+  });
+
+  it('beside the content (1440 px) Back is left to the page', () => {
+    open(1440);
+    expect(layers()).toBe(0);
   });
 });
