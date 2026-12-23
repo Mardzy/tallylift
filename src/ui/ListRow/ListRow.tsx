@@ -16,6 +16,8 @@ export interface ListRowProps {
   href?: string;
   /** Makes the row a button that does something instead of going somewhere, with a chevron. Use `href` or `onClick`, not both. */
   onClick?: () => void;
+  /** Extra words read out after the row's own, for an `onClick` row that does more than it says, such as opening the browser. */
+  hint?: string;
   /** An `onClick` row that can't be used yet: dimmed, no chevron, still read out with its secondary text. */
   disabled?: boolean;
   /** The row is the open one of a list beside its detail: `aria-current` and a selected background. Linked rows only. */
@@ -33,6 +35,7 @@ export function ListRow({
   tile,
   href,
   onClick,
+  hint,
   disabled = false,
   current = false,
   mirrored = false,
@@ -62,6 +65,7 @@ export function ListRow({
           className={classes.link}
           disabled={disabled}
           onClick={onClick}
+          title={hint}
           aria-labelledby={titleId}
           aria-describedby={secondary ? secondaryId : undefined}
         >

@@ -1,4 +1,5 @@
 import { Body1 } from '@fluentui/react-components';
+import { ExternalLinkButton } from '../../shared/external-link';
 import { Button } from '../../ui';
 import { strings } from './strings';
 import { ISSUES_URL, useCrashScreenState } from './useCrashScreenState';
@@ -26,9 +27,9 @@ export function CrashScreen({ error, className }: CrashScreenProps) {
           {strings.reload}
         </Button>
         <Button onClick={copy}>{strings.copy}</Button>
-        <Button as="a" href={ISSUES_URL} target="_blank" rel="noopener noreferrer">
+        <ExternalLinkButton href={ISSUES_URL} appearance="secondary">
           {strings.report}
-        </Button>
+        </ExternalLinkButton>
       </div>
       <Body1 role="status">
         {copyStatus === 'copied' && strings.copied}
