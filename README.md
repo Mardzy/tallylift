@@ -6,7 +6,7 @@ TallyLift is a training log that gets out of your way. Open it in the gym, see w
 today, tap in your set, and get on with the next one. It runs on Android and Mac, works offline, and needs
 no account.
 
-Install and update steps: [docs/install.md](docs/install.md).
+Install and update steps: [docs/install.md](docs/install.md). First week with the app: [docs/using.md](docs/using.md).
 
 <p>
   <img src="docs/images/train.png" alt="Train: today's session, with last time's sets and today's targets" width="23%">
