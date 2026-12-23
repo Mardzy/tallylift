@@ -39,17 +39,24 @@ test.describe("First run and wizard", { tag: "@first-run" }, () => {
       await expect(page.getByRole("button", { name: "Get started" })).toBeVisible();
     });
 
-    test("not sure yet: one full body workout of 8 exercises, swap one, land on Train with the first session ready", async ({ page }) => {
+    test("not sure yet: one full body workout of 8 exercises, replace one, land on Train with the first session ready", async ({ page }) => {
       await page.getByRole("button", { name: "Get started" }).click();
       await page.getByRole("button", { name: "Build my split" }).click();
       await expect(page.getByText(/new or returning|experience|days per week/i)).toHaveCount(0);
       await page.getByRole("radio", { name: /not sure yet/ }).click();
-      await expect(page.locator("header")).toContainText("Step 2 of 3"); // choosing moves straight on
+      await expect(page.getByText("Step 2 of 3")).toBeVisible(); // choosing moves straight on
       await expect(page.getByRole("button", { name: "Next" })).toBeVisible();
-      const picks = page.getByLabel(/^Full body exercise \d+ name$/);
+      const picks = page.getByRole("region", { name: "Session 1" }).getByRole("group");
       await expect(picks).toHaveCount(8);
-      expect(new Set(await picks.evaluateAll((l) => l.map((x) => (x as HTMLSelectElement).value))).size).toBe(8);
-      await page.getByLabel("Full body exercise 2 name").selectOption({ label: "Barbell Bench Press" });
+      const names = await picks.evaluateAll((l) => l.map((x) => x.getAttribute("aria-label")!));
+      expect(new Set(names).size).toBe(8);
+      // There is no swap in place: remove an exercise, then add the one you want.
+      await page.getByRole("button", { name: `Remove ${names[1]}` }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "Remove" }).click();
+      await expect(picks).toHaveCount(7);
+      await page.getByLabel("Add an exercise").selectOption({ label: "Barbell Bench Press" });
+      await expect(picks).toHaveCount(8);
+      await expect(page.getByRole("group", { name: "Barbell Bench Press" })).toBeVisible();
       await page.getByRole("button", { name: "Next" }).click();
       await expect(page.getByRole("region", { name: "Sets per round" })).toContainText("chest");
       await expect(page.getByRole("region", { name: "Notes" })).toBeVisible();
@@ -67,18 +74,33 @@ test.describe("First run and wizard", { tag: "@first-run" }, () => {
       await expect(page.locator("header").getByRole("link", { name: "Save and exit" })).toHaveCount(0);
       await expect(page.getByRole("link", { name: "Save and exit" })).toBeVisible();
       await page.getByRole("radio", { name: /not sure yet/ }).click();
-      await expect(page.locator("header")).toContainText("Step 2 of 3"); // the long session editor
+      await expect(page.getByText("Step 2 of 3")).toBeVisible(); // the long session editor
       await page.getByRole("button", { name: "Next" }).click();
-      await expect(page.locator("header")).toContainText("Step 3 of 3");
+      await expect(page.getByText("Step 3 of 3")).toBeVisible();
       await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
       await page.getByRole("button", { name: "Discard draft" }).click();
-      const dlg = page.getByRole("alertdialog", { name: "Discard this draft?" });
+      const dlg = page.getByRole("dialog", { name: "Discard this draft?" });
       await dlg.getByRole("button", { name: "Cancel" }).click();
-      await expect(page.locator("header")).toContainText("Step 3 of 3"); // nothing lost
+      await expect(page.getByText("Step 3 of 3")).toBeVisible(); // nothing lost
       await page.getByRole("button", { name: "Discard draft" }).click();
       await dlg.getByRole("button", { name: "Discard" }).click();
       await expect(page).toHaveURL(/#\/today$/);
       await expect(page.getByRole("region", { name: "Unfinished split" })).toHaveCount(0);
+    });
+
+    test("builder buttons are 48 px tall, 12 px apart, and 20 px before an action row", async ({ page }) => {
+      await page.getByRole("button", { name: "Get started" }).click();
+      await page.getByRole("button", { name: "Build my split" }).click();
+      await page.getByRole("radio", { name: /Build my own/ }).click();
+      const box = async (l: ReturnType<Page["getByRole"]>) => (await l.boundingBox())!;
+      const exit = await box(page.getByRole("link", { name: "Save and exit" }));
+      const discard = await box(page.getByRole("button", { name: "Discard draft" }));
+      const next = await box(page.getByRole("button", { name: "Next" }));
+      const back = await box(page.getByRole("button", { name: "Back" }));
+      for (const b of [exit, discard, next, back]) expect(b.height).toBeGreaterThanOrEqual(48);
+      expect(discard.y - (exit.y + exit.height)).toBeCloseTo(12, 0); // buttons of one row
+      expect(next.y - (discard.y + discard.height)).toBeCloseTo(20, 0); // before the next action row
+      expect(back.y - (next.y + next.height)).toBeCloseTo(12, 0);
     });
 
     test("start empty opens the app with no program", async ({ page }) => {

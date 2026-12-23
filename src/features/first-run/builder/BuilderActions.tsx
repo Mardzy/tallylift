@@ -5,7 +5,7 @@ import { useBuilderStyles } from './useBuilderStyles.styles';
 
 /**
  * Save and exit keeps the draft, Discard draft asks first. From the second step Back and Next come under them.
- * The check step's save button comes with that step.
+ * On the check step the main button is Start this split.
  */
 export function BuilderActions() {
   const step = useBuilderContext(s => s.draft.step);
@@ -15,6 +15,10 @@ export function BuilderActions() {
   const askDiscard = useBuilderContext(s => s.askDiscard);
   const back = useBuilderContext(s => s.back);
   const next = useBuilderContext(s => s.next);
+  const start = useBuilderContext(s => s.finish.start);
+  const busy = useBuilderContext(s => s.finish.busy);
+  const checking = useBuilderContext(s => s.finish.checking);
+  const problems = useBuilderContext(s => s.edit.hasProblems);
   const classes = useBuilderStyles();
   return (
     <div className={classes.footer}>
@@ -32,9 +36,15 @@ export function BuilderActions() {
           mirrored={mirrored}
           secondary={<Button onClick={back}>{strings.back}</Button>}
           primary={
-            <Button appearance="primary" disabled={!canNext} onClick={next}>
-              {strings.next}
-            </Button>
+            step === 'check' ? (
+              <Button appearance="primary" disabled={busy || checking || problems} onClick={start}>
+                {busy ? strings.saving : strings.startSplit}
+              </Button>
+            ) : (
+              <Button appearance="primary" disabled={!canNext} onClick={next}>
+                {strings.next}
+              </Button>
+            )
           }
         />
       )}
