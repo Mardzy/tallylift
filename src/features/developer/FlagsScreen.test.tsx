@@ -32,7 +32,7 @@ describe('FlagsScreen', () => {
 
   it('links to the UI gallery', () => {
     renderScreen();
-    expect(screen.getByRole('link', { name: 'UI gallery' }).getAttribute('href')).toBe(
+    expect(screen.getByRole('link', { name: /^UI\ gallery/ }).getAttribute('href')).toBe(
       '#/more/settings/developer/gallery',
     );
   });

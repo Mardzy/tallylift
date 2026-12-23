@@ -439,7 +439,7 @@ test.describe('AI coach conversation', { tag: '@chat' }, () => {
 // The floating button (#130): the way in from every screen.
 const coachButton = (page: Page) => page.getByRole('button', { name: 'AI coach' });
 const tab = (page: Page, name: string) =>
-  page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name, exact: true });
+  page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: new RegExp(`^${name}`) });
 const leftHanded = async (page: Page) => {
   await page.evaluate(() =>
     localStorage.setItem('tallylift.settings', JSON.stringify({ theme: 'light', leftHanded: true })),

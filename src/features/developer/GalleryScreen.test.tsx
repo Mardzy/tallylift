@@ -45,7 +45,7 @@ describe('GalleryScreen', () => {
   it('has a link row, a Back link and an empty state', () => {
     stubMatchMedia(360);
     show();
-    expect(screen.getByRole('link', { name: 'Row that links' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /^Row\ that\ links/ })).toBeTruthy();
     expect(screen.getAllByRole('link', { name: 'Back' }).length).toBeGreaterThan(0);
     expect(screen.getByRole('heading', { name: 'Nothing here yet' })).toBeTruthy();
     expect(screen.getByLabelText('Loading rows')).toBeTruthy();

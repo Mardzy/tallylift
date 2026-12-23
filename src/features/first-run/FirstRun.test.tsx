@@ -38,17 +38,19 @@ describe('FirstRun', () => {
     expect(
       texts.slice(0, 3).map((t, i) => t.startsWith(['Build my split', 'Start empty', 'Import a shared split'][i]!)),
     ).toEqual([true, true, true]);
-    expect((screen.getByRole('button', { name: 'Import a shared split' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: /^Import\ a\ shared\ split/ }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
     expect(screen.getByText('Coming soon.')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Use an existing data folder' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Use\ an\ existing\ data\ folder/ })).toBeNull();
   });
 
   it('starts the builder, empty, or the sample data', () => {
     const p = show();
     fireEvent.click(screen.getByRole('button', { name: 'Get started' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Build my split' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Start empty' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Try with sample data' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Build\ my\ split/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Start empty/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Try\ with\ sample\ data/ }));
     expect(p.onStart).toHaveBeenCalledTimes(2);
     expect(p.onSample).toHaveBeenCalledTimes(1);
   });
@@ -56,14 +58,14 @@ describe('FirstRun', () => {
   it('offers the folder where one can be picked', () => {
     const p = show({ canPickFolder: true });
     fireEvent.click(screen.getByRole('button', { name: 'Get started' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Use an existing data folder' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Use\ an\ existing\ data\ folder/ }));
     expect(p.onFolder).toHaveBeenCalledTimes(1);
   });
 
   it('opens the GitHub step and comes back to the choices', () => {
     show();
     fireEvent.click(screen.getByRole('button', { name: 'Get started' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Sync with GitHub' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Sync\ with\ GitHub/ }));
     fireEvent.click(screen.getByRole('button', { name: 'GitHub form back' }));
     expect(screen.getByRole('heading', { name: 'How do you want to start?' })).toBeTruthy();
   });
@@ -71,7 +73,7 @@ describe('FirstRun', () => {
   it('says why a start failed, and Back returns to the welcome', async () => {
     show({ onSample: vi.fn().mockRejectedValue(new Error('no disk')) });
     fireEvent.click(screen.getByRole('button', { name: 'Get started' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Try with sample data' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Try\ with\ sample\ data/ }));
     expect((await screen.findByRole('alert')).textContent).toContain('no disk');
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(screen.getByRole('button', { name: 'Get started' })).toBeTruthy();

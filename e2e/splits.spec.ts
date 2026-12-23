@@ -17,7 +17,7 @@ test.describe('Splits and rotation', { tag: '@splits' }, () => {
     const nav = (page: Page) => page.getByRole('navigation', { name: 'Main' });
     const open = async (page: Page, name: string) => {
       await more(page, /^Splits/);
-      await page.getByRole('link', { name, exact: true }).click();
+      await page.getByRole('link', { name: new RegExp(`^${name}`) }).click();
     };
     test.beforeEach(async ({ page }) => {
       await page.setViewportSize({ width: 360, height: 740 });
@@ -42,17 +42,17 @@ test.describe('Splits and rotation', { tag: '@splits' }, () => {
       await expect(page.locator('header')).toContainText('Legs B');
       await page.getByRole('button', { name: 'Delete' }).click();
       await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
-      await expect(page.getByRole('link', { name: 'Legs B', exact: true })).toHaveCount(0);
+      await expect(page.getByRole('link', { name: /^Legs B/ })).toHaveCount(0);
       await page.getByRole('status', { name: 'Notification' }).getByRole('button', { name: 'Undo' }).click();
-      await expect(page.getByRole('link', { name: 'Legs B', exact: true })).toBeVisible();
+      await expect(page.getByRole('link', { name: /^Legs B/ })).toBeVisible();
     });
 
     test('slots: add, edit, reorder, remove with Undo; target buttons are 48px', async ({ page }) => {
       await more(page, /^Splits/);
-      await page.getByRole('link', { name: 'Pull A', exact: true }).click();
+      await page.getByRole('link', { name: /^Pull A/ }).click();
       await page.getByRole('link', { name: 'Add exercise' }).click();
       await page.getByRole('combobox', { name: 'Exercise' }).click();
-      await page.getByRole('option', { name: 'Cable Curl', exact: true }).click();
+      await page.getByRole('option', { name: /^Cable Curl/ }).click();
       await page.getByLabel('Sets x reps').fill('');
       await page.getByRole('button', { name: 'Add exercise' }).click();
       await expect(page.getByRole('alert')).toBeVisible();
@@ -142,7 +142,7 @@ test.describe('Splits and rotation', { tag: '@splits' }, () => {
       await page.getByRole('button', { name: 'Save split' }).click();
       await expect(page.getByRole('region', { name: 'Split' })).toContainText("Sam's two-day split");
       await expect(page.getByRole('region', { name: 'Split' })).toContainText('Pull then push.');
-      await expect(page.getByRole('link', { name: /^(Push A|Pull A)$/ }).first()).toHaveAccessibleName('Push A');
+      await expect(page.getByRole('link', { name: /^(Push A|Pull A)/ }).first()).toHaveAccessibleName(/^Push A/);
       await page.reload();
       await expect(page.getByRole('region', { name: 'Split' })).toContainText("Sam's two-day split");
     });
@@ -163,7 +163,7 @@ test.describe('Splits and rotation', { tag: '@splits' }, () => {
     test('at 1280 x 800 the sessions and the picked session sit side by side', async ({ page }) => {
       await page.setViewportSize({ width: 1280, height: 800 });
       await page.goto('/#/splits/Pull%20A');
-      const list = page.getByRole('link', { name: 'Push A', exact: true });
+      const list = page.getByRole('link', { name: /^Push A/ });
       const picked = page.getByRole('heading', { level: 2, name: 'Pull A' });
       await expect(list).toBeVisible();
       await expect(picked).toBeVisible();
@@ -171,7 +171,7 @@ test.describe('Splits and rotation', { tag: '@splits' }, () => {
       expect(a!.x + a!.width).toBeLessThanOrEqual(b!.x); // the list is left of the session
       await list.click();
       await expect(page.getByRole('heading', { level: 2, name: 'Push A' })).toBeVisible();
-      await expect(page.getByRole('link', { name: 'Push A', exact: true })).toBeVisible(); // the list stays
+      await expect(page.getByRole('link', { name: /^Push A/ })).toBeVisible(); // the list stays
       await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1); // one h1 per page
     });
 
@@ -181,7 +181,7 @@ test.describe('Splits and rotation', { tag: '@splits' }, () => {
         await page.setViewportSize({ width: 360, height: 740 });
         await page.goto('/#/splits/Pull%20A/slot/new-0');
         await page.getByRole('combobox', { name: 'Exercise' }).tap();
-        await page.getByRole('option', { name: 'Cable Curl', exact: true }).tap();
+        await page.getByRole('option', { name: /^Cable Curl/ }).tap();
         await expect(page.getByRole('combobox', { name: 'Exercise' })).toContainText('Cable Curl');
       });
     });

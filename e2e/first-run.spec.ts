@@ -46,7 +46,7 @@ test.describe('First run and wizard', { tag: '@first-run' }, () => {
           b = (await rows[i]!.boundingBox())!;
         expect(Math.abs(b.y - (a.y + a.height)), 'gap between rows').toBeLessThanOrEqual(1);
       }
-      await page.getByRole('button', { name: 'Back' }).click();
+      await page.getByRole('button', { name: 'Back', exact: true }).click();
       await expect(page.getByRole('button', { name: 'Get started' })).toBeVisible();
     });
 

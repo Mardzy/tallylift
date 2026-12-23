@@ -39,13 +39,13 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       const nav = page.getByRole('navigation', { name: 'Main' });
       await expect(nav.getByRole('link')).toHaveCount(3);
       for (const name of ['Train', 'Results', 'More']) {
-        const b = await box(nav.getByRole('link', { name, exact: true }));
+        const b = await box(nav.getByRole('link', { name: new RegExp(`^${name}`) }));
         expect(b.height).toBeGreaterThanOrEqual(48);
         expect(b.x + b.width).toBeLessThanOrEqual(360);
       }
       await more(page, /^Splits/);
       await expect(nav.getByRole('link', { name: 'More', exact: true })).toHaveAttribute('aria-current', 'page'); // More stays active on its child routes
-      await expect(page.getByRole('link', { name: 'Pull A', exact: true })).toContainText('Cable Curl');
+      await expect(page.getByRole('link', { name: /^Pull A/ })).toContainText('Cable Curl');
       await more(page, /^Exercises/);
       await expect(page.getByText('Underhand Lat Pulldown').first()).toBeVisible();
       await nav.getByRole('link', { name: 'Results' }).click();
@@ -166,7 +166,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       const nav = page.getByRole('navigation', { name: 'Main' });
       await nav.getByRole('link', { name: 'Results' }).click();
       await more(page, /^Splits/);
-      await page.getByRole('link', { name: 'Pull A', exact: true }).click();
+      await page.getByRole('link', { name: /^Pull A/ }).click();
       await expect(page.locator('header').first()).toContainText('Pull A');
       await page.goBack();
       await expect(page.locator('header').first()).toContainText('Splits');
@@ -208,7 +208,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       const main = page.getByRole('main');
       await expect(main.getByRole('link')).toHaveCount(rows.length); // GitHub sync and the flag example stay hidden
       for (const [name, href] of rows) {
-        const link = main.getByRole('link', { name, exact: true });
+        const link = main.getByRole('link', { name: new RegExp(`^${name}`) });
         await expect(link).toHaveAttribute('href', href);
         expect((await box(link)).height).toBeGreaterThanOrEqual(48);
       }
@@ -341,13 +341,17 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       test(`each ${size} item navigates to its route and is marked current`, async ({ page }) => {
         await page.setViewportSize(viewport);
         for (const [name, url] of [...destinations].reverse()) {
-          await nav(page).getByRole('link', { name, exact: true }).click();
+          await nav(page)
+            .getByRole('link', { name: new RegExp(`^${name}`) })
+            .click();
           await expect(page).toHaveURL(url);
           await expect(nav(page).locator('[aria-current=page]')).toHaveText(name);
         }
         if (size === 'sidebar') {
           for (const name of MORE_ITEMS) {
-            await nav(page).getByRole('link', { name, exact: true }).click();
+            await nav(page)
+              .getByRole('link', { name: new RegExp(`^${name}`) })
+              .click();
             await expect(nav(page).locator('[aria-current=page]')).toHaveText(name);
           }
         } else {
@@ -453,7 +457,8 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       const b = await box(nav(page));
       return b.x + b.width;
     };
-    const x = async (page: Page, name: string) => (await box(nav(page).getByRole('link', { name, exact: true }))).x;
+    const x = async (page: Page, name: string) =>
+      (await box(nav(page).getByRole('link', { name: new RegExp(`^${name}`) }))).x;
 
     test("the bar's order is mirrored", async ({ page }) => {
       await page.setViewportSize({ width: 360, height: 740 });
@@ -482,7 +487,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       await page.setViewportSize({ width: 360, height: 740 });
     });
     const check = async (page: Page, name: string, side: 'right' | 'left') => {
-      const add = page.getByRole('link', { name, exact: true });
+      const add = page.getByRole('link', { name: new RegExp(`^${name}`) });
       const b = await box(add);
       expect(b.width).toBeGreaterThanOrEqual(48);
       expect(b.height).toBeGreaterThanOrEqual(48);
@@ -508,7 +513,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
         await check(page, 'Add exercise', side);
         await page.goto('/#/splits');
         await check(page, 'Add session', side);
-        await page.getByRole('link', { name: 'Pull A', exact: true }).click();
+        await page.getByRole('link', { name: /^Pull A/ }).click();
         await check(page, 'Add exercise', side);
       });
     }
