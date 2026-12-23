@@ -99,6 +99,13 @@ phone number needs the app on the phone, from the smoke checklist.
 
 Gym profiles.
 
+## Open-source notices
+
+More > About > Open-source licences shows `src/features/about/licences/notices.json`, generated from the production
+dependencies' own licence files (never hand-written). After a dependency changes, run `pnpm install`, then
+`node scripts/gen-notices.ts`, and commit the file; a unit test fails if a direct dependency is missing. Packages that
+ship no licence file are listed with their declared licence and a link. Rust crates in `src-tauri` are not covered yet.
+
 ## Dependabot
 
 `.github/dependabot.yml` opens at most one grouped PR (minor and patch) per week for npm and one for GitHub Actions,

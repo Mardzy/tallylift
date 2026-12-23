@@ -2,6 +2,7 @@ import { externalLinkStrings, useExternalOpener } from '../../shared/external-li
 import { disclaimerSections, disclaimerStrings } from '../../shared/disclaimer';
 import { APP_VERSION } from '../../shared/version';
 import { ListGroup, ListRow, SectionHeader, TitleBar } from '../../ui';
+import { licenceStrings } from './licences/strings';
 import { privacySections } from './privacySections';
 import { privacy, strings } from './strings';
 import { UpdateCheckRow } from './UpdateCheckRow';
@@ -38,6 +39,12 @@ export function AboutScreen({ back, className }: AboutScreenProps) {
             secondary={strings.issuesText}
             onClick={openIssues}
             hint={externalLinkStrings.opensInBrowser}
+            mirrored={mirrored}
+          />
+          <ListRow
+            title={licenceStrings.row}
+            secondary={licenceStrings.rowText}
+            href="#/more/about/licences"
             mirrored={mirrored}
           />
           <ListRow
