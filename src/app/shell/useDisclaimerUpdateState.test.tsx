@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DISCLAIMER_KEY, DISCLAIMER_VERSION, readDisclaimerAck } from '../../shared/disclaimer';
 import { useDisclaimerUpdateState } from './useDisclaimerUpdateState';
 
-const save = (version: number) => localStorage.setItem(DISCLAIMER_KEY, JSON.stringify({ version, at: '2026-01-01T00:00:00.000Z' }));
+const save = (version: number) =>
+  localStorage.setItem(DISCLAIMER_KEY, JSON.stringify({ version, at: '2026-01-01T00:00:00.000Z' }));
 
 beforeEach(() => {
   localStorage.clear();
