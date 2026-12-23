@@ -70,6 +70,12 @@ export const LogASet: Story = { play: ({ canvasElement }) => replay(canvasElemen
 2026-12-11 09:00 (the same day as the screen screenshots) and open the app at `parameters.flow.route`. `replay` runs all
 the steps up to the named one, so each story reproduces its step alone. A story may touch only what is on `main`.
 
+**Chat stories.** The AI coach talks to Claude, so a flow story that uses it gets the e2e tests' mocked Claude: no request
+leaves the page. `decorators: flowDecoratorsWith(withChatMock([{ text: 'Logged.' }, { tools: [['log_set', {...}]] }]))`
+(from `.storybook/flow/`) answers each request with the next canned reply, streamed like the API streams, and saves a
+(fake) key so the coach opens ready; `{ key: false }` leaves it out for the no-key screens. The mock and the reply shape
+(`CannedReply`) live in `src/shared/testing/chatMock.ts`, shared with `e2e/chat-mock.ts`; do not copy them.
+
 ## Not yet built
 
 Gym profiles.
