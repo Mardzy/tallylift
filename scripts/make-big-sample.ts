@@ -1,5 +1,5 @@
 // Made-up data folder for the performance check (#312): two years of training, four sessions a week, eight exercises a
-// session, a weekly review. Nothing here is real training data. Same output every run (seeded), so budgets stay comparable.
+// session, a weekly review (named year-Wnn by a simple count of weeks, not ISO weeks: nothing parses the name). Nothing here is real training data. Same output every run (seeded), so budgets stay comparable.
 //
 //   node scripts/make-big-sample.ts <dir>   write the folder to <dir> (for the coach plugin or the desktop app)
 //   import { makeBigSample }                the same files as a path → text map (e2e seeds the browser demo with it)

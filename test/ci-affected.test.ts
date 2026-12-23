@@ -110,10 +110,8 @@ describe('which CI jobs a PR needs', () => {
     expect(affected(['e2e/visual/__screenshots__/train-light.png'])).toMatchObject({ e2e: [], visual: true });
   });
 
-  it('every e2e spec in the repo is mapped to its own silo (the smoke spec has its own job, the perf spec is no silo)', () => {
-    // The perf spec (#312) runs in the `untagged` group of a full run; a job of its own is for Paul to wire (protected files).
-    const apart = [SMOKE_SPEC, 'e2e/perf.spec.ts'];
-    for (const spec of readdirSync('e2e').filter(f => f.endsWith('.spec.ts') && !apart.includes(`e2e/${f}`))) {
+  it('every e2e spec in the repo is mapped to its own silo (the smoke spec has its own job)', () => {
+    for (const spec of readdirSync('e2e').filter(f => f.endsWith('.spec.ts') && `e2e/${f}` !== SMOKE_SPEC)) {
       const tag = `@${spec.replace('.spec.ts', '')}`;
       expect(affected([`e2e/${spec}`]).e2e, spec).toContain(tag);
       expect(affected([`e2e/${spec}`]).e2e, spec).not.toContain('untagged');
