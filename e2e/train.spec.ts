@@ -550,6 +550,8 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     await pick.click();
     await sheet(page, 'Pick a day').getByRole('link', { name: 'Tue 8, logged' }).click();
     await expect(page).toHaveURL(/#\/history\/2026-12-08$/);
+    // The route has switched (Train and its sheet are gone), not only the hash.
+    await expect(sheet(page, 'Pick a day')).toBeHidden();
     await page.goBack();
     await expect(sheet(page, 'Pick a day')).toBeHidden();
     await expect(pick).toBeVisible();

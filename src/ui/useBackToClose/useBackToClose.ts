@@ -140,7 +140,8 @@ export function useBackToClose(active: boolean, onClose: () => void) {
   });
   const entry = React.useRef<Entry | null>(null);
   const pending = React.useRef<ReturnType<typeof setTimeout> | null>(null);
-  React.useEffect(() => {
+  // A layout effect: the layer is there in the same commit that shows the overlay, so a Back right after it appears works.
+  React.useLayoutEffect(() => {
     if (!active) return;
     if (pending.current !== null) {
       // React's StrictMode runs the effect twice in development: keep the entry it just let go of.
