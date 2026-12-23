@@ -4,6 +4,6 @@
 // removes its screens' entries.
 export const KNOWN: Record<string, string> = {
   // heading-order: a heading level skipped.
-  'heading-order results-past-day dark-left': '#41',
-  'heading-order results-past-day light': '#41',
+  'heading-order results-past-day dark-left': '#546',
+  'heading-order results-past-day light': '#546',
 };
