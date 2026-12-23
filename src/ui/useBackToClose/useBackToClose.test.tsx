@@ -175,6 +175,23 @@ describe('useBackToClose', () => {
     history.replaceState(null, '');
   });
 
+  it('ignores a layer that Forward brings back after its overlay closed: the next overlay closes on the first Back', async () => {
+    const { rerender } = render(<Overlay open onClose={vi.fn()} />);
+    rerender(<Overlay open={false} onClose={vi.fn()} />);
+    await layersAre(0);
+    await act(async () => {
+      history.forward();
+    });
+    // Forward lands on the closed layer; jsdom, like a browser, keeps it as the current entry.
+    await waitFor(() => expect(history.state?.tallyliftOverlay).toBe(1));
+    const next = vi.fn();
+    render(<Overlay open onClose={next} />);
+    await layersAre(1);
+    await back();
+    await waitFor(() => expect(next).toHaveBeenCalledTimes(1));
+    history.replaceState(null, '');
+  });
+
   it('ignores a pop onto a layer that is not on the stack (Forward onto a closed one)', async () => {
     const onClose = vi.fn();
     const { rerender } = render(<Overlay open onClose={onClose} />);
@@ -199,6 +216,7 @@ describe('useBackToClose', () => {
       const onClose = vi.fn();
       const spy = slowGo();
       const { rerender } = render(<Overlay open onClose={onClose} />);
+      const entries = history.length;
       rerender(<Overlay open={false} onClose={onClose} />);
       await waitFor(() => expect(spy).toHaveBeenCalledTimes(1));
       rerender(<Overlay open onClose={onClose} />);
@@ -206,6 +224,8 @@ describe('useBackToClose', () => {
       await waitFor(() => expect(spy).toHaveBeenCalledTimes(1));
       await new Promise(resolve => setTimeout(resolve, 80));
       await layersAre(1);
+      // Pushed after the undo landed, not before: no extra entry is left in history.
+      expect(history.length).toBe(entries);
       await back();
       await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
       await layersAre(0);

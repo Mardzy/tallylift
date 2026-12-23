@@ -54,7 +54,10 @@ function undo(count: number) {
 /** Pushes the layers of overlays that opened while an undo was still in flight: pushing earlier would be undone. */
 function pushMissing() {
   while (depth < stack.length) {
-    if (depth === 0) baseHref = location.href;
+    if (depth === 0) {
+      baseHref = location.href;
+      epoch += 1; // each run of layers has its own epoch: a closed run that Forward brings back is not ours
+    }
     depth += 1;
     const state: unknown = history.state;
     history.pushState({ ...(state && typeof state === 'object' ? state : {}), [MARK]: depth, [EPOCH]: epoch }, '');
