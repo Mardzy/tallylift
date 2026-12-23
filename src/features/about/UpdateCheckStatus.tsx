@@ -1,14 +1,27 @@
 import { MessageBar, MessageBarActions, MessageBarBody } from '@fluentui/react-components';
+import { useAndroidUpdateState } from '../../shared/android-update/useAndroidUpdateState';
 import { useInstallUpdateState } from '../../shared/desktop-update/useInstallUpdateState';
 import { Button } from '../../ui';
 import { ExternalLinkButton } from '../../shared/external-link';
 import type { UpdateCheck as UpdateCheckState } from './useUpdateCheck';
-import { updateStrings } from './strings';
+import { AndroidUpdateAction } from './AndroidUpdateAction';
+import { androidUpdateStrings, updateStrings } from './strings';
 
 const errorText = {
   offline: updateStrings.offline,
   'rate-limited': updateStrings.rateLimited,
   failed: updateStrings.failed,
+} as const;
+
+const androidText = {
+  permission: androidUpdateStrings.permission,
+  offline: androidUpdateStrings.offline,
+  unpublished: androidUpdateStrings.unpublished,
+  'too-large': androidUpdateStrings.tooLarge,
+  busy: androidUpdateStrings.busy,
+  cancelled: androidUpdateStrings.cancelled,
+  unverified: androidUpdateStrings.unverified,
+  failed: androidUpdateStrings.failed,
 } as const;
 
 const installText = {
@@ -22,6 +35,7 @@ const installText = {
 export function UpdateCheckStatus({ update }: { update: UpdateCheckState }) {
   const { result, error } = update;
   const installer = useInstallUpdateState();
+  const android = useAndroidUpdateState();
   return (
     <div role="status">
       {result?.status === 'current' && (
@@ -33,7 +47,9 @@ export function UpdateCheckStatus({ update }: { update: UpdateCheckState }) {
         <MessageBar intent="info">
           <MessageBarBody>{updateStrings.available({ version: result.version })}</MessageBarBody>
           <MessageBarActions>
-            {installer.error === 'restart' ? null : installer.available ? (
+            {android.available && result.url ? (
+              <AndroidUpdateAction android={android} version={result.version} />
+            ) : installer.error === 'restart' ? null : installer.available ? (
               <Button appearance="primary" disabled={installer.installing} onClick={installer.install}>
                 {installer.installing ? updateStrings.installing : updateStrings.install}
               </Button>
@@ -47,6 +63,16 @@ export function UpdateCheckStatus({ update }: { update: UpdateCheckState }) {
         <MessageBar intent={installer.error === 'restart' ? 'warning' : 'error'}>
           <MessageBarBody>{installText[installer.error ?? 'none']}</MessageBarBody>
           {installer.error !== 'restart' && result?.status === 'available' && (
+            <MessageBarActions>
+              <ExternalLinkButton href={result.url}>{updateStrings.openRelease}</ExternalLinkButton>
+            </MessageBarActions>
+          )}
+        </MessageBar>
+      )}
+      {android.available && android.error && (
+        <MessageBar intent={android.error === 'cancelled' ? 'warning' : 'error'}>
+          <MessageBarBody>{androidText[android.error]}</MessageBarBody>
+          {android.error !== 'permission' && android.error !== 'cancelled' && result?.status === 'available' && (
             <MessageBarActions>
               <ExternalLinkButton href={result.url}>{updateStrings.openRelease}</ExternalLinkButton>
             </MessageBarActions>
