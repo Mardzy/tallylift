@@ -128,6 +128,36 @@ describe('GitHub config store', () => {
     expect(getConfig()).toBeNull();
   });
 
+  it('gives up on a store that never answers, keeping the old token in localStorage', async () => {
+    localStorage.setItem('tallylift.github', JSON.stringify(config));
+    const { getConfig, loadGitHubToken } = await import('../src/data/github-sync');
+    const hung = {
+      get: () => new Promise<string | null>(() => undefined),
+      set: async () => undefined,
+      remove: async () => undefined,
+    };
+    await loadGitHubToken(hung, 20);
+    expect(getConfig()).toBeNull();
+    expect(JSON.parse(localStorage.getItem('tallylift.github') ?? '{}').token).toBe('t');
+  });
+
+  it('does not reject when the store throws while nothing is connected', async () => {
+    const { loadGitHubToken } = await import('../src/data/github-sync');
+    const failing = {
+      get: () => Promise.reject(new Error('x')),
+      set: async () => undefined,
+      remove: () => Promise.reject(new Error('x')),
+    };
+    await expect(loadGitHubToken(failing)).resolves.toBeUndefined();
+  });
+
+  it('deletes a token left in the store when no repo is connected', async () => {
+    localStorage.setItem(TOKEN_SLOT, 'orphan');
+    const { loadGitHubToken } = await import('../src/data/github-sync');
+    await loadGitHubToken();
+    expect(localStorage.getItem(TOKEN_SLOT)).toBeNull();
+  });
+
   it('forgets the token on disconnect, deleting it from the store and leaving nothing under the key', async () => {
     localStorage.setItem(
       'tallylift.github',

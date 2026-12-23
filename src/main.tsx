@@ -15,7 +15,8 @@ const root = document.getElementById('root');
 if (!root) throw new Error('index.html has no #root element');
 
 // The GitHub token comes from the secret store before the data folder opens, so a synced folder finds it.
-void loadGitHubToken().then(() =>
+// loadGitHubToken never rejects and gives up after a few seconds, so a stalled keystore cannot leave a blank screen.
+void loadGitHubToken().finally(() =>
   createRoot(root).render(
     <StrictMode>
       <AppProviders>
