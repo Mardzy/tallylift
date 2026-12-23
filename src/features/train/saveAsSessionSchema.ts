@@ -10,7 +10,8 @@ export interface SaveAsSessionValues {
 /**
  * The sheet's rules: the same session-name rules as the splits' session form (a feature may not import another, so
  * they are written out here, with the same message keys), plus the rotation-or-spare choice. `others` are the
- * split's sessions. Errors are message keys.
+ * split's sessions. Errors are message keys. A third copy of the name rules lives in `lib/program` (`validateSession`);
+ * the schema test checks that they agree.
  */
 export function saveAsSessionSchema(others: readonly string[]) {
   const taken = others.map(o => o.toLowerCase());
