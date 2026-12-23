@@ -91,3 +91,50 @@ describe('replay', () => {
     await expect(replay(document.body, [step('a')], 'z')).rejects.toThrow('no step "z"');
   });
 });
+
+describe('withChatMock', () => {
+  it('installs the mock and a saved key for the story, and removes both afterwards', async () => {
+    const { render } = await import('@testing-library/react');
+    const { withChatMock } = await import('../.storybook/flow/withChatMock');
+    const { COACH_KEY_SLOT, COACH_SETTINGS_SLOT } = await import('../src/shared/testing/chatMock');
+    const before = window.fetch;
+    const Decorated = withChatMock([{ text: 'Hi' }]) as unknown as (
+      Story: () => null,
+      context: { id: string },
+    ) => React.ReactElement;
+    const view = render(Decorated(() => null, { id: 'story' }));
+    expect(window.fetch).not.toBe(before);
+    expect(localStorage.getItem(COACH_KEY_SLOT)).toBeTruthy();
+    expect(localStorage.getItem(COACH_SETTINGS_SLOT)).toBeTruthy();
+    view.unmount();
+    expect(window.fetch).toBe(before);
+    expect(localStorage.getItem(COACH_KEY_SLOT)).toBeNull();
+    expect(localStorage.getItem(COACH_SETTINGS_SLOT)).toBeNull();
+  });
+
+  it('leaves the key out when asked', async () => {
+    const { render } = await import('@testing-library/react');
+    const { withChatMock } = await import('../.storybook/flow/withChatMock');
+    const Decorated = withChatMock([], { key: false }) as unknown as (
+      Story: () => null,
+      context: { id: string },
+    ) => React.ReactElement;
+    const view = render(Decorated(() => null, { id: 'story' }));
+    expect(localStorage.getItem('tallylift.secret.tallylift.anthropic-key')).toBeNull();
+    view.unmount();
+  });
+});
+
+describe('withChatMock under StrictMode', () => {
+  it('installs once, and puts the real fetch back after unmount', async () => {
+    const { render } = await import('@testing-library/react');
+    const { StrictMode } = await import('react');
+    const { withChatMock } = await import('../.storybook/flow/withChatMock');
+    const before = window.fetch;
+    const Decorated = withChatMock([]) as unknown as (Story: () => null, context: { id: string }) => React.ReactElement;
+    const view = render(<StrictMode>{Decorated(() => null, { id: 'story' })}</StrictMode>);
+    expect(window.fetch).not.toBe(before);
+    view.unmount();
+    expect(window.fetch).toBe(before);
+  });
+});
