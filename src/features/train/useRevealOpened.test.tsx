@@ -6,11 +6,11 @@ const scrollIntoView = vi.fn();
 afterEach(() => scrollIntoView.mockClear());
 
 /** Rendered like the app does: keyed by the exercise, so opening another one mounts a fresh card. */
-function Card({ id }: { id: string }) {
-  const ref = useRevealOpened<HTMLLIElement>(id);
+function Card({ id, opened }: { id: string; opened: boolean }) {
+  const ref = useRevealOpened<HTMLLIElement>(id, opened);
   return <li ref={ref} />;
 }
-const Open = ({ id }: { id: string }) => <Card key={id} id={id} />;
+const Open = ({ id, opened = true }: { id: string; opened?: boolean }) => <Card key={id} id={id} opened={opened} />;
 
 describe('useRevealOpened', () => {
   it('scrolls the card into view when it opens', () => {
@@ -18,6 +18,12 @@ describe('useRevealOpened', () => {
     render(<Open id="a" />);
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
     expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+  });
+
+  it('does not move the page when Train itself opens (no exercise was opened by the person)', () => {
+    HTMLElement.prototype.scrollIntoView = scrollIntoView;
+    render(<Open id="a" opened={false} />);
+    expect(scrollIntoView).not.toHaveBeenCalled();
   });
 
   it('scrolls again when another exercise is opened (a new card is mounted)', () => {

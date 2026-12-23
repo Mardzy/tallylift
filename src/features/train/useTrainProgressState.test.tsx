@@ -35,8 +35,10 @@ describe('useTrainProgressState', () => {
     const first = renderHook(() => useTrainProgressState('2026-12-01', rows));
     act(() => first.result.current.open('c'));
     expect(first.result.current.row?.id).toBe('c');
+    expect(first.result.current.revealing).toBe('c'); // opened by the person: its card is revealed
     const again = renderHook(() => useTrainProgressState('2026-12-01', rows));
     expect(again.result.current.row?.id).toBe('c');
+    expect(again.result.current.revealing).toBeNull(); // restored, not opened: the page stays put
     const other = renderHook(() => useTrainProgressState('2026-12-02', rows));
     expect(other.result.current.row?.id).toBe('b');
   });

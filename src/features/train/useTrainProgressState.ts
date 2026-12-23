@@ -24,6 +24,8 @@ const load = (date: string | null): Progress => ({
 export function useTrainProgressState(date: string | null, rows: SessionRow[]) {
   const [progress, setProgress] = React.useState<Progress>(() => load(date));
   const [editing, setEditing] = React.useState<number | null>(null);
+  /** The exercise the person just opened (Next, a tap in the list): its card is scrolled into view (#605). */
+  const [revealing, setRevealing] = React.useState<string | null>(null);
   // A new day starts from what was saved for it (adjusting state while rendering, not in an effect).
   if (progress.date !== date) {
     setProgress(load(date));
@@ -48,6 +50,7 @@ export function useTrainProgressState(date: string | null, rows: SessionRow[]) {
     row,
     next,
     editing,
+    revealing,
     setIndex: editing ?? row?.did?.length ?? 0,
     doneCount: rows.filter(r => isDone(r, manual)).length,
     isRowDone: (r: SessionRow) => isDone(r, manual),
@@ -56,6 +59,7 @@ export function useTrainProgressState(date: string | null, rows: SessionRow[]) {
     open: (id: string) => {
       select(id);
       setEditing(null);
+      setRevealing(id);
     },
     startEdit: setEditing,
     cancelEdit: () => setEditing(null),

@@ -17,7 +17,7 @@ export function CurrentExercise({ row }: { row: SessionRow }) {
   const editing = useTrainContext(s => s.train.editing);
   const at = useTrainContext(s => s.train.setIndex);
   const logged = row.did?.length ?? 0;
-  const ref = useRevealOpened<HTMLLIElement>(row.id);
+  const ref = useRevealOpened<HTMLLIElement>(row.id, useTrainContext(s => s.train.revealing) === row.id);
   // A button, not a link: on Android a link's node text is its URL, so the screen reader said "Barbell%20Back%20Squat".
   const openDetails = React.useCallback(() => {
     location.hash = `#/exercises/${encodeURIComponent(row.id)}`;
