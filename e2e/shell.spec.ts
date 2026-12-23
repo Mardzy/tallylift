@@ -99,7 +99,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       ['splits', 'Splits', 'More'],
       ['splits/~edit', 'Edit split', 'More'],
       ['splits/new', 'Add session', 'More'],
-      [`splits/${enc('Pull A')}`, '2 exercises', 'More'],
+      [`splits/${enc('Pull A')}`, 'Pull A', 'More'],
       [`splits/${enc('Pull A')}/edit`, 'Edit session', 'More'],
       [`splits/${enc('Pull A')}/slot/0-0`, 'Edit exercise', 'More'],
       ['build', 'Build my split', 'More'],
@@ -167,7 +167,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       await nav.getByRole('link', { name: 'Results' }).click();
       await more(page, /^Splits/);
       await page.getByRole('link', { name: 'Pull A', exact: true }).click();
-      await expect(page.locator('header').first()).toContainText('2 exercises');
+      await expect(page.locator('header').first()).toContainText('Pull A');
       await page.goBack();
       await expect(page.locator('header').first()).toContainText('Splits');
       await expect(current(page)).toHaveAccessibleName('More');

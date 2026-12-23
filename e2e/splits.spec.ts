@@ -33,7 +33,7 @@ test.describe('Splits and rotation', { tag: '@splits' }, () => {
       await page.getByRole('button', { name: 'Save changes' }).click();
       await expect(page.locator('header')).toContainText('Legs B');
       await page.getByRole('button', { name: 'Delete' }).click();
-      await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
       await expect(page.getByRole('link', { name: 'Legs B', exact: true })).toHaveCount(0);
       await page.getByRole('status', { name: 'Notification' }).getByRole('button', { name: 'Undo' }).click();
       await expect(page.getByRole('link', { name: 'Legs B', exact: true })).toBeVisible();
@@ -50,7 +50,7 @@ test.describe('Splits and rotation', { tag: '@splits' }, () => {
       await page.getByLabel('Sets x reps').fill('3 x 12');
       await page.getByLabel('Notes').fill('slow negatives');
       await page.getByRole('button', { name: 'Add exercise' }).click();
-      const cards = page.locator('article');
+      const cards = page.getByRole('main').getByRole('listitem');
       await expect(cards).toHaveCount(3);
       await expect(cards.last()).toContainText('3 x 12');
       for (const b of await cards.last().getByRole('button').all())
