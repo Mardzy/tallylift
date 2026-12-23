@@ -9,14 +9,18 @@ import '@fontsource/barlow-condensed/700.css';
 import '@fontsource/barlow-condensed/800.css';
 import { AppProviders } from './app/AppProviders';
 import { Shell } from './app/shell';
+import { loadGitHubToken } from './data/github-sync';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('index.html has no #root element');
 
-createRoot(root).render(
-  <StrictMode>
-    <AppProviders>
-      <Shell />
-    </AppProviders>
-  </StrictMode>,
+// The GitHub token comes from the secret store before the data folder opens, so a synced folder finds it.
+void loadGitHubToken().then(() =>
+  createRoot(root).render(
+    <StrictMode>
+      <AppProviders>
+        <Shell />
+      </AppProviders>
+    </StrictMode>,
+  ),
 );

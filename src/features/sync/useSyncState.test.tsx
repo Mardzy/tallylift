@@ -8,7 +8,7 @@ import { useSyncState } from './useSyncState';
 vi.mock('../../data/github-sync', async importOriginal => ({
   ...(await importOriginal<typeof import('../../data/github-sync')>()),
   useSync: vi.fn(),
-  disconnect: vi.fn(),
+  disconnect: vi.fn(async () => undefined),
 }));
 
 const DIR = 'github:me/training@main';
@@ -108,7 +108,7 @@ describe('useSyncState', () => {
     expect(result.current.failure).toBeNull();
   });
 
-  it('asks before disconnecting, then removes the token and leaves the data folder', () => {
+  it('asks before disconnecting, then removes the token and leaves the data folder', async () => {
     running(syncState({ pending: { 'a.md': null, 'b.md': null } }));
     const { result } = renderHook(() => useSyncState(options), { wrapper: queryWrapper });
     act(() => result.current.askDisconnect());
@@ -119,8 +119,16 @@ describe('useSyncState', () => {
     act(() => result.current.askDisconnect());
     act(() => result.current.confirmDisconnect());
     expect(github.disconnect).toHaveBeenCalledOnce();
-    expect(changeFolder).toHaveBeenCalledOnce();
+    await waitFor(() => expect(changeFolder).toHaveBeenCalledOnce());
     expect(result.current.confirming).toBe(false);
+  });
+
+  it('stays on the screen with a message when the secret store cannot delete the token', async () => {
+    vi.mocked(github.disconnect).mockRejectedValueOnce(new Error('keystore'));
+    const { result } = renderHook(() => useSyncState(options), { wrapper: queryWrapper });
+    act(() => result.current.confirmDisconnect());
+    await waitFor(() => expect(result.current.failure).toBe('That did not work. Try again.'));
+    expect(changeFolder).not.toHaveBeenCalled();
   });
 
   it('mirrors in left-handed mode', () => {

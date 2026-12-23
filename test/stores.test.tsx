@@ -68,19 +68,78 @@ describe('onboarding store', () => {
 
 describe('GitHub config store', () => {
   const config = { token: 't', owner: 'o', repo: 'r', branch: '' };
+  const TOKEN_SLOT = 'tallylift.secret.tallylift.github-token';
 
-  it('loads the bare config saved before zustand, under the same key', async () => {
+  it('loads a bare config saved before zustand and moves its token to the secret store', async () => {
     localStorage.setItem('tallylift.github', JSON.stringify(config));
-    const { getConfig } = await import('../src/data/github-sync');
+    const { getConfig, loadGitHubToken } = await import('../src/data/github-sync');
+    expect(getConfig()).toBeNull(); // the token is not loaded yet
+    await loadGitHubToken();
     expect(getConfig()).toEqual({ ...config, branch: 'main' });
+    expect(localStorage.getItem(TOKEN_SLOT)).toBe('t');
+    expect(localStorage.getItem('tallylift.github')).not.toContain('"t"');
+    expect(JSON.parse(localStorage.getItem('tallylift.github') ?? '{}')).toEqual({
+      state: { config: { owner: 'o', repo: 'r', branch: 'main' } },
+      version: 2,
+    });
   });
 
-  it('forgets the token on disconnect, leaving nothing under the key', async () => {
+  it('moves a token saved by the zustand version too', async () => {
     localStorage.setItem('tallylift.github', JSON.stringify({ state: { config }, version: 1 }));
-    const { disconnect, getConfig } = await import('../src/data/github-sync');
+    const { getConfig, loadGitHubToken } = await import('../src/data/github-sync');
+    await loadGitHubToken();
     expect(getConfig()?.token).toBe('t');
-    disconnect();
+    expect(localStorage.getItem(TOKEN_SLOT)).toBe('t');
+    expect(localStorage.getItem('tallylift.github')).not.toContain('"token"');
+  });
+
+  it('reads the token from the secret store on later starts', async () => {
+    localStorage.setItem(
+      'tallylift.github',
+      JSON.stringify({ state: { config: { ...config, token: undefined } }, version: 2 }),
+    );
+    localStorage.setItem(TOKEN_SLOT, 'stored');
+    const { getConfig, loadGitHubToken } = await import('../src/data/github-sync');
+    await loadGitHubToken();
+    expect(getConfig()?.token).toBe('stored');
+  });
+
+  it('keeps the old token in localStorage when the store cannot save it, and uses it this run', async () => {
+    localStorage.setItem('tallylift.github', JSON.stringify(config));
+    const { getConfig, loadGitHubToken } = await import('../src/data/github-sync');
+    const failing = { get: async () => null, set: () => Promise.reject(new Error('x')), remove: async () => undefined };
+    await loadGitHubToken(failing);
+    expect(getConfig()?.token).toBe('t');
+    expect(JSON.parse(localStorage.getItem('tallylift.github') ?? '{}').token).toBe('t');
+  });
+
+  it('is not connected when the store cannot be read and holds no old token', async () => {
+    localStorage.setItem(
+      'tallylift.github',
+      JSON.stringify({ state: { config: { owner: 'o', repo: 'r' } }, version: 2 }),
+    );
+    const { getConfig, loadGitHubToken } = await import('../src/data/github-sync');
+    const failing = {
+      get: () => Promise.reject(new Error('x')),
+      set: async () => undefined,
+      remove: async () => undefined,
+    };
+    await loadGitHubToken(failing);
+    expect(getConfig()).toBeNull();
+  });
+
+  it('forgets the token on disconnect, deleting it from the store and leaving nothing under the key', async () => {
+    localStorage.setItem(
+      'tallylift.github',
+      JSON.stringify({ state: { config: { ...config, token: undefined } }, version: 2 }),
+    );
+    localStorage.setItem(TOKEN_SLOT, 't');
+    const { disconnect, getConfig, loadGitHubToken } = await import('../src/data/github-sync');
+    await loadGitHubToken();
+    expect(getConfig()?.token).toBe('t');
+    await disconnect();
     expect(getConfig()).toBeNull();
     expect(localStorage.getItem('tallylift.github')).toBeNull();
+    expect(localStorage.getItem(TOKEN_SLOT)).toBeNull();
   });
 });

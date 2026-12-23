@@ -102,8 +102,9 @@ export function useSyncState({ dir, onChanged, changeFolder, back }: SyncOptions
   const deleteCopy = React.useCallback((file: string) => void attempt(async () => fs?.deleteCopy(file)), [attempt, fs]);
   const confirmDisconnect = React.useCallback(() => {
     setConfirming(false);
-    disconnect();
-    changeFolder();
+    setFailure(null);
+    // Stay on the screen when the secret store can't delete the token, so the person can try again.
+    disconnect().then(changeFolder, () => setFailure(strings.failed));
   }, [changeFolder]);
   return {
     connected,
