@@ -11,7 +11,7 @@ export interface TextFieldViewProps<TValues extends FieldValues> extends FieldVi
   type: 'text' | 'password' | undefined;
   /** Help under the field, such as where to get a token. */
   hint: FieldProps['hint'];
-  /** Something to type exactly, such as a repository or a token: no capitals, correction or spell check. */
+  /** Something to type exactly, such as a repository name: no capitals, correction or spell check. */
   literal: boolean | undefined;
 }
 

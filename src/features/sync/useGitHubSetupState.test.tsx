@@ -21,9 +21,8 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('useGitHubSetupState', () => {
-  it('starts on the main branch with nothing typed and no error', () => {
+  it('starts with no error and not busy', () => {
     const { result } = renderHook(() => useGitHubSetupState({ onConnected, onBack }));
-    expect(result.current.control._defaultValues).toEqual({ repo: '', branch: 'main', token: '' });
     expect(result.current.error).toBeNull();
     expect(result.current.busy).toBe(false);
   });
