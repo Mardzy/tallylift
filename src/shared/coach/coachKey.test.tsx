@@ -1,0 +1,70 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { DEFAULT_MODEL } from '../../../lib/agent/client';
+import { getSecretStore } from '../secrets';
+import { loadCoachKey, removeKey, saveKey } from './coachKey';
+import { COACH_KEY, getApiKey, keepLegacyKey, toCoachState, useCoachStore } from './useCoachStore';
+
+beforeEach(async () => {
+  localStorage.clear();
+  keepLegacyKey(true);
+  useCoachStore.setState({ ...toCoachState(null), keyStatus: 'loading', returnTo: null });
+  await getSecretStore().remove('anthropicKey');
+});
+
+describe('the coach key', () => {
+  it('reads the key from the secret store, not from the coach settings', async () => {
+    await getSecretStore().set('anthropicKey', 'sk-ant-kept');
+    localStorage.setItem(COACH_KEY, JSON.stringify({ state: { model: 'bad' }, version: 1 }));
+    await useCoachStore.persist.rehydrate();
+    expect(getApiKey()).toBeNull();
+    await loadCoachKey();
+    expect(getApiKey()).toBe('sk-ant-kept');
+    expect(useCoachStore.getState()).toMatchObject({ keyStatus: 'ready', model: DEFAULT_MODEL });
+  });
+
+  it('moves a key an older build left in the coach settings into the secret store and removes it there', async () => {
+    localStorage.setItem(
+      COACH_KEY,
+      JSON.stringify({ state: { apiKey: 'sk-ant-old', model: 'claude-haiku-5-5', aboutSeen: true }, version: 1 }),
+    );
+    await useCoachStore.persist.rehydrate();
+    expect(getApiKey()).toBeNull();
+    await loadCoachKey();
+    expect(getApiKey()).toBe('sk-ant-old');
+    expect(await getSecretStore().get('anthropicKey')).toBe('sk-ant-old');
+    expect(localStorage.getItem(COACH_KEY)).not.toContain('sk-ant-old');
+    expect(JSON.parse(localStorage.getItem(COACH_KEY)!).state).toEqual({ model: 'claude-haiku-5-5', aboutSeen: true });
+  });
+
+  it('prefers a key already in the secret store over an old one', async () => {
+    await getSecretStore().set('anthropicKey', 'sk-ant-new');
+    localStorage.setItem(COACH_KEY, JSON.stringify({ state: { apiKey: 'sk-ant-old' }, version: 1 }));
+    await loadCoachKey();
+    expect(getApiKey()).toBe('sk-ant-new');
+    expect(localStorage.getItem(COACH_KEY)).not.toContain('sk-ant-old');
+  });
+
+  it('deletes the key from the secret store when it is removed', async () => {
+    await saveKey('sk-ant-one');
+    await removeKey();
+    expect(await getSecretStore().get('anthropicKey')).toBeNull();
+  });
+
+  it('keeps an old key in localStorage through other changes until it has moved', async () => {
+    localStorage.setItem(COACH_KEY, JSON.stringify({ state: { apiKey: 'sk-ant-old' }, version: 1 }));
+    useCoachStore.setState({ aboutSeen: true });
+    expect(localStorage.getItem(COACH_KEY)).toContain('sk-ant-old');
+    await loadCoachKey();
+    useCoachStore.setState({ aboutSeen: false });
+    expect(localStorage.getItem(COACH_KEY)).not.toContain('sk-ant-old');
+  });
+
+  it('leaves an old key where it was, and says so, when the secret store fails', async () => {
+    localStorage.setItem(COACH_KEY, JSON.stringify({ state: { apiKey: 'sk-ant-old' }, version: 1 }));
+    const get = vi.spyOn(getSecretStore(), 'get').mockRejectedValue(new Error('locked'));
+    await loadCoachKey();
+    get.mockRestore();
+    expect(useCoachStore.getState().keyStatus).toBe('error');
+    expect(localStorage.getItem(COACH_KEY)).toContain('sk-ant-old');
+  });
+});

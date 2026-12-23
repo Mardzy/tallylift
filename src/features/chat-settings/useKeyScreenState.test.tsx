@@ -1,7 +1,9 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChatClientError, checkApiKey } from '../../../lib/agent/client';
-import { getApiKey, OPEN_COACH_EVENT, saveKey, setReturnTo, toCoachState, useCoachStore } from '../../shared/coach';
+import { getApiKey, OPEN_COACH_EVENT, setReturnTo, toCoachState, useCoachStore } from '../../shared/coach';
+import { getSecretStore } from '../../shared/secrets';
+import { strings } from './strings';
 import { useKeyScreenState } from './useKeyScreenState';
 
 vi.mock('../../../lib/agent/client', async importOriginal => ({
@@ -115,8 +117,18 @@ describe('useKeyScreenState', () => {
     window.removeEventListener(OPEN_COACH_EVENT, opened);
   });
 
+  it('says so, and does not leave, when a good key could not be saved on the device', async () => {
+    check.mockResolvedValue(undefined);
+    const set = vi.spyOn(getSecretStore(), 'set').mockRejectedValue(new Error('locked'));
+    const { result } = await typeAndSubmit('sk-ant-good');
+    await waitFor(() => expect(result.current.status).toBe('save_failed'));
+    expect(result.current.error).toBe(strings.saveFailed);
+    expect(getApiKey()).toBeNull();
+    set.mockRestore();
+  });
+
   it('says Replace when a key is already saved', async () => {
-    saveKey('sk-ant-old');
+    useCoachStore.setState({ apiKey: 'sk-ant-old' });
     check.mockResolvedValue(undefined);
     const { result } = await typeAndSubmit('sk-ant-new');
     expect(result.current.replacing).toBe(true);

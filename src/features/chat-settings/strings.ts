@@ -39,6 +39,8 @@ export const strings = {
   removeCancel: 'Cancel',
   removeConfirm: 'Remove key',
   removedToast: 'Key removed from this device',
+  removeFailedToast: 'Could not remove the key from this device. Try again.',
+  saveFailed: 'The key is good but could not be saved on this device. Try again.',
 
   modelName: (model: ModelId) => MODEL_NAMES[model],
   modelHint: (model: ModelId) => MODEL_HINTS[model],

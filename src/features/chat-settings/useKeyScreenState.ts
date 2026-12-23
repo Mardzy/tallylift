@@ -5,7 +5,7 @@ import { useSettings } from '../../shared/settings';
 import { showToast } from '../../toast';
 import { strings } from './strings';
 
-export type KeyStatus = 'idle' | 'checking' | 'bad_key' | 'offline' | 'other';
+export type KeyStatus = 'idle' | 'checking' | 'bad_key' | 'offline' | 'other' | 'save_failed';
 
 export interface KeyScreenState {
   /** A key is already saved, so this is Replace and a good check says "Key replaced". */
@@ -24,6 +24,7 @@ const ERRORS: Partial<Record<KeyStatus, string>> = {
   bad_key: strings.badKey,
   offline: strings.offline,
   other: strings.otherError,
+  save_failed: strings.saveFailed,
 };
 
 /** One cheap call checks the key; only a key Anthropic accepted is saved. */
@@ -51,12 +52,16 @@ export function useKeyScreenState(): KeyScreenState {
       () => {
         if (controller.signal.aborted) return;
         abortRef.current = null;
-        saveKey(key);
-        const { returnTo, reopenChat } = useCoachStore.getState();
-        setReturnTo(null);
-        showToast(replacing ? strings.replacedToast : strings.savedToast);
-        location.hash = returnTo ?? '#/more/coach';
-        if (reopenChat) requestOpenCoach(null);
+        saveKey(key).then(
+          () => {
+            const { returnTo, reopenChat } = useCoachStore.getState();
+            setReturnTo(null);
+            showToast(replacing ? strings.replacedToast : strings.savedToast);
+            location.hash = returnTo ?? '#/more/coach';
+            if (reopenChat) requestOpenCoach(null);
+          },
+          () => setStatus('save_failed'),
+        );
       },
       (error: unknown) => {
         if (controller.signal.aborted) return;

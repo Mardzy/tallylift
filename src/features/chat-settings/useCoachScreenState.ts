@@ -30,9 +30,11 @@ export function useCoachScreenState(): CoachScreenState {
     if (picked) setModel(picked);
   }, []);
   const remove = React.useCallback(() => {
-    removeKey();
+    removeKey().then(
+      () => showToast(strings.removedToast),
+      () => showToast(strings.removeFailedToast),
+    );
     setConfirmOpen(false);
-    showToast(strings.removedToast);
   }, []);
   const hasKey = apiKey !== null;
   return {

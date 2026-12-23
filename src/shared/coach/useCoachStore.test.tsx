@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_MODEL } from '../../../lib/agent/client';
+import { removeKey, saveKey } from './coachKey';
+import { getSecretStore } from '../secrets';
 import {
   COACH_KEY,
   getApiKey,
   keyEnding,
   markAboutSeen,
-  removeKey,
-  saveKey,
   setModel,
   setReturnTo,
   toCoachState,
@@ -34,23 +34,24 @@ describe('toCoachState', () => {
 });
 
 describe('the coach store', () => {
-  it('saves, replaces and removes the key, and keeps the model and About flag through a removal', () => {
-    saveKey(' sk-ant-one ');
+  it('saves, replaces and removes the key, and keeps the model and About flag through a removal', async () => {
+    await saveKey(' sk-ant-one ');
     expect(getApiKey()).toBe('sk-ant-one');
     setModel('claude-sonnet-5-5');
     markAboutSeen();
-    saveKey('sk-ant-two');
+    await saveKey('sk-ant-two');
     expect(getApiKey()).toBe('sk-ant-two');
-    removeKey();
+    await removeKey();
     expect(getApiKey()).toBeNull();
     expect(useCoachStore.getState()).toMatchObject({ model: 'claude-sonnet-5-5', aboutSeen: true });
   });
 
-  it('persists the key, model and About flag on the device, but not where to return to', () => {
-    saveKey('sk-ant-one');
+  it('persists the model and About flag on the device, but not the key or where to return to', async () => {
+    await saveKey('sk-ant-one');
     setReturnTo('#/today');
     const saved = JSON.parse(localStorage.getItem(COACH_KEY)!) as { state: Record<string, unknown> };
-    expect(saved.state).toEqual({ apiKey: 'sk-ant-one', model: DEFAULT_MODEL, aboutSeen: false });
+    expect(saved.state).toEqual({ model: DEFAULT_MODEL, aboutSeen: false });
+    expect(await getSecretStore().get('anthropicKey')).toBe('sk-ant-one');
   });
 
   it('remembers where to return to and whether the chat reopens there, until it is cleared', () => {
@@ -58,13 +59,6 @@ describe('the coach store', () => {
     expect(useCoachStore.getState()).toMatchObject({ returnTo: '#/today', reopenChat: true });
     setReturnTo(null);
     expect(useCoachStore.getState()).toMatchObject({ returnTo: null, reopenChat: false });
-  });
-
-  it('reads the key back after a reload', async () => {
-    localStorage.setItem(COACH_KEY, JSON.stringify({ state: { apiKey: 'sk-ant-kept', model: 'bad' }, version: 1 }));
-    await useCoachStore.persist.rehydrate();
-    expect(getApiKey()).toBe('sk-ant-kept');
-    expect(useCoachStore.getState().model).toBe(DEFAULT_MODEL);
   });
 });
 
