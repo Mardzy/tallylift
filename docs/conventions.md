@@ -5,8 +5,7 @@ gives the reasons and examples. It follows [Fluent UI v9](https://github.com/mic
 own conventions, adapted for an app instead of a published library. The cleanup that moves the old code to this shape
 is epic [#41](https://github.com/Mardzy/tallylift/issues/41).
 
-**These conventions beat existing code.** Files outside `src/app`, `src/ui`, `src/shared` and `src/features` are legacy
-waiting to be replaced. Don't copy their patterns, even in a small fix.
+**These conventions beat existing code.** Follow them even where older code does not; fix older code you touch to match.
 
 ## Folders
 
@@ -221,8 +220,7 @@ Three rules. Each says why and where the code already follows it.
 ## Guard rails
 
 Every Code rule ([AGENTS.md](../AGENTS.md#code-rules)) and convention on this page that a tool can check, and what
-checks it. Lint rules apply to `src/app`, `src/ui`, `src/shared` and `src/features` (legacy files are quarantined in
-[`eslint.config.js`](../eslint.config.js)); a report names the rule, and the `tallylift/*` rules are in
+checks it. Lint rules apply to `src/app`, `src/ui`, `src/shared` and `src/features` in full, and the general ones to every other file ([`eslint.config.js`](../eslint.config.js)); a report names the rule, and the `tallylift/*` rules are in
 [`eslint-rules/tallylift.js`](../eslint-rules/tallylift.js). [`test/code-rules.test.ts`](../test/code-rules.test.ts)
 feeds each lint rule below code that breaks it, so a rule that stops firing fails `pnpm test`.
 
