@@ -30,6 +30,7 @@ export function useTrainProgressState(date: string | null, rows: SessionRow[]) {
   if (progress.date !== date) {
     setProgress(load(date));
     setEditing(null);
+    setRevealing(null);
   }
   const { manual, selected } = progress;
 
