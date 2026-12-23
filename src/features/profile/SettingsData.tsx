@@ -28,20 +28,6 @@ export function SettingsData({ sync }: { sync?: React.ReactNode }) {
           <MessageBarBody>{failure}</MessageBarBody>
         </MessageBar>
       )}
-      {exportNote && (
-        <MessageBar intent="warning">
-          <MessageBarBody>{exportNote}</MessageBarBody>
-        </MessageBar>
-      )}
-      <ListGroup>
-        <ListRow
-          title={text.exportRow}
-          secondary={text.exportHint}
-          onClick={startExport}
-          disabled={exporting}
-          mirrored={mirrored}
-        />
-      </ListGroup>
       {sync}
       {!sync && sampleData && (
         <>
@@ -62,6 +48,20 @@ export function SettingsData({ sync }: { sync?: React.ReactNode }) {
           </div>
         </>
       )}
+      {exportNote && (
+        <MessageBar intent="warning">
+          <MessageBarBody>{exportNote}</MessageBarBody>
+        </MessageBar>
+      )}
+      <ListGroup>
+        <ListRow
+          title={text.exportRow}
+          secondary={text.exportHint}
+          onClick={startExport}
+          disabled={exporting}
+          mirrored={mirrored}
+        />
+      </ListGroup>
     </section>
   );
 }

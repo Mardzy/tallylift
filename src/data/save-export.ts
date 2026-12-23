@@ -2,7 +2,7 @@
 // screen on Android (both through the dialog plugin, written with the fs plugin), a download in the browser demo.
 import { isTauri } from '@tauri-apps/api/core';
 import { save } from '@tauri-apps/plugin-dialog';
-import { writeFile } from '@tauri-apps/plugin-fs';
+import { remove, writeFile } from '@tauri-apps/plugin-fs';
 import type { SkippedFile } from '../../lib/export-zip';
 
 /** What an export left behind: the file name it was saved as, and the files it had to leave out. */
@@ -17,7 +17,7 @@ function download(name: string, bytes: Uint8Array): void {
   link.href = url;
   link.download = name;
   link.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
 /** Saves `bytes` as `name`; false when the person closed the save screen without choosing a place. */
@@ -28,6 +28,12 @@ export async function saveExportFile(name: string, bytes: Uint8Array): Promise<b
   }
   const path = await save({ defaultPath: name, filters: [{ name: 'Zip', extensions: ['zip'] }] });
   if (!path) return false;
-  await writeFile(path, bytes);
+  try {
+    await writeFile(path, bytes);
+  } catch (error) {
+    // The save screen has already made an empty file at `path`: take it away rather than leave a broken zip.
+    await remove(path).catch(() => undefined);
+    throw error;
+  }
   return true;
 }

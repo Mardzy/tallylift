@@ -3,7 +3,7 @@ import { saveExportFile } from './save-export';
 
 const tauri = vi.hoisted(() => ({ isTauri: vi.fn(() => true) }));
 const dialog = vi.hoisted(() => ({ save: vi.fn() }));
-const fs = vi.hoisted(() => ({ writeFile: vi.fn() }));
+const fs = vi.hoisted(() => ({ writeFile: vi.fn(), remove: vi.fn() }));
 vi.mock('@tauri-apps/api/core', () => tauri);
 vi.mock('@tauri-apps/plugin-dialog', () => dialog);
 vi.mock('@tauri-apps/plugin-fs', () => fs);
@@ -27,6 +27,14 @@ describe('saveExportFile', () => {
     dialog.save.mockResolvedValue(null);
     expect(await saveExportFile('a.zip', bytes)).toBe(false);
     expect(fs.writeFile).not.toHaveBeenCalled();
+  });
+
+  it('removes the empty file the save screen made when writing fails, and still reports the failure', async () => {
+    dialog.save.mockResolvedValue('content://docs/a.zip');
+    fs.writeFile.mockRejectedValue(new Error('disk full'));
+    fs.remove.mockResolvedValue(undefined);
+    await expect(saveExportFile('a.zip', bytes)).rejects.toThrow('disk full');
+    expect(fs.remove).toHaveBeenCalledWith('content://docs/a.zip');
   });
 
   it('downloads the file in the browser', async () => {
