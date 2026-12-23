@@ -204,6 +204,11 @@ export const deleteStrings = {
   many: ({ count }: { count: number }) => `Make ${count} changes, with deletes?`,
 };
 
+/** A link button in an answer (#173): the label is the model's, the name adds where it goes. */
+export const answerLinkStrings = {
+  named: ({ label }: { label: string }) => `${label}, opens a screen`,
+};
+
 /** The session diff card and the rotation card (#179): the confirm card with − and + lines for a change to the split. */
 export const editStrings = {
   changed: 'This changed since the card was shown. Check it, then Apply again.',

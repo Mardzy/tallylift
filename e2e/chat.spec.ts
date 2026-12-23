@@ -1047,6 +1047,55 @@ test.describe('AI coach split card', { tag: '@chat' }, () => {
   });
 });
 
+test.describe('AI coach answer links', { tag: '@chat' }, () => {
+  const ANSWER = 'You benched 80 for 8 that day. [Open Wed 16 Dec](#/results/2026-12-16)';
+
+  test('on a phone a link closes the sheet and opens that day', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.clock.setFixedTime(new Date(`${DAY}T18:00:00`));
+    await mockChat(page, [{ text: ANSWER }]);
+    await openChat(page);
+    await send(page, 'what did I bench on Wednesday');
+    await page.getByRole('log').getByRole('button', { name: 'Open Wed 16 Dec' }).click();
+    await expect(page).toHaveURL(/#\/history\/2026-12-16$/);
+    await expect(page.getByRole('dialog', { name: 'AI coach' })).toBeHidden();
+  });
+
+  test('at 820 px the panel stays open', async ({ page }) => {
+    await page.setViewportSize({ width: 820, height: 900 });
+    await page.clock.setFixedTime(new Date(`${DAY}T18:00:00`));
+    await mockChat(page, [{ text: ANSWER }]);
+    await openChat(page);
+    await send(page, 'what did I bench on Wednesday');
+    await page.getByRole('log').getByRole('button', { name: 'Open Wed 16 Dec' }).click();
+    await expect(page).toHaveURL(/#\/history\/2026-12-16$/);
+    await expect(page.getByRole('log')).toBeVisible();
+  });
+
+  test('a long label wraps inside the sheet at 360 px', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    const label = 'Open the Wednesday session where the bench press went really well and the log notes ran long';
+    await mockChat(page, [{ text: `Here. [${label}](#/results/2026-12-16)` }]);
+    await openChat(page);
+    await send(page, 'where');
+    const button = page.getByRole('log').getByRole('button', { name: `${label}, opens a screen` });
+    await expect(button).toBeVisible();
+    const box = (await button.boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(360);
+    expect(box.height).toBeGreaterThan(48);
+  });
+
+  test('an external link shows only its label', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await mockChat(page, [{ text: 'See [this page](https://example.com).' }]);
+    await openChat(page);
+    await send(page, 'link me');
+    await expect(page.getByRole('log').getByText('See this page.')).toBeVisible();
+    await expect(page.getByRole('log').getByRole('link')).toHaveCount(0);
+    await expect(page.getByRole('log').getByRole('button', { name: 'this page' })).toHaveCount(0);
+  });
+});
+
 // The session diff card and the rotation card (#179).
 /** The active split's program.md as written to the browser demo's files. */
 const programFile = (page: Page) =>
