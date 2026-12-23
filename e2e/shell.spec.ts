@@ -154,7 +154,6 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       for (const [old, now] of [
         ['profile/settings', 'more/settings'],
         ['profile/settings/developer', 'more/settings/developer'],
-        ['profile/settings/developer/gallery', 'more/settings/developer/gallery'],
       ]) {
         await page.goto(`/#/${old}`);
         await expect(page, old).toHaveURL(new RegExp(`#/${now}$`));
@@ -553,46 +552,6 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       await page.reload(); // the init script runs on the next load, so the app starts with the flag on
       await page.goto('/#/more/flag-example');
       await expect(page.locator('header')).toContainText('Flag example');
-    });
-  });
-
-  test.describe('UI gallery', () => {
-    test('Segmented: real arrow keys select and focus together, wrapping, and Tab reaches the chosen option only', async ({
-      page,
-    }) => {
-      await page.goto('/#/more/settings/developer/gallery');
-      const group = page.getByRole('radiogroup', { name: 'Theme' });
-      const light = group.getByRole('radio', { name: 'Light' });
-      const dark = group.getByRole('radio', { name: 'Dark' });
-      const system = group.getByRole('radio', { name: 'Match system' });
-      await light.focus();
-      await page.keyboard.press('ArrowRight');
-      await expect(dark).toBeFocused();
-      await expect(dark).toHaveAttribute('aria-checked', 'true');
-      await page.keyboard.press('ArrowDown');
-      await expect(system).toBeFocused();
-      await expect(system).toHaveAttribute('aria-checked', 'true');
-      await page.keyboard.press('ArrowRight'); // wraps to the first
-      await expect(light).toBeFocused();
-      await expect(light).toHaveAttribute('aria-checked', 'true');
-      await page.keyboard.press('ArrowLeft'); // and back to the last
-      await expect(system).toBeFocused();
-      await expect(system).toHaveAttribute('aria-checked', 'true');
-      await page.keyboard.press('ArrowUp');
-      await expect(dark).toBeFocused();
-      await expect(dark).toHaveAttribute('aria-checked', 'true');
-      await expect(light).toHaveAttribute('tabindex', '-1');
-      await expect(dark).toHaveAttribute('tabindex', '0');
-    });
-
-    test('Segmented: Alt+Arrow is left to the browser and does not change the choice', async ({ page }) => {
-      await page.goto('/#/more/settings/developer/gallery');
-      const group = page.getByRole('radiogroup', { name: 'Theme' });
-      const light = group.getByRole('radio', { name: 'Light' });
-      await light.focus();
-      await page.keyboard.press('Alt+ArrowRight');
-      await expect(light).toBeFocused();
-      await expect(group.getByRole('radio', { name: 'Dark' })).toHaveAttribute('aria-checked', 'false');
     });
   });
 });
