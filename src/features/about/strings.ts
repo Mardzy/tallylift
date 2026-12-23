@@ -27,11 +27,11 @@ export const privacy = {
   sections: {
     files: {
       heading: 'Your data stays in files',
-      text: 'Your workouts, splits and measurements are plain files on your device, or in the folder you pick. Nothing is sent anywhere unless you turn on one of the two features below.',
+      text: 'Your workouts, splits and measurements are plain files on your device, or in the folder you pick. Nothing is sent anywhere unless you turn on one of the two features below, or tap Check for updates, which only asks GitHub for the list of releases.',
     },
     github: {
       heading: 'GitHub sync',
-      text: 'If you turn on GitHub sync, TallyLift sends your training files to the GitHub repository you choose, and reads them back from it. It talks to nobody else.',
+      text: 'If you turn on GitHub sync, TallyLift sends your training files to the GitHub repository you choose, and reads them back from it. Apart from that update check, it talks to nobody else.',
     },
     coach: {
       heading: 'AI coach',

@@ -3,7 +3,7 @@ import { APP_VERSION } from '../../shared/version';
 import { checkForUpdate, UpdateCheckError, type UpdateErrorCode, type UpdateResult } from '../../../lib/releases';
 
 export interface UpdateCheck {
-  /** Look up the newest release. */
+  /** Look up the newest release. Ignored while a check is already running. */
   check: () => void;
   checking: boolean;
   /** The last answer, or null before the first check or after a failure. */
@@ -23,7 +23,9 @@ export function useUpdateCheck(): UpdateCheck {
   });
   const failure = query.isError ? (query.error instanceof UpdateCheckError ? query.error.code : 'failed') : null;
   return {
-    check: () => void query.refetch(),
+    check: () => {
+      if (!query.isFetching) void query.refetch();
+    },
     checking: query.isFetching,
     result: query.isFetching || failure ? null : (query.data ?? null),
     error: query.isFetching ? null : failure,
