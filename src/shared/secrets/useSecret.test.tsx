@@ -51,3 +51,18 @@ describe('useSecret', () => {
     expect(result.current.value).toBeNull();
   });
 });
+
+describe('useSecret races', () => {
+  it('keeps a value saved while the first read is still in flight', async () => {
+    let finishRead: (value: string | null) => void = () => undefined;
+    const slow: SecretStore = {
+      get: () => new Promise(resolve => (finishRead = resolve)),
+      set: vi.fn().mockResolvedValue(undefined),
+      remove: vi.fn().mockResolvedValue(undefined),
+    };
+    const { result } = renderHook(() => useSecret('githubToken', slow), { wrapper });
+    await act(() => result.current.save('ghp_new'));
+    await act(async () => finishRead('ghp_old'));
+    await waitFor(() => expect(result.current.value).toBe('ghp_new'));
+  });
+});

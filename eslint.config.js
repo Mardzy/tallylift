@@ -32,7 +32,7 @@ const STORE_FILES = [
   'src/shared/flags/useFlagsStore.ts',
   'src/shared/storage/**',
   // Secrets: localStorage only in the browser build's fallback store (#314).
-  'src/shared/secrets/**',
+  'src/shared/secrets/browserSecretStore.ts',
   // App foundation (#101): the stores legacy screens read through src/settings.ts, src/Onboarding.tsx and src/data/github-sync.ts.
   'src/shared/settings/useSettingsStore.ts',
   'src/shared/onboarding/useOnboardingStore.ts',
