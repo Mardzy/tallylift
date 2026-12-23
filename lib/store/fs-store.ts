@@ -7,6 +7,7 @@
 //
 // Same layout as the coach plugin's data folder, so a folder works in both. The store only talks
 // to `DataFs`, so a cloud folder or GitHub store can be added later without touching the app.
+import { addActivityToLog, removeActivityFromLog, type ActivityInput } from '../cardio.ts';
 import { addSetToLog, isEmptyDay, setAt, swapPlan, updateSetInLog, type SetChange } from '../log-set.ts';
 import { applyAliases, parseAliases, parseLog } from '../parse-log.ts';
 import { parseReview } from '../parse-review.ts';
@@ -47,6 +48,13 @@ export interface WritableStore extends TrainingStore {
     change: SetChange | null,
     expected?: SetChange,
   ): Promise<string>;
+  /** Add an activity to a day's `## Cardio`, creating the section or the day. Returns the new file text. */
+  appendActivity(athlete: string, date: string, activity: ActivityInput): Promise<string>;
+  /**
+   * Delete the Nth activity of a day. Returns the new file text ("" when the day was left with nothing and its
+   * file was removed) and the line removed, so the delete can be undone with `appendActivity`.
+   */
+  removeActivity(athlete: string, date: string, index: number): Promise<{ text: string; removed: string }>;
   /** Create a planned day's log unless that day already has one. Returns whether it was created. */
   createDay(athlete: string, date: string, text: string): Promise<boolean>;
   /** Put another session on a day, as long as no set has been logged on it. Only `session:` and `## Plan` change; cardio, notes and other front matter are kept. Returns whether it was done. */
@@ -329,6 +337,34 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
         // Only the app's own change counts as seen: a change made elsewhere is still news to the page.
         if (before === null || seen.get(path) === before) seen.set(path, after);
         return after;
+      });
+    },
+
+    async appendActivity(athlete, date, activity) {
+      if (!DATE.test(date)) throw new Error(`bad date "${date}"`);
+      const path = `${logDir(athlete)}/${date}.md`;
+      return serial(path, async () => {
+        const before = (await fs.exists(path)) ? await fs.readText(path) : null;
+        const after = addActivityToLog(before, date, activity);
+        await fs.mkdirp(logDir(athlete));
+        await fs.writeText(path, after);
+        if (before === null || seen.get(path) === before) seen.set(path, after);
+        return after;
+      });
+    },
+
+    async removeActivity(athlete, date, index) {
+      if (!DATE.test(date)) throw new Error(`bad date "${date}"`);
+      const path = `${logDir(athlete)}/${date}.md`;
+      return serial(path, async () => {
+        const { text, removed } = removeActivityFromLog(await fs.readText(path), index);
+        if (isEmptyDay(text)) {
+          await fs.remove(path);
+          seen.delete(path);
+          return { text: '', removed };
+        }
+        await write(path, text);
+        return { text, removed };
       });
     },
 

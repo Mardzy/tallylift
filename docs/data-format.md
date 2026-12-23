@@ -61,6 +61,10 @@ Train never writes a day just because it was opened: with nothing on today, it s
 writes the planned day only when you tap **Start**. "Do a different session" changes only `session:` and `## Plan`,
 and keeps the day's cardio, notes and other front matter.
 
+**Activities** (run, ride, spin, hockey) are lines under `## Cardio` in the same day log, in the coach's own format:
+`- Spin 45min — 520 kcal, hard class` (name, minutes, then an optional note; the app writes calories first in the
+note). A day with only activities has `session: Cardio`, `status: done` and no `## Actual`.
+
 **`program.md`**: `# Program: <split name>`, a description, `## Meta` (methodology, rotation), progression and deload
 rules, and `## Sessions` with one `### <session>` table per session (Exercise, Sets x Reps, Target RPE, Notes). See
 [`sample-data/athletes/sam/program.md`](../sample-data/athletes/sam/program.md).
