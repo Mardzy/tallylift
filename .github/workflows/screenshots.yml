@@ -111,10 +111,16 @@ jobs:
       # A push made with GITHUB_TOKEN doesn't start check.yml, so prove the new baselines are stable here.
       - name: Compare again with the new baselines
         run: pnpm exec playwright test --project="visual-$SIZE"
+      # Staged under <size>/ so the artifact keeps that folder: an upload of a single directory stores only its
+      # contents, and the commit job needs the size in the path whichever way the download lays them out.
+      - name: Stage the baselines under their size
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          cp -r "e2e/visual/__screenshots__/$SIZE" "$RUNNER_TEMP/out/$SIZE"
       - uses: actions/upload-artifact@v7
         with:
           name: baselines-${{ matrix.size }}
-          path: e2e/visual/__screenshots__/${{ matrix.size }}/
+          path: ${{ runner.temp }}/out/
           if-no-files-found: error
           retention-days: 3
 
@@ -141,6 +147,7 @@ jobs:
       - uses: actions/download-artifact@v7
         with:
           pattern: baselines-*
+          merge-multiple: true
           path: ${{ runner.temp }}/baselines
       - name: Commit new baselines to the scratch branch
         env:
@@ -161,13 +168,13 @@ jobs:
           case "$BRANCH" in screenshots/*) echo "::error::Branch $BRANCH is itself under screenshots/; rename it."; exit 1;; esac
           # Only PNG files are taken from the artifact (the update job runs the branch's code, so it could write anything).
           for s in $SIZES; do
-            if [ -n "$(find "$BASELINES/baselines-$s" ! -type d ! -name '*.png' -o -type l)" ]; then
-              echo "::error::baselines-$s holds something other than PNG files."
+            if [ -n "$(find "$BASELINES/$s" ! -type d ! -name '*.png' -o -type l)" ]; then
+              echo "::error::$s holds something other than PNG files."
               exit 1
             fi
             rm -rf "e2e/visual/__screenshots__/$s"
             mkdir -p "e2e/visual/__screenshots__/$s"
-            cp -r "$BASELINES/baselines-$s/." "e2e/visual/__screenshots__/$s/"
+            cp -r "$BASELINES/$s/." "e2e/visual/__screenshots__/$s/"
           done
           git config user.name "github-actions[bot]"
           git config user.email "41898729+github-actions[bot]@users.noreply.github.com"
