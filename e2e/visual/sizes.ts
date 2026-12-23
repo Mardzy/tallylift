@@ -1,5 +1,5 @@
 // Every form factor the visual test runs at. One Playwright project per size ("visual-<name>"), with its
-// baselines in e2e/visual/__screenshots__/<name>/. The "update screenshots" workflow reads the names from here; the
+// baselines in e2e/visual/__screenshots__/<name>/. The "update screenshots" workflow reads the names from here (scripts/screenshot-sizes.ts); the
 // visual job's matrix in .github/workflows/check.yml lists them by hand (test/visual-sizes.test.ts checks it matches).
 export const SIZES = {
   phone: { width: 360, height: 740 },
