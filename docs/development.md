@@ -102,4 +102,5 @@ into the branch. Don't push commits to a Dependabot branch (it stops rebasing it
 | [../src-tauri/README.md](../src-tauri/README.md) | Desktop and Android: run, troubleshoot, known risks |
 | [ci.md](ci.md) | CI checks, the command to run each locally, updating screenshots, branch protection |
 | [../CONTRIBUTING.md](../CONTRIBUTING.md) | Silos, issues, branches and what "done" means |
+| [install.md](install.md) | Install and update on Android: APK, Obtainium, what survives an update |
 | [releasing.md](releasing.md) | The one app version, `pnpm version:set`, the alpha version rule and Android `versionCode` |
