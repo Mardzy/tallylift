@@ -82,9 +82,9 @@ Entry, steps, branches and exit for each journey, as drawn in the prototype.
 
 | Journey | Issue | Entry | Steps | Branches | Exit |
 |---|---|---|---|---|---|
-| First run: sample data | #48 | Welcome | Start, Train, first set, profile card | Not now, Add details, Add bodyweight | Settings, Stop using sample data, back to Welcome |
-| First run: build my split | #48, #51 | Start | Builder: how to train, sessions, edit, check | Not sure or a popular split skips Sessions (3 steps); Save and exit leaves a draft | Train with the first-session hint, or Train with Continue / Discard draft |
-| First run: start empty | #48 | Start | Start empty | none | Train's empty state with Build my split |
+| First run: sample data | #48 | Welcome | Start, Train, first set, profile card. Stories (`flows-first-run-sample-data--`): `see-the-welcome`, `get-started`, `try-the-sample-data` | Not now, Add details, Add bodyweight | Settings, Stop using sample data, back to Welcome |
+| First run: build my split | #48, #51 | Start | Builder: how to train, sessions, edit, check. Stories (`flows-first-run-build-my-split--`): `see-the-welcome`, `get-started`, `open-the-builder`, `choose-full-body`, `remove-an-exercise`, `add-an-exercise`, `check-the-split`, `start-the-split` | Not sure or a popular split skips Sessions (3 steps); Save and exit leaves a draft | Train with the first-session hint, or Train with Continue / Discard draft |
+| First run: start empty | #48 | Start | Start empty. Stories (`flows-first-run-start-empty--`): `see-the-welcome`, `get-started`, `start-empty` | none | Train's empty state with Build my split |
 | First run: GitHub or a folder | #48, #55 | Start | Repo, branch, token; connecting. Stories (`flows-github-setup--`): `open-the-setup`, `a-token-is-refused`, `a-classic-token`, `connect-the-repository` | Classic token refused; desktop folder without coach plugin data | Train |
 | Log today's workout | #49 | Train | Inline entry, Log set, Undo, rest timer, AMRAP set 3, extra set, Next | Tap a logged set to edit or delete; Mark exercise done | Workout done, then Results |
 | Different session, one-off, past day | #49 | Train | Up next, session picker, `…` menu, Log a workout, week strip | Different session blocked once sets are logged | Results day, or back to Train |

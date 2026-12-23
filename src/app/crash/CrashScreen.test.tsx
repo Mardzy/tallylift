@@ -5,7 +5,16 @@ import { CrashScreen } from './CrashScreen';
 import { strings } from './strings';
 import { ISSUES_URL } from './useCrashScreenState';
 
-afterEach(cleanup);
+const tauri = vi.hoisted(() => ({ isTauri: vi.fn(() => false) }));
+vi.mock('@tauri-apps/api/core', () => tauri);
+const opener = vi.hoisted(() => ({ openUrl: vi.fn().mockResolvedValue(undefined) }));
+vi.mock('@tauri-apps/plugin-opener', () => opener);
+
+afterEach(() => {
+  cleanup();
+  tauri.isTauri.mockReturnValue(false);
+  vi.clearAllMocks();
+});
 
 const wrap = (error: Error) =>
   render(
@@ -21,6 +30,13 @@ describe('CrashScreen', () => {
     expect(screen.getByRole('button', { name: strings.reload })).toBeTruthy();
     expect(screen.getByRole('button', { name: strings.copy })).toBeTruthy();
     expect(screen.getByRole('link', { name: strings.report }).getAttribute('href')).toBe(ISSUES_URL);
+  });
+
+  it('opens Report a problem in the system browser in the app', () => {
+    tauri.isTauri.mockReturnValue(true);
+    wrap(new Error('boom'));
+    expect(fireEvent.click(screen.getByRole('link', { name: strings.report }))).toBe(false);
+    expect(opener.openUrl).toHaveBeenCalledWith(ISSUES_URL);
   });
 
   it('moves focus to the heading and lets the keyboard scroll the diagnostics', () => {

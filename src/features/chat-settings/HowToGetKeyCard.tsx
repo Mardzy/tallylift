@@ -1,6 +1,6 @@
 import { Caption1 } from '@fluentui/react-components';
 import { CoachCard } from './CoachCard';
-import { ExternalLink } from './ExternalLink';
+import { ExternalLink } from '../../shared/external-link';
 import { links } from './links';
 import { strings } from './strings';
 import { useCoachCardStyles } from './useCoachCardStyles.styles';

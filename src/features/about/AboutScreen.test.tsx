@@ -1,9 +1,14 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render as plainRender, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render as plainRender, screen } from '@testing-library/react';
 import type * as React from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import pkg from '../../../package.json';
 import { AboutScreen } from './AboutScreen';
+
+const tauri = vi.hoisted(() => ({ isTauri: vi.fn(() => true) }));
+vi.mock('@tauri-apps/api/core', () => tauri);
+const opener = vi.hoisted(() => ({ openUrl: vi.fn().mockResolvedValue(undefined) }));
+vi.mock('@tauri-apps/plugin-opener', () => opener);
 
 afterEach(cleanup);
 
@@ -22,10 +27,13 @@ describe('AboutScreen', () => {
     expect(screen.queryByRole('link', { name: 'Back' })).toBeNull();
   });
 
-  it('shows the credits, with the inspiration as a link', () => {
+  it('shows the credits, with the inspiration opening in the system browser', () => {
     render(<AboutScreen back={null} />);
     expect(screen.getByRole('region', { name: 'Credits' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: /Inspired by/ })).toBeTruthy();
+    const row = screen.getByRole('button', { name: /Inspired by/ });
+    expect(row.getAttribute('title')).toBe('Opens in your browser');
+    fireEvent.click(row);
+    expect(opener.openUrl).toHaveBeenCalledWith('https://www.instagram.com/pathradecha/');
     expect(screen.getByText(/A training log that keeps your data in plain files/)).toBeTruthy();
   });
 

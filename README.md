@@ -63,6 +63,10 @@ This text is also in the app, under More > About > Health and safety.
 
 **Your data.** Your training data stays in files you control (on your device or in your own GitHub repository). You're responsible for keeping a backup.
 
+## Licence
+
+TallyLift is released under the [MIT licence](LICENSE).
+
 ---
 
 Building or contributing? See [docs/development.md](docs/development.md). The [component and design docs](https://mardzy.github.io/tallylift/) are published daily (the link works after the first publish).
