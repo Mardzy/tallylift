@@ -26,13 +26,13 @@ describe('FlagsScreen', () => {
     fireEvent.click(flag);
     expect(isFlagOn('flagExample')).toBe(true);
     expect((flag as HTMLInputElement).checked).toBe(true);
-    fireEvent.click(screen.getByRole('button', { name: 'Reset all to defaults' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Reset\ all\ to\ defaults/ }));
     expect(isFlagOn('flagExample')).toBe(false);
   });
 
   it('links to the UI gallery', () => {
     renderScreen();
-    expect(screen.getByRole('link', { name: 'UI gallery' }).getAttribute('href')).toBe(
+    expect(screen.getByRole('link', { name: /^UI\ gallery/ }).getAttribute('href')).toBe(
       '#/more/settings/developer/gallery',
     );
   });

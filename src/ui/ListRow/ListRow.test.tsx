@@ -16,17 +16,16 @@ const row = (props: ListRowProps) =>
   );
 
 describe('ListRow', () => {
-  it('with an href is a link named by its title, with a chevron', () => {
+  it('with an href is a link named by its whole text, with a chevron', () => {
     const { container } = row({ title: 'Splits', secondary: 'Your rotation', href: '#/splits' });
-    const link = screen.getByRole('link', { name: 'Splits' });
+    const link = screen.getByRole('link', { name: /^Splits.*Your rotation/ });
     expect(link.getAttribute('href')).toBe('#/splits');
-    expect(link.getAttribute('aria-describedby')).not.toBeNull();
     expect(container.querySelector('svg')).not.toBeNull();
   });
 
   it('marks the open row with aria-current', () => {
     row({ title: 'Splits', href: '#/splits', current: true });
-    expect(screen.getByRole('link', { name: 'Splits' }).getAttribute('aria-current')).toBe('page');
+    expect(screen.getByRole('link', { name: /^Splits/ }).getAttribute('aria-current')).toBe('page');
   });
 
   it('without an href is plain content with no link and no chevron', () => {
@@ -59,11 +58,10 @@ describe('ListRow', () => {
     expect(mirrored).not.toBe(normal);
   });
 
-  it('with an onClick is a button named by its title, with a chevron, that does its thing when pressed', () => {
+  it('with an onClick is a button named by its whole text, with a chevron, that does its thing when pressed', () => {
     const onClick = vi.fn();
     const { container } = row({ title: 'Build my split', secondary: 'Set up your own', onClick });
-    const button = screen.getByRole('button', { name: 'Build my split' });
-    expect(button.getAttribute('aria-describedby')).not.toBeNull();
+    const button = screen.getByRole('button', { name: /^Build my split.*Set up your own/ });
     expect(container.querySelector('svg')).not.toBeNull();
     fireEvent.click(button);
     expect(onClick).toHaveBeenCalledTimes(1);
@@ -72,7 +70,7 @@ describe('ListRow', () => {
   it('with onClick and disabled is a disabled button, still read out with its text, and no chevron', () => {
     const onClick = vi.fn();
     const { container } = row({ title: 'Import', secondary: 'Coming soon.', onClick, disabled: true });
-    const button = screen.getByRole('button', { name: 'Import' });
+    const button = screen.getByRole('button', { name: /^Import/ });
     expect((button as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText('Coming soon.')).toBeTruthy();
     expect(container.querySelector('svg')).toBeNull();

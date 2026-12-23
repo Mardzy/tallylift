@@ -29,8 +29,8 @@ describe('SplitsScreen', () => {
   it('is titled Splits, with Add session and a Back to More', async () => {
     show();
     expect(screen.getByRole('heading', { level: 1, name: 'Splits' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Add session' }).getAttribute('href')).toBe('#/splits/new');
-    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('#/more');
+    expect(screen.getByRole('link', { name: /^Add\ session/ }).getAttribute('href')).toBe('#/splits/new');
+    expect(screen.getByRole('link', { name: /^Back/ }).getAttribute('href')).toBe('#/more');
     await screen.findByRole('region', { name: 'Split' });
   });
 
@@ -40,12 +40,16 @@ describe('SplitsScreen', () => {
     expect(within(region).getByText('Two days')).toBeTruthy();
     expect(within(region).getByText('Pull then push.')).toBeTruthy();
     expect(within(region).getByText('Pull A → Push A')).toBeTruthy();
-    expect(within(region).getByRole('link', { name: 'Edit split' }).getAttribute('href')).toBe('#/splits/~edit');
+    expect(
+      within(region)
+        .getByRole('link', { name: /^Edit\ split/ })
+        .getAttribute('href'),
+    ).toBe('#/splits/~edit');
   });
 
   it('lists each session as a link with its exercises and count', async () => {
     show();
-    const link = await screen.findByRole('link', { name: 'Pull A' });
+    const link = await screen.findByRole('link', { name: /^Pull A/ });
     expect(link.getAttribute('href')).toBe('#/splits/Pull%20A');
     expect(link.textContent).toContain('Cable Curl');
     expect(link.textContent).toContain('1 exercise');
@@ -53,8 +57,8 @@ describe('SplitsScreen', () => {
 
   it('offers the builder and the popular splits', async () => {
     show();
-    expect((await screen.findByRole('link', { name: 'Build my split' })).getAttribute('href')).toBe('#/build');
-    expect(screen.getByRole('link', { name: 'View popular workout splits' }).getAttribute('href')).toBe(
+    expect((await screen.findByRole('link', { name: /^Build my split/ })).getAttribute('href')).toBe('#/build');
+    expect(screen.getByRole('link', { name: /^View\ popular\ workout\ splits/ }).getAttribute('href')).toBe(
       '#/splits/~popular',
     );
   });
@@ -63,7 +67,7 @@ describe('SplitsScreen', () => {
     show();
     fireEvent.click(await screen.findByRole('button', { name: 'Pause this split' }));
     const dialog = await screen.findByRole('dialog', { name: 'Pause this split?' });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Pause split' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Pause\ split/ }));
     await waitFor(async () => expect(await status()).toBe('paused'));
     expect(await screen.findByRole('button', { name: 'Resume this split' })).toBeTruthy();
     expect(screen.getByText('Two days (paused)')).toBeTruthy();
@@ -74,7 +78,7 @@ describe('SplitsScreen', () => {
     show();
     fireEvent.click(await screen.findByRole('button', { name: 'End this split' }));
     const dialog = await screen.findByRole('dialog', { name: 'End this split?' });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Cancel/ }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(await status()).toBe('active');
   });
@@ -83,9 +87,9 @@ describe('SplitsScreen', () => {
     show();
     const card = await screen.findByRole('article', { name: 'Saved split Old split' });
     expect(card.textContent).toContain('Paused · 1 session');
-    fireEvent.click(within(card).getByRole('button', { name: 'Use Old split' }));
+    fireEvent.click(within(card).getByRole('button', { name: /^Use\ Old\ split/ }));
     const dialog = await screen.findByRole('dialog', { name: 'Use this split?' });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Use this split' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Use\ this\ split/ }));
     await waitFor(async () =>
       expect((await store.listSplits('paul')).map(s => parseProgram(s.text).title)).toEqual(['Two days']),
     );
@@ -94,9 +98,9 @@ describe('SplitsScreen', () => {
   it('asks before deleting a saved split', async () => {
     show();
     const card = await screen.findByRole('article', { name: 'Saved split Old split' });
-    fireEvent.click(within(card).getByRole('button', { name: 'Delete Old split' }));
+    fireEvent.click(within(card).getByRole('button', { name: /^Delete\ Old\ split/ }));
     const dialog = await screen.findByRole('dialog', { name: 'Delete this saved split?' });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Delete/ }));
     await waitFor(async () => expect(await store.listSplits('paul')).toHaveLength(0));
   });
 
@@ -104,7 +108,7 @@ describe('SplitsScreen', () => {
     await store.updateProgram('paul', () => '# Program: Empty\n\n## Meta\n- rotation: \n\n## Sessions\n');
     show();
     expect(await screen.findByRole('heading', { name: 'No sessions yet' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Add your first session' }).getAttribute('href')).toBe('#/splits/new');
+    expect(screen.getByRole('link', { name: /^Add\ your\ first\ session/ }).getAttribute('href')).toBe('#/splits/new');
     expect(screen.getAllByRole('link', { name: 'Add session' })).toHaveLength(1);
   });
 
