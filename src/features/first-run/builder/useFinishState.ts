@@ -29,6 +29,8 @@ export function useFinishState({ store, library, onChanged, plan }: FinishOption
   const [error, setError] = React.useState<string | null>(null);
   const [asking, setAsking] = React.useState(false);
   const replacing = hasProgram.data === true;
+  /** Until the question "is there a split already?" is answered, starting could skip the replace warning. */
+  const checking = hasProgram.isPending;
   const run = React.useCallback(async () => {
     if (!plan) return;
     setBusy(true);
@@ -50,12 +52,16 @@ export function useFinishState({ store, library, onChanged, plan }: FinishOption
       setBusy(false);
     }
   }, [plan, store, library, onChanged]);
-  const start = React.useCallback(() => (replacing ? setAsking(true) : void run()), [replacing, run]);
+  const start = React.useCallback(() => {
+    if (checking) return;
+    if (replacing) setAsking(true);
+    else void run();
+  }, [checking, replacing, run]);
   const cancel = React.useCallback(() => setAsking(false), []);
   const confirm = React.useCallback(() => {
     setAsking(false);
     void run();
   }, [run]);
   const summary = React.useMemo(() => (plan ? checkSummary(plan, library) : null), [plan, library]);
-  return { summary, replacing, busy, error, asking, start, cancel, confirm };
+  return { summary, replacing, checking, busy, error, asking, start, cancel, confirm };
 }

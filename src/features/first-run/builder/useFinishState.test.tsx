@@ -43,12 +43,25 @@ describe('useFinishState', () => {
 
   it('starts the split, logs the first session, clears the draft and goes to Train', async () => {
     const { result, fs, onChanged } = setup();
+    await waitFor(() => expect(result.current.checking).toBe(false));
     await act(async () => result.current.start());
     await waitFor(() => expect(location.hash).toBe('#/today'));
     expect(fs.files['athletes/paul/program.md']).toBe(planToProgram(plan));
     expect(fs.files[`athletes/paul/log/${todayIso()}.md`]).toBeTruthy();
     expect(loadDraft()).toBeNull();
     expect(onChanged).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not start until it knows whether a split is already running', async () => {
+    const old = planToProgram({ ...plan, name: 'Old' });
+    const { result, fs, onChanged } = setup({ 'athletes/paul/program.md': old });
+    expect(result.current.checking).toBe(true);
+    act(() => result.current.start());
+    expect(result.current.asking).toBe(false);
+    expect(fs.files['athletes/paul/program.md']).toBe(old);
+    expect(onChanged).not.toHaveBeenCalled();
+    await waitFor(() => expect(result.current.checking).toBe(false));
+    expect(result.current.replacing).toBe(true);
   });
 
   it('asks first when a split is already running, and writes nothing until confirmed', async () => {
@@ -70,6 +83,7 @@ describe('useFinishState', () => {
 
   it('shows why it failed, keeps the draft and stays', async () => {
     const { result, store, onChanged } = setup();
+    await waitFor(() => expect(result.current.checking).toBe(false));
     vi.spyOn(store, 'startSplit').mockRejectedValue(new Error('disk full'));
     await act(async () => result.current.start());
     await waitFor(() => expect(result.current.error).toBe('disk full'));

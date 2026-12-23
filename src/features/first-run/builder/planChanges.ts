@@ -54,7 +54,10 @@ export function removeSession(plan: Plan, index: number): Plan {
   return {
     ...plan,
     sessions: plan.sessions.filter((_, i) => i !== index),
-    rotation: plan.rotation.filter(r => r !== gone.name),
+    // Another session with the same name keeps its places: the rotation only knows names.
+    rotation: plan.sessions.some((s, i) => i !== index && s.name === gone.name)
+      ? plan.rotation
+      : plan.rotation.filter(r => r !== gone.name),
   };
 }
 

@@ -78,6 +78,12 @@ describe('removeSession', () => {
     expect(next.sessions.map(s => s.name)).toEqual(['Pull']);
     expect(next.rotation).toEqual(['Pull']);
   });
+  it('keeps the rotation places of another session that has the same name', () => {
+    const twins: Plan = { ...plan, sessions: [plan.sessions[0]!, { ...plan.sessions[0]! }, plan.sessions[1]!] };
+    const next = removeSession(twins, 1);
+    expect(next.sessions).toHaveLength(2);
+    expect(next.rotation).toEqual(plan.rotation);
+  });
   it('keeps the last session', () => {
     expect(removeSession(removeSession(plan, 0), 0).sessions).toHaveLength(1);
   });

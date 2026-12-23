@@ -189,7 +189,9 @@ describe('Builder', () => {
 
     it('Start this split writes the split, clears the draft and goes to Train', async () => {
       toCheck();
-      fireEvent.click(screen.getByRole('button', { name: 'Start this split' }));
+      const start = () => screen.getByRole('button', { name: 'Start this split' }) as HTMLButtonElement;
+      await waitFor(() => expect(start().disabled).toBe(false));
+      fireEvent.click(start());
       await waitFor(() => expect(location.hash).toBe('#/today'));
       expect(loadDraft()).toBeNull();
       expect(await store.readProgramMd('paul')).toContain('Full body');

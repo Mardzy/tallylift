@@ -10,7 +10,7 @@ import { useFinishState } from './useFinishState';
 /** Where Save and exit and a discarded draft go. */
 const HOME = '#/today';
 
-/** What the split builder remembers: the draft (saved on every change) and whether Discard is asking. */
+/** What the split builder needs from its screen. */
 export interface BuilderOptions {
   store: WritableStore;
   library: ExerciseNames;
@@ -18,6 +18,7 @@ export interface BuilderOptions {
   onChanged: () => void;
 }
 
+/** What the split builder remembers: the draft (saved on every change) and whether Discard is asking. */
 export function useBuilderState({ store, library, onChanged }: BuilderOptions) {
   const [draft, setDraft] = React.useState<Draft>(() => loadDraft() ?? freshDraft());
   const [discarding, setDiscarding] = React.useState(false);

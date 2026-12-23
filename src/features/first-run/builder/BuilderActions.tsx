@@ -17,6 +17,7 @@ export function BuilderActions() {
   const next = useBuilderContext(s => s.next);
   const start = useBuilderContext(s => s.finish.start);
   const busy = useBuilderContext(s => s.finish.busy);
+  const checking = useBuilderContext(s => s.finish.checking);
   const problems = useBuilderContext(s => s.edit.hasProblems);
   const classes = useBuilderStyles();
   return (
@@ -36,7 +37,7 @@ export function BuilderActions() {
           secondary={<Button onClick={back}>{strings.back}</Button>}
           primary={
             step === 'check' ? (
-              <Button appearance="primary" disabled={busy || problems} onClick={start}>
+              <Button appearance="primary" disabled={busy || checking || problems} onClick={start}>
                 {busy ? strings.saving : strings.startSplit}
               </Button>
             ) : (
