@@ -135,18 +135,20 @@ describe('linkedCrates', () => {
     repository: null,
     homepage: null,
     manifest_path: `/x/${name}/Cargo.toml`,
+    source: name === 'own' ? null : 'registry+https://github.com/rust-lang/crates.io-index',
   });
   const dep = (id: string, kind: string | null) => ({ pkg: id, dep_kinds: [{ kind }] });
 
-  it('keeps normal dependencies of the app, drops build and dev ones and the app itself', () => {
+  it('keeps normal dependencies of the app, drops build and dev ones, the app itself and its own path crates', () => {
     const crates = linkedCrates([
       {
-        packages: ['app', 'lib', 'child', 'buildonly', 'devonly'].map(crate),
+        packages: ['app', 'lib', 'child', 'own', 'buildonly', 'devonly'].map(crate),
         resolve: {
           root: 'app',
           nodes: [
             { id: 'app', deps: [dep('lib', null), dep('buildonly', 'build'), dep('devonly', 'dev')] },
-            { id: 'lib', deps: [dep('child', null)] },
+            { id: 'lib', deps: [dep('child', null), dep('own', null)] },
+            { id: 'own', deps: [] },
             { id: 'child', deps: [] },
             { id: 'buildonly', deps: [dep('devonly', null)] },
             { id: 'devonly', deps: [] },

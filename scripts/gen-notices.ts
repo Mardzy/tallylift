@@ -184,6 +184,8 @@ interface MetaPackage {
   repository: string | null;
   homepage: string | null;
   manifest_path: string;
+  /** null for the app's own crates (path dependencies), which are not third-party. */
+  source?: string | null;
 }
 interface Meta {
   packages: MetaPackage[];
@@ -208,7 +210,7 @@ export function linkedCrates(metas: Meta[]): MetaPackage[] {
     seen.delete(meta.resolve.root);
     for (const id of seen) {
       const p = packages.get(id);
-      if (p) found.set(`${p.name}@${p.version}`, p);
+      if (p && p.source !== null) found.set(`${p.name}@${p.version}`, p);
     }
   }
   return [...found.values()];
