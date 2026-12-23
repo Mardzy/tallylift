@@ -10,6 +10,7 @@ import type { AgentLoop, Decision, LoopResult } from '../../../lib/agent/loop';
 import type { AgentWrites } from '../../../lib/agent/tools/write';
 import type { CommandContext, ReadStore } from '../../../lib/commands';
 import { useChatLoop } from './useChatLoop';
+import { useProposalCardsState } from './useProposalCardsState';
 import { useUndoState } from './useUndoState';
 import {
   cancelWaiting,
@@ -20,7 +21,6 @@ import {
   type ChatItem,
   type ChatStatus,
   type NewItem,
-  withCalls,
   withoutNotices,
 } from './items';
 
@@ -90,6 +90,7 @@ export function useChatState(options: ChatOptions): ChatState {
 
   const getLoop = useChatLoop({ latest, generation, loopRef, setItems, nextKey, queryClient });
 
+  const { fill: fillCards, guardFor } = useProposalCardsState({ latest, generation, setItems });
   const add = (item: NewItem) => setItems(list => [...list, { ...item, key: nextKey() } as ChatItem]);
 
   /** Run one loop call and show how it ended. */
@@ -103,7 +104,7 @@ export function useChatState(options: ChatOptions): ChatState {
     abort.current = null;
     const ending = endOf(result);
     if (ending) add(ending);
-    if (result.status === 'paused') setItems(list => withCalls(list, id => latest.current.env.writes.proposal(id)));
+    if (result.status === 'paused') await fillCards(result.proposals, mine);
     setStatus(result.status === 'paused' ? 'paused' : 'idle');
   };
 
@@ -129,10 +130,13 @@ export function useChatState(options: ChatOptions): ChatState {
   const resume = useEventCallback(async (proposal: string, decision: Decision) => {
     if (abort.current) return;
     const loop = getLoop();
+    const card = itemsRef.current.find(i => i.kind === 'proposal' && i.proposal === proposal);
+    // Delete removes what the file holds when it runs, so the loop checks the card inside the write's own step.
+    const check = decision === 'apply' && card?.kind === 'proposal' ? guardFor(card) : null;
     if (decision === 'cancel') setItems(list => setProposalState(list, proposal, 'cancelled'));
-    await run(signal => loop.resume(proposal, decision, signal));
+    await run(signal => loop.resume(proposal, decision, signal, check?.guard));
     // An apply that reported no action did not go through: its failure is already in the transcript.
-    setItems(list => failUnsettled(list, proposal));
+    if (!check?.kept()) setItems(list => failUnsettled(list, proposal));
     // The pressed button left the page with its card: keep the person's place by going back to the composer.
     composer.focusComposer();
   });

@@ -1,16 +1,18 @@
-// The AI coach's settings on this device (#127): the person's own Anthropic API key, the model, and whether they have
-// read About. Like the GitHub sync token, the key lives in device storage only: never in the data folder, never
-// synced (Keychain is a later, shared follow-up). The chat (#128) reads it from here.
+// The AI coach's settings on this device (#127): the model, whether they have read About, and the person's own
+// Anthropic API key in memory. The key is persisted in the secret store, not here (coachKey.ts, #316), and never in
+// the data folder or synced. The chat (#128) reads it from here.
 import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
+import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware';
 import { DEFAULT_MODEL, MODELS } from '../../../lib/agent/client';
 
 export type ModelId = (typeof MODELS)[number];
 export const COACH_KEY = 'tallylift.coach';
 
 export interface CoachState {
-  /** The saved, checked key, or null. */
+  /** The saved, checked key, or null. Held in memory; the secret store keeps it (see coachKey.ts). */
   apiKey: string | null;
+  /** Whether the key has been read from the secret store yet. Memory only. */
+  keyStatus: 'loading' | 'ready' | 'error';
   model: ModelId;
   /** About the AI coach was opened through Get started once, so the key form no longer sends the person there first. */
   aboutSeen: boolean;
@@ -21,7 +23,7 @@ export interface CoachState {
 }
 
 /** Any saved shape (or none) to valid state: a blank key counts as none, an unknown model falls back to the default. */
-export function toCoachState(saved: unknown): Omit<CoachState, 'returnTo' | 'reopenChat'> {
+export function toCoachState(saved: unknown): Omit<CoachState, 'returnTo' | 'reopenChat' | 'keyStatus'> {
   const s = (typeof saved === 'object' && saved !== null ? saved : {}) as Record<string, unknown>;
   const key = typeof s.apiKey === 'string' ? s.apiKey.trim() : '';
   return {
@@ -31,25 +33,54 @@ export function toCoachState(saved: unknown): Omit<CoachState, 'returnTo' | 'reo
   };
 }
 
+let legacyKept = true;
+/** While an older build's key is still in localStorage, the persisted copy keeps it: saving other settings must not erase it before it has moved. */
+export function keepLegacyKey(keep: boolean): void {
+  legacyKept = keep;
+}
+
+const coachStorage: StateStorage = {
+  getItem: name => localStorage.getItem(name),
+  removeItem: name => localStorage.removeItem(name),
+  setItem: (name, value) => {
+    if (legacyKept) {
+      const old = readState(localStorage.getItem(name));
+      if (typeof old?.apiKey === 'string' && old.apiKey) {
+        const next = JSON.parse(value) as { state: Record<string, unknown> };
+        value = JSON.stringify({ ...next, state: { ...next.state, apiKey: old.apiKey } });
+      }
+    }
+    localStorage.setItem(name, value);
+  },
+};
+
+function readState(raw: string | null): Record<string, unknown> | undefined {
+  // eslint-disable-next-line tallylift/state-in-state-hooks -- storage plumbing: a damaged saved value is the same as none
+  try {
+    return (JSON.parse(raw ?? 'null') as { state?: Record<string, unknown> } | null)?.state;
+  } catch {
+    return undefined;
+  }
+}
+
 export const useCoachStore = create<CoachState>()(
-  persist(() => ({ ...toCoachState(null), returnTo: null as string | null, reopenChat: false as boolean }), {
-    name: COACH_KEY,
-    version: 1,
-    storage: createJSONStorage(() => localStorage),
-    partialize: ({ apiKey, model, aboutSeen }) => ({ apiKey, model, aboutSeen }),
-    merge: (saved, current) => ({ ...current, ...toCoachState(saved) }),
-  }),
+  persist(
+    () => ({
+      ...toCoachState(null),
+      keyStatus: 'loading' as CoachState['keyStatus'],
+      returnTo: null as string | null,
+      reopenChat: false as boolean,
+    }),
+    {
+      name: COACH_KEY,
+      version: 1,
+      storage: createJSONStorage(() => coachStorage),
+      partialize: ({ model, aboutSeen }) => ({ model, aboutSeen }),
+      // The key is not read from here: an older build's copy is moved to the secret store by loadCoachKey.
+      merge: (saved, current) => ({ ...current, ...toCoachState(saved), apiKey: current.apiKey }),
+    },
+  ),
 );
-
-/** Save a key that has been checked. */
-export function saveKey(key: string): void {
-  useCoachStore.setState({ apiKey: key.trim() || null });
-}
-
-/** Forget the key. The model and the About flag stay. */
-export function removeKey(): void {
-  useCoachStore.setState({ apiKey: null });
-}
 
 export function setModel(model: ModelId): void {
   useCoachStore.setState({ model });

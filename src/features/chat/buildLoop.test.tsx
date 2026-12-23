@@ -25,7 +25,7 @@ const latest = { current: { env, registry: createToolRegistry([]) } };
 
 beforeEach(() => {
   localStorage.clear();
-  useCoachStore.setState({ ...toCoachState(null), returnTo: null });
+  useCoachStore.setState({ ...toCoachState(null), keyStatus: 'ready', returnTo: null });
   create.mockReset();
 });
 
@@ -39,7 +39,11 @@ describe('buildLoop without a client', () => {
       },
     });
     const loop = buildLoop(latest, noop);
-    useCoachStore.setState({ ...toCoachState({ apiKey: 'sk-ant-x', model: 'claude-haiku-5-5' }), returnTo: null });
+    useCoachStore.setState({
+      ...toCoachState({ apiKey: 'sk-ant-x', model: 'claude-haiku-5-5' }),
+      keyStatus: 'ready',
+      returnTo: null,
+    });
     await loop.send('hi');
     expect(create).toHaveBeenCalledWith({ apiKey: 'sk-ant-x' });
     expect(requests[0]?.model).toBe('claude-haiku-5-5');

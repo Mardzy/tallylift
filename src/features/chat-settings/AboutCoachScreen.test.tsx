@@ -1,7 +1,7 @@
 import { FluentProvider, webLightTheme } from '@fluentui/react-components';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { saveKey, toCoachState, useCoachStore } from '../../shared/coach';
+import { toCoachState, useCoachStore } from '../../shared/coach';
 import { AboutCoachScreen } from './AboutCoachScreen';
 import { links } from './links';
 
@@ -15,7 +15,7 @@ const renderScreen = () =>
 afterEach(cleanup);
 beforeEach(() => {
   localStorage.clear();
-  useCoachStore.setState({ ...toCoachState(null), returnTo: null });
+  useCoachStore.setState({ ...toCoachState(null), keyStatus: 'ready', returnTo: null });
 });
 
 describe('AboutCoachScreen', () => {
@@ -58,7 +58,7 @@ describe('AboutCoachScreen', () => {
     renderScreen();
     expect(screen.getByRole('link', { name: 'Get started' }).getAttribute('href')).toBe('#/more/coach/key');
     cleanup();
-    saveKey('sk-ant-one');
+    useCoachStore.setState({ apiKey: 'sk-ant-one' });
     renderScreen();
     expect(screen.queryByRole('link', { name: 'Get started' })).toBeNull();
   });

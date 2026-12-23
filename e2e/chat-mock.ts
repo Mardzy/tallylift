@@ -38,11 +38,10 @@ export async function mockChat(page: Page, replies: CannedReply[], options: { ke
       if (key) {
         localStorage.setItem(
           storage,
-          JSON.stringify({
-            state: { apiKey: 'sk-ant-e2e-secret-x7Qa', model: 'claude-opus-5-5', aboutSeen: true },
-            version: 1,
-          }),
+          JSON.stringify({ state: { model: 'claude-opus-5-5', aboutSeen: true }, version: 1 }),
         );
+        // The browser build's secret store (src/shared/secrets/browserSecretStore.ts).
+        localStorage.setItem('tallylift.secret.tallylift.anthropic-key', 'sk-ant-e2e-secret-x7Qa');
       }
       const w = window as unknown as { __chatRequests: unknown[]; __chatScript: typeof script };
       w.__chatRequests ??= [];

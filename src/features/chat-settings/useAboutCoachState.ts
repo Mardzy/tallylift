@@ -8,8 +8,9 @@ export interface AboutCoachState {
 }
 
 export function useAboutCoachState(): AboutCoachState {
-  const hasKey = useCoachStore(s => s.apiKey !== null);
+  // Not while the key is still being read, or could not be: Get started would send a person with a key to add one.
+  const noKey = useCoachStore(s => s.apiKey === null && s.keyStatus === 'ready');
   // The link itself goes to the key form; this only remembers that About was read first.
   const getStarted = React.useCallback(() => markAboutSeen(), []);
-  return { showGetStarted: !hasKey, getStarted };
+  return { showGetStarted: noKey, getStarted };
 }

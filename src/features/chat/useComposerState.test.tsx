@@ -19,7 +19,7 @@ const env = {
   context: () => ({ athlete: 'sam', units: 'metric' as const, today: '2026-12-12' }),
 };
 
-beforeEach(() => useCoachStore.setState({ ...toCoachState(null), returnTo: null }));
+beforeEach(() => useCoachStore.setState({ ...toCoachState(null), keyStatus: 'ready', returnTo: null }));
 
 function setup() {
   const fake = fakeClient([say('Done.')]);

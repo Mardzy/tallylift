@@ -23,7 +23,7 @@ const env = {
 
 beforeEach(() => {
   setSettings({ leftHanded: false, theme: 'light' });
-  useCoachStore.setState({ ...toCoachState(null), returnTo: null });
+  useCoachStore.setState({ ...toCoachState(null), keyStatus: 'ready', returnTo: null });
 });
 afterEach(() => {
   cleanup();
