@@ -48,6 +48,13 @@ export const isOffline = (e: unknown): boolean => e instanceof TypeError;
 
 const API = 'https://api.github.com';
 
+/** The part of `GET /repos/{owner}/{repo}` the app reads. */
+interface RepoInfo {
+  permissions?: { push?: boolean };
+  /** Only `false` is public: a response without the flag is not treated as public. */
+  private?: boolean;
+}
+
 /** "owner/repo" or a github.com URL → owner and repo; null when it doesn't look like one. */
 export function parseRepo(input: string): { owner: string; repo: string } | null {
   const m = /^(?:https?:\/\/github\.com\/)?([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?$/.exec(input.trim());
@@ -60,7 +67,9 @@ export function githubApi(
   fetchFn: typeof fetch = (...a) => fetch(...a),
 ): RepoApi & {
   /** Check the token on connect: the repo exists, the token can push, and the branch exists. Throws a readable error. */
-  checkAccess(): Promise<void>;
+  checkAccess(): Promise<{ isPublic: boolean }>;
+  /** Whether anyone can read the repository. False when GitHub did not say, so a missing answer never raises a warning. */
+  isPublic(): Promise<boolean>;
 } {
   const base = `${API}/repos/${ref.owner}/${ref.repo}`;
   async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
@@ -94,7 +103,7 @@ export function githubApi(
         throw new Error(
           "That's a classic token, which can reach every repository you own. Make a fine-grained token (it starts with github_pat_) for this one repository instead.",
         );
-      let repo: { permissions?: { push?: boolean } };
+      let repo: RepoInfo;
       try {
         repo = await call('GET', '');
       } catch (e) {
@@ -130,6 +139,11 @@ export function githubApi(
           });
         throw e;
       }
+      return { isPublic: repo.private === false };
+    },
+
+    async isPublic() {
+      return (await call<RepoInfo>('GET', '')).private === false;
     },
 
     async head() {

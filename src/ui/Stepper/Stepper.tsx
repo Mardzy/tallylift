@@ -77,7 +77,7 @@ export function Stepper({
             max={max}
             onChange={typed}
             className={classes.spin}
-            input={{ className: classes.input }}
+            input={{ className: classes.input, 'aria-label': label }}
           />
         </Title2>
         <Button aria-label={increaseLabel} icon={increaseIcon} disabled={value >= max} onClick={increase} />

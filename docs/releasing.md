@@ -58,7 +58,9 @@ place and break the order), and no part may have a leading zero. `pnpm version:s
    two values if not), runs lint, typecheck and unit tests, builds a release-signed universal APK, and creates the
    GitHub Release with generated notes. Below `1.0.0` the release is marked **pre-release**.
 4. The release carries `TallyLift-<version>.apk` and `TallyLift-<version>.apk.sha256`. Obtainium and the in-app update
-   row read that release. Check the download with `sha256sum -c TallyLift-<version>.apk.sha256`.
+   (planned, [#526](https://github.com/Mardzy/tallylift/issues/526)) read that release. The names are exact: the updater
+   refuses an asset whose name is not `TallyLift-<version>.apk` for that tag's version, and reads the checksum from the
+   `.sha256` asset next to it. Never rename or replace an asset on a published release. Check the download with `sha256sum -c TallyLift-<version>.apk.sha256`.
 
 If the `release` environment has a required reviewer, the build job waits for their approval in the Actions run
 (a dry run waits too). Approve it there.

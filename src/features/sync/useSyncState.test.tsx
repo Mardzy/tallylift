@@ -14,6 +14,7 @@ vi.mock('../../data/github-sync', async importOriginal => ({
   ...(await importOriginal<typeof import('../../data/github-sync')>()),
   useSync: vi.fn(),
   disconnect: vi.fn(async () => undefined),
+  isRepoPublic: vi.fn(async () => false),
 }));
 
 const DIR = 'github:me/training@main';
@@ -30,6 +31,7 @@ beforeEach(() => {
   vi.mocked(invalidateAll).mockClear();
   changeFolder.mockClear();
   vi.mocked(github.disconnect).mockClear();
+  vi.mocked(github.isRepoPublic).mockReset().mockResolvedValue(false);
   github.useGitHubConfigStore.setState({ config: { owner: 'me', repo: 'training', branch: 'main', token: 't' } });
   location.hash = '#/more/sync';
   running();
@@ -40,6 +42,18 @@ afterEach(() => {
 });
 
 describe('useSyncState', () => {
+  it('flags a public repository once GitHub says so, and a private one or an unanswered check never', async () => {
+    vi.mocked(github.isRepoPublic).mockResolvedValue(true);
+    const open = renderHook(() => useSyncState(options), { wrapper: queryWrapper });
+    expect(open.result.current.publicRepo).toBe(false);
+    await waitFor(() => expect(open.result.current.publicRepo).toBe(true));
+    cleanup();
+    vi.mocked(github.isRepoPublic).mockRejectedValue(new TypeError('offline'));
+    const offline = renderHook(() => useSyncState(options), { wrapper: queryWrapper });
+    await waitFor(() => expect(github.isRepoPublic).toHaveBeenCalledTimes(2));
+    expect(offline.result.current.publicRepo).toBe(false);
+  });
+
   it('names the repository and shows the status of the sync', () => {
     const { result } = renderHook(() => useSyncState(options), { wrapper: queryWrapper });
     expect(result.current.connected).toBe(true);

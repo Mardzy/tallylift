@@ -2,6 +2,7 @@ import { FluentProvider, InlineDrawer, OverlayDrawer } from '@fluentui/react-com
 import * as React from 'react';
 import { createPortal } from 'react-dom';
 import { sessionTheme } from '../../theme';
+import { useBackToClose } from '../../ui/useBackToClose';
 import useDarkMode from '../../useDarkMode';
 import { ChatBody } from './ChatBody';
 import { ChatSurfaceProvider } from './ChatSurfaceContext';
@@ -27,6 +28,8 @@ const noop = () => undefined;
 export function ChatSurface({ children, hasMessages = false, onNewConversation = noop, className }: ChatSurfaceProps) {
   const { isOpen, mode, mirrored, close, onOpenChange } = useChatSurfaceState();
   const classes = useChatSurfaceStyles({ className });
+  // Beside the content (inline) it is a page region, not an overlay: Back leaves the page.
+  useBackToClose(isOpen && mode !== 'inline', close);
   const dark = useDarkMode();
   const [host] = React.useState(() => {
     const el = document.createElement('div');

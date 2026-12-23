@@ -1,7 +1,8 @@
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setSettings } from '../../shared/settings';
 import { setSyncState, type SyncState } from '../../shared/sync';
+import { useUpdateStore } from '../../shared/updates';
 import { MoreScreen } from './MoreScreen';
 
 const sync = (conflicts: SyncState['conflicts']): SyncState => ({
@@ -19,6 +20,7 @@ afterEach(() => {
   cleanup();
   setSyncState(null);
   setSettings({ leftHanded: false });
+  useUpdateStore.setState({ available: null });
 });
 
 describe('MoreScreen', () => {
@@ -56,5 +58,22 @@ describe('MoreScreen', () => {
     setSyncState(sync({}));
     render(<MoreScreen />);
     expect(screen.getByRole('link', { name: /^GitHub sync/ }).textContent).toContain('Your data folder is a GitHub');
+  });
+
+  it('shows no update row until a newer release is known', () => {
+    render(<MoreScreen />);
+    expect(screen.queryByText('Update available')).toBeNull();
+  });
+
+  it('shows an Update available row that opens the release page', () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    const url = 'https://github.com/Mardzy/tallylift/releases/tag/v9.9.9';
+    useUpdateStore.setState({ available: { version: '9.9.9', url } });
+    render(<MoreScreen />);
+    const row = screen.getByRole('button', { name: /^Update available/ });
+    expect(row.textContent).toContain('Version 9.9.9 is out');
+    fireEvent.click(row);
+    expect(open).toHaveBeenCalledWith(url, '_blank', 'noopener,noreferrer');
+    open.mockRestore();
   });
 });

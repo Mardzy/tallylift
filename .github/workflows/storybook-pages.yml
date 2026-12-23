@@ -61,7 +61,7 @@ jobs:
       - env:
           SHA: ${{ needs.stale.outputs.sha }}
         run: echo "{\"sha\":\"$SHA\"}" > storybook-static/version.json
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: storybook-static
       - id: deployment
