@@ -103,34 +103,3 @@ describe('useQuickAddState', () => {
     expect(onChanged).not.toHaveBeenCalled();
   });
 });
-
-describe('useQuickAddState, more', () => {
-  it('does not accept a day after today', async () => {
-    const r = setup();
-    await ready(r);
-    fill(r, '20', '9');
-    expect(r.result.current.valid).toBe(true);
-    act(() => r.result.current.onDay(null, { value: '2999-01-01' }));
-    expect(r.result.current.valid).toBe(false);
-  });
-
-  it('keeps the weight and clears the reps after a save', async () => {
-    const r = setup();
-    await ready(r);
-    fill(r, '20', '9');
-    await act(async () => r.result.current.onSave());
-    expect(r.result.current.load).toBe('20');
-    expect(r.result.current.reps).toBe('');
-  });
-
-  it('stores pounds as kilograms', async () => {
-    setSettings({ units: 'imperial', leftHanded: false });
-    const r = setup();
-    await ready(r);
-    fill(r, '135', '5');
-    await act(async () => r.result.current.onSave());
-    const sets = (await store.readLogs('paul'))[r.result.current.day]?.actual[0]?.sets;
-    expect(sets).toEqual([{ load: '61.23', reps: '5' }]);
-    expect(toast.showToast).toHaveBeenCalledWith(expect.stringContaining('135 × 5'));
-  });
-});

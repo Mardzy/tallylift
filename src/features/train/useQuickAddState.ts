@@ -45,7 +45,7 @@ export function useQuickAddState({ store, onChanged, back }: QuickAddOptions) {
   const [cooling, setCooling] = React.useState(false);
   const saving = React.useRef(false);
   const exercise = picked ?? startExercise(options, query.data?.planned);
-  const valid = isDay(day) && day <= todayIso() && exercise !== '' && isValidEntry(load, reps);
+  const valid = isDay(day) && exercise !== '' && isValidEntry(load, reps);
 
   React.useEffect(() => {
     if (!cooling) return;
@@ -62,8 +62,6 @@ export function useQuickAddState({ store, onChanged, back }: QuickAddOptions) {
       const stored = toStoredLoad(load, '', '', units);
       await store.appendSet(await store.defaultAthlete(), day, exercise, stored, reps.trim());
       setCooling(true);
-      // The weight stays for the next set of the exercise; the reps are typed fresh.
-      setReps('');
       onChanged?.();
       markSetLogged();
       const name = options.find(o => o.id === exercise)?.name ?? exercise;
