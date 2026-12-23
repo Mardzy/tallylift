@@ -42,6 +42,11 @@ export const strings = {
     waiting: (count: number) =>
       `${count} ${count === 1 ? "change hasn't" : "changes haven't"} synced yet. They stay on this device and sync when you connect this repository again. The token is removed.`,
   },
+  /** Shown when the connected repository is public, on the sync screen. */
+  publicRepo: {
+    title: 'This repository is public',
+    text: 'Anyone can read your workouts, bodyweight and measurements, and every earlier version. Make the repository private in its GitHub settings, or disconnect.',
+  },
   failed: 'That did not work. Try again.',
   syncFailed: 'The sync did not run. Try again.',
   /** The row on Settings that opens the sync screen. */
@@ -58,6 +63,12 @@ export const strings = {
     tokenHintAfter:
       ' for this one repository with Contents: Read and write. Use a private repository: your profile, bodyweight and measurements are synced too, and GitHub keeps every earlier version. The token is stored only on this device and never written to your data.',
     connect: 'Connect',
+    connectAnyway: 'Connect anyway',
+    /** Shown instead of connecting when the repository is public; Connect anyway then connects. */
+    publicRepo: {
+      title: 'This repository is public',
+      text: 'Anyone can read your workouts, bodyweight and measurements, and every earlier version. Make the repository private in its GitHub settings and connect again, or connect anyway.',
+    },
     connecting: 'Connecting…',
     back: 'Back',
   },
