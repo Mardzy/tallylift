@@ -1,8 +1,11 @@
 import { MessageBar, MessageBarActions, MessageBarBody } from '@fluentui/react-components';
+import { useAndroidUpdateState } from '../../shared/android-update/useAndroidUpdateState';
 import { useInstallUpdateState } from '../../shared/desktop-update/useInstallUpdateState';
 import { Button } from '../../ui';
 import { ExternalLinkButton } from '../../shared/external-link';
 import type { UpdateCheck as UpdateCheckState } from './useUpdateCheck';
+import { AndroidUpdateAction } from './AndroidUpdateAction';
+import { AndroidUpdateMessage } from './AndroidUpdateMessage';
 import { updateStrings } from './strings';
 
 const errorText = {
@@ -22,6 +25,7 @@ const installText = {
 export function UpdateCheckStatus({ update }: { update: UpdateCheckState }) {
   const { result, error } = update;
   const installer = useInstallUpdateState();
+  const android = useAndroidUpdateState();
   return (
     <div role="status">
       {result?.status === 'current' && (
@@ -33,7 +37,9 @@ export function UpdateCheckStatus({ update }: { update: UpdateCheckState }) {
         <MessageBar intent="info">
           <MessageBarBody>{updateStrings.available({ version: result.version })}</MessageBarBody>
           <MessageBarActions>
-            {installer.error === 'restart' ? null : installer.available ? (
+            {android.available && result.url ? (
+              <AndroidUpdateAction android={android} version={result.version} />
+            ) : installer.error === 'restart' ? null : installer.available ? (
               <Button appearance="primary" disabled={installer.installing} onClick={installer.install}>
                 {installer.installing ? updateStrings.installing : updateStrings.install}
               </Button>
@@ -52,6 +58,9 @@ export function UpdateCheckStatus({ update }: { update: UpdateCheckState }) {
             </MessageBarActions>
           )}
         </MessageBar>
+      )}
+      {android.available && android.error && result?.status === 'available' && (
+        <AndroidUpdateMessage error={android.error} releaseUrl={result.url} />
       )}
       {error && (
         <MessageBar intent="error">

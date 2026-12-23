@@ -1,5 +1,6 @@
 // What "today" should show: the day in progress or planned, else the next session of the split.
 import { parseProgram, type Program, type ProgramSession } from './program.ts';
+import { isCardioOnlyLog } from './parse-log.ts';
 import { plannedDates } from './session.ts';
 import { defaultKg } from './templates.ts';
 import type { Logs } from './types.ts';
@@ -107,7 +108,8 @@ export function planText(session: ProgramSession, logs: Logs, date: string): str
  * finished and from an earlier date. A day still in progress, or finished today, stays on screen.
  */
 export function planNext(logs: Logs, programMd: string | null, today: string): { date: string; text: string } | null {
-  if (!programMd || logs[today]) return null;
+  // A day with only activities does not hold the session back: the plan goes on it (`planOverCardio`).
+  if (!programMd || (logs[today] && !isCardioOnlyLog(logs[today]))) return null;
   const newest = plannedDates(logs, today).at(-1);
   if (newest && !isComplete(logs[newest])) return null;
   const program = parseProgram(programMd);

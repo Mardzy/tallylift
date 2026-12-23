@@ -37,6 +37,7 @@ import { chip, more, openEx, heading, setRow, sheet, appHooks } from './helpers'
 //  T27 Phone landscape: a compact title bar, and the entry beside the set table
 //  T28 Doing a different session leaves the one that was due as Next up (bump, don't skip)
 //  T29 Log a workout: Back and Cancel go to Train, a copy fills the rows, every button is 48 px tall
+//  T30 Add activity: name, minutes, calories and notes are saved under the day's Cardio; a bad entry is refused
 appHooks();
 
 /** The `## Actual` section of the sample session's day (2026-12-11), as written to the browser demo's files. */
@@ -227,6 +228,46 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     expect((await page.getByRole('link', { name: 'Cancel' }).boundingBox())!.height).toBeGreaterThanOrEqual(48);
     await page.getByRole('link', { name: 'Back', exact: true }).click();
     await expect(page).toHaveURL(/#\/today$/);
+  });
+
+  test("T30 Add activity: saved under the day's Cardio in the coach's format; a bad entry is refused", async ({
+    page,
+  }) => {
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await page.getByRole('menuitem', { name: 'Add activity' }).click();
+    await expect(page).toHaveURL(/#\/activity$/);
+    await expect(page.locator('header')).toContainText('Add activity');
+    expect(
+      (await page.getByRole('button', { name: 'Save', exact: true }).boundingBox())!.height,
+    ).toBeGreaterThanOrEqual(48);
+    expect((await page.getByRole('link', { name: 'Cancel' }).boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    expect((await page.getByRole('link', { name: 'Back', exact: true }).boundingBox())!.height).toBeGreaterThanOrEqual(
+      48,
+    );
+    for (const name of ['Activity', 'Minutes', 'Calories (optional)']) {
+      // The field's box (the input sits inside its border), not the bare input element.
+      expect(
+        (await page.getByRole('textbox', { name }).locator('..').boundingBox())!.height,
+        name,
+      ).toBeGreaterThanOrEqual(48);
+    }
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText('Give the activity a name')).toBeVisible();
+    await expect(page).toHaveURL(/#\/activity$/);
+    await page.getByRole('textbox', { name: 'Activity' }).fill('Spin');
+    await page.getByRole('textbox', { name: 'Minutes' }).fill('45');
+    await page.getByRole('textbox', { name: 'Calories (optional)' }).fill('520');
+    await page.getByRole('textbox', { name: 'Notes (optional)' }).fill('hard class');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page).toHaveURL(/#\/today$/);
+    // Today's file (the clock is not frozen here): the one log with a Cardio section.
+    const cardio = await page.evaluate(() => {
+      const files = JSON.parse(localStorage.getItem('tallylift.demoFiles') ?? '{}') as Record<string, string>;
+      const file = Object.values(files).find(text => text.includes('## Cardio')) ?? '';
+      return file.split('## Cardio')[1]?.split(/^## /m)[0]?.trim() ?? '';
+    });
+    expect(cardio).toBe('- Spin 45min — 520 kcal, hard class');
+    await expect(page.getByText('Spin added').first()).toBeVisible();
   });
 
   test("T20 a double tap on Quick add's Save logs one set", async ({ page }) => {
@@ -478,7 +519,7 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     await expect(page).toHaveURL(/#\/history$/);
   });
 
-  test('T23 the title bar names the session and has a calendar; the … menu holds Different session, Plan a session, Log a workout, Overview and AI coach', async ({
+  test('T23 the title bar names the session and has a calendar; the … menu holds Different session, Plan a session, Log a workout, Add activity, Overview and AI coach', async ({
     page,
   }) => {
     await expect(page.locator('header h1')).toHaveText('Pull A');
@@ -488,6 +529,7 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
       'Do a different session',
       'Plan a session',
       'Log a workout',
+      'Add activity',
       'Overview',
       'AI coach',
     ]);

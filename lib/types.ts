@@ -21,6 +21,8 @@ export interface ParsedLog {
   status: string | null;
   plan: ExerciseLine[];
   actual: ExerciseLine[];
+  /** Activity lines under `## Cardio` (see lib/cardio.ts). Absent on a log built by hand in a test. */
+  cardio?: number;
 }
 
 /** Logs of one athlete, keyed by date (YYYY-MM-DD). */

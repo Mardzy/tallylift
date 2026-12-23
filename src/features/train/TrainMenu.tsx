@@ -6,7 +6,7 @@ import { MoreIcon } from './MoreIcon';
 import { strings } from './strings';
 import { useTrainScreenContext } from './TrainContext';
 
-/** Train's `…` menu: Different session (not once a set is logged), Plan a session, Log a workout, Overview and the AI coach. */
+/** Train's `…` menu: Different session (not once a set is logged), Plan a session, Log a workout, Add activity, Overview and the AI coach. */
 export function TrainMenu() {
   const started = useTrainScreenContext(s => s.swap.started);
   const openPlan = useTrainScreenContext(s => s.openPlan);
@@ -26,6 +26,7 @@ export function TrainMenu() {
           </MenuItem>
           <MenuItem onClick={openPlan}>{strings.menuPlan}</MenuItem>
           <MenuItemLink href="#/oneoff">{strings.menuLogWorkout}</MenuItemLink>
+          <MenuItemLink href="#/activity">{strings.menuAddActivity}</MenuItemLink>
           <MenuItemLink href="#/today/overview">{strings.menuOverview}</MenuItemLink>
           <MenuItem onClick={openCoach}>{strings.menuAiCoach}</MenuItem>
         </MenuList>

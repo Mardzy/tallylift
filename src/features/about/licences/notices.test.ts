@@ -1,11 +1,19 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildNotices, FILE, licenceText } from '../../../../scripts/gen-notices.ts';
+import {
+  buildNotices,
+  FALLBACK_TEXTS,
+  FILE,
+  licenceText,
+  linkedCrates,
+  normaliseLicence,
+  lockfileHash,
+} from '../../../../scripts/gen-notices.ts';
 import { notices } from './notices';
 
 const pkg = JSON.parse(readFileSync(resolve(import.meta.dirname, '../../../../package.json'), 'utf8')) as {
@@ -56,22 +64,100 @@ describe('buildNotices', () => {
   });
 });
 
+const root = resolve(import.meta.dirname, '../../../..');
+const everyPackage = [...notices.notices.flatMap(n => n.packages), ...notices.withoutFile].map(
+  p => `${p.name}@${p.version}`,
+);
+
 describe('freshness', () => {
-  it('lists exactly the installed production packages and versions (run node scripts/gen-notices.ts)', () => {
+  it('lists every installed web package, and only crates that Cargo.lock still has (run node scripts/gen-notices.ts)', () => {
     const json = execFileSync('pnpm', ['licenses', 'list', '--prod', '--json'], {
-      cwd: resolve(import.meta.dirname, '../../../..'),
+      cwd: root,
       encoding: 'utf8',
       maxBuffer: 64 * 1024 * 1024,
     });
     const installed = Object.values(JSON.parse(json) as Record<string, { name: string; versions: string[] }[]>)
       .flat()
-      .flatMap(p => p.versions.map(v => `${p.name}@${v}`))
-      .sort();
-    const listed = [...notices.notices.flatMap(n => n.packages), ...notices.withoutFile]
-      .map(p => `${p.name}@${p.version}`)
-      .sort();
-    expect(listed).toEqual(installed);
+      .flatMap(p => p.versions.map(v => `${p.name}@${v}`));
+    expect(installed.filter(id => !everyPackage.includes(id))).toEqual([]);
+    const lock = readFileSync(resolve(root, 'src-tauri/Cargo.lock'), 'utf8');
+    const locked = new Set(
+      [...lock.matchAll(/\[\[package\]\]\nname = "([^"]+)"\nversion = "([^"]+)"/g)].map(m => `${m[1]}@${m[2]}`),
+    );
+    expect(everyPackage.filter(id => !installed.includes(id) && !locked.has(id))).toEqual([]);
   }, 60_000);
+
+  it('was generated from the current src-tauri/Cargo.lock (run node scripts/gen-notices.ts)', () => {
+    expect(
+      notices.cargoLockSha256,
+      'src-tauri/Cargo.lock changed: run `node scripts/gen-notices.ts` (needs cargo) and commit notices.json',
+    ).toBe(lockfileHash(root));
+  });
+
+  it('lists the crates the app links, with the licence texts of its direct dependencies', () => {
+    for (const name of ['tauri', 'serde', 'serde_json', 'tauri-plugin-dialog', 'tauri-plugin-keyring-store']) {
+      expect(everyPackage.some(id => id.startsWith(`${name}@`))).toBe(true);
+    }
+  });
+});
+
+describe('fallback licence texts', () => {
+  it.each(Object.entries(FALLBACK_TEXTS))('%s has its text files and a source', (_name, entry) => {
+    expect(entry.source).toMatch(/^https:\/\/github\.com\//);
+    for (const file of entry.files) {
+      expect(existsSync(resolve(root, 'scripts/licence-texts', file))).toBe(true);
+    }
+  });
+
+  it('leaves no listed package without a licence text', () => {
+    expect(notices.withoutFile).toEqual([]);
+  });
+});
+
+describe('normaliseLicence', () => {
+  it.each([
+    ['MIT/Apache-2.0', 'Apache-2.0 OR MIT'],
+    ['Apache-2.0 / MIT', 'Apache-2.0 OR MIT'],
+    ['MIT OR Apache-2.0', 'Apache-2.0 OR MIT'],
+    ['Unlicense/MIT', 'MIT OR Unlicense'],
+    ['MIT', 'MIT'],
+    ['(MIT OR Apache-2.0) AND Unicode-3.0', '(MIT OR Apache-2.0) AND Unicode-3.0'],
+    [null, 'unknown'],
+  ])('%s becomes %s', (input, expected) => expect(normaliseLicence(input)).toBe(expected));
+});
+
+describe('linkedCrates', () => {
+  const crate = (name: string) => ({
+    id: name,
+    name,
+    version: '1.0.0',
+    license: 'MIT',
+    repository: null,
+    homepage: null,
+    manifest_path: `/x/${name}/Cargo.toml`,
+    source: name === 'own' ? null : 'registry+https://github.com/rust-lang/crates.io-index',
+  });
+  const dep = (id: string, kind: string | null) => ({ pkg: id, dep_kinds: [{ kind }] });
+
+  it('keeps normal dependencies of the app, drops build and dev ones, the app itself and its own path crates', () => {
+    const crates = linkedCrates([
+      {
+        packages: ['app', 'lib', 'child', 'own', 'buildonly', 'devonly'].map(crate),
+        resolve: {
+          root: 'app',
+          nodes: [
+            { id: 'app', deps: [dep('lib', null), dep('buildonly', 'build'), dep('devonly', 'dev')] },
+            { id: 'lib', deps: [dep('child', null), dep('own', null)] },
+            { id: 'own', deps: [] },
+            { id: 'child', deps: [] },
+            { id: 'buildonly', deps: [dep('devonly', null)] },
+            { id: 'devonly', deps: [] },
+          ],
+        },
+      },
+    ]);
+    expect(crates.map(c => c.name).sort()).toEqual(['child', 'lib']);
+  });
 });
 
 describe('licence file names', () => {
