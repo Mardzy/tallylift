@@ -41,8 +41,10 @@ export function useTrainScreenState({ store, onChanged }: TrainScreenOptions) {
     },
   });
 
+  // Hide the proposal at once; the write that follows refetches it through `watchWrites` (and the bump from
+  // `onChanged`, until #431). It is only recomputed on a write, a sync or a window focus, not on every mount.
   const reset = () => {
-    void client.invalidateQueries({ queryKey: dataKeys.all });
+    client.setQueryData(dataKeys.proposal(), null);
     onChanged();
   };
   const [sheet, setSheet] = React.useState<TrainSheet | null>(null);
