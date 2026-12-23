@@ -2,7 +2,7 @@ import { expect, test, type Page, type Route } from '@playwright/test';
 import { mockChat } from './chat-mock';
 import { appHooks, clearErrors, more } from './helpers';
 
-// Silo: the AI coach. This file holds its settings part (#127), its sheet and side panel (#168), its conversation (#174), its action line and Undo (#175), its confirm card (#176), its delete card (#177), its session and rotation cards (#179) and its button (#130).
+// Silo: the AI coach. This file holds its settings part (#127), its sheet and side panel (#168), its conversation (#174), its action line and Undo (#175), its confirm card (#176), its delete card (#177), its session and rotation cards (#179), its batch card (#180) and its button (#130).
 // Run alone with `pnpm e2e --grep @chat`. api.anthropic.com is always mocked: no real call, no real key.
 appHooks();
 
@@ -1197,6 +1197,69 @@ test.describe('AI coach session and rotation cards', { tag: '@chat' }, () => {
     for (const name of ['Apply', 'Cancel']) {
       const box = await page.getByRole('button', { name }).boundingBox();
       expect(box!.height).toBeGreaterThanOrEqual(48);
+    }
+  });
+});
+
+// The batch card (#180): writes past the 20 a message may make wait on one card.
+test.describe('AI coach batch card', { tag: '@chat' }, () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.clock.setFixedTime(new Date(`${DAY}T18:00:00`));
+  });
+
+  const WRITES = 32;
+  const askForMany = async (page: Page) => {
+    const set = ['log_sets', { exercise: 'Cable Curl', sets: [{ load: 80, reps: 8 }] }] as [string, unknown];
+    await mockChat(page, [{ tools: Array.from({ length: WRITES }, () => set) }, { text: 'Done.' }]);
+    await openChat(page);
+    await send(page, 'Log 80 for 8, again and again');
+    await expect(page.getByRole('group', { name: '12 more changes' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Send' })).toBeVisible();
+  };
+  const written = async (page: Page) => ((await dayFile(page)).match(/80x8/g) ?? []).length;
+
+  test('20 writes apply with their lines, the rest wait on one card, and Apply writes them as one action with one Undo', async ({
+    page,
+  }) => {
+    await askForMany(page);
+    const log = page.getByRole('log');
+    await expect(log.getByRole('status')).toHaveCount(20);
+    const card = page.getByRole('group', { name: '12 more changes' });
+    await expect(card).toContainText('Needs your OK');
+    await expect(card.getByRole('listitem')).toHaveCount(12);
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    const before = await written(page);
+    expect(before).toBe(20);
+
+    await card.getByRole('button', { name: 'Apply' }).click();
+    await expect(log.getByText('Done.')).toBeVisible();
+    await expect(log.getByRole('status').filter({ hasText: '12 changes applied' })).toBeVisible();
+    expect(await written(page)).toBe(WRITES);
+
+    await log.getByRole('button', { name: 'Undo 12 changes' }).click();
+    await expect(log.getByText('Undone')).toBeVisible();
+    expect(await written(page)).toBe(20);
+  });
+
+  test('Cancel writes none of the rest', async ({ page }) => {
+    await askForMany(page);
+    await page.getByRole('group', { name: '12 more changes' }).getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByRole('log').getByText('Done.')).toBeVisible();
+    await expect(
+      page.getByRole('log').getByRole('status').filter({ hasText: 'Cancelled, nothing changed' }),
+    ).toBeVisible();
+    expect(await written(page)).toBe(20);
+  });
+
+  test('the list scrolls inside the card, so Apply and Cancel stay in view', async ({ page }) => {
+    await askForMany(page);
+    const list = page.getByRole('region', { name: 'More changes' });
+    expect(await list.evaluate(el => el.scrollHeight > el.clientHeight)).toBe(true);
+    for (const name of ['Apply', 'Cancel']) {
+      const box = await page.getByRole('button', { name }).boundingBox();
+      expect(box!.height).toBeGreaterThanOrEqual(48);
+      expect(box!.y + box!.height).toBeLessThanOrEqual(740);
     }
   });
 });

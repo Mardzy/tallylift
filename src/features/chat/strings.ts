@@ -60,6 +60,8 @@ export const errorStrings = {
   notFound: "The AI coach couldn't find that, so that change was not written.",
   notFoundPick: 'Did you mean one of these?',
   stale: 'Your log changed on another device while the AI coach was working, so that change was not written.',
+  partialWrite:
+    'Part of that change was written and could not be taken back, because a file changed in between. Check your log before asking again.',
 };
 
 /** The chat without a key (#131): the empty chat's place, with no composer. */
@@ -112,6 +114,9 @@ export const actionStrings = {
   undoProfile: 'profile change',
   undoRotation: 'rotation',
   undoFallback: 'last change',
+  /** One line for a batch applied together (#180), with one Undo. */
+  changedMany: ({ count }: { count: number }) => `${count} changes applied`,
+  undoMany: ({ count }: { count: number }) => `${count} changes`,
 };
 
 /** The confirm card and the Cancelled line (#176). Its variants (#177–#180) add to this block. */
@@ -128,7 +133,6 @@ export const confirmStrings = {
   notApplied: ({ title }: { title: string }) => `${title} · Not applied, nothing changed`,
   untypedNumbers: "You didn't type these numbers, so they wait for your OK.",
   swappedNumbers: "These numbers don't match what you typed, so they wait for your OK.",
-  tooMany: 'That is a lot of changes at once, so they wait for your OK.',
   // What a card asks, for each write it can hold.
   logSets: ({ exercise, sets }: { exercise: string; sets: string }) =>
     exercise ? `Log ${exercise} ${sets}?` : `Log ${sets}?`,
@@ -139,6 +143,8 @@ export const confirmStrings = {
   startSession: 'Start the due session?',
   generic: 'Apply this change?',
   many: ({ count }: { count: number }) => `Apply ${count} changes?`,
+  /** The Cancelled line's tail after an Apply that wrote part of its changes (#180). */
+  partlyApplied: ({ title }: { title: string }) => `${title} · Partly applied, check your log`,
   setLine: ({ set }: { set: string }) => `+ ${set}`,
   callLine: ({ text }: { text: string }) => `+ ${text}`,
   loadUnit: ({ load, unit }: { load: number; unit: string }) => `${load} ${unit}`,
@@ -241,8 +247,22 @@ export const editStrings = {
   rewritesSets: "Sets the AI coach can't write, like 5+ or AMRAP, become the sets and reps shown.",
   unknownExercises: ({ names }: { names: string }) => `${names} isn't in your exercises, so Apply would fail.`,
   nameTaken: ({ name }: { name: string }) => `A session called ${name} already exists, so Apply would fail.`,
+  ambiguousExercises: ({ names }: { names: string }) =>
+    `${names} matches more than one exercise, so Apply would fail. Say which one you mean.`,
+  missingSession: ({ session }: { session: string }) =>
+    `${session} isn't a session of this split, so Apply would fail.`,
   unknownSessions: ({ names }: { names: string }) => `${names} isn't a session of this split, so Apply would fail.`,
   staleRotation: ({ from }: { from: string }) => `The rotation still says ${from}.`,
   nextStays: ({ session }: { session: string }) => `Next up stays ${session}.`,
   nextChanges: ({ from, to }: { from: string; to: string }) => `Next up changes from ${from} to ${to}.`,
+};
+
+/** The card for writes past the 20-a-message limit (#180). */
+export const batchStrings = {
+  title: ({ count }: { count: number }) => (count === 1 ? '1 more change' : `${count} more changes`),
+  apply: 'Apply',
+  note: 'One message can write 20 things before asking.',
+  /** The scrolling list of the changes, named for a screen reader. */
+  listLabel: 'More changes',
+  changed: 'This changed since the card was shown. Check it, then Apply again.',
 };

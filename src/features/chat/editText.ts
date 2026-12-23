@@ -34,9 +34,10 @@ const order = (names: string[]) => (names.length > 0 ? t.rotation({ sessions: na
 
 function sessionText(call: ProposalCall, detail: StructureDetail & { kind: 'session' }): EditText {
   const input = obj(call.input);
-  // A session the file doesn't have (it moved on): the card has nothing to compare, and Apply will say not found.
+  // A session the file doesn't have (it moved on): the card has nothing to compare, and says Apply would fail.
   if (!detail.before && str(input.session) !== '') {
-    return { title: t.sessionTitle({ session: str(input.session) }), lines: [], notes: [] };
+    const session = str(input.session);
+    return { title: t.sessionTitle({ session }), lines: [], notes: [t.missingSession({ session })] };
   }
   const diff = diffSession(detail, input);
   const name = detail.before?.name ?? str(input.name);
@@ -52,6 +53,9 @@ function sessionText(call: ProposalCall, detail: StructureDetail & { kind: 'sess
     ...(diff.reordered ? [t.reordered] : []),
     ...(diff.rewritesSets ? [t.rewritesSets] : []),
     ...(diff.staleRotation && diff.renamed ? [t.staleRotation({ from: diff.renamed.from })] : []),
+    ...(diff.ambiguousExercises.length > 0
+      ? [t.ambiguousExercises({ names: diff.ambiguousExercises.join(', ') })]
+      : []),
     ...(diff.unknownExercises.length > 0 ? [t.unknownExercises({ names: diff.unknownExercises.join(', ') })] : []),
     ...(diff.nameTaken ? [t.nameTaken({ name: str(input.name) })] : []),
     ...(lines.length === 0 && !diff.reordered ? [t.nothingChanges] : []),

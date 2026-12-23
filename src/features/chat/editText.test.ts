@@ -6,6 +6,7 @@ const slot = (exercise: string, sets: string, rpe = '', notes = '') => ({ exerci
 const pullA: CardDetail = {
   kind: 'session',
   resolved: {},
+  ambiguous: [],
   nameTaken: false,
   before: {
     name: 'Pull A',
@@ -83,7 +84,7 @@ describe('editText: a session', () => {
 
   it('adds a new session', () => {
     const text = editText(upsert({ name: 'Legs', exercises: [ex('Squat', 3, 5, 5)] }), [
-      { kind: 'session', resolved: {}, nameTaken: false, before: null },
+      { kind: 'session', resolved: {}, ambiguous: [], nameTaken: false, before: null },
     ]);
     expect(text.title).toBe('Add Legs to the split?');
     expect(text.lines).toEqual([{ sign: 'add', text: 'Squat · 3 x 5' }]);
@@ -105,9 +106,13 @@ describe('editText: a session', () => {
 
   it('has nothing to compare for a session the file no longer has', () => {
     const text = editText(upsert({ session: 'Legs', name: 'Legs', exercises: [ex('Squat', 3, 5, 5)] }), [
-      { kind: 'session', resolved: {}, nameTaken: false, before: null },
+      { kind: 'session', resolved: {}, ambiguous: [], nameTaken: false, before: null },
     ]);
-    expect(text).toEqual({ title: 'Change Legs?', lines: [], notes: [] });
+    expect(text).toEqual({
+      title: 'Change Legs?',
+      lines: [],
+      notes: ["Legs isn't a session of this split, so Apply would fail."],
+    });
   });
 });
 
@@ -119,6 +124,13 @@ describe('editText: what Apply would refuse', () => {
     ]);
     expect(text.notes).toContain("Zercher Curl isn't in your exercises, so Apply would fail.");
     expect(text.notes).toContain('A session called Push A already exists, so Apply would fail.');
+  });
+
+  it('says an exercise that matches several is ambiguous, not missing', () => {
+    const vague = { ...(pullA as object), ambiguous: ['curl'] } as CardDetail;
+    const text = editText(upsert({ session: 'Pull A', name: 'Pull A', exercises: [ex('Curl', 2, 8, 10)] }), [vague]);
+    expect(text.notes).toContain('Curl matches more than one exercise, so Apply would fail. Say which one you mean.');
+    expect(text.notes.join()).not.toContain("isn't in your exercises");
   });
 
   it('flags a rotation name the split lacks', () => {

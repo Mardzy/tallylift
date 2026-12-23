@@ -32,6 +32,7 @@ const session: Proposal = {
     {
       kind: 'session',
       resolved: {},
+      ambiguous: [],
       nameTaken: false,
       before: {
         name: 'Pull A',

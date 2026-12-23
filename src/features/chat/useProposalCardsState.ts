@@ -70,12 +70,14 @@ async function lookupSession(input: Record<string, unknown>, store: ReadStore, c
   const markdown = (await store.readProgramMd(ctx.athlete)) ?? NEW_PROGRAM;
   const options = await exerciseOptions(store, ctx.athlete, markdown);
   const resolved: Record<string, string> = {};
+  const ambiguous: string[] = [];
   for (const slot of arr(input.exercises).map(obj)) {
     const typed = str(slot.exercise).trim().toLowerCase();
     const found = resolveName(str(slot.exercise), options);
     if (found.ok) resolved[typed] = found.value;
+    else if (found.code === 'ambiguous') ambiguous.push(typed);
   }
-  return sessionDetail(parseProgram(markdown), input, resolved);
+  return sessionDetail(parseProgram(markdown), input, resolved, ambiguous);
 }
 
 async function lookupOne(call: ProposalCall, store: ReadStore, ctx: CommandContext): Promise<CardDetail | null> {
