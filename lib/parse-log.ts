@@ -10,6 +10,7 @@
 //   - Underhand Lat Pulldown: 85 x 9+, 70 x 10, 70 x AMRAP after 30 s
 //   ## Actual
 //   - Underhand Lat Pulldown: 85x9, 70x10, 70x6 — text after a dash is a note
+import { activitiesIn } from './cardio-line.ts';
 import type { ExerciseLine, LogSet, ParsedLog } from './types.ts';
 
 /**
@@ -109,6 +110,7 @@ export function parseLog(markdown: string): ParsedLog {
     plan: exerciseLines(md, 'Plan'),
     actual: exerciseLines(md, 'Actual'),
     cardio: cardioCount(md),
+    activities: activitiesIn(md.split('\n')),
   };
 }
 

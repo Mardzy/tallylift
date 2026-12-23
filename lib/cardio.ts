@@ -7,55 +7,18 @@
 // class") and split out again when reading. What the app does not edit (rpe, zone, distance, time) is kept as written.
 // A day with only activities is `session: Cardio`, `status: done`, with no `## Actual`; the plugin never counts it
 // as a session. See lib/store/CONTRACT.md.
+import { activitiesIn, CARDIO_HEADING as HEADING, isItem, parseActivity, type Activity } from './cardio-line.ts';
 import { fromLines, isEmptyDay, swapPlan, toLines } from './log-set.ts';
 import { isCardioOnlyLog, parseLog, section } from './parse-log.ts';
+import type { Logs } from './types.ts';
 
-export interface Activity {
-  name: string;
-  /** Minutes as read (the coach also allows `1.5min`); the app writes whole minutes from 1. */
-  minutes: number;
-  /** kcal as read from the note, or null when not given; the app writes whole numbers from 1. */
-  calories: number | null;
-  /** The free note after the calories, "" when none. */
-  note: string;
-  /** What sits between the minutes and the note on a line the coach wrote (`@7`, `Z2`, `, 5km`, `, 08:00`), kept as written. */
-  details: string;
-}
+export { parseActivity, type Activity };
 
-/** The plugin's cardio line, with the part between the minutes and the note captured as one group. */
-const CARDIO =
-  /^-\s+(.+?)\s+(\d+(?:\.\d+)?)\s*(?:мин|min)(?=[\s,]|$)(\s*(?:@\d{1,2}(?:\.5)?|Z\d)?\s*(?:,\s*[\d.]+\s*[a-zа-яё]+)?\s*(?:,\s*\d{1,2}:\d{2})?)\s*(?:(?:—|--|–)\s*(.*))?$/i;
-/** `## Cardio`, or the Russian heading the coach also writes. */
-const HEADING = /^##\s+(?:cardio|кардио)\s*$/i;
 const NOTES_HEADING = /^##\s+(?:notes|заметки)\s*$/i;
-/** The coach's rule for a list line (`line.trim().startsWith('- ')`), so the app and the coach count the same lines. */
-const isItem = (line: string) => line.trim().startsWith('- ');
-const KCAL = /^(\d+)\s*kcal(?:\s*,\s*(.*))?$/i;
-
-/** One `## Cardio` line as an activity, or null when the coach would not read it either. */
-export function parseActivity(line: string): Activity | null {
-  const m = CARDIO.exec(line.trim());
-  if (!m) return null;
-  const [, name = '', minutes = '', details = '', rest = ''] = m;
-  const kcal = KCAL.exec(rest.trim());
-  return {
-    name: name.trim(),
-    minutes: Number(minutes),
-    calories: kcal ? Number(kcal[1]) : null,
-    note: kcal ? (kcal[2] ?? '').trim() : rest.trim(),
-    details: details.trim(),
-  };
-}
 
 /** The activities of a day, in the order written. */
 export function activitiesOf(markdown: string): Activity[] {
-  const lines = toLines(markdown);
-  const range = cardioRange(lines);
-  if (!range) return [];
-  return lines
-    .slice(range[0] + 1, range[1])
-    .map(l => (isItem(l) ? parseActivity(l) : null))
-    .filter((a): a is Activity => a !== null);
+  return activitiesIn(toLines(markdown));
 }
 
 /** The coach reads `name` back as typed: a name holding a duration or a dash ("Run 5min", "A — B") would not be. */
@@ -170,4 +133,32 @@ export function removeActivityFromLog(markdown: string, index: number): { text: 
 export function planOverCardio(existing: string, plan: string): string | null {
   if (!isCardioOnlyLog(parseLog(existing))) return null;
   return statusPlanned(swapPlan(existing, plan));
+}
+
+/** An activity done before, as the form offers it again: what it was called and what it was last time. */
+export interface RememberedActivity {
+  name: string;
+  minutes: number;
+  calories: number | null;
+}
+
+/**
+ * The names used before, most recent first, each with the minutes and calories of the last time it was done.
+ * Names are compared case-insensitively ("hockey" and "Hockey" are one) and shown as last written. Read from the
+ * logs' `## Cardio` lines: nothing is stored apart from them. `limit` keeps the list short for a phone.
+ */
+export function rememberedActivities(logs: Logs, limit = 12): RememberedActivity[] {
+  const seen = new Set<string>();
+  const out: RememberedActivity[] = [];
+  for (const date of Object.keys(logs).sort().reverse()) {
+    // Within a day the last line written is the most recent.
+    for (const a of [...(logs[date]?.activities ?? [])].reverse()) {
+      const key = a.name.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ name: a.name, minutes: a.minutes, calories: a.calories });
+      if (out.length >= limit) return out;
+    }
+  }
+  return out;
 }
