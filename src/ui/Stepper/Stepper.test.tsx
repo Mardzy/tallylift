@@ -26,6 +26,11 @@ const stepper = (props: Partial<StepperProps> = {}) => {
 };
 
 describe('Stepper', () => {
+  it('puts the label on the input itself', () => {
+    stepper();
+    expect(screen.getByRole('spinbutton').getAttribute('aria-label')).toBe('Weight');
+  });
+
   it('shows the typed value in a spin button named by the label', () => {
     stepper();
     expect((screen.getByRole('spinbutton', { name: 'Weight' }) as HTMLInputElement).value).toBe('60');

@@ -1,3 +1,4 @@
+import * as React from 'react';
 import { Badge, Caption1, Caption1Strong, Subtitle2 } from '@fluentui/react-components';
 import type { SessionRow } from '../../../lib/types';
 import { Button } from '../../ui';
@@ -15,6 +16,10 @@ export function CurrentExercise({ row }: { row: SessionRow }) {
   const editing = useTrainContext(s => s.train.editing);
   const at = useTrainContext(s => s.train.setIndex);
   const logged = row.did?.length ?? 0;
+  // A button, not a link: on Android a link's node text is its URL, so the screen reader said "Barbell%20Back%20Squat".
+  const openDetails = React.useCallback(() => {
+    location.hash = `#/exercises/${encodeURIComponent(row.id)}`;
+  }, [row.id]);
   return (
     <li className={c.root} aria-current="step">
       {done ? (
@@ -33,9 +38,8 @@ export function CurrentExercise({ row }: { row: SessionRow }) {
           </Badge>
         )}
         <Button
-          as="a"
-          href={`#/exercises/${encodeURIComponent(row.id)}`}
           appearance="subtle"
+          onClick={openDetails}
           aria-label={strings.detailsFor(row.name)}
         >
           {strings.details}

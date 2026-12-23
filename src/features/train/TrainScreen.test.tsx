@@ -91,6 +91,18 @@ describe('TrainScreen', () => {
     expect(JSON.stringify(files)).toContain('Underhand Lat Pulldown');
   });
 
+  it('names the entry inputs themselves, and opens Details from a button with the plain exercise name', async () => {
+    show();
+    const weight = (await screen.findByRole('textbox', { name: 'Weight (kg)' })) as HTMLInputElement;
+    expect(weight.getAttribute('aria-label')).toBe('Weight (kg)');
+    expect((screen.getByRole('textbox', { name: 'Reps' }) as HTMLInputElement).getAttribute('aria-label')).toBe('Reps');
+    const details = screen.getByRole('button', { name: 'Details for Underhand Lat Pulldown' });
+    expect(details.getAttribute('href')).toBeNull();
+    expect(details.outerHTML).not.toContain('%20');
+    fireEvent.click(details);
+    expect(location.hash).toBe('#/exercises/Underhand%20Lat%20Pulldown');
+  });
+
   it('steps the weight with the plus button', async () => {
     show();
     fireEvent.click(await screen.findByRole('button', { name: 'Weight (kg) plus' }));
