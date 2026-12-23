@@ -24,7 +24,8 @@ E2E_BASE_URL=https://<preview-host> pnpm e2e --grep @shell  # a per-PR deploymen
 
 With it set, the value is the `baseURL` and no web server starts; unset, nothing changes (dev server on port 5173).
 Limits: it suits builds that ship the **browser demo store**, because the specs seed data and freeze the clock. The real
-Android/Tauri app (file picker, fs plugin, WebView) is not reachable this way and needs a device test. Visual
+Android/Tauri app (file picker, fs plugin, WebView) is not reachable this way and needs a device test. The URL must be an origin
+without a sub-path: specs open `goto('/')`, so a `baseURL` such as `https://host/preview/pr-1/` won't work. Visual
 baselines are for the local build; compare screenshots only against a build made from the same commit.
 
 Specs assert behaviour, accessibility minimums (touch targets of at least 48 px, no sideways scroll) and relative
