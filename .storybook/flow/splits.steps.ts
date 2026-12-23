@@ -45,12 +45,16 @@ export const splitsSteps: Step[] = [
   },
   {
     name: 'add an exercise',
-    run: async ({ canvas }) => {
+    run: async ({ canvas, canvasElement }) => {
       await userEvent.click(canvas.getByRole('link', { name: 'Add exercise' }));
       await waitFor(() => expect(canvas.getByRole('heading', { name: 'Add exercise' })).toBeVisible());
+      await userEvent.click(await canvas.findByRole('combobox', { name: 'Exercise' }));
+      await userEvent.click(await page(canvasElement).findByRole('option', { name: 'Underhand Lat Pulldown' }));
       await userEvent.type(await canvas.findByLabelText('Sets x reps'), '2 x 10–12');
       await userEvent.click(canvas.getByRole('button', { name: 'Add exercise' }));
       await waitFor(() => expect(canvas.getByRole('heading', { name: 'Pull A' })).toBeVisible());
+      // The sample's library holds two exercises, so the new one repeats Pull A's first: it is listed twice.
+      await waitFor(() => expect(canvas.getAllByText('Underhand Lat Pulldown')).toHaveLength(2));
       await expect(await canvas.findByText(/^2 x 10–12/)).toBeVisible();
     },
   },
@@ -60,6 +64,7 @@ export const splitsSteps: Step[] = [
       await userEvent.click(canvas.getByRole('link', { name: 'Edit split' }));
       await waitFor(() => expect(canvas.getByRole('heading', { name: 'Edit split' })).toBeVisible());
       await expect(await canvas.findByText('Position 2')).toBeVisible();
+      // A session may come up more than once in the rotation, so adding Push A again makes Pull A → Push A → Push A.
       await userEvent.selectOptions(canvas.getByLabelText('Add a session to the rotation'), 'Push A');
       await expect(await canvas.findByText('Position 3')).toBeVisible();
       await userEvent.click(canvas.getByRole('button', { name: 'Save split' }));
