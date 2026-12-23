@@ -174,7 +174,7 @@ test.describe('AI coach settings', { tag: '@chat' }, () => {
       Object.entries(saved)
         .filter(([, v]) => v.includes(KEY))
         .map(([k]) => k),
-    ).toEqual(['tallylift.coach']);
+    ).toEqual(['tallylift.secret.tallylift.anthropic-key']);
   });
 });
 

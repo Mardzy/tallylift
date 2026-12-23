@@ -32,7 +32,7 @@ const env = {
 beforeAll(stubNoAnimation);
 beforeEach(() => {
   setSettings({ leftHanded: false, theme: 'light' });
-  useCoachStore.setState({ ...toCoachState(null), apiKey: 'sk-ant-test', returnTo: null });
+  useCoachStore.setState({ ...toCoachState(null), keyStatus: 'ready', apiKey: 'sk-ant-test', returnTo: null });
   stubMatchMedia(360);
   location.hash = '#/train';
 });
