@@ -23,6 +23,11 @@ function install(replies: CannedReply[], key: boolean): () => void {
   };
 }
 
+/** Run `setup` once, during the first render, before any child mounts. */
+function useOnce(setup: () => void) {
+  useState(setup);
+}
+
 function ChatMock({
   replies,
   withKey,
@@ -32,10 +37,11 @@ function ChatMock({
   withKey: boolean;
   children: React.ReactNode;
 }) {
-  // Installed while the first render runs, before any child reads the key, and again after StrictMode's unmount and remount.
+  // Installed while the first render runs, before any child reads the key. `??=` keeps StrictMode's second run of the
+  // initializer from installing twice, and the effect installs again after its unmount and remount.
   const undo = useRef<(() => void) | undefined>(undefined);
-  useState(() => {
-    undo.current = install(replies, withKey);
+  useOnce(() => {
+    undo.current ??= install(replies, withKey);
   });
   useEffect(() => {
     undo.current ??= install(replies, withKey);

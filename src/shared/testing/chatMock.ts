@@ -1,4 +1,3 @@
-/* eslint-disable max-lines-per-function, tallylift/state-in-state-hooks -- test plumbing: `installChatMock` runs inside a page, so it stands alone: one function, with its own awaits */
 // A mocked Claude for the AI coach (#174, #405): `api.anthropic.com` never sees a request, no key is real. The e2e tests
 // (`e2e/chat-mock.ts`) and the flow stories (`.storybook/flow/withChatMock.tsx`) install the same stand-in for `fetch`,
 // so there is one copy of the reply script and the stream.
@@ -39,6 +38,7 @@ export interface ChatMockWindow {
   __chatScript: CannedReply[];
 }
 
+/* eslint-disable max-lines-per-function, tallylift/state-in-state-hooks -- test plumbing: `installChatMock` runs inside a page, so it stands alone: one function, with its own awaits */
 /**
  * Replace `window.fetch` so each `POST /v1/messages` gets the next canned reply, streamed the way the API streams, and
  * the request body is kept in `window.__chatRequests`. Other requests go to the real `fetch`. A reply that `stall`s
@@ -133,3 +133,4 @@ export function installChatMock(replies: CannedReply[]): () => void {
     delete (w as Partial<ChatMockWindow>).__chatScript;
   };
 }
+/* eslint-enable max-lines-per-function, tallylift/state-in-state-hooks */

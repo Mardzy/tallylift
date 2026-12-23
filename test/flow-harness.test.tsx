@@ -124,3 +124,17 @@ describe('withChatMock', () => {
     view.unmount();
   });
 });
+
+describe('withChatMock under StrictMode', () => {
+  it('installs once, and puts the real fetch back after unmount', async () => {
+    const { render } = await import('@testing-library/react');
+    const { StrictMode } = await import('react');
+    const { withChatMock } = await import('../.storybook/flow/withChatMock');
+    const before = window.fetch;
+    const Decorated = withChatMock([]) as unknown as (Story: () => null, context: { id: string }) => React.ReactElement;
+    const view = render(<StrictMode>{Decorated(() => null, { id: 'story' })}</StrictMode>);
+    expect(window.fetch).not.toBe(before);
+    view.unmount();
+    expect(window.fetch).toBe(before);
+  });
+});
