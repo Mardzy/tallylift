@@ -45,7 +45,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       }
       await more(page, /^Splits/);
       await expect(nav.getByRole('link', { name: 'More', exact: true })).toHaveAttribute('aria-current', 'page'); // More stays active on its child routes
-      await expect(page.getByRole('link', { name: 'Open Pull A' })).toContainText('Cable Curl');
+      await expect(page.getByRole('link', { name: 'Pull A', exact: true })).toContainText('Cable Curl');
       await more(page, /^Exercises/);
       await expect(page.getByText('Underhand Lat Pulldown').first()).toBeVisible();
       await nav.getByRole('link', { name: 'Results' }).click();
@@ -166,7 +166,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       const nav = page.getByRole('navigation', { name: 'Main' });
       await nav.getByRole('link', { name: 'Results' }).click();
       await more(page, /^Splits/);
-      await page.getByRole('link', { name: 'Open Pull A' }).click();
+      await page.getByRole('link', { name: 'Pull A', exact: true }).click();
       await expect(page.locator('header').first()).toContainText('2 exercises');
       await page.goBack();
       await expect(page.locator('header').first()).toContainText('Splits');
@@ -508,7 +508,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
         await check(page, 'Add exercise', side);
         await page.goto('/#/splits');
         await check(page, 'Add session', side);
-        await page.getByRole('link', { name: 'Open Pull A' }).click();
+        await page.getByRole('link', { name: 'Pull A', exact: true }).click();
         await check(page, 'Add exercise', side);
       });
     }

@@ -39,6 +39,8 @@ export const formMessages = {
   'form.exercise.nameTaken': 'An exercise with this name already exists',
   'form.exercise.kitTooLong': 'Equipment line is too long',
   'form.exercise.aliasChars': "Aliases can't contain |",
+  'form.split.nameRequired': 'Name is required',
+  'form.split.nameChars': "Name can't contain | or line breaks",
 } as const satisfies Record<string, Message>;
 
 export type FormMessageKey = keyof typeof formMessages;
