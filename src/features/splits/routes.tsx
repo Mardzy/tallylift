@@ -1,15 +1,14 @@
 import type { Route } from '../../routes';
-import { SlotFormPage } from '../../SessionsScreen';
 import { EditSplitScreen } from './EditSplitScreen';
-import { SessionContainer } from './session/SessionContainer';
 import { SessionFormScreen } from './session/SessionFormScreen';
-import { SplitsContainer } from './SplitsContainer';
+import { SlotFormScreen } from './slot/SlotFormScreen';
+import { SplitsPage } from './SplitsPage';
 
 const session = (params: Record<string, string>) => `#/splits/${encodeURIComponent(params.session!)}`;
 
 /**
  * Splits, their sessions and slots. Back goes up one level: slot or edit, session, Splits, More. The list and Edit
- * split are rebuilt; the session and slot screens are still the old ones in `src/SessionsScreen.tsx`.
+ * split, the session and slot screens are all rebuilt.
  */
 export const routes: Route[] = [
   {
@@ -17,7 +16,7 @@ export const routes: Route[] = [
     tab: 'more',
     titled: true,
     parent: () => '#/more',
-    render: c => <SplitsContainer store={c.store} onChanged={c.onChanged} back={c.back} />,
+    render: c => <SplitsPage store={c.store} onChanged={c.onChanged} back={c.back} session={null} />,
   },
   {
     path: 'splits/~edit',
@@ -38,7 +37,7 @@ export const routes: Route[] = [
     tab: 'more',
     parent: () => '#/splits',
     titled: true,
-    render: c => <SessionContainer store={c.store} name={c.params.session!} onChanged={c.onChanged} />,
+    render: c => <SplitsPage store={c.store} onChanged={c.onChanged} back={c.back} session={c.params.session!} />,
   },
   {
     path: 'splits/:session/edit',
@@ -51,14 +50,9 @@ export const routes: Route[] = [
     path: 'splits/:session/slot/:slot',
     tab: 'more',
     parent: session,
+    titled: true,
     render: c => (
-      <SlotFormPage
-        store={c.store}
-        revision={c.revision}
-        session={c.params.session!}
-        slot={c.params.slot!}
-        onChanged={c.onChanged}
-      />
+      <SlotFormScreen store={c.store} session={c.params.session!} slot={c.params.slot!} onChanged={c.onChanged} />
     ),
   },
 ];

@@ -13,7 +13,6 @@ export const useShellGlobalStyles = makeStaticStyles({
 const useRootBaseClassName = makeResetStyles({
   display: 'flex',
   minHeight: '100dvh',
-  backgroundColor: tokens.colorNeutralBackground3,
   color: tokens.colorNeutralForeground1,
   fontFamily: tokens.fontFamilyBase,
 });

@@ -11,8 +11,11 @@ export function FirstRunFrame({ children }: { children: React.ReactNode }) {
   useFirstRunGlobalStyles();
   const classes = useFirstRunStyles({ mirrored });
   return (
-    <FluentProvider theme={appTheme(dark)} className={classes.root}>
-      <main className={classes.column}>{children}</main>
+    <FluentProvider theme={appTheme(dark)}>
+      {/* The layout class sits on this div, not the provider: Fluent copies the provider's class onto every popup's portal. */}
+      <div className={classes.root}>
+        <main className={classes.column}>{children}</main>
+      </div>
     </FluentProvider>
   );
 }

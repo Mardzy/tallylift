@@ -33,3 +33,6 @@ export const Compact: Story = { args: { backHref: '#', backLabel: 'Back', action
 
 /** Left-handed mode: Back on the right, actions on the left. */
 export const Mirrored: Story = { args: { backHref: '#', backLabel: 'Back', actions, mirrored: true } };
+
+/** In a pane beside another bar that holds the page's h1, the title is an h2. */
+export const SecondaryHeading: Story = { args: { backHref: '#', backLabel: 'Back', level: 'h2' } };

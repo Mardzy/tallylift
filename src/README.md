@@ -63,12 +63,12 @@ Each silo owns its files; see [CONTRIBUTING.md](../CONTRIBUTING.md) for how silo
 | 1 Data and storage | `data/hooks.tsx`, `data/source.ts`, `data/sample.ts` |
 | 3 Train | `features/train/` (Train, Log a workout, Quick add) |
 | 4 Results and review | `features/results/` (the list, the days and the review) |
-| 5 Library, splits, first run | `SessionsScreen.tsx` (Splits), `features/first-run/` (welcome, start, the split builder and the popular splits guide), `shared/onboarding/` (the draft), `FirstRun.tsx`, `Onboarding.tsx` |
+| 5 Library, splits, first run | `features/splits/` (Splits, sessions, slots), `features/first-run/` (welcome, start, the split builder and the popular splits guide), `shared/onboarding/` (the draft), `FirstRun.tsx`, `Onboarding.tsx` |
 | 6 Profile, settings, units | `features/profile/` (Profile and Settings), `settings.ts`, `useDarkMode.ts`, `theme.ts` |
-| 7 App shell | `app/shell/` (bar, rail, sidebar, Back), `app/crash/` (the crash screen: catches errors thrown while a screen renders, not ones in event handlers or async code, nor in the bars or chat button outside the boundary), `features/more/`, `features/about/`, `routes.tsx`, `Page.tsx`, `toast.tsx`, `ConfirmDialog.tsx`, `components/Header.tsx`, `components/IconButton.tsx` |
+| 7 App shell | `app/shell/` (bar, rail, sidebar, Back), `app/crash/` (the crash screen: catches errors thrown while a screen renders, not ones in event handlers or async code, nor in the bars or chat button outside the boundary), `features/more/`, `features/about/`, `routes.tsx`, `Page.tsx`, `toast.tsx`, `components/Header.tsx` |
 | 8 Native shell | `data/tauri-fs.ts` |
 | GitHub sync (#16) | `data/github-sync.ts`, `features/sync/` (the sync screen at `#/more/sync`, and the welcome screen step); see [docs/github-sync.md](../docs/github-sync.md) |
-| Shared | `Loaded.tsx`, `components/Credit.tsx`, `components/sheetStyles.ts`, `pages/pageStyles.ts` |
+| Shared | `components/sheetStyles.ts`, `pages/pageStyles.ts` |
 
 The review page (`features/results/ReviewScreen.tsx`) opens from Results at `#/history/review/<id>`: under 1024 px it takes the screen, from 1024 px it sits in the detail pane.
 
@@ -82,3 +82,22 @@ The review page (`features/results/ReviewScreen.tsx`) opens from Results at `#/h
   [Quick start](../docs/development.md#quick-start)).
 - **Tauri app**: `data/tauri-fs.ts`, a `DataFs` over a real folder through Tauri's fs plugin (a picked folder on
   desktop, app storage on Android).
+
+### Decision: how the file store's status reaches screens (#400, part of #46)
+
+Keep TanStack Query for the data folder's content, and keep the GitHub sync status in its own memory-only store.
+Do not add a store for loading status.
+
+- **Loading and errors** of the folder's content are the query state (`isLoading`, `error`) that `useSessionIndex`,
+  `useSession` and `useReview` already return. A second copy in a zustand store would have to be kept in step with the
+  cache by hand, and Code rule 8 says data-folder content goes through TanStack Query.
+- **Freshness** is by invalidation, not by a counter: a write to a file invalidates the queries that read it
+  (`invalidateForPath`), and a completed sync or the window regaining focus invalidates all (`invalidateAll`).
+- **Sync status** (`shared/sync/useSyncStore.ts`) is app state about a running job, not folder content. It stays a small
+  zustand store in memory only.
+- **`DataProvider` + `revision` + `bump`** stay only until the last legacy code that reads them (the shell and
+  routes, `ProfileCard.tsx`, among others) is deleted in the close-out ([#107](https://github.com/Mardzy/tallylift/issues/107)); then `revision` goes with them.
+  No follow-up issue is needed: #107 already owns it.
+
+Rejected: moving everything into zustand (duplicates the query cache, loses its dedupe and refetch), and a new
+`revision`-style counter for the new screens (the invalidation above already does that precisely).

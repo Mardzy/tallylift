@@ -1,0 +1,106 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useQueryClient } from '@tanstack/react-query';
+import * as React from 'react';
+import { useForm, type Control } from 'react-hook-form';
+import { setSession, type Slot } from '../../../../lib/program';
+import type { WritableStore } from '../../../../lib/store/fs-store';
+import { useDirtyGuard } from '../../../shared/forms';
+import { useSettingsStore } from '../../../shared/settings';
+import { showToast } from '../../../toast';
+import { parseSlotAddress, slotAtAddress, withSlotSaved } from '../splitsModel';
+import { slotStrings as strings } from '../strings';
+import { useSplitsQuery } from '../useSplitsState';
+import { slotSchema, type SlotValues } from './slotSchema';
+
+export interface SlotFormOptions {
+  store: WritableStore;
+  /** The session's name, from the address. */
+  session: string;
+  /** `new-<section>` or `<section>-<index>`, from the address. */
+  slot: string;
+  /** Call after a write, so the screens that read by revision read again. */
+  onChanged: () => void;
+}
+
+const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
+const href = (name: string) => `#/splits/${encodeURIComponent(name)}`;
+const empty: SlotValues = { exercise: '', sets: '', rpe: '', notes: '' };
+
+/** Add exercise and Edit exercise: one slot of a session, written back to program.md. */
+export function useSlotFormState({ store, session: sessionName, slot: address, onChanged }: SlotFormOptions) {
+  const client = useQueryClient();
+  const query = useSplitsQuery(store);
+  const mirrored = useSettingsStore(s => s.leftHanded);
+  const data = query.data;
+  const session = data?.program.sessions.find(s => s.name === sessionName);
+  const at = parseSlotAddress(address);
+  const existing = session && at ? slotAtAddress(session, at) : undefined;
+  const adding = at?.ki === null;
+  const options = React.useMemo(
+    () =>
+      Object.entries(data?.names ?? {})
+        .filter(([id, e]) => !e.archived || id === existing?.exercise)
+        .map(([id, e]) => ({ value: id, label: e.name }))
+        .sort((a, b) => a.label.localeCompare(b.label)),
+    [data, existing],
+  );
+  const resolver = React.useMemo(() => zodResolver(slotSchema), []);
+  const form = useForm<SlotValues>({ resolver, defaultValues: empty });
+  const dirty = form.formState.isDirty;
+  React.useEffect(() => {
+    if (!data || dirty || existing === undefined) return;
+    form.reset(existing ?? { ...empty, exercise: options[0]?.value ?? '' });
+  }, [data, existing, options, dirty, form]);
+  const guard = useDirtyGuard(dirty);
+  const [saving, setSaving] = React.useState(false);
+  const [failure, setFailure] = React.useState<string | null>(null);
+
+  const save = React.useCallback(
+    async (values: SlotValues) => {
+      if (!data || !session || !at) return;
+      setSaving(true);
+      setFailure(null);
+      const slot: Slot = {
+        exercise: values.exercise,
+        sets: values.sets.trim(),
+        rpe: values.rpe.trim(),
+        notes: values.notes,
+      };
+      try {
+        await store.updateProgram(data.athlete, md => setSession(md, session.name, withSlotSaved(session, at, slot)));
+        onChanged();
+        await client.invalidateQueries({ queryKey: ['data'] });
+        showToast(adding ? strings.added : strings.saved);
+        guard.navigate(href(session.name));
+      } catch (error) {
+        setFailure(strings.notSaved({ message: message(error) }));
+      } finally {
+        setSaving(false);
+      }
+    },
+    [data, session, at, adding, store, onChanged, client, guard],
+  );
+  const submit = React.useMemo(() => form.handleSubmit(save), [form, save]);
+  return {
+    status: query.isError
+      ? ('failed' as const)
+      : !data
+        ? ('loading' as const)
+        : existing === undefined
+          ? ('missing' as const)
+          : ('ready' as const),
+    loadError: query.error ? strings.loadFailed({ message: query.error.message }) : null,
+    control: form.control as Control<SlotValues>,
+    submit: (event?: React.BaseSyntheticEvent) => void submit(event),
+    options,
+    guard,
+    saving,
+    failure,
+    mirrored,
+    adding,
+    /** Where Back and Cancel go: the session. */
+    parent: href(sessionName),
+  };
+}
+
+export type SlotFormState = ReturnType<typeof useSlotFormState>;

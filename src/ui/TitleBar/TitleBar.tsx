@@ -8,6 +8,8 @@ type Back = { backHref: string; backLabel: string } | { backHref?: undefined; ba
 export type TitleBarProps = Back & {
   /** The page title, and the page's one h1. */
   title: string;
+  /** `h2` when another bar on the page already holds the h1, as in two panes side by side. */
+  level?: 'h1' | 'h2';
   /** Up to two icon buttons at the end of the bar, 48 px each. */
   actions?: [React.ReactNode, React.ReactNode?];
   /** One line in `Subtitle1`, for phone landscape. */
@@ -20,6 +22,7 @@ export type TitleBarProps = Back & {
 /** The top of a screen: Back when there is a parent, the title, and up to two actions. */
 export function TitleBar({
   title,
+  level = 'h1',
   backHref,
   backLabel,
   actions,
@@ -41,7 +44,7 @@ export function TitleBar({
           icon={<ChevronIcon direction={mirrored ? 'right' : 'left'} />}
         />
       )}
-      <Heading as="h1" className={classes.title}>
+      <Heading as={level} className={classes.title}>
         {title}
       </Heading>
       {actions && (
