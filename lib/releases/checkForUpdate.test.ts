@@ -40,8 +40,14 @@ describe('decideUpdate', () => {
     expect(decideUpdate('0.2.0', releasesBody([{ tag: 'v0.1.0' }])).status).toBe('current');
     expect(decideUpdate('0.1.0', []).status).toBe('current');
   });
-  it('offers a pre-release that is newer than the installed version', () => {
-    expect(decideUpdate('0.1.0', releasesBody([{ tag: 'v0.2.0-rc.1', prerelease: true }])).status).toBe('available');
+  it('offers a pre-release tag only to a build that is itself one', () => {
+    const body = releasesBody([{ tag: 'v0.2.0-rc.1', prerelease: true }]);
+    expect(decideUpdate('0.1.0', body).status).toBe('current');
+    expect(decideUpdate('0.2.0-beta.1', body).status).toBe('available');
+  });
+  it('picks the highest version, not the first in the list', () => {
+    const body = releasesBody([{ tag: 'v0.1.1' }, { tag: 'v0.2.0' }, { tag: 'v0.1.0' }]);
+    expect(decideUpdate('0.1.0', body)).toMatchObject({ status: 'available', version: '0.2.0' });
   });
 });
 

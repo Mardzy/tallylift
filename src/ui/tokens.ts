@@ -8,6 +8,11 @@ export const buttonHeight = '48px';
 /** The AI coach composer's corner: half a one-row pill (a 48 px button, 4 px padding and 1 px border each side). */
 export const composerRadius = '29px';
 export const bottomBarHeight = '56px';
+/**
+ * How far the toast sits below its default top edge (16 px): a title bar is at least 64 px tall (a 48 px tap target and 8 px
+ * above and below), so the toast starts under it with a gap. The status bar's inset is added in CSS (`useToasterStyles`).
+ */
+export const toastTopOffset = 56;
 export const railWidth = '80px';
 export const sidebarWidth = '240px';
 /** From here the navigation is a rail instead of a bottom bar. */

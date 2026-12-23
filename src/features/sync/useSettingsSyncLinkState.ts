@@ -15,6 +15,8 @@ export function useSettingsSyncLinkState(): SettingsSyncLinkState {
   return {
     mirrored: useSettingsStore(s => s.leftHanded),
     checkOnSync: useUpdateStore(s => s.checkOnSync),
-    setCheckOnSync: (_, data) => setUpdateState({ checkOnSync: data.checked }),
+    setCheckOnSync: (_, data) =>
+      // Off also forgets a release found earlier: the row should not outlive the choice.
+      setUpdateState(data.checked ? { checkOnSync: true } : { checkOnSync: false, available: null }),
   };
 }

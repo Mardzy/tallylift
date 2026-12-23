@@ -116,3 +116,55 @@ The build fails unless the APK is signed by exactly one certificate, with SHA-25
 `D7:01:81:1E:6E:4F:19:76:EA:A7:1E:C1:81:F9:A0:67:B0:30:27:4E:02:93:D6:10:40:35:5C:26:06:66:8D:49`. That value is public.
 To rotate the key, set `ANDROID_CERT_SHA256` as a repository or environment variable (Settings > Secrets and variables >
 Actions > Variables), or change the default in `release.yml`.
+
+## Mac updates
+
+The Mac app updates itself with Tauri's updater ([#518](https://github.com/Mardzy/tallylift/issues/518)). Android keeps
+updating through Obtainium; the updater plugin is compiled in for macOS only (`src-tauri/Cargo.toml`, `lib.rs`) and its
+config lives in `src-tauri/tauri.macos.conf.json`, which Tauri merges on a Mac build only, so Android and web builds
+never see it.
+
+**How it works.** On **About > Check for updates**, when a newer release exists the Mac app shows **Install and restart**
+instead of the release link. The updater (Rust, not the webview, so the CSP is unchanged) reads `latest.json`, downloads
+the `.app.tar.gz`, verifies its signature against the public key in `tauri.macos.conf.json`, installs it and restarts.
+It checks only when you tap; it never runs in the background. An update that fails verification is not installed.
+
+**Where `latest.json` lives.** On a rolling pre-release tagged `updater`
+(`https://github.com/Mardzy/tallylift/releases/download/updater/latest.json`), not `/releases/latest/`: GitHub's
+"latest" ignores pre-releases, and every release below 1.0.0 is one. `.github/workflows/updater-manifest.yml` runs after
+a `v*.*.*` release workflow succeeds, builds `latest.json` with `scripts/updater-manifest.ts` and uploads it to that
+release (`--clobber`). To redo it by hand: Actions > updater manifest > Run workflow, with the tag.
+
+**What the Mac job must do** (the signed Mac build, [#517](https://github.com/Mardzy/tallylift/issues/517), the `macos` job in `release.yml`):
+
+1. Build with `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` from the `release` environment.
+   `createUpdaterArtifacts` is on in `tauri.macos.conf.json`, so a Mac build **fails without that key**. Merge order:
+   #516 secrets first, then this PR (or the Mac job passes them in the same PR).
+2. Tauri writes `TallyLift.app.tar.gz` right after bundling, before notarization. Make the shipped bundle **after
+   notarize and staple**: re-tar the stapled app (`tar -czf TallyLift-<version>-universal.app.tar.gz -C <dir> TallyLift.app`)
+   and sign it with `pnpm tauri signer sign -f "$KEY_FILE" -p "$TAURI_SIGNING_PRIVATE_KEY_PASSWORD" <tarball>`, which writes
+   the `.sig` next to it. Otherwise the updated app is signed but not stapled.
+3. Attach `TallyLift-<version>-universal.app.tar.gz` and `TallyLift-<version>-universal.app.tar.gz.sig` to the
+   `v<version>` release, beside the dmg.
+
+`updater-manifest.yml` runs after the whole release workflow (Mac job included) has succeeded, so the assets exist. It
+fails, publishing nothing, when the `.sig` is missing or the public key is still the placeholder. It never moves
+`latest.json` to an older version (a manual run for an old tag leaves it alone), and only one run happens at a time.
+
+The `updater` release is a pre-release with no app files. It can show up as the newest pre-release in Obtainium's list
+for the Android app; it has no APK, so Obtainium finds nothing to install from it.
+
+**What Paul supplies** ([#516](https://github.com/Mardzy/tallylift/issues/516)):
+
+1. `pnpm tauri signer generate -w ~/.tauri/tallylift-updater.key`, with a password. Back the private key and password up twice. Lose them
+   and installed Macs can never update on their own.
+2. Environment `release` secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
+3. The public key (the `.pub` file's text) in place of `REPLACE_WITH_UPDATER_PUBLIC_KEY` in `src-tauri/tauri.macos.conf.json` (protected: Paul merges).
+
+Until the key is in, the manifest workflow refuses to publish and the Mac app finds no update, so nothing unsigned can
+install. The signing key for the Mac app itself (Apple ID, [#515](https://github.com/Mardzy/tallylift/issues/515)) is separate.
+
+**How to verify.** Install release N on a Mac, tag N+1, wait for both workflows, open About and tap **Check for
+updates**, then **Install and restart**. The app restarts on N+1 with the data folder untouched. Also check that the
+`updater` release shows `latest.json` with `darwin-aarch64` and `darwin-x86_64` entries whose `url` ends in
+`TallyLift-<version>-universal.app.tar.gz`.

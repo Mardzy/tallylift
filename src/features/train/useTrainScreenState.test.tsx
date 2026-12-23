@@ -90,4 +90,14 @@ describe('useTrainScreenState', () => {
     await waitFor(() => expect(result.current.mode).toBe('workout'));
     result.current.reset();
   });
+
+  it('a plan dated after today is not logged in the week strip and is not the newest day', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-09T18:00:00') });
+    const { result } = setup();
+    await waitFor(() => expect(result.current.mode).not.toBe('loading'));
+    const friday = result.current.week.find(d => d.date === '2026-12-11');
+    expect(friday).toMatchObject({ logged: false });
+    expect(result.current.week.find(d => d.date === '2026-12-08')).toMatchObject({ logged: true });
+    expect(result.current.train.date).toBe('2026-12-08');
+  });
 });
