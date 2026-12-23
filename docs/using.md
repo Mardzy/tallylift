@@ -1,0 +1,109 @@
+# Using TallyLift: your first week
+
+You have [installed the app](install.md). This page takes you from the first screen to a logged workout, and then to the
+things you set up once: syncing, the AI coach and backups. Every button name below is what you see in the app.
+
+The bottom bar has three places: **Train** (today), **Results** (everything you have logged) and **More** (everything else).
+
+<p>
+  <img src="images/train.png" alt="Train: today's session, with last time's sets and today's targets" width="30%">
+  <img src="images/splits.png" alt="Splits: the active split, its rotation and sessions" width="30%">
+</p>
+
+## 1. The first screen: how do you want to start?
+
+The first time you open the app it asks **How do you want to start?** and says you can change everything later. Pick one:
+
+- **Build my split.** Answer a few questions and the app builds a split for you. If you are not sure, choose
+  **I'm not sure yet** and it starts you on full body. Or tap **View popular workout splits** to read about the common
+  ones first. You can leave at any step and come back.
+- **Try with sample data.** Shows the app filled with made-up training history, so you can look around. Nothing in it is
+  yours. When you are done, **More > Settings > Data > Stop using sample data** takes you back to this screen, and
+  **Reset sample data** puts the sample days back as they were.
+- **Start empty.** Opens the app with nothing in it.
+- **Sync with GitHub.** For when your training files already live in a GitHub repository (see [step 6](#6-keep-a-copy-github-sync-and-backup)).
+
+A split is your plan: a few **sessions** (say Push, Pull, Legs), each with exercises, sets and reps. The **rotation** is
+the order the sessions come round. Starting weights from the builder are placeholders: change them as you log.
+
+## 2. Log your first set
+
+On **Train** you see today's session and the one **Up next**. If it shows **Start** and the session name, tap that.
+
+1. Open an exercise. Each set shows **Last** (what you did last time) next to **Today** (the target).
+2. Set the **Weight** and **Reps** with the plus and minus buttons, or type them. Weight can be like `62.5`, or `BW+10`
+   for bodyweight plus 10.
+3. Tap **Log set 1**. Rest time starts. Do the same for set 2.
+4. A set you got wrong: tap it, choose **✎ Edit** and **Update set**, or **Delete set**. Right after a delete there is an **Undo**.
+5. When the exercise is finished, tap **Mark exercise done**. **Next:** takes you to the following one. When they are all
+   done, the page says **Session complete**.
+
+The progress rule is on the screen under **Rules**: ten clean reps on a set moves that set up next time; under six goes
+back down.
+
+**Did a different workout?** The **More actions** menu on Train has **Do a different session** (the rotation carries on
+from the one you choose) and **Log a workout** (a one-off workout for today that leaves your split alone; you can save it
+as a session afterwards). **More > Quick add** logs a single set on any day.
+
+## 3. Find past days
+
+**Results** lists every logged day, newest first, in months. Tap a day to see its sets in the same view as today. Tap
+**Show earlier months** for older ones. Until you have logged something it says **Nothing logged yet**.
+
+## 4. Change your split
+
+**More > Splits** shows your active split, its rotation and its sessions.
+
+- Tap a session to **Edit session**, **Add exercise**, reorder, or remove. Removing and deleting have an **Undo** right after.
+- **Edit split** renames it and changes the session order.
+- **Pause this split** or **End this split** keeps all your history; Train just stops planning from it.
+- **Start a new split** (or **Build my split**) moves the current one to **Saved splits**. **Use this split** brings one back.
+
+**More > Exercises** is a searchable library, and **More > Profile** holds your bodyweight and measurements
+(**Add bodyweight**, **Add measurements**). **More > Settings** has the theme, **Units** (metric or imperial) and
+**Left-handed mode**, which moves the controls to where your thumb is.
+
+## 5. The AI coach (optional)
+
+The **AI** button, or **More > AI coach**, opens a chat where you say what you did: "50 for 10, then 50 for 7",
+"weighed 82.4 today", "start push day", "what did I lift last Push day?". Everything else in TallyLift works without it,
+and offline.
+
+- **You bring your own key.** The AI coach is Claude, called with your own Anthropic API key. You pay Anthropic for each
+  message, pay as you go from prepaid credits. It is not part of a Claude Pro or Max subscription.
+- **To get a key:** tap **More > AI coach > Set up the AI coach**. On the key form, **How to get one** explains it: make a Claude Console account,
+  add credits, create an API key and copy it. Paste it into **Anthropic API key** and tap **Check and save**. Set a
+  monthly spend limit in the Console so it cannot cost more than you expect.
+- **Your key stays on this device** (in the phone's secure storage). It is never written to your data folder or sent to
+  GitHub.
+- **What it sends.** Your messages, and the training data it looks up to answer them, go to Anthropic. The full list is
+  under **More > About > What leaves your device**.
+- **It asks before big changes.** Numbers you type are saved straight away, with **Undo**. Changes to your split and
+  anything it deletes wait until you tap to confirm.
+
+The AI coach is separate from the coach plugin that writes your program and weekly reviews.
+
+## 6. Keep a copy: GitHub sync and backup
+
+Your files are plain markdown, stored in the app's private space on the phone. **Uninstalling the app deletes them**, so
+set up a copy early.
+
+- **GitHub sync** (**More > GitHub sync**) keeps your files in a GitHub repository: your **Repository**
+  (`owner/training`), a **Branch**, and a **Token** (a fine-grained token for that one repository with Contents: Read and
+  write). It stays on the device. Tap **Connect**. The screen then says **Everything is synced.** when it is up to date,
+  and **Sync now** forces it. If the same lines changed on two devices you get **Keep mine** or **Keep GitHub's**: pick a
+  copy. Full details are in [github-sync.md](github-sync.md).
+- **Export my data** (**More > Settings > Data**) saves everything as one zip you can open on any computer. *This button
+  arrives with issue [#308](https://github.com/Mardzy/tallylift/issues/308); until it ships, use GitHub sync.*
+
+## 7. Updating
+
+Updating keeps your data. The steps, including Obtainium for automatic updates, are in [install.md](install.md).
+**More > About > Check for updates** tells you if a newer version exists; it installs nothing.
+
+## If something looks wrong
+
+- The app opened on the first screen after an update: see "My data is gone after an update" in
+  [install.md](install.md#troubleshooting).
+- A sync says a file needs your choice: open **More > GitHub sync** and pick a copy.
+- The AI coach says your key was not accepted: **More > AI coach > Replace key**, and copy it again from the Console.
