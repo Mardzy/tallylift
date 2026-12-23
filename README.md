@@ -33,7 +33,7 @@ no account.
 
 ## Get TallyLift
 
-TallyLift installs on Android from a file on the GitHub Releases page. There is no Mac download yet.
+TallyLift installs on Android from a file on the GitHub Releases page. The first release is coming soon, so that page is empty for now. There is no Mac download yet.
 
 - [How to install and update TallyLift](docs/install.md): install it once, then update by hand or let Obtainium do it.
 - [Your first week with TallyLift](docs/using.md): from the first screen to a logged workout.
