@@ -3,6 +3,11 @@ import type { Step } from './steps';
 
 /** The whole page: dialogs and toasts are drawn outside the story's canvas, in a portal. */
 const page = (canvasElement: HTMLElement) => within(canvasElement.ownerDocument.body);
+/** The exercise rows of Session 1: the groups in its section that have a Remove button, not any other group. */
+const exercises = (canvas: ReturnType<typeof within>) =>
+  within(canvas.getByRole('region', { name: 'Session 1' }))
+    .getAllByRole('group')
+    .filter(row => within(row).queryByRole('button', { name: /^Remove / }));
 
 /**
  * The first-run flows on a fresh install, as steps for `Flows/First run ...`. They live here, not in `src`, because
@@ -78,19 +83,18 @@ export const firstRunBuilderSteps: Step[] = [
     run: async ({ canvas }) => {
       await userEvent.click(canvas.getByRole('radio', { name: /not sure yet/ }));
       await expect(await canvas.findByText('Step 2 of 3')).toBeVisible(); // choosing moves straight on
-      await expect(within(canvas.getByRole('region', { name: 'Session 1' })).getAllByRole('group')).toHaveLength(8);
+      await expect(exercises(canvas)).toHaveLength(8);
     },
   },
   {
     name: 'remove an exercise',
     run: async ({ canvas, canvasElement }) => {
-      const session = within(canvas.getByRole('region', { name: 'Session 1' }));
-      const label = session.getAllByRole('group')[1]!.getAttribute('aria-label')!;
+      const label = exercises(canvas)[1]!.getAttribute('aria-label')!;
       await userEvent.click(canvas.getByRole('button', { name: `Remove ${label}` }));
       const dialog = within(await page(canvasElement).findByRole('dialog'));
       await waitFor(() => expect(dialog.getByRole('button', { name: 'Remove' })).toBeVisible()); // it fades in
       await userEvent.click(dialog.getByRole('button', { name: 'Remove' }));
-      await waitFor(() => expect(session.getAllByRole('group')).toHaveLength(7));
+      await waitFor(() => expect(exercises(canvas)).toHaveLength(7));
     },
   },
   {
@@ -98,7 +102,7 @@ export const firstRunBuilderSteps: Step[] = [
     run: async ({ canvas }) => {
       await userEvent.selectOptions(canvas.getByLabelText('Add an exercise'), 'Barbell Bench Press');
       await waitFor(() => expect(canvas.getByRole('group', { name: 'Barbell Bench Press' })).toBeVisible());
-      await expect(within(canvas.getByRole('region', { name: 'Session 1' })).getAllByRole('group')).toHaveLength(8);
+      await expect(exercises(canvas)).toHaveLength(8);
     },
   },
   {
