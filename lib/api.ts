@@ -41,9 +41,9 @@ export function reviewPage(logs: Logs, names: ExerciseNames, reviews: Reviews, i
 }
 
 /** Which planned days build, and why the others don't; and which reviews exist. */
-export function sessionIndex(logs: Logs, names: ExerciseNames, reviews: Reviews = {}): SessionIndex {
+export function sessionIndex(logs: Logs, names: ExerciseNames, reviews: Reviews = {}, today?: string): SessionIndex {
   const index: SessionIndex = { dates: [], initialDate: null, errors: {}, reviews: Object.keys(reviews).sort() };
-  for (const d of plannedDates(logs)) {
+  for (const d of plannedDates(logs, today)) {
     try {
       buildSession(logs, names, d);
       index.dates.push(d);

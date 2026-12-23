@@ -57,6 +57,10 @@ Logging the first set onto a `planned` or `skipped` day marks it `done`, which i
 coach only counts sets on a `done` day. Deleting every set turns it back to `planned`. The rotation ("Next up") counts
 the same days the coach does: `status: done` with at least one set. See [CONTRACT.md](../lib/store/CONTRACT.md).
 
+A planned day dated after today is an *upcoming plan* ([#31](https://github.com/Mardzy/tallylift/issues/31)):
+Train and Next up ignore it until its date comes, so planning ahead changes nothing for someone who never does it. It
+is the same day file the coach reads (`status: planned`, a `## Plan`), with a later date.
+
 Train never writes a day just because it was opened: with nothing on today, it shows the split's next session and
 writes the planned day only when you tap **Start**. "Do a different session" changes only `session:` and `## Plan`,
 and keeps the day's cardio, notes and other front matter.

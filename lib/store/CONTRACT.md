@@ -67,6 +67,12 @@ change today's Next up. The coach plugin's own planner may still follow the old 
 session done) until it is changed there ([#93](https://github.com/Mardzy/tallylift/issues/93)), so after a swap the
 app's Next up and the coach's plan can disagree.
 
+## Upcoming plans
+
+A day file dated after today with `status: planned` and a `## Plan` is an upcoming plan (`upcomingPlans`, `lib/session.ts`).
+`plannedDates(logs, today)`, and so the page's initial day, `planNext` and the chat's active day, leave days after
+today out, so a plan ahead never replaces the day in progress or hides Next up. The format does not change.
+
 ## Forward compatibility
 
 Updates keep the user's data folder, so a new version must open what every older version wrote.

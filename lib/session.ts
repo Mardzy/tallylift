@@ -81,9 +81,24 @@ export function currentIndex(rows: SessionRow[]): number {
   return rows.findIndex(r => r.did === null);
 }
 
-/** Every day that has a plan, oldest first. */
-export function plannedDates(logs: Logs): string[] {
+/**
+ * Every day that has a plan, oldest first. With `today`, days after it are left out: a plan dated ahead (#31) is an
+ * upcoming plan, never the day in progress.
+ */
+export function plannedDates(logs: Logs, today?: string): string[] {
   return Object.keys(logs)
-    .filter(d => (logs[d]?.plan.length ?? 0) > 0)
+    .filter(d => (logs[d]?.plan.length ?? 0) > 0 && (today === undefined || d <= today))
+    .sort();
+}
+
+/** The plans dated after `today` that are not started (`status: planned`, no sets), oldest first. */
+export function upcomingPlans(logs: Logs, today: string): string[] {
+  return Object.keys(logs)
+    .filter(d => {
+      const log = logs[d];
+      return (
+        d > today && !!log && log.plan.length > 0 && log.status === 'planned' && !log.actual.some(a => a.sets.length)
+      );
+    })
     .sort();
 }
