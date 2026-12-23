@@ -1,13 +1,22 @@
 // Train progress: per day, migrated from the old per-day keys, pruned after KEEP_DAYS.
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(NOW);
   localStorage.clear();
   vi.resetModules();
 });
+afterEach(() => vi.useRealTimers());
 const load = () => import('./useTrainProgressStore');
-const today = () => new Date().toISOString().slice(0, 10);
-const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
+// A fixed late evening, local time: the prune window must follow local dates, not UTC.
+const NOW = new Date(2026, 11, 23, 23, 30);
+const ago = (n: number) => {
+  const d = new Date(2026, 11, 23 - n);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+const today = () => ago(0);
+const daysAgo = ago;
 
 describe('train progress store', () => {
   it('reads nothing for a day never saved', async () => {
@@ -65,5 +74,23 @@ describe('train progress store', () => {
     );
     const { useTrainProgressStore } = await load();
     expect(Object.keys(useTrainProgressStore.getState().days)).toEqual([today()]);
+  });
+
+  it('starts empty when the saved value is corrupt, and the next write replaces it', async () => {
+    localStorage.setItem('tallylift.trainProgress', 'not json');
+    const { readOpenExercise, writeOpenExercise } = await load();
+    expect(readOpenExercise(today())).toBeNull();
+    writeOpenExercise(today(), 'squat');
+    expect(JSON.parse(localStorage.getItem('tallylift.trainProgress')!)).toMatchObject({ version: 1 });
+  });
+
+  it('takes in progress another tab saved', async () => {
+    const { readOpenExercise } = await load();
+    localStorage.setItem(
+      'tallylift.trainProgress',
+      JSON.stringify({ state: { days: { [today()]: { done: [], open: 'row' } } }, version: 1 }),
+    );
+    window.dispatchEvent(new StorageEvent('storage', { key: 'tallylift.trainProgress' }));
+    await vi.waitFor(() => expect(readOpenExercise(today())).toBe('row'));
   });
 });

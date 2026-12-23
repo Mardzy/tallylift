@@ -133,7 +133,6 @@ const SHOTS: Shot[] = [
           : { ...((await import(/* @vite-ignore */ sample)) as { sampleFiles: Record<string, string> }).sampleFiles };
         for (const k of Object.keys(files)) if (k.endsWith('/log/2026-12-11.md')) delete files[k];
         localStorage.setItem('tallylift.demoFiles', JSON.stringify(files));
-        localStorage.removeItem('tallylift.date');
       });
       await goto(page, 'today');
       await page.reload();

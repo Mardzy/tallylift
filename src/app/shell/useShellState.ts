@@ -34,7 +34,6 @@ export interface ShellState {
     revision: number;
     github: boolean;
   };
-  /** Train was tapped: legacy Today goes back to today's workout. */
 }
 
 const MORE_HREFS = MORE_ITEMS.map(item => item.href);

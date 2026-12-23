@@ -22,7 +22,9 @@ export const KEEP_DAYS = 14;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const OLD_DONE = 'tallylift.done.';
 const OLD_OPEN = 'tallylift.ex.';
-const MS_PER_DAY = 86_400_000;
+/** `YYYY-MM-DD` in local time, the way the saved day keys are written. */
+const localDate = (d: Date): string =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 const toIds = (v: unknown): string[] =>
   Array.isArray(v) ? v.filter((id): id is string => typeof id === 'string') : [];
@@ -30,7 +32,7 @@ const toIds = (v: unknown): string[] =>
 /** Reads whatever was saved, keeping the days that are well formed and no older than KEEP_DAYS before `now`. */
 export function toTrainProgress(saved: unknown, now = new Date()): TrainProgressState {
   const raw = (typeof saved === 'object' && saved !== null ? (saved as { days?: unknown }).days : null) ?? {};
-  const oldest = new Date(now.getTime() - KEEP_DAYS * MS_PER_DAY).toISOString().slice(0, 10);
+  const oldest = localDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - KEEP_DAYS));
   const days: Record<string, DayProgress> = {};
   if (typeof raw !== 'object') return { days };
   for (const [date, value] of Object.entries(raw)) {
@@ -92,3 +94,8 @@ function update(date: string, change: Partial<DayProgress>): void {
 }
 export const writeDoneByHand = (date: string, done: string[]): void => update(date, { done });
 export const writeOpenExercise = (date: string, open: string): void => update(date, { open });
+
+// Another tab wrote the saved progress: take it in, so two tabs do not overwrite each other's ticks.
+window.addEventListener('storage', event => {
+  if (event.key === TRAIN_PROGRESS_KEY) void useTrainProgressStore.persist.rehydrate();
+});
