@@ -6,7 +6,8 @@ import { withChatParameters } from '../../../../.storybook/flow/withChatMock';
 
 /**
  * What the AI coach says when Claude can't answer, one story per error, on the sample data with a mocked Claude. Each
- * sends "Bench 80 for 8" and checks the message and its action; the replies are what Claude would have said. Reproduce one with
+ * sends "Bench 80 for 8" and checks the message and its action; the replies are what Claude would have said.
+ * Reproduce one with
  * `pnpm stories:run flows-ai-coach-errors--<story>`.
  */
 const meta = {
@@ -79,7 +80,8 @@ export const NotFound: Story = {
   parameters: {
     chat: {
       replies: [
-        // 2026-12-04's workout is done, so a set with no exercise named has nowhere to go: its exercises are the candidates.
+        // 2026-12-04's workout is done, so a set with no exercise named has nowhere to go:
+        // its exercises are the candidates.
         { tools: [['log_sets', { date: '2026-12-04', sets: [{ load: 80, reps: 8 }] }]] },
         { text: 'Which one did you mean?' },
       ],
