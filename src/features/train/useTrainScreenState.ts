@@ -8,13 +8,14 @@ import type { WritableStore } from '../../../lib/store/fs-store';
 import { dataKeys } from '../../data/hooks';
 import { useSettingsStore } from '../../shared/settings';
 import { breakpointLarge, phoneLandscape, useMediaQuery } from '../../ui';
+import { upcomingList } from './upcoming';
 import { useSessionSwapState } from './useSessionSwapState';
 import { useSplitActionsState } from './useSplitActionsState';
 import { useSplitInfoState } from './useSplitInfoState';
 import { useTrainState } from './useTrainState';
 import { datesUpTo, weekDays } from './weekDays';
 
-export type TrainSheet = 'week' | 'session' | 'save' | 'plan';
+export type TrainSheet = 'week' | 'session' | 'save' | 'plan' | 'upcoming';
 export type TrainMode = 'loading' | 'error' | 'upnext' | 'nosplit' | 'workout';
 
 export interface TrainScreenOptions {
@@ -53,6 +54,7 @@ export function useTrainScreenState({ store }: TrainScreenOptions) {
   const openSession = React.useCallback(() => setSheet('session'), []);
   const openSave = React.useCallback(() => setSheet('save'), []);
   const openPlan = React.useCallback(() => setSheet('plan'), []);
+  const openUpcoming = React.useCallback(() => setSheet('upcoming'), []);
   const swap = useSessionSwapState({
     store,
     info: split,
@@ -62,6 +64,7 @@ export function useTrainScreenState({ store }: TrainScreenOptions) {
   });
   const actions = useSplitActionsState({ store, split, proposal, reset });
   const today = todayIso();
+  const upcoming = React.useMemo(() => upcomingList(split?.logs, today), [split?.logs, today]);
   const week = weekDays(today, datesUpTo(split?.logs ?? {}, today));
   // The newest day up to today: a plan ahead is not the day the screen is on.
   const newestDay = split ? datesUpTo(split.logs, today).sort().at(-1) : undefined;
@@ -99,6 +102,8 @@ export function useTrainScreenState({ store }: TrainScreenOptions) {
     openSession,
     openSave,
     openPlan,
+    openUpcoming,
+    upcoming,
     swap,
     actions,
     week,

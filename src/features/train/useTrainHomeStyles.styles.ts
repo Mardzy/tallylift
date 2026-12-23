@@ -44,6 +44,21 @@ export const useTrainHomeStyles = makeStyles({
   },
   dotHidden: { backgroundColor: 'transparent' },
   sheetList: { display: 'flex', flexDirection: 'column', rowGap: tokens.spacingVerticalS },
+  upcomingList: {
+    listStyleType: 'none',
+    margin: tokens.spacingHorizontalNone,
+    padding: tokens.spacingHorizontalNone,
+    display: 'flex',
+    flexDirection: 'column',
+    rowGap: tokens.spacingVerticalS,
+  },
+  upcomingRow: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    columnGap: tokens.spacingHorizontalM,
+    minHeight: tapTarget,
+  },
   planControl: { minHeight: tapTarget },
   sessionButton: { width: '100%', justifyContent: 'space-between' },
 });

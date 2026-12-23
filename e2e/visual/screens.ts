@@ -137,6 +137,22 @@ export const SHOTS: Shot[] = [
     },
   },
   {
+    name: 'train-upcoming-sheet',
+    tag: '@train',
+    open: async page => {
+      await goto(page, 'today');
+      await page.getByRole('button', { name: 'More actions' }).click();
+      await page.getByRole('menuitem', { name: 'Plan a session' }).click();
+      const plan = page.getByRole('dialog', { name: 'Plan a session' });
+      await plan.getByLabel('Day').fill(new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10));
+      await plan.getByRole('button', { name: 'Plan it' }).click();
+      await expect(plan).toBeHidden();
+      await page.getByRole('button', { name: 'More actions' }).click();
+      await page.getByRole('menuitem', { name: 'Upcoming plans' }).click();
+      await expect(page.getByRole('dialog', { name: 'Upcoming plans' })).toBeVisible();
+    },
+  },
+  {
     // The planned day is gone and the last one is finished: Train offers the next session and writes nothing yet.
     name: 'train-up-next',
     tag: '@train',
@@ -339,85 +355,93 @@ export const SHOTS: Shot[] = [
     },
   },
   // The confirm card (#176): numbers that weren't typed wait for Apply; Cancel leaves the Cancelled line.
-  ...(['chat-confirm', 'chat-cancelled'] as const).map((name): Shot => ({
-    name,
-    key: true,
-    tag: '@chat',
-    open: async page => {
-      await goto(page, 'today');
-      await mockChat(page, [
-        { tools: [['log_sets', { sets: [{ load: 77, reps: 7 }] }]] },
-        { text: 'Left it as it was.' },
-      ]);
-      await openChat(page);
-      await page.getByRole('textbox', { name: 'Message the AI coach' }).fill('same as last time');
-      await page.getByRole('button', { name: 'Send' }).click();
-      await expect(page.getByRole('group', { name: /77 kg × 7/ })).toBeVisible();
-      // The card shows before the turn has paused: wait for Send to come back from Stop, or the shot races it.
-      await expect(page.getByRole('button', { name: 'Send' })).toBeVisible();
-      if (name === 'chat-cancelled') {
-        await page.getByRole('button', { name: 'Cancel' }).click();
-        await expect(page.getByText('Left it as it was.')).toBeVisible();
-      }
-      // Opening the card scrolls the Train screen behind by a row or not, depending on timing (desktop and wider show it).
-      await settleLayout(page);
-    },
-  })),
+  ...(['chat-confirm', 'chat-cancelled'] as const).map(
+    (name): Shot => ({
+      name,
+      key: true,
+      tag: '@chat',
+      open: async page => {
+        await goto(page, 'today');
+        await mockChat(page, [
+          { tools: [['log_sets', { sets: [{ load: 77, reps: 7 }] }]] },
+          { text: 'Left it as it was.' },
+        ]);
+        await openChat(page);
+        await page.getByRole('textbox', { name: 'Message the AI coach' }).fill('same as last time');
+        await page.getByRole('button', { name: 'Send' }).click();
+        await expect(page.getByRole('group', { name: /77 kg × 7/ })).toBeVisible();
+        // The card shows before the turn has paused: wait for Send to come back from Stop, or the shot races it.
+        await expect(page.getByRole('button', { name: 'Send' })).toBeVisible();
+        if (name === 'chat-cancelled') {
+          await page.getByRole('button', { name: 'Cancel' }).click();
+          await expect(page.getByText('Left it as it was.')).toBeVisible();
+        }
+        // Opening the card scrolls the Train screen behind by a row or not, depending on timing (desktop and wider show it).
+        await settleLayout(page);
+      },
+    }),
+  ),
   // The split card (#178): six sessions scroll inside the card; after Start this split, its line has Open.
-  ...(['chat-split', 'chat-split-started'] as const).map((name): Shot => ({
-    name,
-    tag: '@chat',
-    open: async page => {
-      await goto(page, 'today');
-      const lift = (exercise: string) => ({ exercise, sets: 3, reps: { min: 8, max: 12 }, load: 40 });
-      const sessions = Array.from({ length: 6 }, (_, i) => ({
-        name: `Day ${i + 1}`,
-        exercises: ['Barbell Bench Press', 'Barbell Row', 'Cable Curl'].map(lift),
-      }));
-      const split = { name: 'Six day grind', rotation: sessions.map(x => x.name), sessions };
-      await mockChat(page, [{ tools: [['create_split', split]] }, { text: 'Started your split.' }]);
-      await openChat(page);
-      await page.getByRole('textbox', { name: 'Message the AI coach' }).fill('build me a six day split');
-      await page.getByRole('button', { name: 'Send' }).click();
-      await expect(page.getByRole('group', { name: /Six day grind/ })).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Send' })).toBeVisible();
-      if (name === 'chat-split-started') {
-        await page.getByRole('button', { name: 'Start this split' }).click();
-        await expect(page.getByText('Started your split.')).toBeVisible();
-      }
-    },
-  })),
+  ...(['chat-split', 'chat-split-started'] as const).map(
+    (name): Shot => ({
+      name,
+      tag: '@chat',
+      open: async page => {
+        await goto(page, 'today');
+        const lift = (exercise: string) => ({ exercise, sets: 3, reps: { min: 8, max: 12 }, load: 40 });
+        const sessions = Array.from({ length: 6 }, (_, i) => ({
+          name: `Day ${i + 1}`,
+          exercises: ['Barbell Bench Press', 'Barbell Row', 'Cable Curl'].map(lift),
+        }));
+        const split = { name: 'Six day grind', rotation: sessions.map(x => x.name), sessions };
+        await mockChat(page, [{ tools: [['create_split', split]] }, { text: 'Started your split.' }]);
+        await openChat(page);
+        await page.getByRole('textbox', { name: 'Message the AI coach' }).fill('build me a six day split');
+        await page.getByRole('button', { name: 'Send' }).click();
+        await expect(page.getByRole('group', { name: /Six day grind/ })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Send' })).toBeVisible();
+        if (name === 'chat-split-started') {
+          await page.getByRole('button', { name: 'Start this split' }).click();
+          await expect(page.getByText('Started your split.')).toBeVisible();
+        }
+      },
+    }),
+  ),
   // The session diff card and the rotation card (#179): − and + lines, and where next up lands.
-  ...(['chat-session-diff', 'chat-rotation'] as const).map((name): Shot => ({
-    name,
-    tag: '@chat',
-    open: async page => {
-      await goto(page, 'today');
-      const lift = (exercise: string, sets: number, rpe: string, notes: string) => ({
-        exercise,
-        sets,
-        reps: { min: 6, max: 10 },
-        rpe,
-        notes,
-      });
-      const edit = {
-        session: 'Pull A',
-        name: 'Pull A',
-        exercises: [
-          lift('Underhand Lat Pulldown', 3, '10', 'Set 3 after 30 s rest'),
-          lift('Cable Curl', 3, '9', 'Flat bar'),
-        ],
-      };
-      const tool =
-        name === 'chat-session-diff' ? ['upsert_session', edit] : ['set_rotation', { sessions: ['Push A', 'Pull A'] }];
-      await mockChat(page, [{ tools: [tool as [string, unknown]] }, { text: 'Changed it.' }]);
-      await openChat(page);
-      await page.getByRole('textbox', { name: 'Message the AI coach' }).fill('change my split');
-      await page.getByRole('button', { name: 'Send' }).click();
-      await expect(page.getByRole('group', { name: /^Change / })).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Send' })).toBeVisible();
-    },
-  })),
+  ...(['chat-session-diff', 'chat-rotation'] as const).map(
+    (name): Shot => ({
+      name,
+      tag: '@chat',
+      open: async page => {
+        await goto(page, 'today');
+        const lift = (exercise: string, sets: number, rpe: string, notes: string) => ({
+          exercise,
+          sets,
+          reps: { min: 6, max: 10 },
+          rpe,
+          notes,
+        });
+        const edit = {
+          session: 'Pull A',
+          name: 'Pull A',
+          exercises: [
+            lift('Underhand Lat Pulldown', 3, '10', 'Set 3 after 30 s rest'),
+            lift('Cable Curl', 3, '9', 'Flat bar'),
+          ],
+        };
+        const tool =
+          name === 'chat-session-diff'
+            ? ['upsert_session', edit]
+            : ['set_rotation', { sessions: ['Push A', 'Pull A'] }];
+        await mockChat(page, [{ tools: [tool as [string, unknown]] }, { text: 'Changed it.' }]);
+        await openChat(page);
+        await page.getByRole('textbox', { name: 'Message the AI coach' }).fill('change my split');
+        await page.getByRole('button', { name: 'Send' }).click();
+        await expect(page.getByRole('group', { name: /^Change / })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Send' })).toBeVisible();
+      },
+    }),
+  ),
   // The batch card (#180): 32 set writes in one message, 20 apply and 12 wait on one card with a scrolling list.
   {
     name: 'chat-batch',

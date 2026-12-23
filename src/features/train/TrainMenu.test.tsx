@@ -8,7 +8,16 @@ import { TrainMenu } from './TrainMenu';
 import type { TrainScreenState } from './useTrainScreenState';
 
 // Only what the menu reads.
-const state = { swap: { started: false }, openSession: vi.fn(), openPlan: vi.fn() } as unknown as TrainScreenState;
+const openUpcoming = vi.fn();
+const stateWith = (upcoming: unknown[]) =>
+  ({
+    swap: { started: false },
+    openSession: vi.fn(),
+    openPlan: vi.fn(),
+    openUpcoming,
+    upcoming,
+  }) as unknown as TrainScreenState;
+const state = stateWith([]);
 
 beforeAll(stubNoAnimation);
 afterEach(cleanup);
@@ -30,5 +39,24 @@ describe('TrainMenu', () => {
     window.removeEventListener(OPEN_COACH_EVENT, listener);
     expect(listener).toHaveBeenCalledOnce();
     expect((listener.mock.calls[0]![0] as CustomEvent).detail.opener).toBe(trigger);
+  });
+
+  it('shows Upcoming plans only when something is planned ahead', () => {
+    const open = (value: TrainScreenState) => {
+      cleanup();
+      render(
+        <FluentProvider theme={webLightTheme}>
+          <TrainProvider value={value}>
+            <TrainMenu />
+          </TrainProvider>
+        </FluentProvider>,
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    };
+    open(state);
+    expect(screen.queryByRole('menuitem', { name: 'Upcoming plans' })).toBeNull();
+    open(stateWith([{ date: '2026-12-30', session: 'Push A' }]));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Upcoming plans' }));
+    expect(openUpcoming).toHaveBeenCalledOnce();
   });
 });

@@ -566,6 +566,25 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     expect(planned).toContain('status: planned');
   });
 
+  test('T30b Upcoming plans lists a planned day, and the row is not in the menu with nothing planned (#576)', async ({
+    page,
+  }) => {
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await expect(page.getByRole('menuitem', { name: 'Upcoming plans' })).toHaveCount(0);
+    await page.getByRole('menuitem', { name: 'Plan a session' }).click();
+    const plan = sheet(page, 'Plan a session');
+    const later = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);
+    await plan.getByLabel('Day').fill(later);
+    await plan.getByRole('radio', { name: 'Push A' }).check();
+    await plan.getByRole('button', { name: 'Plan it' }).click();
+    await expect(plan).toBeHidden();
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await page.getByRole('menuitem', { name: 'Upcoming plans' }).click();
+    const upcoming = sheet(page, 'Upcoming plans');
+    await expect(upcoming.getByRole('listitem')).toHaveCount(1);
+    await expect(upcoming.getByRole('listitem')).toContainText('Push A');
+  });
+
   test('an open sheet covers the fixed rail at 820 px: the rail is not drawn above it (#589)', async ({ page }) => {
     await page.setViewportSize({ width: 820, height: 1180 });
     await page.getByRole('button', { name: 'Pick a day' }).click();

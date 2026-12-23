@@ -6,6 +6,7 @@ export const strings = {
   menu: 'More actions',
   menuDifferent: 'Do a different session',
   menuPlan: 'Plan a session',
+  menuUpcoming: 'Upcoming plans',
   menuLogWorkout: 'Log a workout',
   menuAddActivity: 'Add activity',
   menuOverview: 'Overview',
@@ -27,6 +28,8 @@ export const strings = {
   sessionPickText: 'Pick any session from your split for today. The rotation carries on from the session you choose.',
   sessionPickStarted:
     "You have already logged sets today, so today's session can't be swapped. You can do another one tomorrow.",
+  upcomingTitle: 'Upcoming plans',
+  upcomingText: 'Sessions you planned ahead. Train still follows your rotation.',
   planTitle: 'Plan a session',
   planText: 'Put a session of your split on a day ahead. Nothing else changes: Train still follows your rotation.',
   planDate: 'Day',

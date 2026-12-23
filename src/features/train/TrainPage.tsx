@@ -4,6 +4,7 @@ import { SessionPickerSheet } from './SessionPickerSheet';
 import { useTrainScreenContext } from './TrainContext';
 import { TrainTitleBar } from './TrainTitleBar';
 import { useTrainWorkoutStyles } from './useTrainWorkoutStyles.styles';
+import { UpcomingSheet } from './UpcomingSheet';
 import { WeekSheet } from './WeekSheet';
 
 /** The frame every state of Train shares: the title bar, the content column and the sheets the bar opens. */
@@ -17,6 +18,7 @@ export function TrainPage({ children }: { children: React.ReactNode }) {
       <WeekSheet />
       <SessionPickerSheet />
       <PlanSessionSheet />
+      <UpcomingSheet />
     </main>
   );
 }
