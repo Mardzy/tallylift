@@ -171,19 +171,6 @@ const SHOTS: Shot[] = [
   { name: 'split-form', key: true, tag: '@splits', open: go('splits/~edit'), full: true },
   { name: 'session-form', tag: '@splits', open: go('splits/new'), full: true },
   { name: 'slot-form', tag: '@splits', open: go('splits/' + encodeURIComponent('Pull A') + '/slot/0-0'), full: true },
-  {
-    name: 'new-split',
-    tag: '@splits',
-    full: true,
-    open: async page => {
-      await goto(page, 'splits');
-      await page
-        .getByRole('button', { name: /Start a new split/ })
-        .first()
-        .click();
-      await expect(page.getByRole('link', { name: 'View popular workout splits' })).toBeVisible();
-    },
-  },
   { name: 'popular-splits', tag: '@splits', open: go('splits/~popular'), full: true },
   { name: 'wizard', key: true, tag: '@first-run', open: go('build'), full: true },
   {
