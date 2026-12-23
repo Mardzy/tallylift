@@ -42,7 +42,7 @@ export function EntryField(props: EntryFieldProps) {
             inputMode={inputMode}
             value={value}
             onChange={typed}
-            input={{ className: classes.input }}
+            input={{ className: classes.input, 'aria-label': label }}
           />
         </Title2>
         <Button aria-label={increaseLabel} icon={<PlusIcon />} onClick={more} />
