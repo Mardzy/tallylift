@@ -4,6 +4,14 @@ import { more, heading, sheet, appHooks } from './helpers';
 // Silo: Splits and rotation. Run alone with `pnpm e2e --grep @splits`.
 appHooks();
 
+/** Every rendered button must be at least 48px tall. A button detached or hidden at this moment has no box and is skipped. */
+async function expectVisibleButtonsTall(page: Page): Promise<void> {
+  for (const b of await page.getByRole('button').all()) {
+    const box = await b.boundingBox();
+    if (box) expect(box.height).toBeGreaterThanOrEqual(48);
+  }
+}
+
 test.describe('Splits and rotation', { tag: '@splits' }, () => {
   test.describe('CRUD: sessions and slots', () => {
     const nav = (page: Page) => page.getByRole('navigation', { name: 'Main' });
@@ -33,7 +41,7 @@ test.describe('Splits and rotation', { tag: '@splits' }, () => {
       await page.getByRole('button', { name: 'Save changes' }).click();
       await expect(page.locator('header')).toContainText('Legs B');
       await page.getByRole('button', { name: 'Delete' }).click();
-      await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
       await expect(page.getByRole('link', { name: 'Legs B', exact: true })).toHaveCount(0);
       await page.getByRole('status', { name: 'Notification' }).getByRole('button', { name: 'Undo' }).click();
       await expect(page.getByRole('link', { name: 'Legs B', exact: true })).toBeVisible();
@@ -50,7 +58,7 @@ test.describe('Splits and rotation', { tag: '@splits' }, () => {
       await page.getByLabel('Sets x reps').fill('3 x 12');
       await page.getByLabel('Notes').fill('slow negatives');
       await page.getByRole('button', { name: 'Add exercise' }).click();
-      const cards = page.locator('article');
+      const cards = page.getByRole('main').getByRole('listitem');
       await expect(cards).toHaveCount(3);
       await expect(cards.last()).toContainText('3 x 12');
       for (const b of await cards.last().getByRole('button').all())
@@ -147,8 +155,7 @@ test.describe('Splits and rotation', { tag: '@splits' }, () => {
     test('every button is 48px tall and the action row keeps 12px between its buttons', async ({ page }) => {
       await page.goto('/#/splits');
       await expect(page.getByRole('region', { name: 'Split' })).toBeVisible();
-      for (const b of await page.getByRole('button').all())
-        expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+      await expectVisibleButtonsTall(page);
       const split = page.getByRole('region', { name: 'Split' });
       const [end, pause] = [
         await split.getByRole('button', { name: 'End this split' }).boundingBox(),
@@ -160,8 +167,9 @@ test.describe('Splits and rotation', { tag: '@splits' }, () => {
           : Math.abs(end!.x - pause!.x) - (end!.x < pause!.x ? end!.width : pause!.width);
       expect(Math.round(gap)).toBe(12);
       await page.getByRole('link', { name: 'Edit split' }).click();
-      for (const b of await page.getByRole('button').all())
-        expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+      await expect(page.getByRole('heading', { name: 'Edit split' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Save split' })).toBeVisible();
+      await expectVisibleButtonsTall(page);
     });
 
     test('Edit split asks before leaving changes, and Back from it lands on Splits, then More', async ({ page }) => {
