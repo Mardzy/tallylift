@@ -53,7 +53,7 @@ Every tool in `AGENT_TOOLS` is listed here; `lib/agent/tools/agent-doc.test.ts` 
 | `delete_session` | confirm | Remove a session from a split |
 | `move_session` | confirm | Reorder a split's sessions |
 | `set_rotation` | confirm | Set a split's rotation |
-| `rename_split` | confirm | Rename a split |
+| `rename_split` | confirm | Rename the active split |
 | `create_split` | confirm | Create a split |
 | `activate_split` | confirm | Make a split the active one |
 | `duplicate_split` | confirm | Copy a split |
@@ -92,9 +92,12 @@ tools returned. Nothing is sent without a key. The conversation lives in memory 
 folder. The wording people see is in [the README's Privacy section](../README.md#privacy) and the app's About screen.
 
 The key is stored in the secret store (`src/shared/secrets/`: Android Keystore or macOS in the app, `localStorage` in a
-browser, dev and tests only), never in the settings or the data folder; `src/shared/coach/coachKey.ts` loads it. It is
-not in the export zip (`lib/export-zip.ts`), the sync repository, or an error code. The crash screen's report redacts
-anything that looks like a key or token (`src/app/crash/buildDiagnostics.ts`).
+browser, dev and tests only), never in the data folder; `src/shared/coach/coachKey.ts` loads it. A key an older build
+left in the persisted coach settings is moved into the store once. If the store fails, that old copy stays in `localStorage`
+until it can move (`keepLegacyKey` in `useCoachStore.ts`). The key is not in the export zip (`lib/export-zip.ts`), the
+sync repository, or an error code. The crash screen's report redacts anything that looks like a key or token
+(`src/app/crash/buildDiagnostics.ts`). GitHub sync and the update check are the other things that leave the device, as
+[the README's Privacy section](../README.md#privacy) says.
 
 ## Tests: no key, no network
 
@@ -119,5 +122,5 @@ anything that looks like a key or token (`src/app/crash/buildDiagnostics.ts`).
    in the feature's strings too.
 6. **Tell the model only if needed.** `SYSTEM_PROMPT` explains the failure codes; add to it only for a new code or rule.
 
-Not here yet: edit cards ([#382](https://github.com/Mardzy/tallylift/pull/382)) and the link opener
+Not here yet: the working line says only "Working…" (`working` in `src/features/chat/strings.ts`); [coach.md](design/flows/coach.md) shows what it is doing ("Building your split…"), which is #178's. Edit cards ([#382](https://github.com/Mardzy/tallylift/pull/382)) and the link opener
 ([#383](https://github.com/Mardzy/tallylift/pull/383)) are open PRs; whichever merges adds its tool's row and card here.
