@@ -6,7 +6,9 @@ export type AndroidInstallErrorCode =
   | 'too-large'
   | 'busy'
   | 'cancelled' // the user declined Android's prompt; the file is kept
-  | 'unverified' // the file failed a check (hash, package, version, signer): nothing was installed
+  | 'not-newer' // the file is not newer than the installed app (stale check, or already updated)
+  | 'wrong-signer' // signed with another key than the installed app: Android would refuse it too
+  | 'unverified' // the file failed another check (hash, package, signature): nothing was installed
   | 'failed';
 
 export class AndroidInstallError extends Error {
@@ -28,8 +30,8 @@ const PLUGIN_CODES: Record<string, AndroidInstallErrorCode> = {
   ERR_HASH_MISMATCH: 'unverified',
   ERR_PACKAGE_MISMATCH: 'unverified',
   ERR_INVALID_APK: 'unverified',
-  ERR_VERSION_NOT_NEWER: 'unverified',
-  ERR_CERT_MISMATCH: 'unverified',
+  ERR_VERSION_NOT_NEWER: 'not-newer',
+  ERR_CERT_MISMATCH: 'wrong-signer',
   ERR_CERT_UNAVAILABLE: 'unverified',
   ERR_DOWNLOAD_FAILED: 'failed',
   ERR_NOTHING_TO_INSTALL: 'failed',
@@ -73,6 +75,8 @@ export async function installAndroidUpdate(
   try {
     if (!(await api.canInstallUnknownApps())) throw new AndroidInstallError('permission');
     await api.download(androidApkUrl(version), version, onProgress);
+    // Android's prompt comes next: say so even if the plugin's last message was `verifying`.
+    onProgress({ phase: 'ready', received: 0, total: 0 });
     await api.install();
   } catch (error) {
     throw error instanceof AndroidInstallError ? error : new AndroidInstallError(androidErrorCode(error));

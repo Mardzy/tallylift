@@ -1,6 +1,7 @@
-import { act, renderHook, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
-import type { AndroidInstallApi } from '../../../lib/releases';
+import { act, renderHook } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import type { DownloadProgress } from '../../../lib/releases';
+import { createAndroidUpdateStore } from './androidUpdateStore';
 import { androidUpdaterAvailable, useAndroidUpdateState } from './useAndroidUpdateState';
 
 const android = 'Mozilla/5.0 (Linux; Android 14)';
@@ -13,72 +14,26 @@ describe('androidUpdaterAvailable', () => {
   });
 });
 
-function api(over: Partial<AndroidInstallApi> = {}): AndroidInstallApi {
-  return {
-    canInstallUnknownApps: vi.fn().mockResolvedValue(true),
-    download: vi.fn().mockResolvedValue(undefined),
-    install: vi.fn().mockResolvedValue(undefined),
-    openSettings: vi.fn().mockResolvedValue(undefined),
-    ...over,
-  };
-}
-
 describe('useAndroidUpdateState', () => {
-  it('starts idle with no error', () => {
-    const { result } = renderHook(() => useAndroidUpdateState(api()));
-    expect(result.current).toMatchObject({ step: 'idle', error: null });
-  });
-
-  it('follows the plugin phases and returns to idle', async () => {
-    let report!: (p: { phase: 'downloading' | 'verifying' | 'ready'; received: number; total: number }) => void;
-    let finish!: () => void;
-    const a = api({
-      download: vi.fn(async (_u, _v, onProgress) => {
-        report = onProgress;
-        await new Promise<void>(r => (finish = r));
-      }),
+  it('shows the store, and a screen opened mid-download sees the same progress', async () => {
+    let report!: (p: DownloadProgress) => void;
+    const store = createAndroidUpdateStore({
+      canInstallUnknownApps: async () => true,
+      download: (_u, _v, on) => {
+        report = on;
+        return new Promise<void>(() => undefined);
+      },
+      install: async () => undefined,
+      openSettings: async () => undefined,
     });
-    const { result } = renderHook(() => useAndroidUpdateState(a));
-    act(() => result.current.install('1.2.3'));
-    await waitFor(() => expect(report).toBeDefined());
-    act(() => report({ phase: 'downloading', received: 50, total: 200 }));
-    expect(result.current).toMatchObject({ step: 'downloading', progress: { received: 50, total: 200 } });
-    act(() => report({ phase: 'verifying', received: 200, total: 200 }));
-    expect(result.current.step).toBe('verifying');
-    act(() => report({ phase: 'ready', received: 200, total: 200 }));
-    expect(result.current.step).toBe('installing');
-    await act(async () => finish());
-    await waitFor(() => expect(result.current.step).toBe('idle'));
-    expect(a.install).toHaveBeenCalledOnce();
-  });
-
-  it('ignores a second tap while one is running', async () => {
-    let finish!: () => void;
-    const a = api({ download: vi.fn(() => new Promise<void>(r => (finish = r))) });
-    const { result } = renderHook(() => useAndroidUpdateState(a));
-    act(() => result.current.install('1.2.3'));
-    act(() => result.current.install('1.2.3'));
-    await waitFor(() => expect(finish).toBeDefined());
-    await act(async () => finish());
-    await waitFor(() => expect(result.current.step).toBe('idle'));
-    expect(a.download).toHaveBeenCalledOnce();
-  });
-
-  it('reports the error code and clears it on the next try', async () => {
-    const a = api({ canInstallUnknownApps: vi.fn().mockResolvedValueOnce(false).mockResolvedValue(true) });
-    const { result } = renderHook(() => useAndroidUpdateState(a));
-    act(() => result.current.install('1.2.3'));
-    await waitFor(() => expect(result.current.error).toBe('permission'));
-    expect(result.current.step).toBe('idle');
-    act(() => result.current.install('1.2.3'));
-    await waitFor(() => expect(a.install).toHaveBeenCalled());
-    await waitFor(() => expect(result.current.error).toBeNull());
-  });
-
-  it('opens the Android settings page', () => {
-    const a = api();
-    const { result } = renderHook(() => useAndroidUpdateState(a));
-    act(() => result.current.openSettings());
-    expect(a.openSettings).toHaveBeenCalledOnce();
+    const first = renderHook(() => useAndroidUpdateState(store));
+    act(() => first.result.current.install('1.2.3'));
+    await act(async () => undefined);
+    act(() => report({ phase: 'downloading', received: 10, total: 40 }));
+    expect(first.result.current).toMatchObject({ step: 'downloading', progress: { received: 10, total: 40 } });
+    first.unmount();
+    act(() => report({ phase: 'downloading', received: 30, total: 40 }));
+    const second = renderHook(() => useAndroidUpdateState(store));
+    expect(second.result.current).toMatchObject({ step: 'downloading', progress: { received: 30, total: 40 } });
   });
 });

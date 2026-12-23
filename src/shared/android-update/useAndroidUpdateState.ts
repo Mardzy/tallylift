@@ -1,14 +1,9 @@
 import * as React from 'react';
 import { Channel, invoke } from '@tauri-apps/api/core';
-import {
-  AndroidInstallError,
-  installAndroidUpdate,
-  type AndroidInstallApi,
-  type AndroidInstallErrorCode,
-  type DownloadProgress,
-} from '../../../lib/releases';
+import type { AndroidInstallApi, AndroidInstallErrorCode, DownloadProgress } from '../../../lib/releases';
+import { createAndroidUpdateStore, type AndroidUpdateStep, type AndroidUpdateStore } from './androidUpdateStore';
 
-export type AndroidUpdateStep = 'idle' | 'downloading' | 'verifying' | 'installing';
+export type { AndroidUpdateStep };
 
 export interface AndroidUpdate {
   /** False on the web, on desktop and on a phone without the plugin: those keep the other buttons. */
@@ -34,7 +29,7 @@ export function androidUpdaterAvailable(
 
 const PLUGIN = 'plugin:update-install|';
 
-const pluginApi: AndroidInstallApi = {
+export const pluginApi: AndroidInstallApi = {
   canInstallUnknownApps: async () => (await invoke<{ allowed: boolean }>(`${PLUGIN}can_install_unknown_apps`)).allowed,
   download: async (url, version, onProgress) => {
     const channel = new Channel<DownloadProgress>();
@@ -49,37 +44,16 @@ const pluginApi: AndroidInstallApi = {
   },
 };
 
-/** State of the "Update now" button on Android. Runs only when tapped. `api` is for tests. */
-export function useAndroidUpdateState(api: AndroidInstallApi = pluginApi): AndroidUpdate {
-  const [step, setStep] = React.useState<AndroidUpdateStep>('idle');
-  const [progress, setProgress] = React.useState({ received: 0, total: 0 });
-  const [error, setError] = React.useState<AndroidInstallErrorCode | null>(null);
-  const running = React.useRef(false);
+/** The app's one store. Exported so tests can reset it. */
+export const appAndroidUpdateStore = createAndroidUpdateStore(pluginApi);
 
-  const install = React.useCallback(
-    (version: string) => {
-      if (running.current) return;
-      running.current = true;
-      setError(null);
-      setProgress({ received: 0, total: 0 });
-      setStep('downloading');
-      const onProgress = (p: DownloadProgress) => {
-        setProgress({ received: p.received, total: p.total });
-        setStep(p.phase === 'downloading' ? 'downloading' : p.phase === 'verifying' ? 'verifying' : 'installing');
-      };
-      void installAndroidUpdate(api, version, onProgress)
-        .catch((e: unknown) => setError(e instanceof AndroidInstallError ? e.code : 'failed'))
-        .finally(() => {
-          running.current = false;
-          setStep('idle');
-        });
-    },
-    [api],
-  );
-
-  const openSettings = React.useCallback(() => {
-    void api.openSettings().catch(() => undefined);
-  }, [api]);
-
-  return { available: androidUpdaterAvailable(), step, progress, error, install, openSettings };
+/** State of the "Update now" button on Android. Runs only when tapped; survives leaving the screen. `store` is for tests. */
+export function useAndroidUpdateState(store: AndroidUpdateStore = appAndroidUpdateStore): AndroidUpdate {
+  const snapshot = React.useSyncExternalStore(store.subscribe, store.getSnapshot);
+  return {
+    available: androidUpdaterAvailable(),
+    ...snapshot,
+    install: store.start,
+    openSettings: store.openSettings,
+  };
 }

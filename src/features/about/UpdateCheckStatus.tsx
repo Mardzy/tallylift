@@ -5,23 +5,13 @@ import { Button } from '../../ui';
 import { ExternalLinkButton } from '../../shared/external-link';
 import type { UpdateCheck as UpdateCheckState } from './useUpdateCheck';
 import { AndroidUpdateAction } from './AndroidUpdateAction';
-import { androidUpdateStrings, updateStrings } from './strings';
+import { AndroidUpdateMessage } from './AndroidUpdateMessage';
+import { updateStrings } from './strings';
 
 const errorText = {
   offline: updateStrings.offline,
   'rate-limited': updateStrings.rateLimited,
   failed: updateStrings.failed,
-} as const;
-
-const androidText = {
-  permission: androidUpdateStrings.permission,
-  offline: androidUpdateStrings.offline,
-  unpublished: androidUpdateStrings.unpublished,
-  'too-large': androidUpdateStrings.tooLarge,
-  busy: androidUpdateStrings.busy,
-  cancelled: androidUpdateStrings.cancelled,
-  unverified: androidUpdateStrings.unverified,
-  failed: androidUpdateStrings.failed,
 } as const;
 
 const installText = {
@@ -70,14 +60,7 @@ export function UpdateCheckStatus({ update }: { update: UpdateCheckState }) {
         </MessageBar>
       )}
       {android.available && android.error && (
-        <MessageBar intent={android.error === 'cancelled' ? 'warning' : 'error'}>
-          <MessageBarBody>{androidText[android.error]}</MessageBarBody>
-          {android.error !== 'permission' && android.error !== 'cancelled' && result?.status === 'available' && (
-            <MessageBarActions>
-              <ExternalLinkButton href={result.url}>{updateStrings.openRelease}</ExternalLinkButton>
-            </MessageBarActions>
-          )}
-        </MessageBar>
+        <AndroidUpdateMessage error={android.error} releaseUrl={result?.status === 'available' ? result.url : null} />
       )}
       {error && (
         <MessageBar intent="error">

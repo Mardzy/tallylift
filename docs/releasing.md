@@ -122,8 +122,9 @@ Actions > Variables), or change the default in `release.yml`.
 The in-app **Update now** button (More > About) installs only an APK signed by the pinned certificate
 (`PINNED_SIGNER` in `src-tauri/plugins/update-install`). So rotate in two steps: first release a build whose
 `PINNED_SIGNER` is the new certificate, signed with the old key, and let people update to it; only then sign releases with
-the new key. An installed app that still pins the old key refuses a release signed with the new one and tells the user
-to download it from the release page.
+the new key. An installed app that still pins the old key refuses a release signed with the new one, and Android refuses it too when
+it is installed by hand over the old app (different signer). The About screen says so ("signed with a different key");
+those users have to uninstall first, which removes the app's data unless it is synced to GitHub.
 
 ## The Mac dmg
 

@@ -5,39 +5,42 @@ import type { AndroidUpdate } from '../../shared/android-update/useAndroidUpdate
 import { Button } from '../../ui';
 import { androidUpdateStrings as t } from './strings';
 
-/** The "Update now" button on Android, and its progress while the update downloads. */
+const label = {
+  idle: t.update,
+  downloading: t.downloading,
+  verifying: t.verifying,
+  installing: t.installing,
+  done: t.done,
+} as const;
+
+/** The "Update now" button on Android, Open settings beside it when the permission is off, and the download progress. */
 export function AndroidUpdateAction({ android, version }: { android: AndroidUpdate; version: string }) {
   const { step, progress, error } = android;
-  const busy = step !== 'idle';
   const update = React.useCallback(() => android.install(version), [android, version]);
-  if (error === 'permission') {
-    return (
-      <Button appearance="primary" onClick={android.openSettings}>
-        {t.openSettings}
-      </Button>
-    );
-  }
+  const downloading = step === 'downloading';
   return (
     <>
-      <Button appearance="primary" disabled={busy} onClick={update}>
-        {step === 'downloading'
-          ? t.downloading
-          : step === 'verifying'
-            ? t.verifying
-            : step === 'installing'
-              ? t.installing
-              : t.update}
+      <Button appearance="primary" disabled={step !== 'idle'} onClick={update}>
+        {label[step]}
       </Button>
-      {step === 'downloading' && progress.total > 0 && (
-        <ProgressBar
-          aria-label={t.progressLabel}
-          aria-valuetext={t.downloadingOf({
-            received: formatMegabytes(progress.received),
-            total: formatMegabytes(progress.total),
-          })}
-          value={progress.received}
-          max={progress.total}
-        />
+      {error === 'permission' && step === 'idle' && <Button onClick={android.openSettings}>{t.openSettings}</Button>}
+      {downloading && (
+        // Outside any announcement: TalkBack would read every tick. The button label says what is happening.
+        <div aria-live="off">
+          <ProgressBar
+            aria-label={t.progressLabel}
+            {...(progress.total > 0
+              ? {
+                  value: progress.received,
+                  max: progress.total,
+                  'aria-valuetext': t.downloadingOf({
+                    received: formatMegabytes(progress.received),
+                    total: formatMegabytes(progress.total),
+                  }),
+                }
+              : {})}
+          />
+        </div>
       )}
     </>
   );

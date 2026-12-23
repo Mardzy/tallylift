@@ -22,8 +22,8 @@ describe('androidErrorCode', () => {
     ['ERR_HASH_MISMATCH', 'unverified'],
     ['ERR_PACKAGE_MISMATCH', 'unverified'],
     ['ERR_INVALID_APK', 'unverified'],
-    ['ERR_VERSION_NOT_NEWER', 'unverified'],
-    ['ERR_CERT_MISMATCH', 'unverified'],
+    ['ERR_VERSION_NOT_NEWER', 'not-newer'],
+    ['ERR_CERT_MISMATCH', 'wrong-signer'],
     ['ERR_CERT_UNAVAILABLE', 'unverified'],
     ['ERR_DOWNLOAD_FAILED', 'failed'],
     ['ERR_NOTHING_TO_INSTALL', 'failed'],
@@ -64,6 +64,18 @@ describe('installAndroidUpdate', () => {
     await installAndroidUpdate(a, '1.2.3', onProgress);
     expect(a.download).toHaveBeenCalledWith(androidApkUrl('1.2.3'), '1.2.3', onProgress);
     expect(a.install).toHaveBeenCalledOnce();
+  });
+  it('reports ready once the download is done, before Android asks', async () => {
+    const order: string[] = [];
+    const a = api({
+      download: vi.fn(async (_u, _v, on) => {
+        on({ phase: 'verifying', received: 9, total: 9 });
+        order.push('downloaded');
+      }),
+      install: vi.fn(async () => void order.push('install')),
+    });
+    await installAndroidUpdate(a, '1.2.3', p => order.push(p.phase));
+    expect(order).toEqual(['verifying', 'downloaded', 'ready', 'install']);
   });
   it('stops with permission before downloading anything', async () => {
     const a = api({ canInstallUnknownApps: vi.fn().mockResolvedValue(false) });

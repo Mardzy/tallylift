@@ -71,6 +71,7 @@ export const androidUpdateStrings = {
   verifying: 'Checking the file…',
   installing: 'Waiting for Android…',
   progressLabel: 'Download progress',
+  done: 'Update installed',
   openSettings: 'Open settings',
   permission:
     'Android needs your permission first. Open settings, switch on "Allow from this source" for TallyLift, then come back and tap Update now.',
@@ -80,6 +81,9 @@ export const androidUpdateStrings = {
   tooLarge: 'The update file is larger than expected, so it was not installed. Download it from the release page.',
   busy: 'An update is already in progress. Wait for it to finish.',
   cancelled: 'The update was not installed. Tap Update now to try again.',
+  notNewer: 'You already have this version or a newer one, so nothing was installed.',
+  wrongSigner:
+    "This update is signed with a different key than the app on your phone, so Android won't install it over the app. Nothing was changed. The release page explains what to do.",
   unverified:
     "The update file didn't pass TallyLift's checks, so nothing was installed. Download it from the release page.",
   failed:
