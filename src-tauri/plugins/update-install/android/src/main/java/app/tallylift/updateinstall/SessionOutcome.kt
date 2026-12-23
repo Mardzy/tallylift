@@ -19,6 +19,7 @@ internal class SessionOutcome(
     /** Called once with null for success or the code. */
     private val onEnd: (UpdateError?) -> Unit,
 ) {
+    @Volatile
     var finished = false
         private set
 
