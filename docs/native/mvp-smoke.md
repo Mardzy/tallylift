@@ -147,6 +147,26 @@ Do it once the way a user will (Obtainium or tapping the APK), and once with adb
 - [ ] The AI coach key is still set (no need to enter it again)
 - [ ] A **downgrade** is refused by Android (`INSTALL_FAILED_VERSION_DOWNGRADE`): that is correct
 
+### 12b. Update inside the app *(when it ships, [#526](https://github.com/Mardzy/tallylift/issues/526), [#527](https://github.com/Mardzy/tallylift/issues/527), [#529](https://github.com/Mardzy/tallylift/issues/529))*
+
+Use a fresh install of N from the release APK, with sync connected (section 9) and N+1 published as a release. Do not
+mix with Obtainium on this install (one-updater rule, [install guide](../install.md)).
+
+- [ ] Install N, log a set, and leave one change unsynced (airplane mode, then log a set; section 14)
+- [ ] Back online, **Sync now**. After the sync, More shows **Update available** with N+1. A second **Sync now** within
+      24 hours does not check again *(check with a network inspector or by the row's timestamp)*
+- [ ] More > Settings: switch off **Check for updates when syncing**. After the next sync no check is made, and the
+      manual **More > About > Check for updates** still works. Switch it back on
+- [ ] More > About: **Update now** with "Install unknown apps" off shows the permission screen first; **Continue** opens
+      Android's setting for TallyLift. Switch it on and come back
+- [ ] **Update now** shows progress, then Android's **Update** prompt. Android's prompt is the only extra tap
+- [ ] Offline, **Update now** is refused and says what to do; nothing is changed
+- [ ] After the update the app opens on Train, the set from before is still there and the version is N+1
+- [ ] The change that was unsynced before the update still pushes on **Sync now**
+- [ ] Settings, theme, units, the GitHub connection and the AI coach key are as you left them
+- [ ] Sync off or not connected: no update row appears by itself, and no check is made
+- [ ] The privacy text (More > About > What leaves your device) describes what you just saw
+
 ## 13. Accessibility
 
 - [ ] **TalkBack** on: on Train, swiping through reads each exercise with its name, the sets logged and the targets
