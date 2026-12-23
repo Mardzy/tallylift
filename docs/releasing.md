@@ -138,6 +138,11 @@ and uploads it as the artifact `TallyLift-<version>-mac-dry-run`, kept 1 day, an
 | `APPLE_SIGNING_IDENTITY` | The identity's name, as `security find-identity -v -p codesigning` prints it: `Developer ID Application: Your Name (TEAMID)` |
 | `APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID` | Apple ID email, an **app-specific password** (appleid.apple.com), and the 10-character team ID |
 
+For the in-app updater (#516, #518) also set `TAURI_SIGNING_PRIVATE_KEY` (the key `tauri signer generate` made) and
+`TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (may be empty if the key has none). The job stops if the key is missing. After
+stapling it packs the stapled app as `TallyLift-<version>-universal.app.tar.gz`, signs it (`.sig`), and attaches both to
+the release next to the dmg. The tarball the Tauri build makes itself is not used: it holds the unstapled app.
+
 Instead of the last three you may set the App Store Connect API key trio: `APPLE_API_KEY` (the `.p8` file, base64),
 `APPLE_API_KEY_ID`, `APPLE_API_ISSUER`. If both are set, the Apple ID trio is used.
 

@@ -169,10 +169,12 @@ jobs:
           APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
           APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
           APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
         run: |
           # Fail at once, naming what is missing. Never build with an empty or placeholder value.
           missing=""
-          for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY; do
+          # TAURI_SIGNING_PRIVATE_KEY (#516) signs the auto-update tarball. Its password may be empty if the key has none.
+          for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY TAURI_SIGNING_PRIVATE_KEY; do
             [ -n "${!name}" ] || missing="$missing $name"
           done
           apple_id=true; for name in APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do [ -n "${!name}" ] || apple_id=false; done
@@ -181,7 +183,7 @@ jobs:
           elif [ "$api_key" = true ]; then mode=api-key
           else missing="$missing (notarization: set APPLE_ID, APPLE_PASSWORD and APPLE_TEAM_ID, or APPLE_API_KEY, APPLE_API_KEY_ID and APPLE_API_ISSUER)"; fi
           if [ -n "$missing" ]; then
-            echo "::error title=Apple secrets missing::Not set in the release environment:$missing. See issue #515 and docs/releasing.md. The workflow also fails when the environment does not allow this ref (a v* tag, or the branch for a dry run)."
+            echo "::error title=Apple secrets missing::Not set in the release environment:$missing. See issues #515 and #516 and docs/releasing.md. The workflow also fails when the environment does not allow this ref (a v* tag, or the branch for a dry run)."
             exit 1
           fi
           echo "NOTARY_MODE=$mode" >> "$GITHUB_ENV"
@@ -217,6 +219,10 @@ jobs:
       - name: Build and sign the universal app
         env:
           APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          # tauri.macos.conf.json turns on createUpdaterArtifacts, so the build wants the updater key (#516, #518).
+          # That first tarball is of the unstapled app and is replaced after notarization below.
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         # Only the signing identity is set, so Tauri signs (hardened runtime) but does not notarize: the next steps do,
         # for the app and then for the dmg, and fail the job if Apple says anything but Accepted.
         run: pnpm tauri build --target universal-apple-darwin --bundles app
@@ -228,6 +234,8 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
           APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           app="src-tauri/target/universal-apple-darwin/release/bundle/macos/TallyLift.app"
@@ -264,6 +272,12 @@ jobs:
           ditto -c -k --keepParent "$app" "$RUNNER_TEMP/TallyLift-app.zip"
           notarize "$RUNNER_TEMP/TallyLift-app.zip"
           xcrun stapler staple "$app"
+
+          # The updater tarball has to hold the stapled app, so make it (and its signature) here, not from the build.
+          tarball="release/TallyLift-$VERSION-universal.app.tar.gz"
+          COPYFILE_DISABLE=1 tar -czf "$tarball" -C "$(dirname "$app")" TallyLift.app
+          pnpm tauri signer sign "$tarball"
+          [ -s "$tarball.sig" ] || { echo "::error title=Updater signature missing::tauri signer sign wrote no $tarball.sig (check TAURI_SIGNING_PRIVATE_KEY and its password)."; exit 1; }
 
           ditto "$app" dmg-root/TallyLift.app
           ln -s /Applications dmg-root/Applications
