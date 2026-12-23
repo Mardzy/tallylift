@@ -41,36 +41,20 @@ export const SILO_TAGS = [
 
 // Exact paths owned by one silo's e2e tag.
 export const SILO_FILES: Record<string, string[]> = {
-  '@train': [
-    'src/Workout.tsx',
-    'src/TodayPlan.tsx',
-    'src/OneOff.tsx',
-    'src/LogSet.tsx',
-    'src/components/SessionSheet.tsx',
-    'src/components/ExerciseRow.tsx',
-    'src/components/SetCell.tsx',
-    'e2e/train.spec.ts',
-  ],
-  '@results': [
-    'src/HistoryScreen.tsx',
-    'src/pages/ReviewPage.tsx',
-    'src/components/Analysis.tsx',
-    'src/components/ReviewLifts.tsx',
-    'src/components/Proposals.tsx',
-    'e2e/results.spec.ts',
-  ],
-  '@library': ['src/ExercisesScreen.tsx', 'e2e/library.spec.ts'],
+  '@train': ['e2e/train.spec.ts'],
+  '@results': ['e2e/results.spec.ts'],
+  '@library': ['e2e/library.spec.ts'],
   '@splits': ['src/SessionsScreen.tsx', 'e2e/splits.spec.ts'],
-  '@first-run': ['src/Wizard.tsx', 'e2e/first-run.spec.ts'],
-  '@profile': ['src/ProfileScreen.tsx', 'src/SettingsScreen.tsx', 'e2e/profile.spec.ts'],
-  '@shell': ['src/AboutScreen.tsx', 'e2e/shell.spec.ts'],
+  '@first-run': ['e2e/first-run.spec.ts'],
+  '@profile': ['e2e/profile.spec.ts'],
+  '@shell': ['e2e/shell.spec.ts'],
   '@github-sync': ['e2e/github-sync.spec.ts'],
   '@chat': ['e2e/chat.spec.ts'],
 };
 
 const SILO_OF = new Map(Object.entries(SILO_FILES).flatMap(([tag, files]) => files.map(f => [f, tag] as const)));
 
-// New code (cleanup epic #41): each folder under src/features/ is one feature and runs its own e2e job, with no list
+// New code (cleanup epic #41): each folder under src/features/ (and the app shell) is one feature and runs its own e2e job, with no list
 // of files to keep up to date. Lint forbids a feature importing another, so a folder prefix is enough.
 export const FEATURE_DIRS: Record<string, string> = {
   'src/features/train/': '@train',
@@ -80,6 +64,8 @@ export const FEATURE_DIRS: Record<string, string> = {
   'src/features/first-run/': '@first-run',
   'src/features/profile/': '@profile',
   'src/features/about/': '@shell',
+  'src/features/more/': '@shell',
+  'src/app/shell/': '@shell',
   'src/features/sync/': '@github-sync',
   'src/features/chat-settings/': '@chat',
   'src/features/developer/': '@shell',
