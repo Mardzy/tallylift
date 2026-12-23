@@ -47,4 +47,19 @@ describe('useUpdateCheck', () => {
     await waitFor(() => expect(result.current.result?.status).toBe('current'));
     expect(result.current.error).toBeNull();
   });
+
+  it('ignores check while a check is already running', async () => {
+    let release: ((r: Response) => void) | undefined;
+    const fetchFn = vi.fn(() => new Promise<Response>(resolve => (release = resolve)));
+    vi.stubGlobal('fetch', fetchFn);
+    const { result } = renderHook(() => useUpdateCheck(), { wrapper });
+    act(() => result.current.check());
+    await waitFor(() => expect(result.current.checking).toBe(true));
+    act(() => result.current.check());
+    act(() => result.current.check());
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+    release?.(new Response(JSON.stringify([])));
+    await waitFor(() => expect(result.current.result?.status).toBe('current'));
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+  });
 });
