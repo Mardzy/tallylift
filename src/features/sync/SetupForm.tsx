@@ -1,4 +1,5 @@
-import { Body1, Field, Input, Link, MessageBar, MessageBarBody } from '@fluentui/react-components';
+import { Body1, Field, Input, MessageBar, MessageBarBody } from '@fluentui/react-components';
+import { ExternalLink } from '../../shared/external-link';
 import { ActionRow, Button } from '../../ui';
 import { strings } from './strings';
 import type { GitHubSetupState } from './useGitHubSetupState';
@@ -37,9 +38,7 @@ export function SetupForm({ state }: { state: GitHubSetupState }) {
         hint={
           <>
             {text.tokenHintBefore}
-            <Link href={TOKEN_URL} target="_blank" rel="noreferrer">
-              {text.tokenLink}
-            </Link>
+            <ExternalLink href={TOKEN_URL}>{text.tokenLink}</ExternalLink>
             {text.tokenHintAfter}
           </>
         }
