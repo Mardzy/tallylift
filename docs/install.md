@@ -91,7 +91,7 @@ thing it sends: a request to GitHub for the list of releases.
 While GitHub sync is on, the app also looks once after a sync, at most once a day, and shows **Update available** at the
 top of More if there is a newer version (tap it to open the release page). It checks only as part of a sync, never on a
 timer of its own. Turn it off in **More > Settings > Check for updates when syncing**. When you disconnect sync, the
-Update available row goes away; Check for updates in About still works.
+Update available row goes away; Check for updates in About still works, and a newer release it finds shows the row too.
 
 ## Update inside the app (planned, not in the app yet)
 

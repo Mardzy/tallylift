@@ -31,6 +31,7 @@ The plugin's grammar lives in its `scripts/lib/parse-sets.mjs` and `scripts/lib/
 
 - **Sets** are written `<load>x<reps>`: plain Latin `x`, no spaces (`80x5`, `BW+10x8`). A comma decimal from a phone keyboard (`62,5`) is written `62.5`. Reps are a whole number from 1; load is a number or `BW`, `BW+n`, `BW-n`, with no upper limit (Paul, 2026-12-20: a typed 300 kg is the person's call). The coach's `validate` calls more than 100 reps or 1000 kg implausible; the app leaves that call to it. The app refuses anything else (`AMRAP`, `8+`, `8.5`) with an error instead of writing a line the coach's `validate` rejects.
 - **Status**: the coach only counts sets on a `done` day. Logging a set on a `planned` or `skipped` day (quoted or not) sets `status: done` (what `/coach:log` writes). Deleting every set sets it back to `planned`, because the coach rejects `done` with nothing logged; a day with `## Cardio` entries stays `done`, so its cardio still counts. If the day is then empty (an app-created day whose only set was deleted), the store removes its file.
+- **Activities** (a run, a spin class, hockey) go under `## Cardio`, one line each, in the plugin's grammar `- <name> <n>min[ @rpe|Zn][, distance][, HH:MM][ — note]`: `- Spin 45min — 520 kcal, hard class`. The plugin has no calories field, so calories are written first in the note as `<n> kcal`. Minutes are a whole number from 1; a name the coach would read differently (one holding a duration or a dash) is refused. A day with only activities is created as `session: Cardio`, `status: done`, with no `## Actual`; the coach never counts it as a session (it is not a rotation day here either). Adding an activity to an existing day changes nothing else, not even `status:`. The line an activity delete hands back goes back through `appendActivity` as written, so zone, distance, time and a Russian `мин` survive an undo. The `## Cardio` heading is matched like the coach does (any case, `## Кардио` too), and a line counts when `trim()` starts with `- `. Deleting the last activity of a day with no sets turns `done` back to `planned`; a day left with nothing is removed.
 - **Editing or deleting a set** counts an exercise's sets the way the page shows them: across every `## Actual` line written under its name or one of its `exercises.md` aliases (`- Жим: 60x8` is a Bench Press line when the row lists `Жим`), and never counting a set written inside a `(miss: ...)` marker, which describes the line's last set (the coach's `validate` strips it the same way). The edited line keeps the name the coach wrote.
 - **A new day** gets `date`, `session: Session` and `status: done` front matter and an `## Actual` section. A missing `## Actual` is added before `## Notes`, the coach's section order.
 - **Kept as written**: `x<count>` shorthands and `@<rpe>` on sets the app does not touch (`100x5x3 @8` is only split into three sets when one of them is edited; the untouched ones keep `@8` in any spelling the coach accepts, `@8`, ` @ 8`, written back as ` @8`; the edited set drops it, since it described the old set), a trailing `(miss: ...)` marker (a set added after one goes on a new line, so the marker stays on the set it belongs to), the note after the dash, `## Cardio`, `## Notes` and extra front matter (`duration_min`, `feel`, ...).
@@ -44,7 +45,7 @@ These differences are deliberate: the app reads hand-edited files without failin
 | Plan targets `9+`, `AMRAP`, `max`, `12–20` | Read as the planned reps | Not validated (Plan is free text for the coach) |
 | ` - ` (single hyphen) before a note | Starts a note | Only `—`, `–` and `--` start a note |
 | `@rpe`, `(miss: ...)` | Ignored when reading (sets keep load and reps; a set written inside the marker is not a set) | Parsed |
-| `## Cardio` | Ignored | Parsed |
+| `## Cardio` | Read as activities (`lib/cardio.ts`): name, minutes, calories, note; the rest of the line is kept | Parsed |
 
 ## Rotation
 
@@ -65,6 +66,27 @@ counted days oldest first:
 Names compare case-insensitively. Out-of-turn sessions count only until the due one is done, so old repeats can't
 change today's Next up. The coach plugin picks its next session by its own rule, which TallyLift does not change.
 After a swap, the app's Next up and the coach's plan can differ; the app follows the rule above.
+
+## Upcoming plans
+
+A day file dated after today with `status: planned` and a `## Plan` is an upcoming plan (`upcomingPlans`, `lib/session.ts`).
+`plannedDates(logs, today)`, and so the page's initial day, `planNext` and the chat's active day, leave days after
+today out, so a plan ahead never replaces the day in progress or hides Next up. The Train week strip and Train's
+newest-day check ignore days after today too. A day after today that already has sets is real data (a wrong date, a
+coach log): it stays a planned day and shows as the day in progress. The format does not change.
+
+What was checked and what was not:
+
+- Read: the training repo's `coach-ui` builds the date it is given (`node coach-ui/render.mjs <date>`), so a file with
+  a later date is never picked by it; its `plannedDates` and "newest day" index logic is the old copy of `lib/session.ts`
+  and would open a future plan if it is asked for the index.
+- **Outside TallyLift's control**: the coach plugin's planner and log skills (their source is not in this repo, and
+  TallyLift changes only its own code). If `/coach:plan` or `/coach:log` take "the newest file" as the day to work on,
+  a future-dated planned file could be chosen over today. `status: planned` alone is not new (the app already writes it).
+  Safer fallback if it ever shows: keep plans in a separate file outside `log/`.
+- The date is the device's local one and the cached index refreshes on a write, a sync or window focus, so just after
+  midnight it can lag until then.
+- A future-dated plan can't be opened by date on Train until part 2 (#574).
 
 ## Forward compatibility
 

@@ -31,6 +31,8 @@ const json = (payload: unknown, status = 200) =>
 
 /** The `fetch` the page had before any fake, and how many fakes are installed. */
 let original: typeof fetch | undefined;
+/** The window `original` was taken from, so the restore lands there even if a deferred undo runs after it is gone. */
+let patched: Window | undefined;
 let installed = 0;
 
 /**
@@ -128,7 +130,10 @@ export function installFakeGitHub(files: Record<string, string>): { gh: FakeGitH
 
   // The real `fetch` is captured once, by the first fake installed, and put back when the last one is undone, so
   // overlapping installs (a story's deferred undo running after the next story's install) never leave a stale fake.
-  original ??= window.fetch;
+  if (!original) {
+    original = window.fetch;
+    patched = window;
+  }
   const bound = original.bind(window);
   const ours: typeof fetch = (input, init) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
@@ -151,8 +156,10 @@ export function installFakeGitHub(files: Record<string, string>): { gh: FakeGitH
       if (undone) return;
       undone = true;
       if (--installed > 0 || !original) return;
-      window.fetch = original;
+      // `patched`, not `window`: a deferred undo can run after the test environment is torn down, when `window` is gone.
+      if (patched) patched.fetch = original;
       original = undefined;
+      patched = undefined;
     },
   };
 }

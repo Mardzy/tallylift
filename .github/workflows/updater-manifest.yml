@@ -1,0 +1,63 @@
+name: updater manifest
+# After a v*.*.* release workflow succeeds, publishes latest.json for the Mac updater (docs/releasing.md, "Mac updates").
+# It lives on a rolling pre-release tagged `updater`, because GitHub's /releases/latest/ ignores pre-releases and every
+# release below 1.0.0 is one. It holds no secrets: the update bundle was signed by the release workflow's Mac job.
+on:
+  workflow_run:
+    workflows: [release]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to publish the manifest for, e.g. v0.2.0'
+        required: true
+permissions:
+  contents: write
+# One run at a time: two quick tags or a manual run must not race on the one latest.json.
+concurrency:
+  group: updater-manifest
+  cancel-in-progress: false
+jobs:
+  manifest:
+    name: publish latest.json
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag || github.event.workflow_run.head_branch }}
+    steps:
+      - name: Tag looks like a release
+        run: |
+          case "$TAG" in v[0-9]*.[0-9]*.[0-9]*) ;; *) echo "::error::$TAG is not a v*.*.* tag"; exit 1 ;; esac
+          echo "VERSION=${TAG#v}" >> "$GITHUB_ENV"
+      # The default branch's copy of the script runs, not the tag's: this job holds a write token.
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Fetch the signature of the Mac bundle
+        run: |
+          mkdir -p dl
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir dl --pattern "TallyLift-$VERSION-universal.app.tar.gz.sig" || {
+            echo "::error title=No Mac update bundle::The release has no TallyLift-$VERSION-universal.app.tar.gz.sig. The Mac job must attach the .app.tar.gz and its .sig (docs/releasing.md)."
+            exit 1
+          }
+      - name: Write latest.json
+        run: node scripts/updater-manifest.ts "$VERSION" "dl/TallyLift-$VERSION-universal.app.tar.gz.sig" latest.json
+      - name: Never move the manifest backwards
+        run: |
+          if gh release download updater --repo "$GITHUB_REPOSITORY" --dir cur --pattern latest.json 2>/dev/null; then
+            current="$(node -p "require('./cur/latest.json').version")"
+            newest="$(printf '%s\n%s\n' "$current" "$VERSION" | sort -V | tail -n 1)"
+            if [ "$newest" != "$VERSION" ]; then
+              echo "::notice title=Manifest kept::latest.json already offers $current, which is newer than $VERSION."
+              echo "SKIP=true" >> "$GITHUB_ENV"
+            fi
+          fi
+      - name: Publish on the rolling updater release
+        if: env.SKIP != 'true'
+        run: |
+          if ! gh release view updater --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create updater --repo "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" --title "Updater manifest" --notes "Rolling release that holds latest.json for the Mac updater. Not an app version: do not install from here." \
+              || gh release view updater --repo "$GITHUB_REPOSITORY" >/dev/null
+          fi
+          gh release upload updater latest.json --repo "$GITHUB_REPOSITORY" --clobber

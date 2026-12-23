@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setSettings } from '../../shared/settings';
 import { setSyncState, type SyncState } from '../../shared/sync';
+import { APP_VERSION } from '../../shared/version';
 import { useUpdateStore } from '../../shared/updates';
 import { MoreScreen } from './MoreScreen';
 
@@ -61,6 +62,14 @@ describe('MoreScreen', () => {
   });
 
   it('shows no update row until a newer release is known', () => {
+    render(<MoreScreen />);
+    expect(screen.queryByText('Update available')).toBeNull();
+  });
+
+  it('hides a saved release the installed app has already caught up with', () => {
+    useUpdateStore.setState({
+      available: { version: APP_VERSION, url: 'https://github.com/Mardzy/tallylift/releases/tag/v0.1.0' },
+    });
     render(<MoreScreen />);
     expect(screen.queryByText('Update available')).toBeNull();
   });

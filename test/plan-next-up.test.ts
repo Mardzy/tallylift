@@ -6,6 +6,7 @@ import { ageOn } from '../lib/dates.ts';
 import { parseProgram } from '../lib/program.ts';
 import { planToLog, customPlan } from '../lib/templates.ts';
 import type { Logs } from '../lib/types.ts';
+import { plannedDates, upcomingPlans } from '../lib/session.ts';
 import { day, program } from './plan-helpers.ts';
 
 const PPL = program(['Push', 'Pull', 'Legs'], ['Push', 'Pull', 'Legs', 'Hockey']);
@@ -169,5 +170,34 @@ describe("bump, don't skip (#29)", () => {
         ', ',
       );
     expect(nextAfter(rot, seq, [...rot, 'Legs'])).toBe('Push B');
+  });
+});
+
+describe('plans dated ahead (#31)', () => {
+  const ahead = { '2026-12-01': day('Push'), '2026-12-10': day('Legs', 0) };
+  test('a future planned day does not stop Today offering the next session', () => {
+    expect(session(planNext(ahead, PPL, '2026-12-02')?.text)).toBe('Pull');
+  });
+  test('the future plan is an upcoming plan until it is started or its date comes', () => {
+    expect(upcomingPlans(ahead, '2026-12-02')).toEqual(['2026-12-10']);
+    expect(upcomingPlans(ahead, '2026-12-10')).toEqual([]);
+    expect(planNext(ahead, PPL, '2026-12-10')).toBeNull();
+  });
+  test('plannedDates stops at today, and is unchanged without it', () => {
+    expect(plannedDates(ahead, '2026-12-02')).toEqual(['2026-12-01']);
+    expect(plannedDates(ahead)).toEqual(['2026-12-01', '2026-12-10']);
+  });
+});
+
+describe('upcomingPlans (#31)', () => {
+  const started = parseLog(
+    '---\nsession: Legs\nstatus: done\n---\n\n## Plan\n- Leg Press: 60 x 10\n\n## Actual\n- Leg Press: 60x10\n',
+  );
+  test('leaves out a day ahead that is done or has sets, and shows a started day ahead as a planned day', () => {
+    const logs = { '2026-12-01': day('Push'), '2026-12-10': started, '2026-12-11': day('Pull', 0) };
+    expect(upcomingPlans(logs, '2026-12-02')).toEqual(['2026-12-11']);
+    expect(plannedDates(logs, '2026-12-02')).toEqual(['2026-12-01', '2026-12-10']);
+    const skipped = parseLog('---\nsession: Legs\nstatus: skipped\n---\n\n## Plan\n- Leg Press: 60 x 10\n');
+    expect(upcomingPlans({ '2026-12-10': skipped }, '2026-12-02')).toEqual([]);
   });
 });

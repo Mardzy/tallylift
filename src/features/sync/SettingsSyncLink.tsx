@@ -1,4 +1,5 @@
 import { Caption1, Switch } from '@fluentui/react-components';
+import * as React from 'react';
 import { ListGroup, ListRow } from '../../ui';
 import { strings } from './strings';
 import { useSettingsSyncLinkState } from './useSettingsSyncLinkState';
@@ -8,6 +9,7 @@ import { useSettingsSyncLinkStyles } from './useSettingsSyncLinkStyles.styles';
 export function SettingsSyncLink() {
   const { mirrored, checkOnSync, setCheckOnSync } = useSettingsSyncLinkState();
   const classes = useSettingsSyncLinkStyles();
+  const hintId = React.useId();
   return (
     <div className={classes.root}>
       <ListGroup>
@@ -23,9 +25,12 @@ export function SettingsSyncLink() {
         label={strings.settingsLink.checkUpdates}
         labelPosition="before"
         className={classes.switch}
+        aria-describedby={hintId}
         onChange={setCheckOnSync}
       />
-      <Caption1 className={classes.hint}>{strings.settingsLink.checkUpdatesHint}</Caption1>
+      <Caption1 id={hintId} className={classes.hint}>
+        {strings.settingsLink.checkUpdatesHint}
+      </Caption1>
     </div>
   );
 }

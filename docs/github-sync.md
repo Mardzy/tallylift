@@ -46,7 +46,8 @@ TallyLift retries from the new head, up to three times. Any other error from tha
 - **A day started on both sides is combined by structure**, not by asking. A day the app created with no sets gives
   way to GitHub's file (the app's copy is set aside). Sets logged here go into the `## Actual` of a plan written on
   GitHub, and the day becomes `done`. Only when both have sets (or this copy has cardio or notes that GitHub's lacks)
-  does the person pick.
+  does the person pick. Activities on both sides that differ always ask, so neither side's lines are dropped, and a
+  plan here is not replaced by a cardio-only day from GitHub.
 
 Still open from the deep dive: when `program.md` conflicts after a split switch, save GitHub's version into `splits/`
 automatically; atomic writes on Android (temp file, then rename).

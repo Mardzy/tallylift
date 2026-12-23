@@ -209,6 +209,14 @@ describe('start_session', () => {
     expect(parseLog(changed['athletes/sam/log/2026-12-12.md']!).session).toBe('Push A');
   });
 
+  it('offers the due session even with a plan dated ahead', async () => {
+    const files = nothingPlanned();
+    files['athletes/sam/log/2026-12-20.md'] =
+      '---\ndate: 2026-12-20\nsession: Pull A\nstatus: planned\n---\n\n## Plan\n- Cable Curl: 20 x 10\n';
+    const { result } = await runCommand(startSession, {}, SAMPLE_CTX, files);
+    expect(result).toMatchObject({ ok: true, value: { date: '2026-12-12' } });
+  });
+
   it('is already_exists when that day or an earlier unfinished one has a workout', async () => {
     const open = await runCommand(startSession, {});
     expect(open.result).toMatchObject({ ok: false, code: 'already_exists', detail: { path: DAY } });
