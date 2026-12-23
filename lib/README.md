@@ -32,6 +32,7 @@ Until the two are shared as a package, **a parser fix in one must be mirrored in
 | `export-zip.ts` | `exportZip(fs)`: every file of the data folder, plus set-aside sync conflict copies, as a stored zip named `tallylift-YYYY-MM-DD.zip`; never a token or key, and it returns the files it left out (#307) | 1 |
 | `parse-log.ts` | Parse one day's log | 1 |
 | `log-set.ts` | Add, edit or delete a set in a day's `## Actual` | 1 |
+| `cardio.ts`, `cardio-line.ts` | Activities in a day's `## Cardio`: read a line, add or remove one, plan a session over a cardio-only day, the names used before | 1 |
 | `profile.ts` | The app's block in `profile.md` | 1 |
 | `exercise-edit.ts` | Create, edit, archive and delete exercises (`exercises.md` rows, `exercises.app.json`) | 1 |
 | `program.ts` | `program.md`: file read and write (silo 1), split and rotation (silo 2) | 1, 2 |

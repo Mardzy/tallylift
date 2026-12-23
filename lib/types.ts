@@ -1,3 +1,4 @@
+import type { Activity } from './cardio-line.ts';
 // The data model shared by the build side (lib/) and the page (src/).
 
 /** One logged or planned set: "85 x 9+" → { load: "85", reps: "9+" }. */
@@ -23,6 +24,8 @@ export interface ParsedLog {
   actual: ExerciseLine[];
   /** Activity lines under `## Cardio` (see lib/cardio.ts). Absent on a log built by hand in a test. */
   cardio?: number;
+  /** The activities under `## Cardio`, in the order written (lib/cardio-line.ts). Absent on a log built by hand in a test. */
+  activities?: Activity[];
 }
 
 /** Logs of one athlete, keyed by date (YYYY-MM-DD). */

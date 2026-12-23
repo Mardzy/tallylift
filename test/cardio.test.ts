@@ -2,6 +2,7 @@
 import { describe, expect, test } from 'vitest';
 import {
   planOverCardio,
+  rememberedActivities,
   activitiesOf,
   addActivityToLog,
   formatActivity,
@@ -280,5 +281,36 @@ describe('a session planned on a day that only has activities', () => {
     const out = planOverCardio(crlf, plan.replace(/\n/g, '\r\n'))!;
     expect(out).toContain('status: planned\r\n');
     expect(out.replace(/\r\n/g, '')).not.toContain('\n');
+  });
+});
+
+describe('rememberedActivities', () => {
+  const log = (cardio: string) => parseLog(day(`## Cardio\n${cardio}\n`, 'done', 'Cardio'));
+
+  test('most recent first, one per name whatever its case, with the last minutes and calories', () => {
+    const logs = {
+      '2026-12-01': log('- Hockey 60min — 700 kcal\n- Spin 45min — 520 kcal'),
+      '2026-12-05': log('- spin 30min'),
+      '2026-12-09': log('- Run 20min\n- Hockey 90min — 800 kcal, won'),
+    };
+    expect(rememberedActivities(logs)).toEqual([
+      { name: 'Hockey', minutes: 90, calories: 800 },
+      { name: 'Run', minutes: 20, calories: null },
+      { name: 'spin', minutes: 30, calories: null },
+    ]);
+  });
+
+  test('days with no activities and lines the coach would not read add nothing; the list is capped', () => {
+    const logs = {
+      '2026-12-01': parseLog(day('## Actual\n- Squat: 100x5\n')),
+      '2026-12-02': log('- not a cardio line\n- Row 10min'),
+      ...Object.fromEntries(
+        Array.from({ length: 20 }, (_, i) => [`2026-11-${String(i + 1).padStart(2, '0')}`, log(`- Act${i} 5min`)]),
+      ),
+    };
+    const out = rememberedActivities(logs, 5);
+    expect(out).toHaveLength(5);
+    expect(out[0]?.name).toBe('Row');
+    expect(rememberedActivities({})).toEqual([]);
   });
 });
