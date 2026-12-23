@@ -1,8 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { renderApp } from '../../../.storybook/flow/appScreens';
 import { filledProfile } from '../../../.storybook/flow/profileData';
-import { openDialogFrom, refuseBadBirthDate, refuseLowWeight } from '../../../.storybook/flow/profileSteps';
+import { refuseBadBirthDate, refuseLowWeight } from '../../../.storybook/flow/profileSteps';
 import { withScreen } from '../../../.storybook/flow/screen';
+import { openDialogFrom } from '../../../.storybook/flow/screenSteps';
 
 /**
  * Profile and its forms on the sample data (athlete Sam, kg, clock frozen at 2026-12-11): each story is the app opened

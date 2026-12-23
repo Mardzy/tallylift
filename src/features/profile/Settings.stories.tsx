@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { renderApp } from '../../../.storybook/flow/appScreens';
-import { openDialogFrom } from '../../../.storybook/flow/profileSteps';
 import { withScreen } from '../../../.storybook/flow/screen';
+import { openDialogFrom } from '../../../.storybook/flow/screenSteps';
 
 /**
  * Settings on the sample data (athlete Sam, kg, clock frozen at 2026-12-11): each story is the app opened on Settings

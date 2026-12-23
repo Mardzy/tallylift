@@ -3,7 +3,7 @@ import { sampleFiles } from '../../src/data/sample';
 
 const PROFILE = 'athletes/sam/profile.md';
 
-/** Made-up Sam: a birth date, height, two goals, three weigh-ins and two measurement days (all stored in kg and cm). */
+/** Made-up Sam: a birth date (the age shown is worked out from it), height, two goals, three weigh-ins and two measurement days (all stored in kg and cm). */
 const SAM: Profile = {
   age: null,
   birthDate: '1990-05-01',
