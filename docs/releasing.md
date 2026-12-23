@@ -101,13 +101,16 @@ install the artifact on a phone.
 
 The job reads four secrets from the GitHub environment `release` (Settings > Environments), made by Paul in
 [#300](https://github.com/Mardzy/tallylift/issues/300): `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
-`ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. The build also fails unless the APK is signed by the certificate with SHA-256
-`D7:01:81:1E:6E:4F:19:76:EA:A7:1E:C1:81:F9:A0:67:B0:30:27:4E:02:93:D6:10:40:35:5C:26:06:66:8D:49`. That value is public; to
-rotate the key, set the repository variable `ANDROID_CERT_SHA256` (Settings > Secrets and variables > Actions > Variables)
-or change the default in `release.yml`. Note: every release is a pre-release below 1.0.0, so Obtainium needs
-**Include prereleases** ([install guide](install.md#get-updates-with-obtainium)). If one is missing the build stops at once and names it; it never falls
+`ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. If one is missing the build stops at once and names it; it never falls
 back to an unsigned or debug-signed APK.
 
 The environment's deployment branches and tags rule must allow the `v*` tag pattern, and also `main` if you want to
 run the dry run from there. Only the `build and publish` job uses the environment and has `contents: write`; lint,
 typecheck and tests run in a separate job with read access only.
+
+### The signing certificate pin
+
+The build fails unless the APK is signed by exactly one certificate, with SHA-256
+`D7:01:81:1E:6E:4F:19:76:EA:A7:1E:C1:81:F9:A0:67:B0:30:27:4E:02:93:D6:10:40:35:5C:26:06:66:8D:49`. That value is public.
+To rotate the key, set `ANDROID_CERT_SHA256` as a repository or environment variable (Settings > Secrets and variables >
+Actions > Variables), or change the default in `release.yml`.
