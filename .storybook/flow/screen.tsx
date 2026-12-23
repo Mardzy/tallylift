@@ -1,0 +1,60 @@
+import type { Decorator } from '@storybook/react-vite';
+import { AppProviders } from '../../src/app/AppProviders';
+import type { CannedReply } from '../../src/shared/testing/chatMock';
+import { FrozenClock, SampleData, useOnce } from './decorators';
+import { LongHistory } from './longHistory';
+import { FreshInstall } from './withFreshInstall';
+import { ChatMock } from './withChatMock';
+
+/** What `withScreen` sets up around a screen story. Every option is off unless named. */
+export interface ScreenOptions {
+  /** The hash route the screen reads, without `#/` (for example `today`). Left alone when omitted. */
+  route?: string;
+  /** A mocked Claude for the AI coach: each request gets the next reply; `key: false` leaves the saved key out. */
+  chat?: { replies: CannedReply[]; key?: boolean };
+  /** Start as on a first launch: no data folder, the health notice not yet agreed. */
+  freshInstall?: boolean;
+  /** Sam's data plus about a year of made-up earlier days and reviews. Not with `freshInstall`, which clears it (fresh install wins). */
+  longHistory?: boolean;
+}
+
+function Route({ route, children }: { route?: string | undefined; children: React.ReactNode }) {
+  useOnce(() => {
+    if (route) history.replaceState(null, '', `#/${route}`);
+  });
+  return <>{children}</>;
+}
+
+/**
+ * The one decorator a screen story needs. It draws the story's own render (the screen) inside `AppProviders`, on the
+ * bundled sample data (athlete Sam, kg), with the clock frozen at 2026-12-11 09:00 until the story unmounts. Options
+ * add a route, a mocked Claude, a fresh install or a long history. Setup runs in the first render, outermost first
+ * (seed, clock, history, fresh install, chat, route), so each layer reads what the one outside it wrote.
+ *
+ * Use it as `decorators: [withScreen({ route: 'today' })]`, or per story in `decorators`.
+ */
+export const withScreen =
+  (options: ScreenOptions = {}): Decorator =>
+  (Story, context) => {
+    let body = (
+      <Route route={options.route}>
+        <AppProviders>
+          <Story />
+        </AppProviders>
+      </Route>
+    );
+    if (options.chat) {
+      body = (
+        <ChatMock replies={options.chat.replies} withKey={options.chat.key ?? true}>
+          {body}
+        </ChatMock>
+      );
+    }
+    if (options.freshInstall) body = <FreshInstall>{body}</FreshInstall>;
+    if (options.longHistory) body = <LongHistory>{body}</LongHistory>;
+    return (
+      <SampleData key={context.id}>
+        <FrozenClock>{body}</FrozenClock>
+      </SampleData>
+    );
+  };

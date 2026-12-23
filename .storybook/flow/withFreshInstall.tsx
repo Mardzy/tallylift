@@ -13,7 +13,7 @@ function freshInstall(): void {
   localStorage.removeItem(DISCLAIMER_KEY);
 }
 
-function FreshInstall({ children }: { children: React.ReactNode }) {
+export function FreshInstall({ children }: { children: React.ReactNode }) {
   useState(freshInstall); // in the first render, before the app reads the data folder
   return <>{children}</>;
 }
