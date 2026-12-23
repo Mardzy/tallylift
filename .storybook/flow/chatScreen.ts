@@ -33,7 +33,8 @@ export function coachPlay(state: CoachState = {}) {
     const options = state.timeout ? { timeout: state.timeout } : undefined;
     if (state.text) await expect(await drawer.findByText(state.text, undefined, options)).toBeVisible();
     if (state.card) await expect(await drawer.findByRole('group', { name: state.card }, options)).toBeVisible();
-    if (state.button) await expect(drawer.getAllByRole('button', { name: state.button }).at(-1)).toBeVisible();
+    if (state.button)
+      await waitFor(() => expect(drawer.getAllByRole('button', { name: state.button! }).at(-1)).toBeVisible());
   };
 }
 
