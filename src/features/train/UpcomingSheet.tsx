@@ -22,8 +22,8 @@ export function UpcomingSheet() {
       <ul className={c.upcomingList} aria-label={strings.upcomingTitle}>
         {upcoming.map(p => (
           <li key={p.date} className={c.upcomingRow}>
-            <span>{formatDate(p.date)}</span>
-            <span className={c.muted}>{p.session}</span>
+            {formatDate(p.date)}
+            {p.session && <span className={c.muted}>{strings.upcomingJoin + p.session}</span>}
           </li>
         ))}
       </ul>

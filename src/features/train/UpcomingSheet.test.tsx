@@ -10,7 +10,11 @@ beforeAll(stubNoAnimation);
 afterEach(cleanup);
 
 const closeSheet = vi.fn();
-const show = (sheet: string | null) =>
+const plans = [
+  { date: '2026-12-25', session: 'Push A' },
+  { date: '2026-12-30', session: 'Pull A' },
+];
+const show = (sheet: string | null, upcoming: unknown[] = plans) =>
   render(
     <FluentProvider theme={webLightTheme}>
       <TrainProvider
@@ -20,10 +24,7 @@ const show = (sheet: string | null) =>
             closeSheet,
             onSheetChange: closeSheet,
             mirrored: false,
-            upcoming: [
-              { date: '2026-12-25', session: 'Push A' },
-              { date: '2026-12-30', session: 'Pull A' },
-            ],
+            upcoming,
           } as unknown as TrainScreenState
         }
       >
@@ -36,7 +37,12 @@ describe('UpcomingSheet', () => {
   it('lists each planned day with its session, in order', () => {
     show('upcoming');
     const items = screen.getAllByRole('listitem').map(li => li.textContent);
-    expect(items).toEqual(["Dec. 25 '26Push A", "Dec. 30 '26Pull A"]);
+    expect(items).toEqual(["Dec. 25 '26 · Push A", "Dec. 30 '26 · Pull A"]);
+  });
+
+  it('shows just the day when a plan has no session name', () => {
+    show('upcoming', [{ date: '2026-12-25', session: '' }]);
+    expect(screen.getAllByRole('listitem').map(li => li.textContent)).toEqual(["Dec. 25 '26"]);
   });
 
   it('closes with Close', () => {

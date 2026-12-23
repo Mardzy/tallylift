@@ -29,6 +29,7 @@ export const strings = {
   sessionPickStarted:
     "You have already logged sets today, so today's session can't be swapped. You can do another one tomorrow.",
   upcomingTitle: 'Upcoming plans',
+  upcomingJoin: ' · ',
   upcomingText: 'Sessions you planned ahead. Train still follows your rotation.',
   planTitle: 'Plan a session',
   planText: 'Put a session of your split on a day ahead. Nothing else changes: Train still follows your rotation.',
