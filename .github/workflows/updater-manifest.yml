@@ -13,6 +13,10 @@ on:
         required: true
 permissions:
   contents: write
+# One run at a time: two quick tags or a manual run must not race on the one latest.json.
+concurrency:
+  group: updater-manifest
+  cancel-in-progress: false
 jobs:
   manifest:
     name: publish latest.json
@@ -27,9 +31,8 @@ jobs:
         run: |
           case "$TAG" in v[0-9]*.[0-9]*.[0-9]*) ;; *) echo "::error::$TAG is not a v*.*.* tag"; exit 1 ;; esac
           echo "VERSION=${TAG#v}" >> "$GITHUB_ENV"
+      # The default branch's copy of the script runs, not the tag's: this job holds a write token.
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ env.TAG }}
       - uses: ./.github/actions/setup
       - name: Fetch the signature of the Mac bundle
         run: |
@@ -40,7 +43,21 @@ jobs:
           }
       - name: Write latest.json
         run: node scripts/updater-manifest.ts "$VERSION" "dl/TallyLift-$VERSION-universal.app.tar.gz.sig" latest.json
-      - name: Publish on the rolling updater release
+      - name: Never move the manifest backwards
         run: |
-          gh release view updater --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create updater --repo "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" --title "Updater manifest" --notes "Rolling release that holds latest.json for the Mac updater. Not an app version: do not install from here."
+          if gh release download updater --repo "$GITHUB_REPOSITORY" --dir cur --pattern latest.json 2>/dev/null; then
+            current="$(node -p "require('./cur/latest.json').version")"
+            newest="$(printf '%s\n%s\n' "$current" "$VERSION" | sort -V | tail -n 1)"
+            if [ "$newest" != "$VERSION" ]; then
+              echo "::notice title=Manifest kept::latest.json already offers $current, which is newer than $VERSION."
+              echo "SKIP=true" >> "$GITHUB_ENV"
+            fi
+          fi
+      - name: Publish on the rolling updater release
+        if: env.SKIP != 'true'
+        run: |
+          if ! gh release view updater --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create updater --repo "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" --title "Updater manifest" --notes "Rolling release that holds latest.json for the Mac updater. Not an app version: do not install from here." \
+              || gh release view updater --repo "$GITHUB_REPOSITORY" >/dev/null
+          fi
           gh release upload updater latest.json --repo "$GITHUB_REPOSITORY" --clobber

@@ -133,14 +133,24 @@ It checks only when you tap; it never runs in the background. An update that fai
 a `v*.*.*` release workflow succeeds, builds `latest.json` with `scripts/updater-manifest.ts` and uploads it to that
 release (`--clobber`). To redo it by hand: Actions > updater manifest > Run workflow, with the tag.
 
-**What the Mac job must attach** to the `v<version>` release (the signed Mac build, [#517](https://github.com/Mardzy/tallylift/issues/517)):
+**What the Mac job must do** (the signed Mac build, [#517](https://github.com/Mardzy/tallylift/issues/517), the `macos` job in `release.yml`):
 
-- `TallyLift-<version>-universal.app.tar.gz`, the updater bundle Tauri writes (`bundle/macos/TallyLift.app.tar.gz`)
-- `TallyLift-<version>-universal.app.tar.gz.sig`, its signature
+1. Build with `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` from the `release` environment.
+   `createUpdaterArtifacts` is on in `tauri.macos.conf.json`, so a Mac build **fails without that key**. Merge order:
+   #516 secrets first, then this PR (or the Mac job passes them in the same PR).
+2. Tauri writes `TallyLift.app.tar.gz` right after bundling, before notarization. Make the shipped bundle **after
+   notarize and staple**: re-tar the stapled app (`tar -czf TallyLift-<version>-universal.app.tar.gz -C <dir> TallyLift.app`)
+   and sign it with `pnpm tauri signer sign -f "$KEY_FILE" -p "$TAURI_SIGNING_PRIVATE_KEY_PASSWORD" <tarball>`, which writes
+   the `.sig` next to it. Otherwise the updated app is signed but not stapled.
+3. Attach `TallyLift-<version>-universal.app.tar.gz` and `TallyLift-<version>-universal.app.tar.gz.sig` to the
+   `v<version>` release, beside the dmg.
 
-and must build with `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` from the `release` environment
-(`createUpdaterArtifacts` is on in `tauri.macos.conf.json`). The manifest workflow fails, publishing nothing, when
-the `.sig` is missing or the public key is still the placeholder.
+`updater-manifest.yml` runs after the whole release workflow (Mac job included) has succeeded, so the assets exist. It
+fails, publishing nothing, when the `.sig` is missing or the public key is still the placeholder. It never moves
+`latest.json` to an older version (a manual run for an old tag leaves it alone), and only one run happens at a time.
+
+The `updater` release is a pre-release with no app files. It can show up as the newest pre-release in Obtainium's list
+for the Android app; it has no APK, so Obtainium finds nothing to install from it.
 
 **What Paul supplies** ([#516](https://github.com/Mardzy/tallylift/issues/516)):
 

@@ -5,14 +5,16 @@ describe('installUpdate', () => {
   it('installs, then restarts', async () => {
     const downloadAndInstall = vi.fn().mockResolvedValue(undefined);
     const relaunch = vi.fn().mockResolvedValue(undefined);
-    expect(await installUpdate({ check: async () => ({ version: '0.2.0', downloadAndInstall }), relaunch })).toBe(true);
+    expect(await installUpdate({ check: async () => ({ version: '0.2.0', downloadAndInstall }), relaunch })).toBe(
+      'installed',
+    );
     expect(downloadAndInstall).toHaveBeenCalledOnce();
     expect(relaunch).toHaveBeenCalledOnce();
   });
 
   it('does nothing when no newer build exists', async () => {
     const relaunch = vi.fn().mockResolvedValue(undefined);
-    expect(await installUpdate({ check: async () => null, relaunch })).toBe(false);
+    expect(await installUpdate({ check: async () => null, relaunch })).toBe('none');
     expect(relaunch).not.toHaveBeenCalled();
   });
 
@@ -37,5 +39,14 @@ describe('installUpdate', () => {
     expect(error).toBeInstanceOf(InstallUpdateError);
     expect(error).toMatchObject({ code: 'failed' });
     expect(relaunch).not.toHaveBeenCalled();
+  });
+
+  it('says the update is installed when only the restart fails', async () => {
+    const downloadAndInstall = vi.fn().mockResolvedValue(undefined);
+    const relaunch = vi.fn().mockRejectedValue(new Error('no'));
+    await expect(
+      installUpdate({ check: async () => ({ version: '0.2.0', downloadAndInstall }), relaunch }),
+    ).rejects.toMatchObject({ code: 'restart' });
+    expect(downloadAndInstall).toHaveBeenCalledOnce();
   });
 });

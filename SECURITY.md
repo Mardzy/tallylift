@@ -20,7 +20,7 @@ This matches the privacy text in the app (More > About):
 
 - Your training data (workouts, splits, bodyweight, measurements, profile) is plain files on your device, or in the GitHub repository you choose if you turn on GitHub sync. TallyLift has no server of its own, and no analytics or tracking.
 - A GitHub token (for sync) and an Anthropic key (for the AI coach) are kept in the Android Keystore, or the macOS Keychain on a Mac, never in your training files, export or sync repository.
-- Today the app's web code talks only to `api.github.com` (sync and update check) and `api.anthropic.com` (AI coach, only with your own key), and its content security policy allows no other hosts. Any future in-app update will download from GitHub's release hosts from native code, outside that policy; this file will be updated when it ships.
+- Today the app's web code talks only to `api.github.com` (sync and update check) and `api.anthropic.com` (AI coach, only with your own key), and its content security policy allows no other hosts. On a Mac, tapping Install and restart downloads the update from GitHub's release hosts (github.com and its file servers) from native code, outside that policy, and installs it only if its signature verifies against the key built into the app. It never does this by itself.
 
 ## What counts
 

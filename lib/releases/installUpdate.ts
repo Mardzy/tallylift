@@ -1,5 +1,6 @@
 /** Why installing failed. A code, never a sentence: the screen words it. */
-export type InstallErrorCode = 'offline' | 'failed';
+/** `restart`: the update is installed but the app could not restart itself. */
+export type InstallErrorCode = 'offline' | 'failed' | 'restart';
 
 export class InstallUpdateError extends Error {
   constructor(readonly code: InstallErrorCode) {
@@ -13,23 +14,29 @@ export interface UpdaterApi {
   relaunch: () => Promise<void>;
 }
 
+/** What happened when nothing went wrong: `none` means the updater found no newer signed build to install. */
+export type InstallOutcome = 'installed' | 'none';
+
 /**
  * Ask the app's own updater for a newer signed build, install it and restart. The plugin checks the signature against
- * the public key in tauri.macos.conf.json and installs nothing that fails. Returns false when there is nothing newer.
- * Throws `InstallUpdateError`; the app is left as it was.
+ * the public key in tauri.macos.conf.json and installs nothing that fails. Throws `InstallUpdateError`: `offline` or
+ * `failed` leave the app as it was; `restart` means the update is installed and only the restart failed.
  */
-export async function installUpdate(api: UpdaterApi): Promise<boolean> {
+export async function installUpdate(api: UpdaterApi): Promise<InstallOutcome> {
   try {
-    const { check, relaunch } = api;
-    const update = await check();
-    if (!update) return false;
+    const update = await api.check();
+    if (!update) return 'none';
     await update.downloadAndInstall();
-    await relaunch();
-    return true;
   } catch (error) {
     const text = error instanceof Error ? error.message : String(error);
     throw new InstallUpdateError(
       /network|connect|dns|timed? ?out|offline|error sending request/i.test(text) ? 'offline' : 'failed',
     );
   }
+  try {
+    await api.relaunch();
+  } catch {
+    throw new InstallUpdateError('restart');
+  }
+  return 'installed';
 }

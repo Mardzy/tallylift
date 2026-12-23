@@ -9,6 +9,8 @@ export interface InstallUpdate {
   installing: boolean;
   /** Why the last install failed, or null. */
   error: InstallErrorCode | null;
+  /** True when the updater found nothing to install although the release list showed a newer version. */
+  none: boolean;
 }
 
 /** True only inside the Mac app: the updater plugin is compiled in for macOS only (src-tauri/src/lib.rs). */
@@ -39,5 +41,6 @@ export function useInstallUpdateState(): InstallUpdate {
     },
     installing: mutation.isPending,
     error: failure,
+    none: mutation.data === 'none',
   };
 }

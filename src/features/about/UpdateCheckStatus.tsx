@@ -11,6 +11,13 @@ const errorText = {
   failed: updateStrings.failed,
 } as const;
 
+const installText = {
+  offline: updateStrings.installOffline,
+  failed: updateStrings.installFailed,
+  restart: updateStrings.installRestart,
+  none: updateStrings.installNone,
+} as const;
+
 /** What the last check found, announced politely. Always present, empty until a check ends; sits outside the list. */
 export function UpdateCheckStatus({ update }: { update: UpdateCheckState }) {
   const { result, error } = update;
@@ -36,11 +43,14 @@ export function UpdateCheckStatus({ update }: { update: UpdateCheckState }) {
           </MessageBarActions>
         </MessageBar>
       )}
-      {installer.error && (
-        <MessageBar intent="error">
-          <MessageBarBody>
-            {installer.error === 'offline' ? updateStrings.installOffline : updateStrings.installFailed}
-          </MessageBarBody>
+      {(installer.error || installer.none) && (
+        <MessageBar intent={installer.error === 'restart' ? 'warning' : 'error'}>
+          <MessageBarBody>{installText[installer.error ?? 'none']}</MessageBarBody>
+          {installer.error !== 'restart' && result?.status === 'available' && (
+            <MessageBarActions>
+              <ExternalLinkButton href={result.url}>{updateStrings.openRelease}</ExternalLinkButton>
+            </MessageBarActions>
+          )}
         </MessageBar>
       )}
       {error && (
