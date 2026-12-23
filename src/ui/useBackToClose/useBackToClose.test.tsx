@@ -1,5 +1,6 @@
 import { act, cleanup, render, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { layers, layersAre } from './layers';
 import { useBackToClose } from './useBackToClose';
 
 function Overlay({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -7,41 +8,38 @@ function Overlay({ open, onClose }: { open: boolean; onClose: () => void }) {
   return null;
 }
 
-const back = async () => {
-  await act(async () => {
+/** How many layers of history the overlays hold right now: the page itself is 0. */
+const back = () =>
+  act(async () => {
     history.back();
-    await new Promise(resolve => setTimeout(resolve, 20));
   });
-};
 
 afterEach(async () => {
   cleanup();
-  await act(async () => new Promise(resolve => setTimeout(resolve, 10)));
+  await layersAre(0);
 });
 
 describe('useBackToClose', () => {
-  it('closes the overlay on Back and stays on the page', async () => {
-    const before = history.length;
+  it('closes the overlay on Back, and the layer is gone afterwards', async () => {
     const onClose = vi.fn();
     render(<Overlay open onClose={onClose} />);
-    expect(history.length).toBe(before + 1);
+    expect(layers()).toBe(1);
     await back();
-    expect(onClose).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    await layersAre(0);
   });
 
-  it('removes its history entry when closed another way', async () => {
+  it('removes its layer when closed another way', async () => {
     const onClose = vi.fn();
     const { rerender } = render(<Overlay open onClose={onClose} />);
-    const open = history.state;
     rerender(<Overlay open={false} onClose={onClose} />);
-    await waitFor(() => expect(history.state).not.toEqual(open));
-    await act(async () => new Promise(resolve => setTimeout(resolve, 20)));
+    await layersAre(0);
     expect(onClose).not.toHaveBeenCalled();
-    // A later Back is not swallowed by a leftover entry.
+    // A later Back is not swallowed by a leftover layer.
     const other = vi.fn();
     render(<Overlay open onClose={other} />);
     await back();
-    expect(other).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(other).toHaveBeenCalledTimes(1));
   });
 
   it('closes stacked overlays one at a time, top first', async () => {
@@ -53,22 +51,78 @@ describe('useBackToClose', () => {
         <Overlay open onClose={upper} />
       </>,
     );
+    expect(layers()).toBe(2);
     await back();
-    expect(upper).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(upper).toHaveBeenCalledTimes(1));
     expect(lower).not.toHaveBeenCalled();
     await back();
-    expect(lower).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(lower).toHaveBeenCalledTimes(1));
+  });
+
+  it('leaves no layer when stacked overlays close together', async () => {
+    const { rerender } = render(
+      <>
+        <Overlay open onClose={vi.fn()} />
+        <Overlay open onClose={vi.fn()} />
+      </>,
+    );
+    rerender(
+      <>
+        <Overlay open={false} onClose={vi.fn()} />
+        <Overlay open={false} onClose={vi.fn()} />
+      </>,
+    );
+    await layersAre(0);
+  });
+
+  it('leaves no layer when the lower overlay closes under an open one (hand-over)', async () => {
+    const upper = vi.fn();
+    const { rerender } = render(
+      <>
+        <Overlay open onClose={vi.fn()} />
+        <Overlay open={false} onClose={upper} />
+      </>,
+    );
+    rerender(
+      <>
+        <Overlay open={false} onClose={vi.fn()} />
+        <Overlay open onClose={upper} />
+      </>,
+    );
+    await layersAre(1);
+    // One Back closes the overlay that is open now, and nothing is left behind.
+    await back();
+    await waitFor(() => expect(upper).toHaveBeenCalledTimes(1));
+    await layersAre(0);
+  });
+
+  it('steps back over a layer that Forward brings back', async () => {
+    const onClose = vi.fn();
+    const { rerender } = render(<Overlay open onClose={onClose} />);
+    rerender(<Overlay open={false} onClose={onClose} />);
+    await layersAre(0);
+    const pops = vi.fn();
+    window.addEventListener('popstate', pops);
+    await act(async () => {
+      history.forward();
+    });
+    // One popstate for the Forward, one for stepping back over the layer.
+    await waitFor(() => expect(pops).toHaveBeenCalledTimes(2));
+    window.removeEventListener('popstate', pops);
+    await layersAre(0);
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it('does not undo a move made after the overlay opened', async () => {
     const onClose = vi.fn();
     const { rerender } = render(<Overlay open onClose={onClose} />);
     location.hash = '#/elsewhere';
-    // jsdom applies a hash change in a later task; browsers do it at once.
     await waitFor(() => expect(location.hash).toBe('#/elsewhere'));
     rerender(<Overlay open={false} onClose={onClose} />);
-    await act(async () => new Promise(resolve => setTimeout(resolve, 30)));
+    // Give a wrongly issued history.back() time to land.
+    await act(async () => new Promise(resolve => setTimeout(resolve, 50)));
     expect(location.hash).toBe('#/elsewhere');
-    location.hash = '';
+    // jsdom keeps the old state on a hash change, which browsers do not.
+    history.replaceState(null, '');
   });
 });

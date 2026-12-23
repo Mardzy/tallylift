@@ -4,13 +4,15 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Button } from '../Button';
 import { stubMatchMedia } from '../ListDetail/stubMatchMedia';
 import { stubNoAnimation } from '../noAnimation';
+import { layersAre } from '../useBackToClose/layers';
 import { Sheet } from './Sheet';
 
 beforeAll(stubNoAnimation);
 
-afterEach(() => {
+afterEach(async () => {
   cleanup();
   vi.unstubAllGlobals();
+  await layersAre(0);
 });
 
 const sheet = (width: number, open = true) => {
@@ -105,8 +107,7 @@ describe('Sheet', () => {
     const onOpenChange = sheet(390);
     await act(async () => {
       history.back();
-      await new Promise(resolve => setTimeout(resolve, 20));
     });
-    expect(onOpenChange).toHaveBeenCalledWith(false);
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
   });
 });

@@ -496,6 +496,27 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     );
   });
 
+  test('T24b the system Back closes the Pick a day sheet instead of leaving the page, also after the sheet was closed another way', async ({
+    page,
+  }) => {
+    const url = page.url();
+    const pick = page.getByRole('button', { name: 'Pick a day' });
+    await pick.click();
+    await expect(sheet(page, 'Pick a day')).toBeVisible();
+    await page.goBack();
+    await expect(sheet(page, 'Pick a day')).toBeHidden();
+    expect(page.url()).toBe(url);
+    await pick.click();
+    await expect(sheet(page, 'Pick a day')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(sheet(page, 'Pick a day')).toBeHidden();
+    await pick.click();
+    await expect(sheet(page, 'Pick a day')).toBeVisible();
+    await page.goBack();
+    await expect(sheet(page, 'Pick a day')).toBeHidden();
+    expect(page.url()).toBe(url);
+  });
+
   test('T25 Overview lists every exercise and the rules, and Back returns to Train', async ({ page }) => {
     await page.getByRole('button', { name: 'More actions' }).click();
     await page.getByRole('menuitem', { name: 'Overview' }).click();

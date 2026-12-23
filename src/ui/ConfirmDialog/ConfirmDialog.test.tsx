@@ -1,12 +1,16 @@
 import { FluentProvider, webLightTheme } from '@fluentui/react-components';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { stubNoAnimation } from '../noAnimation';
+import { layers, layersAre } from '../useBackToClose/layers';
 import { ConfirmDialog, type ConfirmDialogProps } from './ConfirmDialog';
 
 beforeAll(stubNoAnimation);
 
-afterEach(cleanup);
+afterEach(async () => {
+  cleanup();
+  await layersAre(0);
+});
 
 const dialog = (props: Partial<ConfirmDialogProps> = {}) => {
   const onConfirm = vi.fn();
@@ -53,5 +57,20 @@ describe('ConfirmDialog', () => {
     dialog({ danger: true });
     const confirm = screen.getByRole('button', { name: 'Delete' });
     expect(confirm.querySelector('svg')).not.toBeNull();
+  });
+
+  it('cancels on the system Back, and leaves no history layer behind', async () => {
+    const { onCancel } = dialog();
+    expect(layers()).toBe(1);
+    await act(async () => {
+      history.back();
+    });
+    await waitFor(() => expect(onCancel).toHaveBeenCalledOnce());
+    await layersAre(0);
+  });
+
+  it('leaves Back alone with closeOnBack off', () => {
+    dialog({ closeOnBack: false });
+    expect(layers()).toBe(0);
   });
 });
