@@ -25,7 +25,7 @@ In `privacy.sections.files`, replace "or tap Check for updates, which only asks 
 > sends no login and nothing from your phone, no training data, keys or tokens. If GitHub sync is on, TallyLift also asks
 > as part of a sync, at most once a day, at the same GitHub address that sync uses, and shows "Update available" in More
 > if there is a newer version. It checks only as part of a sync (the app syncs when it opens, shortly after you save
-> changes and when you come back online), never on a timer of its own, and without sync it never checks by itself. This is
+> changes, when you leave the app, when you come back online and when you tap Sync now), never on a timer of its own, and without sync it never checks by itself. This is
 > on by default; you can turn it off in More > Settings. TallyLift has no analytics. GitHub can see your IP address
 > and device type, as with any web request.
 
