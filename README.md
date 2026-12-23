@@ -31,9 +31,9 @@ no account.
 
 This text is also in the app, under More > About > What leaves your device.
 
-**Your data stays in files.** Your workouts, splits and measurements are plain files on your device, or in the folder you pick. Nothing is sent anywhere unless you turn on one of the two features below.
+**Your data stays in files.** Your workouts, splits and measurements are plain files on your device, or in the folder you pick. Nothing is sent anywhere unless you turn on one of the two features below, or tap Check for updates, which only asks GitHub for the list of releases.
 
-**GitHub sync.** If you turn on GitHub sync, TallyLift sends your training files to the GitHub repository you choose, and reads them back from it. It talks to nobody else.
+**GitHub sync.** If you turn on GitHub sync, TallyLift sends your training files to the GitHub repository you choose, and reads them back from it. Apart from that update check, it talks to nobody else.
 
 **AI coach.** If you add your own Anthropic key and use the AI coach, TallyLift sends your messages, and the training data its tools read to answer them, to Anthropic. You pay Anthropic with your own key. Without a key nothing is sent.
 

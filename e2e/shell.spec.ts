@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { more, appHooks } from './helpers';
+import { more, appHooks, clearErrors } from './helpers';
 
 type BoundingBox = NonNullable<Awaited<ReturnType<Locator['boundingBox']>>>;
 /** A visible element's box. `boundingBox()` alone is null while the layout is still settling after a resize or reload. */
@@ -231,6 +231,36 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       await expect(text).toContainText('Not medical or professional advice');
       await expect(text).toContainText('Talk to a doctor first');
       await expect(text).toContainText('at your own risk');
+    });
+
+    test('About checks for updates against the GitHub releases (mocked), and says when it cannot', async ({ page }) => {
+      const requests: string[] = [];
+      let mode: 'newer' | 'same' | 'down' = 'newer';
+      await page.route('https://api.github.com/repos/Mardzy/tallylift/releases**', route => {
+        requests.push(route.request().url());
+        if (mode === 'down') return route.abort('internetdisconnected');
+        const tag = mode === 'newer' ? 'v99.0.0' : 'v0.1.0';
+        return route.fulfill({
+          json: [{ tag_name: tag, html_url: `https://github.com/Mardzy/tallylift/releases/tag/${tag}`, draft: false }],
+        });
+      });
+      await more(page, /^About/);
+      expect(requests).toHaveLength(0); // nothing is sent until the row is tapped
+      const row = page.getByRole('button', { name: /Check for updates/ });
+      await row.click();
+      await expect(page.getByText('Version 99.0.0 is available')).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Open release page' })).toHaveAttribute(
+        'href',
+        'https://github.com/Mardzy/tallylift/releases/tag/v99.0.0',
+      );
+      expect(requests).toEqual(['https://api.github.com/repos/Mardzy/tallylift/releases?per_page=5']);
+      mode = 'same';
+      await row.click();
+      await expect(page.getByText('You have the latest version (0.1.0)')).toBeVisible();
+      mode = 'down';
+      await row.click();
+      await expect(page.getByText(/Couldn't reach GitHub/)).toBeVisible();
+      clearErrors(); // the aborted request is logged by the browser, on purpose
     });
 
     test("deep links to More's screens still work and keep More active", async ({ page }) => {
