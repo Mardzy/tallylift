@@ -46,6 +46,9 @@ a rule is a defect, not a style nit, and reviewers report it. Reasons and exampl
 9. **Logic in pure functions and hooks, each with a test next to it.** React 19: `ref` is a prop, no `forwardRef`.
 10. **A story for every `src/ui` component.** A new or changed `src/ui` component has a `<Name>.stories.tsx` with
     `tags: ['autodocs']` and a TSDoc comment on the component and on each story. The coverage unit test fails without the file or the tag; reviewers check the TSDoc.
+11. **Security.** Keys and tokens only in the secret store, never in source, logs, errors, the data folder or fixtures;
+    outside data is validated when read; the CSP stays closed. Checked in part by `no-console` and `test/csp.test.ts`, the rest
+    in review: [docs/conventions.md](docs/conventions.md#security).
 
 Start a component with the `new-component` skill. ESLint enforces rules 1, 2, 3, 6 and 7 on new code (stories are exempt from rule 3 only), `test/stories-coverage.test.ts` enforces rule 10, an edit hook
 lints each file as you write it, and `pnpm lint` must pass before a PR.

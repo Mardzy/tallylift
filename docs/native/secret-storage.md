@@ -1,16 +1,16 @@
 # Secret storage (Android Keystore)
 
 Decided by Paul (#295): the GitHub token and the Anthropic key live in the Android Keystore, through a Tauri plugin.
-Issue #313 picks and installs the plugin; the issues that move each secret over (#314, #315, #316) use it. **Nothing
-calls it yet.**
+Issue #313 picked and installed the plugin; `src/shared/secrets` wraps it, and the GitHub token (#370) and the Anthropic
+key (#371) are stored there.
 
 ## What is stored where
 
-| Secret | Today | After #314-#316 |
-|---|---|---|
-| GitHub token | localStorage | secret store (moved by #315: copied on first launch, then removed from localStorage) |
-| Anthropic key | localStorage | secret store |
-| Everything else (queue, settings, data) | app storage / localStorage | unchanged |
+| Secret | Where it lives |
+|---|---|
+| GitHub token | secret store (an older localStorage copy is moved on first launch, then removed) |
+| Anthropic key | secret store (same move) |
+| Everything else (queue, settings, data) | app storage / localStorage |
 
 ## The plugin: `tauri-plugin-keyring-store` 0.3
 
@@ -26,7 +26,7 @@ Rust crate `tauri-plugin-keyring-store`, JS package `tauri-plugin-keyring-store-
 - **Capability** (`src-tauri/capabilities/secrets.json`, Android and macOS only): only `allow-get-passwords`,
   `allow-set-passwords`, `allow-delete-passwords`. The plugin's default set also exposes plain-text export, vault and
   Stronghold-style commands; we don't enable them. The plugin has no per-key scope, so the web code could read any key
-  in the app's own service; our keys are fixed names in one module (added by #314).
+  in the app's own service; our keys are fixed names in one module (`src/shared/secrets`).
 
 ## Options considered
 
@@ -53,15 +53,14 @@ await invoke('plugin:keyring-store|get_passwords', { accounts: ['tallylift.test'
 Then **force-stop the app and reopen it**, inspect again and run only the `get_passwords` line: it must still return
 `["hello"]`. Clean up with
 `await invoke('plugin:keyring-store|delete_passwords', { accounts: ['tallylift.test'] })`; a second `get_passwords`
-returns `[null]`. After #314 lands, step 4 of [`android-device-checklist.md`](android-device-checklist.md) covers the
+returns `[null]`. Step 4 of [`android-device-checklist.md`](android-device-checklist.md) covers the
 real flow (connect, close, reopen, sync).
 
 ## Limits to know
 
 - **No per-key scope.** The plugin can't limit which accounts the web code reads, so any script running in the WebView
   could read every stored secret. The real protection is the Content Security Policy (#246) that keeps foreign
-  scripts out of the WebView, plus one module owning the key names (#314). Treat #246 as a prerequisite for putting
-  real secrets in the store.
+  scripts out of the WebView, plus one module owning the key names. The policy is in place (#246).
 - **The app id scopes the stored keys.** Android keeps them in the app's own `SharedPreferences` and Keystore, so a
   different application id (for example the move to `app.tallylift`, #296) is a different app with an empty store.
-  Nothing is stored yet, so nothing is lost today; after #314 a changed id means entering the tokens again.
+  A changed id means entering the tokens again.
