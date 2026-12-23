@@ -6,11 +6,11 @@ import type { Step } from './steps';
 const page = (canvasElement: HTMLElement) => within(canvasElement.ownerDocument.body);
 
 /** The AI coach's drawer, found by name. */
-const coach = async (canvasElement: HTMLElement) =>
+export const coach = async (canvasElement: HTMLElement) =>
   within(await page(canvasElement).findByRole('dialog', { name: 'AI coach' }));
 
 /** Type a message and send it. */
-async function send(canvasElement: HTMLElement, text: string): Promise<void> {
+export async function send(canvasElement: HTMLElement, text: string): Promise<void> {
   const drawer = await coach(canvasElement);
   await userEvent.type(await drawer.findByRole('textbox', { name: 'Message the AI coach' }), text);
   await userEvent.click(drawer.getByRole('button', { name: 'Send' }));
