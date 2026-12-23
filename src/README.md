@@ -43,7 +43,7 @@ and (from 1024 px) the sidebar items has one. A screen with its own `TitleBar` s
 A welcome screen, then a choice:
 
 - **Build my split**: a short builder that writes `program.md` and today's planned session. Either you know how you want
-  to train and make your own sessions, or you don't yet and start on one full body workout of 8 exercises. It never asks about experience and never recommends a split; `PopularSplits.tsx` explains the common ones and
+  to train and make your own sessions, or you don't yet and start on one full body workout of 8 exercises. It never asks about experience and never recommends a split; `features/first-run/popular/` explains the common ones and
   who they may suit, and any of them can be selected and then changed. A draft is saved on every change, so leaving at any step
   loses nothing.
 - **Start empty**.
@@ -63,7 +63,7 @@ Each silo owns its files; see [CONTRIBUTING.md](../CONTRIBUTING.md) for how silo
 | 1 Data and storage | `data/hooks.tsx`, `data/source.ts`, `data/sample.ts` |
 | 3 Train | `features/train/` (Train, Log a workout, Quick add) |
 | 4 Results and review | `features/results/` (the list, the days and the review) |
-| 5 Library, splits, first run | `SessionsScreen.tsx` (Splits), `features/first-run/` (welcome, start and the split builder), `shared/onboarding/` (the draft), `PopularSplits.tsx`, `FirstRun.tsx`, `Onboarding.tsx` |
+| 5 Library, splits, first run | `SessionsScreen.tsx` (Splits), `features/first-run/` (welcome, start, the split builder and the popular splits guide), `shared/onboarding/` (the draft), `FirstRun.tsx`, `Onboarding.tsx` |
 | 6 Profile, settings, units | `features/profile/` (Profile and Settings), `settings.ts`, `useDarkMode.ts`, `theme.ts` |
 | 7 App shell | `app/shell/` (bar, rail, sidebar, Back), `features/more/`, `features/about/`, `routes.tsx`, `Page.tsx`, `toast.tsx`, `ConfirmDialog.tsx`, `components/Header.tsx`, `components/IconButton.tsx` |
 | 8 Native shell | `data/tauri-fs.ts` |

@@ -73,8 +73,8 @@ const renderDay: RenderDay = (day, c) => (
 export const ROUTES: Route[] = [
   ...train,
   ...resultsRoutes(renderDay),
+  ...firstRun, // before splits: its fixed splits/~popular must win over splits/:session
   ...splits,
-  ...firstRun,
   ...library,
   ...profile,
   ...more,

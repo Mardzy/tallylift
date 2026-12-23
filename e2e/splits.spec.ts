@@ -175,6 +175,17 @@ test.describe("Splits and rotation", { tag: "@splits" }, () => {
       await expect(heading(page)).toBeVisible();
     });
 
+    test("popular splits: buttons are 48 px tall", async ({ page }) => {
+      await page.goto("/#/splits/~popular");
+      const back = await page.getByRole("link", { name: "Back to Build my split" }).boundingBox();
+      expect(back!.height).toBeGreaterThanOrEqual(48);
+      await page.getByRole("button", { name: /^Full body/ }).click();
+      const select = await page.getByRole("button", { name: "Select Full body" }).boundingBox();
+      expect(select!.height).toBeGreaterThanOrEqual(48);
+      const advanced = await page.getByRole("button", { name: "Advanced" }).first().boundingBox();
+      expect(advanced!.height).toBeGreaterThanOrEqual(48);
+    });
+
     test("copying a popular split asks before replacing a split you were building", async ({ page }) => {
       await page.goto("/#/build");
       await page.getByRole("radio", { name: /not sure yet/ }).click();
@@ -182,7 +193,7 @@ test.describe("Splits and rotation", { tag: "@splits" }, () => {
       await page.goto("/#/splits/~popular");
       await page.getByRole("button", { name: /^Upper \/ lower/ }).click();
       await page.getByRole("button", { name: "Select Upper / lower" }).click();
-      const dlg = page.getByRole("alertdialog", { name: "Replace your unfinished split?" });
+      const dlg = page.getByRole("dialog", { name: "Replace your unfinished split?" });
       await dlg.getByRole("button", { name: "Cancel" }).click();
       await page.getByRole("link", { name: "Back to Build my split" }).click();
       await expect(page.getByLabel("Split name")).toHaveValue("Mine");
