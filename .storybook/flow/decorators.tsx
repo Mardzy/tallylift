@@ -1,0 +1,63 @@
+import type { Decorator } from '@storybook/react-vite';
+import { useEffect, useState } from 'react';
+import { AppProviders } from '../../src/app/AppProviders';
+import { Shell } from '../../src/app/shell';
+import { freezeClock } from './clock';
+import { seedSampleData } from './seed';
+
+/** Run `setup` once, during the first render of this story, before any child mounts; `key` remounts it per story. */
+function useOnce(setup: () => void) {
+  useState(setup);
+}
+
+function SampleData({ children }: { children: React.ReactNode }) {
+  useOnce(seedSampleData);
+  return <>{children}</>;
+}
+
+function FrozenClock({ children }: { children: React.ReactNode }) {
+  const [undo] = useState(() => freezeClock());
+  useEffect(() => undo, [undo]);
+  return <>{children}</>;
+}
+
+/** Each story starts from a fresh seed: the bundled sample data (athlete Sam), nothing else saved. */
+export const withSampleData: Decorator = (Story, context) => (
+  <SampleData key={context.id}>
+    <Story />
+  </SampleData>
+);
+
+/** Time stands at 2026-12-11 09:00, the sample data's planned day, until the story unmounts. */
+export const withFrozenClock: Decorator = (Story, context) => (
+  <FrozenClock key={context.id}>
+    <Story />
+  </FrozenClock>
+);
+
+/**
+ * The real app around the story: `AppProviders` and `Shell` (navigation and router), opened at the route named by
+ * `parameters.flow.route` (`today` by default). The story's own render is not drawn; the app is the story.
+ */
+export const withAppShell: Decorator = (_Story, context) => {
+  const route = (context.parameters['flow'] as { route?: string } | undefined)?.route ?? 'today';
+  return <AppShell key={context.id} route={route} />;
+};
+
+function AppShell({ route }: { route: string }) {
+  useOnce(() => history.replaceState(null, '', `#/${route}`));
+  return (
+    <AppProviders>
+      <Shell />
+    </AppProviders>
+  );
+}
+
+/**
+ * What a flow story uses, in Storybook's order (first is innermost): the app, inside the clock, inside the seed, so the
+ * seed is written before the app reads it. Use `decorators: flowDecorators` and `parameters: flowParameters`.
+ */
+export const flowDecorators: Decorator[] = [withAppShell, withFrozenClock, withSampleData];
+
+/** Full-bleed, and the story is a flow, so the stories spec and the docs page leave it out. */
+export const flowParameters = { layout: 'fullscreen', docs: { disable: true } } as const;
