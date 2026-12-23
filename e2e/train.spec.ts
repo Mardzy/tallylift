@@ -230,7 +230,11 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
       48,
     );
     for (const name of ['Activity', 'Minutes', 'Calories (optional)']) {
-      expect((await page.getByRole('textbox', { name }).boundingBox())!.height, name).toBeGreaterThanOrEqual(48);
+      // The field's box (the input sits inside its border), not the bare input element.
+      expect(
+        (await page.getByRole('textbox', { name }).locator('..').boundingBox())!.height,
+        name,
+      ).toBeGreaterThanOrEqual(48);
     }
     await page.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByText('Give the activity a name')).toBeVisible();
@@ -248,7 +252,7 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
       return file.split('## Cardio')[1]?.split(/^## /m)[0]?.trim() ?? '';
     });
     expect(cardio).toBe('- Spin 45min — 520 kcal, hard class');
-    await expect(page.getByText('Spin added')).toBeVisible();
+    await expect(page.getByText('Spin added').first()).toBeVisible();
   });
 
   test("T20 a double tap on Quick add's Save logs one set", async ({ page }) => {
