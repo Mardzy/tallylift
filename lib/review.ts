@@ -1,8 +1,8 @@
 // Turn a parsed review and the logs into the data one review page shows.
 // Pure functions, like session.ts. The numbers come from the logs; the words
 // (analysis, proposals, decisions) come from the review file.
-import { SPLIT_ORDER, finishedSets, fmt, rangeDate, shortDate } from "./session.ts";
-import type { ExerciseNames, LogSet, Logs, ParsedReview, ReviewData, ReviewLift, Trend } from "./types.ts";
+import { SPLIT_ORDER, finishedSets, fmt, rangeDate, shortDate } from './session.ts';
+import type { ExerciseNames, LogSet, Logs, ParsedReview, ReviewData, ReviewLift, Trend } from './types.ts';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -11,10 +11,10 @@ const e1rm = ({ load, reps }: LogSet): number => Number(load) * (1 + parseInt(re
 
 /** Up or down when set 1's estimated 1RM moved more than 2%. */
 function trend(first: LogSet, latest: LogSet, times: number): Trend {
-  if (times < 2) return "once";
+  if (times < 2) return 'once';
   const change = e1rm(latest) / e1rm(first) - 1;
-  if (!Number.isFinite(change) || Math.abs(change) <= 0.02) return "flat";
-  return change > 0 ? "up" : "down";
+  if (!Number.isFinite(change) || Math.abs(change) <= 0.02) return 'flat';
+  return change > 0 ? 'up' : 'down';
 }
 
 /** ISO week of a date, "W47". */
@@ -25,7 +25,7 @@ export function isoWeek(date: string): string {
   return `W${Math.floor(day / 7) + 1}`;
 }
 
-function weeks(days: string[], from: string, to: string): ReviewData["weeks"] {
+function weeks(days: string[], from: string, to: string): ReviewData['weeks'] {
   const out = new Map<string, number>();
   for (const d = new Date(`${from}T12:00:00Z`); d.toISOString().slice(0, 10) <= to; d.setUTCDate(d.getUTCDate() + 1)) {
     out.set(isoWeek(d.toISOString().slice(0, 10)), 0);
@@ -44,7 +44,9 @@ export function buildReview(logs: Logs, names: ExerciseNames, id: string, review
   const { from, to } = review;
   if (!DATE.test(from) || !DATE.test(to)) throw new Error(`review ${id} needs "from:" and "to:" dates (YYYY-MM-DD)`);
 
-  const days = Object.keys(logs).filter((d) => d >= from && d <= to && finishedSets(logs, d).length).sort();
+  const days = Object.keys(logs)
+    .filter(d => d >= from && d <= to && finishedSets(logs, d).length)
+    .sort();
   const seen = new Map<string, { session: string; sets: { date: string; set: LogSet }[] }>();
   for (const day of days) {
     const log = logs[day];
@@ -66,8 +68,8 @@ export function buildReview(logs: Logs, names: ExerciseNames, id: string, review
     return {
       id: exercise,
       name: shown?.name ?? exercise,
-      kit: shown?.kit ?? "",
-      side: shown?.side ?? "",
+      kit: shown?.kit ?? '',
+      side: shown?.side ?? '',
       session,
       times: sets.length,
       first: { set: fmt(first.set), date: shortDate(first.date) },
@@ -84,8 +86,8 @@ export function buildReview(logs: Logs, names: ExerciseNames, id: string, review
   const year = (d: string): string => d.slice(0, 4);
   return {
     id,
-    title: review.mock ? "Mock review" : "Review",
-    period: `${rangeDate(from)}${year(from) !== year(to) ? ` ${year(from)}` : ""} – ${rangeDate(to)} ${year(to)}`,
+    title: review.mock ? 'Mock review' : 'Review',
+    period: `${rangeDate(from)}${year(from) !== year(to) ? ` ${year(from)}` : ''} – ${rangeDate(to)} ${year(to)}`,
     mock: review.mock,
     weeks: weeks(days, from, to),
     lifts,
