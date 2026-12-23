@@ -32,6 +32,7 @@ the literal text is what catches an unintended wording change.
 | `shell.spec.ts` | `@shell` | 7 App shell and navigation |
 | `github-sync.spec.ts` | `@github-sync` | GitHub sync (#16), against a fake GitHub API via `page.route` |
 | `chat.spec.ts` | `@chat` | The AI coach (#117): settings (#127), sheet and side panel (#168) and conversation (#174), against a mocked `api.anthropic.com`: `page.route` for the key check, `chat-mock.ts` (canned streamed replies and tool calls; replaces `fetch` so a reply can stall for Stop) for the chat |
+| `perf.spec.ts` | `@perf` | Not a silo: four screens timed on two years of data with a slowed CPU, against the budgets in `perf-budgets.ts` ([how](../docs/development.md#performance-check)) |
 | `smoke.spec.ts` | `@smoke` | Not a silo: one fast test of the core journey (open the demo, log a set, reload), run by the `smoke` CI job on every PR |
 
 `helpers.ts` holds the shared locators and `appHooks()`: each test starts on the sample data, and any console error fails it.
