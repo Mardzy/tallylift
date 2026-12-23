@@ -211,16 +211,16 @@ From #118; the build issues #127 to #131 check their part against these.
 
 | Journey | Entry | Steps | Branches | Exit |
 |---|---|---|---|---|
-| AI coach: open and close | The button on any screen, or Train's `…` menu | Sheet (phone), side panel over (600 to 1439 px) or beside (1440 px up); the same empty chat everywhere | Button yields to Log set; left-handed mirror | Close: the same screen and scroll |
-| AI coach: log sets | Any screen, mid-workout | "50 for 10, then 50 for 7" lands on the first exercise with sets left today; action lines with Undo | Numbers not typed this turn: confirm card | Close: Train shows the sets and rest timer |
-| AI coach: correct, delete, undo | Any screen, mid-workout | "The second set was 8", Undo, "Delete the last set" | Delete card, Cancel | Action line with Undo, or Undone |
+| AI coach: open and close | The button on any screen, or Train's `…` menu | Sheet (phone), side panel over (600 to 1439 px) or beside (1440 px up); the same empty chat everywhere | Button yields to Log set; left-handed mirror | Close: the same screen and scroll. Story: `flows-ai-coach--open-the-ai-coach` |
+| AI coach: log sets | Any screen, mid-workout | "50 for 10, then 50 for 7" lands on the first exercise with sets left today; action lines with Undo | Numbers not typed this turn: confirm card | Close: Train shows the sets and rest timer. Stories: `flows-ai-coach--log-a-set`, `--ask-a-question` |
+| AI coach: correct, delete, undo | Any screen, mid-workout | "The second set was 8", Undo, "Delete the last set" | Delete card, Cancel | Action line with Undo, or Undone. Stories: `flows-ai-coach--undo-it`, `--start-a-new-conversation` |
 | AI coach: today's session | Train, up next | Start (applies), do another (confirm card) | Sets already logged: refused with Log a workout; skip: explained, swap offered | Train on the chosen session |
 | AI coach: build a split | Any screen, here Splits | Describe it, working line, split card, Start this split | Stop; Cancel | **Open** to Splits and the plan editor |
 | AI coach: edit structure | Splits, a session | Session diff card, rotation card | Delete split (red), Cancel | Action line with Open |
 | AI coach: bodyweight and measurements | Profile | "Weighed 82.4, waist 86", "That was 82.1" | Delete an entry (red card) | Action lines with Undo |
 | AI coach: ask | Any screen | Question, answer from the log | none | **Open Wed 16 Dec**: Results day (sheet closes on a phone) |
-| AI coach: first use and the key | The button with no key, or More → AI coach | No-key sheet, About, key form, Check and save | Bad key, offline; Back goes up into More | The starting screen with the AI coach open; Remove key (confirm) |
-| AI coach: errors | A message | `bad_key`, `no_credit`, `offline`, `rate_limited`, `overloaded`, `refused`, `too_long`, `unknown`, `step_limit`, `not_found`, `stale`; past 20 writes | Fix the key; Try again; New conversation; a candidate chip; the rest on one confirm card | The conversation, nothing half written |
+| AI coach: first use and the key | The button with no key, or More → AI coach | No-key sheet, About, key form, Check and save | Bad key, offline; Back goes up into More | The starting screen with the AI coach open; Remove key (confirm). Stories (`flows-ai-coach-setup--`): `see-the-pitch`, `read-about-it`, `open-the-key-form`; the key check calls Anthropic, so no story runs it |
+| AI coach: errors | A message | `bad_key`, `no_credit`, `offline`, `rate_limited`, `overloaded`, `refused`, `too_long`, `unknown`, `step_limit`, `not_found`, `stale`; past 20 writes | Fix the key; Try again; New conversation; a candidate chip; the rest on one confirm card | The conversation, nothing half written. Stories (`flows-ai-coach-errors--`): `bad-key`, `no-credit`, `offline`, `overloaded`, `refused`, `too-long` |
 
 ## Route coverage
 
