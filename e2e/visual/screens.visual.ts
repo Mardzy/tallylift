@@ -133,7 +133,6 @@ const SHOTS: Shot[] = [
           : { ...((await import(/* @vite-ignore */ sample)) as { sampleFiles: Record<string, string> }).sampleFiles };
         for (const k of Object.keys(files)) if (k.endsWith('/log/2026-12-11.md')) delete files[k];
         localStorage.setItem('tallylift.demoFiles', JSON.stringify(files));
-        localStorage.removeItem('tallylift.date');
       });
       await goto(page, 'today');
       await page.reload();
@@ -391,6 +390,21 @@ const SHOTS: Shot[] = [
       await expect(page.getByRole('button', { name: 'Send' })).toBeVisible();
     },
   })),
+  // The batch card (#180): 32 set writes in one message, 20 apply and 12 wait on one card with a scrolling list.
+  {
+    name: 'chat-batch',
+    tag: '@chat',
+    open: async page => {
+      await goto(page, 'today');
+      const set = ['log_sets', { exercise: 'Cable Curl', sets: [{ load: 80, reps: 8 }] }] as [string, unknown];
+      await mockChat(page, [{ tools: Array.from({ length: 32 }, () => set) }, { text: 'Done.' }]);
+      await openChat(page);
+      await page.getByRole('textbox', { name: 'Message the AI coach' }).fill('log 80 for 8, again and again');
+      await page.getByRole('button', { name: 'Send' }).click();
+      await expect(page.getByRole('group', { name: '12 more changes' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Send' })).toBeVisible();
+    },
+  },
 ];
 
 for (const [mode, settings] of Object.entries(MODES)) {

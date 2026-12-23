@@ -19,7 +19,6 @@ beforeEach(() => {
   setSettings({ leftHanded: false });
   toast.showToast.mockClear();
   onChanged.mockClear();
-  localStorage.setItem('tallylift.date', '2026-12-01');
 });
 afterEach(cleanup);
 
@@ -47,14 +46,13 @@ describe('useSplitsState', () => {
     expect(result.current.loadError).toContain('disk gone');
   });
 
-  it('asks before pausing, then pauses, forgets the chosen day and tells the screens', async () => {
+  it('asks before pausing, then pauses and tells the screens', async () => {
     const { result } = await ready();
     act(() => result.current.askPause());
     expect(result.current.confirming).toEqual({ kind: 'pause' });
     await act(() => result.current.setStatus('paused'));
     expect((await program()).status).toBe('paused');
     expect(result.current.confirming).toBeNull();
-    expect(localStorage.getItem('tallylift.date')).toBeNull();
     expect(onChanged).toHaveBeenCalled();
     expect(toast.showToast).toHaveBeenCalledWith('Split paused');
     await waitFor(() => expect(result.current.inactive).toBe(true));

@@ -67,6 +67,8 @@ export type ChatItem =
       today?: string;
       /** What the card showed no longer matched the file when Delete or Apply was tapped: it was refreshed and waits again. */
       changed?: true;
+      /** An Apply failed after part of it was written and the rest could not be taken back: not "nothing changed" (#180). */
+      partial?: true;
     }
   /** A call that failed; `code` is a tool failure code. */
   | { key: string; kind: 'failed'; tool: string; code: string; candidates?: string[]; read?: true }
@@ -217,11 +219,19 @@ export function endOf(result: LoopResult): NewItem | null {
   return result.status === 'step_limit' ? { kind: 'stepLimit' } : null;
 }
 
-/** After an Apply that reported no action: the proposal did not go through (its failure is already shown). */
-export function failUnsettled(items: ChatItem[], proposal: string): ChatItem[] {
+/**
+ * After an Apply that reported no action: the proposal did not go through (its failure is already shown). `from` is
+ * how many items the transcript had when the Apply began: only a `partial_write` reported after that belongs to this
+ * Apply, so another card's earlier failure never marks this one (#180).
+ */
+export function failUnsettled(items: ChatItem[], proposal: string, from = 0): ChatItem[] {
+  // `partial_write`: part of the failed change is still in the files, so the line must not say nothing changed.
+  const partial = items
+    .slice(from)
+    .some(i => i.kind === 'failed' && i.tool === 'proposal' && i.code === 'partial_write');
   return items.map(item =>
     item.kind === 'proposal' && item.proposal === proposal && item.state === 'waiting'
-      ? { ...item, state: 'failed' }
+      ? { ...item, state: 'failed', ...(partial && { partial: true as const }) }
       : item,
   );
 }

@@ -47,6 +47,8 @@ export const formMessages = {
   'form.slot.setsRequired': 'Sets x reps is required, e.g. 3 x 6–10',
   'form.slot.tooLong': 'Text is too long',
   'form.split.nameRequired': 'Name is required',
+  'form.repo.invalid': 'Enter the repository as owner/name, for example "me/training".',
+  'form.token.required': 'Paste a GitHub token.',
   'form.split.nameChars': "Name can't contain | or line breaks",
 } as const satisfies Record<string, Message>;
 

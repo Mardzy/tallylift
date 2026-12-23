@@ -134,9 +134,10 @@ export function useChatState(options: ChatOptions): ChatState {
     // Delete removes what the file holds when it runs, so the loop checks the card inside the write's own step.
     const check = decision === 'apply' && card?.kind === 'proposal' ? guardFor(card) : null;
     if (decision === 'cancel') setItems(list => setProposalState(list, proposal, 'cancelled'));
+    const from = itemsRef.current.length;
     await run(signal => loop.resume(proposal, decision, signal, check?.guard));
     // An apply that reported no action did not go through: its failure is already in the transcript.
-    if (!check?.kept()) setItems(list => failUnsettled(list, proposal));
+    if (!check?.kept()) setItems(list => failUnsettled(list, proposal, from));
     // The pressed button left the page with its card: keep the person's place by going back to the composer.
     composer.focusComposer();
   });

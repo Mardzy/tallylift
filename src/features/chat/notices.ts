@@ -23,10 +23,11 @@ const BY_ERROR: Record<ErrorCode, NoticeSpec> = {
   unknown: { intent: 'error', action: 'retry' },
 };
 
-/** Guard refusals from the commands: only these two get a notice; the other tool failures show on their action lines. */
+/** Guard refusals from the commands, and a write that could only be part taken back: only these get a notice; the other tool failures show on their action lines. */
 const BY_GUARD: Record<string, NoticeSpec> = {
   not_found: { intent: 'error', action: null },
   stale: { intent: 'warning', action: 'retry' },
+  partial_write: { intent: 'error', action: null },
 };
 
 export const STEP_LIMIT: NoticeSpec = { intent: 'info', action: null };
