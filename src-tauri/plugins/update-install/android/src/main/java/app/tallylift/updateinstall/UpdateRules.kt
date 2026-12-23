@@ -39,6 +39,13 @@ object UpdateRules {
     const val RELEASE_HOST = "github.com"
     const val MAX_REDIRECTS = 5
 
+    /**
+     * SHA-256 of the release signing certificate (public; see docs/releasing.md). A release build accepts an update
+     * only if its certificate is exactly this one, whatever key the installed copy happens to carry. Rotating the key
+     * means shipping a build with the new value before releasing with the new key.
+     */
+    const val PINNED_SIGNER = "d701811e6e4f1976eaa71ec181f9a067b030274e0293d61040355c2606668d49"
+
     /** GitHub's own hosts: where a release download starts and where it is served from. A redirect to any other host is refused. */
     val REDIRECT_HOSTS = setOf(
         "github.com",
@@ -83,7 +90,10 @@ object UpdateRules {
         return null
     }
 
-    /** A redirect may only go to https on one of [REDIRECT_HOSTS], with no credentials or port in it. */
+    /**
+     * A redirect may only go to https on one of [REDIRECT_HOSTS], with no credentials or port in it. A hop that stays
+     * on github.com must stay inside this repository's release downloads.
+     */
     fun checkRedirect(location: String): UpdateError? {
         val uri = try {
             URI(location)
@@ -91,7 +101,8 @@ object UpdateRules {
             return UpdateError.RedirectNotAllowed
         }
         val ok = uri.scheme == "https" && uri.host in REDIRECT_HOSTS && uri.port == -1 && uri.rawUserInfo == null
-        return if (ok) null else UpdateError.RedirectNotAllowed
+        val stays = uri.host != RELEASE_HOST || (uri.rawPath ?: "").startsWith(RELEASE_PATH_PREFIX)
+        return if (ok && stays) null else UpdateError.RedirectNotAllowed
     }
 
     /** Only the package this app is. */
@@ -117,5 +128,15 @@ object UpdateRules {
     fun checkCertificates(installed: Set<String>, candidate: Set<String>): UpdateError? {
         if (installed.isEmpty() || candidate.isEmpty()) return UpdateError.CertUnavailable
         return if (installed == candidate) null else UpdateError.CertMismatch
+    }
+
+    /**
+     * A release build (not debuggable) accepts only the pinned release certificate. A debuggable build, which only a
+     * developer's own debug key can make, skips the pin so two debug builds can be tried against each other.
+     */
+    fun checkPinnedSigner(candidate: Set<String>, debuggable: Boolean): UpdateError? {
+        if (debuggable) return null
+        if (candidate.isEmpty()) return UpdateError.CertUnavailable
+        return if (candidate == setOf(PINNED_SIGNER)) null else UpdateError.CertMismatch
     }
 }

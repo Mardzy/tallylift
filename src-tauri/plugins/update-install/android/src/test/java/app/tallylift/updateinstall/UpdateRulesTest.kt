@@ -86,7 +86,7 @@ class UpdateRulesTest {
     @Test
     fun followsRedirectsToGithubHostsOnHttpsOnly() {
         assertNull(UpdateRules.checkRedirect("https://release-assets.githubusercontent.com/x?y=1"))
-        for (host in UpdateRules.REDIRECT_HOSTS) assertNull(host, UpdateRules.checkRedirect("https://$host/x"))
+        for (host in UpdateRules.REDIRECT_HOSTS - "github.com") assertNull(host, UpdateRules.checkRedirect("https://$host/x"))
         for (url in listOf(
             "https://evil.example/x",
             "https://githubusercontent.com.evil.example/x",
@@ -153,6 +153,33 @@ class UpdateRulesTest {
         assertEquals(UpdateError.CertUnavailable, UpdateRules.checkCertificates(emptySet(), emptySet()))
         assertEquals(UpdateError.CertUnavailable, UpdateRules.checkCertificates(setOf("aa"), emptySet()))
         assertEquals(UpdateError.CertUnavailable, UpdateRules.checkCertificates(emptySet(), setOf("aa")))
+    }
+
+    @Test
+    fun aReleaseBuildAcceptsOnlyThePinnedSigner() {
+        val pinned = setOf(UpdateRules.PINNED_SIGNER)
+        assertNull(UpdateRules.checkPinnedSigner(pinned, debuggable = false))
+        assertEquals(UpdateError.CertMismatch, UpdateRules.checkPinnedSigner(setOf("aa"), debuggable = false))
+        assertEquals(UpdateError.CertMismatch, UpdateRules.checkPinnedSigner(pinned + "aa", debuggable = false))
+        assertEquals(UpdateError.CertUnavailable, UpdateRules.checkPinnedSigner(emptySet(), debuggable = false))
+    }
+
+    @Test
+    fun theReleaseFingerprintIsTheOneInTheDocs() {
+        assertEquals("d701811e6e4f1976eaa71ec181f9a067b030274e0293d61040355c2606668d49", UpdateRules.PINNED_SIGNER)
+    }
+
+    @Test
+    fun aDebuggableBuildSkipsThePin() {
+        assertNull(UpdateRules.checkPinnedSigner(setOf("aa"), debuggable = true))
+    }
+
+    @Test
+    fun aGithubRedirectMustStayInThisRepositoryReleases() {
+        val prefix = "https://github.com/Mardzy/tallylift/releases/download/"
+        assertNull(UpdateRules.checkRedirect("${prefix}v0.1.1/TallyLift-0.1.1.apk"))
+        assertEquals(UpdateError.RedirectNotAllowed, UpdateRules.checkRedirect("https://github.com/Other/repo/releases/download/v1/x.apk"))
+        assertEquals(UpdateError.RedirectNotAllowed, UpdateRules.checkRedirect("https://github.com/Mardzy/tallylift/raw/main/x"))
     }
 
     // Codes

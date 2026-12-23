@@ -10,7 +10,10 @@ import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.content.pm.PackageInfo
 import android.net.Uri
+import android.content.pm.ApplicationInfo
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.webkit.WebView
 import androidx.core.content.ContextCompat
@@ -55,7 +58,16 @@ class UpdateInstallPlugin(private val activity: Activity) : Plugin(activity) {
 
     /** Anything left from an earlier run (a finished install, a crash) is deleted on start. */
     override fun load(webView: WebView) {
-        worker.execute { clearDirectory() }
+        worker.execute {
+            // Not while a download or install is running: that one owns the folder.
+            if (busy.compareAndSet(false, true)) {
+                try {
+                    clearDirectory()
+                } finally {
+                    busy.set(false)
+                }
+            }
+        }
     }
 
     @Command
@@ -110,8 +122,8 @@ class UpdateInstallPlugin(private val activity: Activity) : Plugin(activity) {
         if (!busy.compareAndSet(false, true)) return reject(invoke, UpdateError.Busy)
         worker.execute {
             try {
-                // Check again just before Android sees the file: it is the same file, same hash, same facts.
-                if (Downloader.sha256Hex(ready.file) != ready.sha256Hex) throw UpdateException(UpdateError.HashMismatch)
+                // Check again just before Android sees the file: same facts, and the bytes copied into the install
+                // session must hash to the verified value (see commit).
                 checkFacts(ready.file)
                 commit(ready, invoke)
             } catch (e: UpdateException) {
@@ -158,7 +170,10 @@ class UpdateInstallPlugin(private val activity: Activity) : Plugin(activity) {
         UpdateRules.checkVersionCode(candidateCode, PackageInfoCompat.getLongVersionCode(installed))?.let {
             throw UpdateException(it)
         }
-        UpdateRules.checkCertificates(certificates(installed), certificates(archive))?.let { throw UpdateException(it) }
+        val candidateCerts = certificates(archive)
+        UpdateRules.checkCertificates(certificates(installed), candidateCerts)?.let { throw UpdateException(it) }
+        val debuggable = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        UpdateRules.checkPinnedSigner(candidateCerts, debuggable)?.let { throw UpdateException(it) }
         return candidateCode
     }
 
@@ -214,39 +229,77 @@ class UpdateInstallPlugin(private val activity: Activity) : Plugin(activity) {
         } catch (e: IOException) {
             throw UpdateException(UpdateError.InstallFailed)
         }
-        val receiver = StatusReceiver(invoke)
-        ContextCompat.registerReceiver(context, receiver, IntentFilter(STATUS_ACTION), ContextCompat.RECEIVER_NOT_EXPORTED)
+        val receiver = StatusReceiver(invoke, installer, sessionId)
+        var registered = false
         try {
+            ContextCompat.registerReceiver(context, receiver, IntentFilter(STATUS_ACTION), ContextCompat.RECEIVER_NOT_EXPORTED)
+            registered = true
             installer.openSession(sessionId).use { session ->
+                val digest = MessageDigest.getInstance("SHA-256")
                 ready.file.inputStream().use { input ->
                     session.openWrite("base.apk", 0, ready.file.length()).use { output ->
-                        input.copyTo(output)
+                        val buffer = ByteArray(COPY_BYTES)
+                        while (true) {
+                            val read = input.read(buffer)
+                            if (read < 0) break
+                            digest.update(buffer, 0, read)
+                            output.write(buffer, 0, read)
+                        }
                         session.fsync(output)
                     }
                 }
+                // The bytes Android will install are the bytes that were verified.
+                if (Downloader.hex(digest.digest()) != ready.sha256Hex) throw UpdateException(UpdateError.HashMismatch)
+                // PackageInstaller adds the confirmation intent to this one, so it has to be mutable; it is limited to
+                // this package, and the receiver is not exported.
                 val flags = PendingIntent.FLAG_UPDATE_CURRENT or
                     (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0)
                 val callback = Intent(STATUS_ACTION).setPackage(context.packageName)
                 session.commit(PendingIntent.getBroadcast(context, sessionId, callback, flags).intentSender)
             }
+            receiver.armTimeout()
         } catch (e: Exception) {
-            context.unregisterReceiver(receiver)
+            if (registered) runCatching { context.unregisterReceiver(receiver) }
             runCatching { installer.abandonSession(sessionId) }
-            throw UpdateException(UpdateError.InstallFailed)
+            throw if (e is UpdateException) e else UpdateException(UpdateError.InstallFailed)
         }
     }
 
-    /** Android's answer to the install session: ask the user, or finish with success or a code. */
-    private inner class StatusReceiver(private val invoke: Invoke) : BroadcastReceiver() {
+    /**
+     * Android's answer to the install session: ask the user, or finish with success or a code. Whatever happens, the
+     * session ends in one of those: if Android never answers, the timeout abandons it so the plugin is not stuck busy.
+     */
+    private inner class StatusReceiver(
+        private val invoke: Invoke,
+        private val installer: PackageInstaller,
+        private val sessionId: Int,
+    ) : BroadcastReceiver() {
+        private val finished = AtomicBoolean(false)
+        private val handler = Handler(Looper.getMainLooper())
+        private val timeout = Runnable {
+            runCatching { installer.abandonSession(sessionId) }
+            done(UpdateError.InstallFailed)
+        }
+
+        fun armTimeout() {
+            handler.postDelayed(timeout, INSTALL_TIMEOUT_MS)
+        }
+
         override fun onReceive(receiver: Context, intent: Intent) {
             when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
                 PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                     val confirm = confirmationIntent(intent)
-                    if (confirm == null) {
-                        done(UpdateError.InstallFailed)
-                    } else {
+                    val started = confirm != null && try {
                         confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         context.startActivity(confirm)
+                        true
+                    } catch (e: Exception) {
+                        // For example Android 14+ refusing a background start.
+                        false
+                    }
+                    if (!started) {
+                        runCatching { installer.abandonSession(sessionId) }
+                        done(UpdateError.InstallFailed)
                     }
                 }
                 PackageInstaller.STATUS_SUCCESS -> done(null)
@@ -256,14 +309,22 @@ class UpdateInstallPlugin(private val activity: Activity) : Plugin(activity) {
         }
 
         private fun done(error: UpdateError?) {
+            if (!finished.compareAndSet(false, true)) return
+            handler.removeCallbacks(timeout)
             runCatching { context.unregisterReceiver(this) }
-            if (error == null) {
-                clearDirectory()
-                verified = null
-                busy.set(false)
-                invoke.resolve()
-            } else {
-                finish(invoke, error)
+            when (error) {
+                null -> {
+                    clearDirectory()
+                    verified = null
+                    busy.set(false)
+                    invoke.resolve()
+                }
+                // The user said no: the verified file stays, so Update now can try again without a new download.
+                UpdateError.InstallCancelled -> {
+                    busy.set(false)
+                    reject(invoke, error)
+                }
+                else -> finish(invoke, error)
             }
         }
     }
@@ -301,5 +362,7 @@ class UpdateInstallPlugin(private val activity: Activity) : Plugin(activity) {
         const val MAX_CHECKSUM_BYTES = 1024
         const val MAX_APK_BYTES = 200L * 1024 * 1024
         const val PROGRESS_INTERVAL_MS = 250L
+        const val COPY_BYTES = 64 * 1024
+        const val INSTALL_TIMEOUT_MS = 10L * 60 * 1000
     }
 }
