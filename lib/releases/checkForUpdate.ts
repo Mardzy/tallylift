@@ -20,22 +20,29 @@ export type UpdateResult =
 
 const releaseList = z.array(z.object({ tag_name: z.string(), html_url: z.string(), draft: z.boolean().optional() }));
 
-/** The newest non-draft release in GitHub's list, which comes newest first, or null when there is none to read. */
-export function newestRelease(body: unknown): { version: string; url: string } | null {
+/**
+ * The highest-versioned non-draft release in GitHub's list (which is ordered by creation, not by version, so a backport
+ * tag made later must not hide a newer minor), or null when there is none to read. A pre-release tag (`-rc.1`) counts
+ * only when `includePre` is true, which is when the installed build is itself one.
+ */
+export function newestRelease(body: unknown, includePre = true): { version: string; url: string } | null {
   const parsed = releaseList.safeParse(body);
   if (!parsed.success) return null;
+  let best: { version: string; url: string } | null = null;
   for (const r of parsed.data) {
-    if (r.draft || !parseVersion(r.tag_name)) continue;
+    const v = parseVersion(r.tag_name);
+    if (r.draft || !v || (v.pre.length > 0 && !includePre)) continue;
+    const version = r.tag_name.replace(/^v/, '');
+    if (best && (compareVersions(version, best.version) ?? 0) <= 0) continue;
     // Only ever link to this repository's own releases.
-    const url = r.html_url.startsWith(RELEASES_PAGE) ? r.html_url : RELEASES_PAGE;
-    return { version: r.tag_name.replace(/^v/, ''), url };
+    best = { version, url: r.html_url.startsWith(RELEASES_PAGE) ? r.html_url : RELEASES_PAGE };
   }
-  return null;
+  return best;
 }
 
 /** Compare the installed version with the newest release. A release that is not newer, or no release yet, is "current". */
 export function decideUpdate(installed: string, body: unknown): UpdateResult {
-  const newest = newestRelease(body);
+  const newest = newestRelease(body, (parseVersion(installed)?.pre.length ?? 0) > 0);
   const cmp = newest ? compareVersions(newest.version, installed) : null;
   return newest && cmp !== null && cmp > 0
     ? { status: 'available', version: newest.version, url: newest.url }

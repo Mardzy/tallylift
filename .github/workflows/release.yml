@@ -110,12 +110,7 @@ jobs:
           "$apksigner" verify --print-certs "release/TallyLift-$VERSION.apk" > "$RUNNER_TEMP/certs.txt"
           cat "$RUNNER_TEMP/certs.txt"
           # Fail unless the APK is signed by exactly one key and it is the expected one (wrong keystore secret, debug key).
-          expected="$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d ': ' | tr 'A-F' 'a-f')"
-          actual="$(sed -n 's/^Signer #[0-9]* certificate SHA-256 digest: //p' "$RUNNER_TEMP/certs.txt" | tr -d ' ' | tr 'A-F' 'a-f')"
-          if [ "$(printf '%s\n' "$actual" | grep -c .)" != 1 ] || [ "$actual" != "$expected" ]; then
-            echo "::error title=Wrong signing certificate::The APK is signed with '$actual', expected '$expected'. Check the ANDROID_KEYSTORE_* secrets in the release environment (docs/releasing.md)."
-            exit 1
-          fi
+          node scripts/apk-signer.ts "$RUNNER_TEMP/certs.txt" "$EXPECTED_CERT_SHA256"
           (cd release && sha256sum "TallyLift-$VERSION.apk" > "TallyLift-$VERSION.apk.sha256" && cat "TallyLift-$VERSION.apk.sha256")
       - name: Upload for the dry run
         if: github.event_name == 'workflow_dispatch'
