@@ -93,6 +93,9 @@ export type ApplyOutcome =
   | { status: 'applied'; action: string | null; values: unknown[]; files: string[] }
   | { status: 'failed'; code: ToolFailureCode; detail?: FailureDetail; call?: number };
 
+/** `changed`: the guard said what the person was shown no longer holds, so nothing ran and the proposal still waits. */
+export type ApplyAttempt = ApplyOutcome | { status: 'changed' };
+
 interface ProposedCall {
   tool: WriteTool;
   input: unknown;
@@ -114,8 +117,11 @@ export interface AgentWrites {
   beginTurn(text: string, ctx: CommandContext): WriteTurn;
   /** A pending proposal, for its confirm card; undefined once applied or dismissed. */
   proposal(id: string): Proposal | undefined;
-  /** The person tapped Apply: run every call in the proposal, all or nothing. */
-  apply(id: string): Promise<ApplyOutcome>;
+  /**
+   * The person tapped Apply: run every call in the proposal, all or nothing. `guard` runs first, inside the same
+   * serial step as the calls, so nothing else writes between the check and the write; false means `changed`.
+   */
+  apply(id: string, guard?: () => Promise<boolean>): Promise<ApplyAttempt>;
   /** The person tapped Not now: drop the proposal. */
   dismiss(id: string): void;
   /** The person tapped Undo on an action. */
@@ -257,10 +263,11 @@ export function createAgentWrites(runner: CommandRunner, fs: DataFs): AgentWrite
       const calls = found?.calls.map(c => ({ tool: c.tool.definition.name, input: c.input }));
       return found && calls && { id, reason: found.reason, calls };
     },
-    apply: id =>
+    apply: (id, guard) =>
       serial(async () => {
         const found = proposals.get(id);
         if (!found) return { status: 'failed', code: 'not_found' };
+        if (guard && !(await guard())) return { status: 'changed' };
         const outcome = await applyCalls(core, found.ctx, found.calls);
         // A failed Apply keeps the card here; the loop (loop.ts) dismisses it once it has told Claude, so a card that
         // half rolled back (`partial_write`) is never applied twice.

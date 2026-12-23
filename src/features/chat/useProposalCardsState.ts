@@ -110,13 +110,21 @@ export function useProposalCardsState({
       ),
     );
   });
-  /** True when the card still shows what the file holds; false when it was refreshed instead. */
-  const recheck = useEventCallback(async (card: Proposal, mine: number) => {
-    const { env } = latest.current;
-    const now = await lookupDetails(card.calls, env.store, env.context());
-    if (!now || JSON.stringify(now) === JSON.stringify(card.details)) return true;
-    if (mine === generation.current) setItems(items => withRefreshed(items, card.proposal, now));
-    return false;
-  });
-  return { fill, recheck };
+  /**
+   * The guard for Delete: true when the card still shows what the file holds; false after refreshing it instead (and
+   * `kept()` says so, so the card stays up rather than counting as not applied).
+   */
+  const guardFor = (card: Proposal) => {
+    let kept = false;
+    const guard = async () => {
+      const { env } = latest.current;
+      const mine = generation.current;
+      const now = await lookupDetails(card.calls, env.store, env.context());
+      kept = !!now && JSON.stringify(now) !== JSON.stringify(card.details);
+      if (kept && mine === generation.current) setItems(items => withRefreshed(items, card.proposal, now!));
+      return !kept;
+    };
+    return { guard, kept: () => kept };
+  };
+  return { fill, guardFor };
 }
