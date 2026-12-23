@@ -1,10 +1,17 @@
 // Results' state (#264): the logged days and the reviews, the picked day and the width. The components only render it.
 import { useQuery } from '@tanstack/react-query';
-import type * as React from 'react';
+import * as React from 'react';
 import type { WritableStore } from '../../../lib/store/fs-store';
 import { breakpointLarge, useMediaQuery } from '../../ui';
 import { useSettingsStore } from '../../shared/settings';
-import { groupByMonth, newestFirst } from './resultsModel';
+import {
+  MONTHS_PER_PAGE,
+  REVIEWS_PER_PAGE,
+  groupByMonth,
+  newestFirst,
+  visibleMonths,
+  visibleReviews,
+} from './resultsModel';
 
 export interface ResultsStateProps {
   store: WritableStore;
@@ -33,8 +40,17 @@ export function useResultsState({ store, day, back, renderDay, review = null, re
   });
   const mirrored = useSettingsStore(s => s.leftHanded);
   const wide = useMediaQuery(`(min-width: ${breakpointLarge})`);
-  const months = groupByMonth(logs.data ?? {});
-  const reviewIds = newestFirst(Object.keys(reviews.data ?? {}).sort());
+  const allMonths = React.useMemo(() => groupByMonth(logs.data ?? {}), [logs.data]);
+  const [shown, setShown] = React.useState(MONTHS_PER_PAGE);
+  const months = React.useMemo(() => visibleMonths(allMonths, shown, day), [allMonths, shown, day]);
+  const showEarlier = React.useCallback(() => setShown(n => n + MONTHS_PER_PAGE), []);
+  const allReviewIds = React.useMemo(() => newestFirst(Object.keys(reviews.data ?? {}).sort()), [reviews.data]);
+  const [reviewsShown, setReviewsShown] = React.useState(REVIEWS_PER_PAGE);
+  const reviewIds = React.useMemo(
+    () => visibleReviews(allReviewIds, reviewsShown, review),
+    [allReviewIds, reviewsShown, review],
+  );
+  const showEarlierReviews = React.useCallback(() => setReviewsShown(n => n + REVIEWS_PER_PAGE), []);
   const failure = logs.error ?? reviews.error;
   return {
     loading: logs.isLoading || reviews.isLoading,
@@ -47,8 +63,14 @@ export function useResultsState({ store, day, back, renderDay, review = null, re
     renderDay,
     renderReview,
     months,
+    /** True while older months are not drawn yet. */
+    hasEarlier: months.length < allMonths.length,
+    showEarlier,
     reviewIds,
-    empty: months.length === 0 && reviewIds.length === 0,
+    /** True while older reviews are not drawn yet. */
+    hasEarlierReviews: reviewIds.length < allReviewIds.length,
+    showEarlierReviews,
+    empty: allMonths.length === 0 && allReviewIds.length === 0,
   };
 }
 

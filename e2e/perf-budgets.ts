@@ -11,8 +11,8 @@ export const CPU_SLOWDOWN = 4;
 export const BUDGET_MS = {
   /** Reload the page on Train. Measured 4.6 to 5.5 s; the same page on a two-week folder takes 2.8 to 4.3 s. */
   coldStart: 13000,
-  /** Tap Results, with a row for every logged day. Measured 1.6 to 3 s (0.5 to 1 s on a two-week folder). */
-  results: 7500,
+  /** Tap Results: the newest three months and four reviews, the rest on request. Measured 0.7 to 1.1 s (0.5 to 1 s on a two-week folder). Was 1.6 to 3 s with a row for every day. */
+  results: 2500,
   /** Open the oldest logged day from its link. Measured 0.5 to 1.1 s. */
   oldDay: 3000,
   /** Tap More, then Exercises. Measured 0.8 to 2.1 s. */

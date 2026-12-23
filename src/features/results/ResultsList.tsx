@@ -14,6 +14,8 @@ export function ResultsList() {
   const error = useResultsContext(s => s.error);
   const empty = useResultsContext(s => s.empty);
   const months = useResultsContext(s => s.months);
+  const hasEarlier = useResultsContext(s => s.hasEarlier);
+  const showEarlier = useResultsContext(s => s.showEarlier);
   const classes = useResultsStyles({});
   if (error !== null) {
     return (
@@ -42,6 +44,11 @@ export function ResultsList() {
       {months.map(group => (
         <MonthRows key={group.key} group={group} />
       ))}
+      {hasEarlier ? (
+        <Button appearance="subtle" onClick={showEarlier}>
+          {strings.showEarlier}
+        </Button>
+      ) : null}
     </div>
   );
 }

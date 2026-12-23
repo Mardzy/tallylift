@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, renderHook, waitFor } from '@testing-library/react';
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import type * as React from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import exercises from '../../../exercises.json';
@@ -60,5 +60,36 @@ describe('useResultsState', () => {
     setSettings({ leftHanded: true });
     const r = await setup();
     expect(r.current.mirrored).toBe(true);
+  });
+});
+
+describe('useResultsState windowing', () => {
+  const day = (m: number) => `2026-${String(m).padStart(2, '0')}-10`;
+  const manyMonths = () => {
+    const files: Record<string, string> = { '.coach.json': sampleFiles['.coach.json']! };
+    const base = Object.entries(sampleFiles).find(([k]) => /\/log\/.*\.md$/.test(k));
+    return { files, base };
+  };
+
+  it('draws the newest months first and adds more on request', async () => {
+    const { files, base } = manyMonths();
+    expect(base).toBeDefined();
+    for (let m = 1; m <= 8; m++) files[base![0].replace(/\d{4}-\d{2}-\d{2}/, day(m))] = base![1];
+    const r = await setup(files);
+    expect(r.current.months).toHaveLength(3);
+    expect(r.current.hasEarlier).toBe(true);
+    act(() => r.current.showEarlier());
+    expect(r.current.months).toHaveLength(6);
+    act(() => r.current.showEarlier());
+    expect(r.current.months).toHaveLength(8);
+    expect(r.current.hasEarlier).toBe(false);
+  });
+
+  it('draws an older picked day without a click', async () => {
+    const { files, base } = manyMonths();
+    for (let m = 1; m <= 8; m++) files[base![0].replace(/\d{4}-\d{2}-\d{2}/, day(m))] = base![1];
+    const r = await setup(files, day(2));
+    expect(r.current.months.map(g => g.key)).toContain('2026-02');
+    expect(r.current.months).toHaveLength(7);
   });
 });

@@ -10,6 +10,8 @@ export const strings = {
   daySecondary: ({ date, sets }: { date: string; sets: number }) => `${date} · ${sets} ${sets === 1 ? 'set' : 'sets'}`,
   notDone: ({ date }: { date: string }) => `${date} · Not done`,
   logItNow: 'Log it now',
+  showEarlier: 'Show earlier months',
+  showEarlierReviews: 'Show earlier reviews',
   logItNowFor: ({ session, date }: { session: string; date: string }) => `Log it now: ${session}, ${date}`,
   month: ({ month, year }: { month: string; year: string }) => `${month} ${year}`,
   emptyTitle: 'Nothing logged yet',
