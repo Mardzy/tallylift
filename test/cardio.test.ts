@@ -7,7 +7,7 @@ import { createFsStore } from '../lib/store/fs-store.ts';
 import { memoryFs } from '../lib/store/memory-fs.ts';
 import { coachLogErrors } from './store-helpers.ts';
 
-/** The plugin's CARDIO_RE (scripts/lib/parse-log.mjs), copied: what the coach accepts on a cardio line. */
+/** The plugin's CARDIO_RE (scripts/lib/parse-log.mjs, coach plugin as of 2026-12-23), copied; update it when the plugin's changes: what the coach accepts on a cardio line. */
 const COACH =
   /^-\s*(.+?)\s+(\d+(?:\.\d+)?)\s*(?:мин|min)(?=[\s,]|$)\s*(?:@(\d{1,2}(?:\.5)?)|Z(\d))?\s*(?:,\s*([\d.]+\s*[a-zа-яё]+))?\s*(?:,\s*(\d{1,2}:\d{2}))?\s*(?:(?:—|--|–)\s*(.*))?$/i;
 
@@ -42,6 +42,9 @@ describe('format and parse', () => {
     expect(() => formatActivity({ name: 'Run', minutes: 0 })).toThrow();
     expect(() => formatActivity({ name: 'Run', minutes: 2.5 })).toThrow();
     expect(() => formatActivity({ name: 'Run', minutes: 5, calories: -1 })).toThrow();
+    expect(() => formatActivity({ name: 'Run', minutes: 5, calories: 0 })).toThrow();
+    expect(() => formatActivity({ name: 'Run', minutes: 1e21 })).toThrow();
+    expect(() => formatActivity({ name: 'Run', minutes: 5, note: '520 kcal' })).toThrow(/calories field/);
     expect(() => formatActivity({ name: 'Run 5min — hi', minutes: 30 })).toThrow(/cannot be written/);
     expect(() => formatActivity({ name: 'Run', minutes: 5, note: 'a\nb' })).toThrow();
   });
@@ -91,6 +94,54 @@ describe('add to a day', () => {
   });
 });
 
+describe('what counts as an activity line (the coach: line.trim().startsWith("- "))', () => {
+  test('an indented line counts, a line without a space after the dash does not', () => {
+    const md = day('## Cardio\n  - Run 30min\n-Spin 20min\n- Row 10min\n');
+    expect(activitiesOf(md).map(a => a.name)).toEqual(['Run', 'Row']);
+    expect(removeActivityFromLog(md, 0).removed).toBe('  - Run 30min');
+  });
+
+  test('a heading in another case is the same section, and a blank file is a new day', () => {
+    const out = addActivityToLog(day('## cardio\n- Run 30min\n'), '2026-12-14', { name: 'Row', minutes: 10 });
+    expect(out.match(/^## /gm)).toHaveLength(1);
+    expect(addActivityToLog('\n', '2026-12-14', { name: 'Row', minutes: 10 })).toMatch(/^---\ndate: 2026-12-14/);
+  });
+
+  test('a Russian heading is extended, and a day without Cardio or Notes gets the section at the end', () => {
+    expect(addActivityToLog(day('## Кардио\n- Бег 20 мин\n'), '2026-12-14', { name: 'Row', minutes: 10 })).toBe(
+      day('## Кардио\n- Бег 20 мин\n- Row 10min\n'),
+    );
+    expect(addActivityToLog(day('## Actual\n- Squat: 100x5\n'), '2026-12-14', { name: 'Row', minutes: 10 })).toBe(
+      day('## Actual\n- Squat: 100x5\n\n## Cardio\n- Row 10min\n'),
+    );
+  });
+});
+
+describe('undo a delete', () => {
+  test('the removed line goes back as the coach wrote it: zone, distance, time, Russian minutes', () => {
+    const before = day('## Cardio\n- Run 30min Z2, 5km, 08:00 — easy\n- Бег 20 мин @6\n');
+    for (const index of [0, 1]) {
+      const { text, removed } = removeActivityFromLog(before, index);
+      const back = addActivityToLog(text, '2026-12-14', removed);
+      expect(
+        activitiesOf(back)
+          .map(a => a.details)
+          .sort(),
+      ).toEqual(
+        activitiesOf(before)
+          .map(a => a.details)
+          .sort(),
+      );
+      expect(back).toContain(removed);
+    }
+  });
+
+  test('a line that is not a cardio line is refused', () => {
+    expect(() => addActivityToLog(day('## Cardio\n'), '2026-12-14', 'Run 30min')).toThrow();
+    expect(() => addActivityToLog(day('## Cardio\n'), '2026-12-14', '- Squat: 100x5')).toThrow();
+  });
+});
+
 describe('remove from a day', () => {
   test('removes the Nth activity and hands back its line', () => {
     const before = day('## Actual\n- Squat: 100x5\n\n## Cardio\n- Run 30min\n- Spin 45min\n');
@@ -126,5 +177,21 @@ describe('through the store', () => {
     const out = await store.removeActivity('sam', '2026-12-14', 0);
     expect(out).toMatchObject({ text: '', removed: '- Spin 45min — 520 kcal' });
     expect(await fs.exists('athletes/sam/log/2026-12-14.md')).toBe(false);
+  });
+
+  test('two quick adds both land, an existing lifting day keeps its sets, and one of two can be deleted', async () => {
+    const { fs, store } = await setup({
+      'athletes/sam/log/2026-12-14.md': day('## Actual\n- Squat: 100x5\n'),
+    });
+    await Promise.all([
+      store.appendActivity('sam', '2026-12-14', { name: 'Run', minutes: 20 }),
+      store.appendActivity('sam', '2026-12-14', { name: 'Spin', minutes: 45 }),
+    ]);
+    const text = await fs.readText('athletes/sam/log/2026-12-14.md');
+    expect(activitiesOf(text)).toHaveLength(2);
+    expect(text).toContain('- Squat: 100x5');
+    const out = await store.removeActivity('sam', '2026-12-14', 0);
+    expect(activitiesOf(out.text)).toHaveLength(1);
+    expect(await fs.exists('athletes/sam/log/2026-12-14.md')).toBe(true);
   });
 });

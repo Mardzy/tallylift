@@ -49,10 +49,10 @@ export interface WritableStore extends TrainingStore {
     expected?: SetChange,
   ): Promise<string>;
   /** Add an activity to a day's `## Cardio`, creating the section or the day. Returns the new file text. */
-  appendActivity(athlete: string, date: string, activity: ActivityInput): Promise<string>;
+  appendActivity(athlete: string, date: string, activity: ActivityInput | string): Promise<string>;
   /**
    * Delete the Nth activity of a day. Returns the new file text ("" when the day was left with nothing and its
-   * file was removed) and the line removed, so the delete can be undone with `appendActivity`.
+   * file was removed) and the line removed, so the delete can be undone by passing that line back to `appendActivity`, which keeps zone, distance and time.
    */
   removeActivity(athlete: string, date: string, index: number): Promise<{ text: string; removed: string }>;
   /** Create a planned day's log unless that day already has one. Returns whether it was created. */

@@ -77,4 +77,13 @@ describe('combineNewDay', () => {
       ),
     ).toBeNull();
   });
+  it("never drops one side's activities: both cardio-only days with different lines ask the person", () => {
+    const cardio = (line: string) => `${HEAD.replace('Push', 'Cardio')}## Cardio\n${line}\n`;
+    expect(combineNewDay(DAY, cardio('- Spin 45min'), cardio('- Run 30min'))).toBeNull();
+    expect(combineNewDay(DAY, cardio('- Run 30min'), cardio('- Run 30min'))).toBe(cardio('- Run 30min'));
+  });
+  it('does not replace a plan here with a cardio-only day from GitHub', () => {
+    const cardioOnly = `${HEAD.replace('Push', 'Cardio')}## Cardio\n- Run 30min\n`;
+    expect(combineNewDay(DAY, `${HEAD}## Plan\n- Bench: 80 x 5\n`, cardioOnly)).toBeNull();
+  });
 });

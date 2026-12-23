@@ -12,9 +12,9 @@ import { section } from './parse-log.ts';
 
 export interface Activity {
   name: string;
-  /** Whole minutes, 1 or more. */
+  /** Minutes as read (the coach also allows `1.5min`); the app writes whole minutes from 1. */
   minutes: number;
-  /** Whole kcal, or null when not given. */
+  /** kcal as read from the note, or null when not given; the app writes whole numbers from 1. */
   calories: number | null;
   /** The free note after the calories, "" when none. */
   note: string;
@@ -24,10 +24,12 @@ export interface Activity {
 
 /** The plugin's cardio line, with the part between the minutes and the note captured as one group. */
 const CARDIO =
-  /^-\s*(.+?)\s+(\d+(?:\.\d+)?)\s*(?:мин|min)(?=[\s,]|$)(\s*(?:@\d{1,2}(?:\.5)?|Z\d)?\s*(?:,\s*[\d.]+\s*[a-zа-яё]+)?\s*(?:,\s*\d{1,2}:\d{2})?)\s*(?:(?:—|--|–)\s*(.*))?$/i;
+  /^-\s+(.+?)\s+(\d+(?:\.\d+)?)\s*(?:мин|min)(?=[\s,]|$)(\s*(?:@\d{1,2}(?:\.5)?|Z\d)?\s*(?:,\s*[\d.]+\s*[a-zа-яё]+)?\s*(?:,\s*\d{1,2}:\d{2})?)\s*(?:(?:—|--|–)\s*(.*))?$/i;
 /** `## Cardio`, or the Russian heading the coach also writes. */
-const HEADING = /^## (?:Cardio|Кардио)\s*$/;
-const NOTES_HEADING = /^## (?:Notes|Заметки)\s*$/;
+const HEADING = /^##\s+(?:cardio|кардио)\s*$/i;
+const NOTES_HEADING = /^##\s+(?:notes|заметки)\s*$/i;
+/** The coach's rule for a list line (`line.trim().startsWith('- ')`), so the app and the coach count the same lines. */
+const isItem = (line: string) => line.trim().startsWith('- ');
 const KCAL = /^(\d+)\s*kcal(?:\s*,\s*(.*))?$/i;
 
 /** One `## Cardio` line as an activity, or null when the coach would not read it either. */
@@ -52,7 +54,7 @@ export function activitiesOf(markdown: string): Activity[] {
   if (!range) return [];
   return lines
     .slice(range[0] + 1, range[1])
-    .map(l => (l.startsWith('-') ? parseActivity(l) : null))
+    .map(l => (isItem(l) ? parseActivity(l) : null))
     .filter((a): a is Activity => a !== null);
 }
 
@@ -63,14 +65,17 @@ export function formatActivity({ name, minutes, calories = null, note = '' }: Ac
   const n = name.trim();
   const text = note.trim();
   if (!n || /[\n\r]/.test(n)) throw new Error('activity name is empty or has a line break');
-  if (!Number.isInteger(minutes) || minutes < 1) throw new Error('duration must be a whole number of minutes from 1');
-  if (calories !== null && (!Number.isInteger(calories) || calories < 1))
+  if (!Number.isSafeInteger(minutes) || minutes < 1)
+    throw new Error('duration must be a whole number of minutes from 1');
+  if (calories !== null && (!Number.isSafeInteger(calories) || calories < 1))
     throw new Error('calories must be a whole number from 1');
   if (/[\n\r]/.test(text)) throw new Error('note has a line break');
   const tail = [calories === null ? '' : `${calories} kcal`, text].filter(Boolean).join(', ');
   const line = `- ${n} ${minutes}min${tail ? ` — ${tail}` : ''}`;
   // A name such as "Run 5 min" would be read as a different line by the coach.
   const back = parseActivity(line);
+  if (calories === null && /^\d+\s*kcal\b/i.test(text))
+    throw new Error('the note starts with a calories figure: put it in the calories field');
   if (!back || back.name !== n || back.minutes !== minutes || back.calories !== calories || back.note !== text)
     throw new Error(`"${n}" cannot be written as a cardio line (a name with a duration or a dash in it?)`);
   return line;
@@ -85,10 +90,14 @@ function cardioRange(lines: string[]): [number, number] | null {
   return [head, end];
 }
 
-/** Add one activity to the day's `## Cardio`, creating the section, or the day, when missing. Nothing else changes. */
-export function addActivityToLog(markdown: string | null, date: string, activity: ActivityInput): string {
-  const line = formatActivity(activity);
-  if (markdown === null) return `---\ndate: ${date}\nsession: Cardio\nstatus: done\n---\n\n## Cardio\n${line}\n`;
+/**
+ * Add one activity to the day's `## Cardio`, creating the section, or the day, when missing. Nothing else changes.
+ * A string is a whole line as the coach wrote it (what `removeActivityFromLog` hands back), put back as it was.
+ */
+export function addActivityToLog(markdown: string | null, date: string, activity: ActivityInput | string): string {
+  const line = typeof activity === 'string' ? rawLine(activity) : formatActivity(activity);
+  if (markdown === null || !markdown.trim())
+    return `---\ndate: ${date}\nsession: Cardio\nstatus: done\n---\n\n## Cardio\n${line}\n`;
 
   const lines = toLines(markdown);
   const range = cardioRange(lines);
@@ -106,6 +115,13 @@ export function addActivityToLog(markdown: string | null, date: string, activity
   return fromLines(lines, markdown);
 }
 
+/** A line to put back: one line, a list item the coach reads as an activity. */
+function rawLine(line: string): string {
+  const l = line.trim();
+  if (/[\n\r]/.test(l) || !isItem(l) || !parseActivity(l)) throw new Error('not a cardio line');
+  return l;
+}
+
 /**
  * Remove the activity at `index` (counting activities, in the order written) and return the new text and the line
  * removed, so a delete can be undone. A day left with no sets and no activity is `planned`, never `done` with
@@ -118,7 +134,7 @@ export function removeActivityFromLog(markdown: string, index: number): { text: 
     range &&
     lines
       .map((l, i) => ({ l, i }))
-      .filter(({ l, i }) => i > range[0] && i < range[1] && l.startsWith('-') && parseActivity(l))
+      .filter(({ l, i }) => i > range[0] && i < range[1] && isItem(l) && parseActivity(l))
       .at(index);
   if (!hit) throw new Error(`no activity ${index + 1} in this day`);
   lines.splice(hit.i, 1);
