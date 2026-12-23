@@ -1,4 +1,4 @@
-import { expect, userEvent, waitFor } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import type { Step } from './steps';
 
 /** The region of the past day that is open. */
@@ -53,8 +53,11 @@ export const resultsSteps: Step[] = [
     run: async ({ canvas }) => {
       await backToResults(canvas);
       await expect(canvas.getByText("Dec. 11 '26 · Not done")).toBeVisible();
-      await userEvent.click(canvas.getByRole('link', { name: /^Log it now/ }));
-      await waitFor(() => expect(pastWorkout(canvas)).toBeVisible());
+      const logItNow = canvas.getByRole('link', { name: /^Log it now: Pull A/ });
+      await expect(logItNow).toHaveAttribute('href', '#/history/2026-12-11');
+      await userEvent.click(logItNow);
+      await waitFor(() => expect(pastWorkout(canvas)).toHaveTextContent("Dec. 11 '26"));
+      await expect(location.hash).toBe('#/history/2026-12-11');
     },
   },
   {
@@ -64,7 +67,11 @@ export const resultsSteps: Step[] = [
       await userEvent.click(canvas.getByRole('link', { name: 'Week 50, 2026' }));
       await waitFor(() => expect(canvas.getByRole('heading', { level: 1, name: 'Week 50, 2026' })).toBeVisible());
       await expect(canvas.getByRole('region', { name: 'Lifts' })).toHaveTextContent('Underhand Lat Pulldown');
-      await expect(canvas.getByText('undecided')).toBeVisible();
+      // The third proposal, the structural one, is the one still undecided.
+      const proposal = canvas
+        .getByRole('heading', { name: 'Add a Pull B session with a horizontal row' })
+        .closest('div')!;
+      await expect(within(proposal).getByText('undecided')).toBeVisible();
     },
   },
 ];
