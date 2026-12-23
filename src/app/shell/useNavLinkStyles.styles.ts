@@ -45,8 +45,8 @@ const useStyles = makeStyles({
     columnGap: tokens.spacingHorizontalM,
     fontSize: tokens.fontSizeBase300,
     borderRadius: tokens.borderRadiusMedium,
-    // Fluent's Link resets `padding: 0` in a reset class, so a plain longhand wins only by stylesheet order, which
-    // any unrelated component's styles can flip. Doubling the class makes the padding win by specificity.
+    // Fluent's Link resets `padding: 0` in an atomic makeStyles class, so a plain longhand wins only by stylesheet
+    // order, which any unrelated component's styles can flip. Doubling the class makes the padding win by specificity.
     '&.tl-NavLink': { paddingInline: tokens.spacingHorizontalM },
   },
   glyph: { display: 'inline-flex', fontSize: tokens.fontSizeBase500 },

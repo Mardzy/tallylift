@@ -332,16 +332,37 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       expect((await box(nav(page))).x).toBe(0);
     });
 
-    test('1280 x 800: sidebar links keep 12 px of inline padding, whatever the stylesheet order', async ({ page }) => {
-      await page.setViewportSize({ width: 1280, height: 800 });
-      const link = nav(page).getByRole('link', { name: 'Train' });
-      await expect(link).toBeVisible();
-      const padding = await link.evaluate(el => {
-        const { paddingInlineStart, paddingInlineEnd } = getComputedStyle(el);
-        return { start: paddingInlineStart, end: paddingInlineEnd };
+    for (const width of [1024, 1280]) {
+      test(`${width} px: sidebar links keep 12 px of inline padding, even when Fluent's padding reset comes last`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height: 800 });
+        const link = nav(page).getByRole('link', { name: 'Train' });
+        await expect(link).toBeVisible();
+        // Worst case for stylesheet order: move the rule that resets the link's padding to the end of its sheet.
+        const moved = await link.evaluate(el => {
+          let count = 0;
+          for (const sheet of Array.from(document.styleSheets)) {
+            const rules = Array.from(sheet.cssRules);
+            rules.forEach((rule, index) => {
+              if (!(rule instanceof CSSStyleRule) || !/^\.[\w-]+$/.test(rule.selectorText)) return;
+              if (rule.style.getPropertyValue('padding') !== '0px' || !el.matches(rule.selectorText)) return;
+              const text = rule.cssText;
+              sheet.deleteRule(index - count);
+              sheet.insertRule(text, sheet.cssRules.length);
+              count += 1;
+            });
+          }
+          return count;
+        });
+        expect(moved).toBeGreaterThan(0);
+        const padding = await link.evaluate(el => {
+          const { paddingInlineStart, paddingInlineEnd } = getComputedStyle(el);
+          return { start: paddingInlineStart, end: paddingInlineEnd };
+        });
+        expect(padding).toEqual({ start: '12px', end: '12px' });
       });
-      expect(padding).toEqual({ start: '12px', end: '12px' });
-    });
+    }
 
     for (const [size, viewport] of [
       ['bar', { width: 360, height: 740 }],
