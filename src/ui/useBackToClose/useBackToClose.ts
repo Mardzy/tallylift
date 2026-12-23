@@ -6,11 +6,17 @@ interface Entry {
 }
 
 const MARK = 'tallyliftOverlay';
+const EPOCH = 'tallyliftOverlayEpoch';
 /** Gives up waiting for the popstate of an undo that never came. */
 const UNDO_TIMEOUT_MS = 500;
 
 /** Open overlays, the last one on top: Back closes that one. */
 const stack: Entry[] = [];
+/**
+ * Layers pushed before the page moved on (a link inside an overlay) stay in history. Each run of layers carries the epoch
+ * it was pushed in, and leaving the page starts a new epoch, so such a left-behind layer never counts as ours.
+ */
+let epoch = Date.now();
 /** How many history entries we pushed on top of the page and that are still there. Each carries its depth as MARK. */
 let depth = 0;
 /** The page the entries were pushed on. A move to another page leaves them behind. */
@@ -23,14 +29,16 @@ let listening = false;
 
 const markOf = (): number => {
   const state: unknown = history.state;
-  const value = state && typeof state === 'object' ? (state as Record<string, unknown>)[MARK] : undefined;
-  return typeof value === 'number' ? value : 0;
+  if (!state || typeof state !== 'object') return 0;
+  const { [MARK]: mark, [EPOCH]: owner } = state as Record<string, unknown>;
+  return typeof mark === 'number' && owner === epoch ? mark : 0;
 };
 
 /** The entry we are on is one of ours, on the page we pushed them on. */
 const onOurEntry = () => depth > 0 && markOf() === depth && location.href === baseHref;
 
 const abandon = () => {
+  epoch += 1;
   // The page moved on (a link inside an overlay, or a Back past the base): the entries stay behind in history.
   depth = 0;
   stack.length = 0;
@@ -49,7 +57,7 @@ function pushMissing() {
     if (depth === 0) baseHref = location.href;
     depth += 1;
     const state: unknown = history.state;
-    history.pushState({ ...(state && typeof state === 'object' ? state : {}), [MARK]: depth }, '');
+    history.pushState({ ...(state && typeof state === 'object' ? state : {}), [MARK]: depth, [EPOCH]: epoch }, '');
   }
 }
 

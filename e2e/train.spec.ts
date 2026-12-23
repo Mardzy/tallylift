@@ -522,15 +522,28 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
   }) => {
     const url = page.url();
     const pick = page.getByRole('button', { name: 'Pick a day' });
-    await pick.click();
-    await expect(sheet(page, 'Pick a day')).toBeVisible();
-    // No waiting between closing and reopening: the history undo of the first is still on its way.
-    await page.keyboard.press('Escape');
-    await pick.click();
-    await expect(sheet(page, 'Pick a day')).toBeVisible();
-    await page.goBack();
-    await expect(sheet(page, 'Pick a day')).toBeHidden();
-    expect(page.url()).toBe(url);
+    // Reopen 0 to 3 ms after the history undo of the close was issued, while it is still on its way.
+    for (const gap of [0, 1, 2, 3]) {
+      await page.evaluate(async delay => {
+        const button = () =>
+          [...document.querySelectorAll('button')].find(b => b.getAttribute('aria-label') === 'Pick a day')!;
+        const go = history.go.bind(history);
+        history.go = (steps?: number) => {
+          history.go = go;
+          go(steps);
+          setTimeout(() => button().click(), delay);
+        };
+        button().click();
+        await new Promise(resolve => setTimeout(resolve, 150));
+        document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        await new Promise(resolve => setTimeout(resolve, 300));
+        history.go = go;
+      }, gap);
+      await expect(sheet(page, 'Pick a day')).toBeVisible();
+      await page.goBack();
+      await expect(sheet(page, 'Pick a day')).toBeHidden();
+      expect(page.url()).toBe(url);
+    }
 
     await page.clock.setFixedTime(new Date('2026-12-11T10:00:00')); // the sample data's week
     await page.reload();
@@ -540,6 +553,11 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     await page.goBack();
     await expect(sheet(page, 'Pick a day')).toBeHidden();
     await expect(pick).toBeVisible();
+    // The layer the sheet left behind must not count for the next one: its first Back closes it.
+    await pick.click();
+    await expect(sheet(page, 'Pick a day')).toBeVisible();
+    await page.goBack();
+    await expect(sheet(page, 'Pick a day')).toBeHidden();
   });
 
   test('T25 Overview lists every exercise and the rules, and Back returns to Train', async ({ page }) => {

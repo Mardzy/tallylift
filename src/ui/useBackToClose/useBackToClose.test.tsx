@@ -149,6 +149,92 @@ describe('useBackToClose', () => {
     await act(async () => new Promise(resolve => setTimeout(resolve, 50)));
     expect(location.hash).toBe('#/elsewhere');
     // jsdom keeps the old state on a hash change, which browsers do not.
+    history.replaceState(null, '', location.pathname + location.search); // and leave the URL as it was
+  });
+
+  it('ignores a layer left behind by an earlier page: the next overlay closes on the first Back', async () => {
+    const first = vi.fn();
+    const { rerender } = render(<Overlay open onClose={first} />);
+    location.hash = '#/b'; // a link inside the overlay
+    await waitFor(() => expect(location.hash).toBe('#/b'));
+    history.replaceState(null, ''); // jsdom keeps the old state on a hash change, browsers do not
+    rerender(<Overlay open={false} onClose={first} />);
+    await act(async () => new Promise(resolve => setTimeout(resolve, 5)));
+    // Back from #/b lands on the layer the first overlay left behind.
+    await act(async () => {
+      history.back();
+    });
+    await waitFor(() => expect(location.hash).toBe(''));
+    const second = vi.fn();
+    render(<Overlay open onClose={second} />);
+    await layersAre(1);
+    await back();
+    await waitFor(() => expect(second).toHaveBeenCalledTimes(1));
+    expect(first).not.toHaveBeenCalled();
+    // The layer the first overlay left behind is below us in jsdom's history; leave a clean state for the next test.
     history.replaceState(null, '');
+  });
+
+  it('ignores a pop onto a layer that is not on the stack (Forward onto a closed one)', async () => {
+    const onClose = vi.fn();
+    const { rerender } = render(<Overlay open onClose={onClose} />);
+    const state = history.state;
+    history.replaceState({ ...state, tallyliftOverlay: 3 }, '');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    history.replaceState(state, '');
+    expect(onClose).not.toHaveBeenCalled();
+    rerender(<Overlay open={false} onClose={onClose} />);
+    await layersAre(0);
+  });
+
+  describe('when the browser is slow to undo', () => {
+    const slowGo = () => {
+      const go = history.go.bind(history);
+      return vi.spyOn(history, 'go').mockImplementation(delta => void setTimeout(() => go(delta), 40));
+    };
+
+    afterEach(() => vi.restoreAllMocks());
+
+    it('pushes the layer of an overlay that opens while the undo is on its way, once it landed', async () => {
+      const onClose = vi.fn();
+      const spy = slowGo();
+      const { rerender } = render(<Overlay open onClose={onClose} />);
+      rerender(<Overlay open={false} onClose={onClose} />);
+      await waitFor(() => expect(spy).toHaveBeenCalledTimes(1));
+      rerender(<Overlay open onClose={onClose} />);
+      // The undo lands, then the new overlay's layer is pushed.
+      await waitFor(() => expect(spy).toHaveBeenCalledTimes(1));
+      await new Promise(resolve => setTimeout(resolve, 80));
+      await layersAre(1);
+      await back();
+      await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+      await layersAre(0);
+    });
+
+    it('removes the layer of an overlay that closes during the undo of another', async () => {
+      const spy = slowGo();
+      const { rerender } = render(
+        <>
+          <Overlay open onClose={vi.fn()} />
+          <Overlay open onClose={vi.fn()} />
+        </>,
+      );
+      rerender(
+        <>
+          <Overlay open={false} onClose={vi.fn()} />
+          <Overlay open onClose={vi.fn()} />
+        </>,
+      );
+      await waitFor(() => expect(spy).toHaveBeenCalledTimes(1));
+      rerender(
+        <>
+          <Overlay open={false} onClose={vi.fn()} />
+          <Overlay open={false} onClose={vi.fn()} />
+        </>,
+      );
+      await layersAre(0);
+      await waitFor(() => expect(spy).toHaveBeenCalledTimes(2));
+      await layersAre(0);
+    });
   });
 });
