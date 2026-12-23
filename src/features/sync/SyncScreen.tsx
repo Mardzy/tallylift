@@ -1,4 +1,4 @@
-import { MessageBar, MessageBarBody } from '@fluentui/react-components';
+import { MessageBar, MessageBarBody, MessageBarTitle } from '@fluentui/react-components';
 import { TitleBar } from '../../ui';
 import { ConflictSection } from './ConflictSection';
 import { CopySection } from './CopySection';
@@ -15,6 +15,7 @@ export function SyncScreen({ className }: { className?: string }) {
   const back = useSyncContext(s => s.back);
   const failure = useSyncContext(s => s.failure);
   const mirrored = useSyncContext(s => s.mirrored);
+  const publicRepo = useSyncContext(s => s.publicRepo);
   const classes = useSyncStyles({ className });
   if (!connected) return null;
   const backProps = back === null ? {} : { backHref: back, backLabel: strings.back };
@@ -22,6 +23,13 @@ export function SyncScreen({ className }: { className?: string }) {
     <main>
       <TitleBar title={strings.title} mirrored={mirrored} {...backProps} />
       <div className={classes.root}>
+        {publicRepo && (
+          <MessageBar intent="warning" role="alert">
+            <MessageBarBody>
+              <MessageBarTitle>{strings.publicRepo.title}</MessageBarTitle> {strings.publicRepo.text}
+            </MessageBarBody>
+          </MessageBar>
+        )}
         <SyncStatusBar />
         {failure && (
           <MessageBar intent="error" role="alert">

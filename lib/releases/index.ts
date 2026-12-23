@@ -3,3 +3,4 @@ export type { UpdateErrorCode, UpdateResult } from './checkForUpdate';
 export { compareVersions, parseVersion } from './compareVersions';
 export { installUpdate, InstallUpdateError } from './installUpdate';
 export type { InstallErrorCode, InstallOutcome, UpdaterApi } from './installUpdate';
+export { CHECK_EVERY_MS, checkDue } from './updateSchedule';

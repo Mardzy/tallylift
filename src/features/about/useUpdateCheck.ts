@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { recordUpdateResult } from '../../shared/updates';
 import { APP_VERSION } from '../../shared/version';
 import { checkForUpdate, UpdateCheckError, type UpdateErrorCode, type UpdateResult } from '../../../lib/releases';
 
@@ -16,7 +17,11 @@ export interface UpdateCheck {
 export function useUpdateCheck(): UpdateCheck {
   const query = useQuery({
     queryKey: ['update-check'],
-    queryFn: () => checkForUpdate(APP_VERSION),
+    queryFn: () =>
+      checkForUpdate(APP_VERSION).then(result => {
+        recordUpdateResult(result);
+        return result;
+      }),
     enabled: false,
     retry: false,
     gcTime: 0,

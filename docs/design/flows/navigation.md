@@ -74,9 +74,9 @@ on width (`#/more` to `#/profile` from 1024 px) lives in the shell and replaces 
 - The shell computes Back from the route's `parent` (`src/app/shell/navModel.ts`, `backFor`) and hides it on a
   destination and, from 1024 px, on a sidebar item. A screen rebuilt on `TitleBar` sets `titled: true` on its route and
   shows Back from `RouteContext.back`.
-- Every other screen is still legacy: the shell draws a Back bar (an icon button named "Back") above it, so Back works
-  and looks the same everywhere. The bar goes away per route as its feature moves to `TitleBar`; a legacy screen must
-  not draw its own link to the parent beside it.
+- A route without `titled` gets a Back bar from the shell (an icon button named "Back") above its screen, so Back works
+  and looks the same everywhere; such a screen must not draw its own link to the parent beside it. Every route is
+  titled today.
 - The sidebar groups (*You*, *Training*, *App*) are labelled lists, not headings, so the page's own `h1` stays the
   first heading of the document. At 1024 px and up `#/more` paints nothing while it redirects to `#/profile`.
 - GitHub sync (only while connected) opens its own screen, `#/more/sync`, with a count on its row while a file needs a
