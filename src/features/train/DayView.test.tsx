@@ -12,6 +12,7 @@ import { storeSource } from '../../data/source';
 import { useSettingsStore } from '../../shared/settings';
 import { stubNoAnimation } from '../../ui/noAnimation';
 import { DayView } from './DayView';
+import { useTrainProgressStore } from '../../shared/storage/useTrainProgressStore';
 
 vi.mock('../../toast', () => ({ showToast: vi.fn() }));
 stubNoAnimation();
@@ -24,6 +25,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  useTrainProgressStore.setState({ days: {} });
 });
 
 function show(day: string) {

@@ -9,7 +9,6 @@ import { useNavStyles } from './useNavStyles.styles';
 export function NavRail({ className }: { className?: string }) {
   const tab = useShellContext(s => s.tab);
   const leftHanded = useShellContext(s => s.leftHanded);
-  const onTrain = useShellContext(s => s.onTrain);
   const classes = useNavStyles({ mirrored: leftHanded, className });
   return (
     <nav aria-label={strings.navLabel} className={classes.rail}>
@@ -21,7 +20,6 @@ export function NavRail({ className }: { className?: string }) {
           glyph={<DestinationGlyph tab={d.tab} />}
           layout="rail"
           current={tab === d.tab}
-          {...(d.tab === 'today' ? { onClick: onTrain } : {})}
         />
       ))}
     </nav>
