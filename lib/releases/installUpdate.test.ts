@@ -27,6 +27,21 @@ describe('installUpdate', () => {
     expect(relaunch).not.toHaveBeenCalled();
   });
 
+  it('treats a plain string rejection with the release-not-found text as none', async () => {
+    const check = () => Promise.reject('Could not fetch a valid release JSON from the remote');
+    expect(await installUpdate({ check, relaunch: vi.fn() })).toBe('none');
+  });
+
+  it.each(['Could not fetch the release', 'invalid JSON in response', 'signature verification failed'])(
+    'does not treat "%s" as a missing manifest',
+    async message => {
+      const check = async () => {
+        throw new Error(message);
+      };
+      await expect(installUpdate({ check, relaunch: vi.fn() })).rejects.toMatchObject({ code: 'failed' });
+    },
+  );
+
   it('reports offline, and does not restart', async () => {
     const relaunch = vi.fn().mockResolvedValue(undefined);
     const check = async () => {
