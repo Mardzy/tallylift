@@ -1,10 +1,14 @@
 import { expect, userEvent, waitFor } from 'storybook/test';
 import type { Step } from './steps';
 
-/** Train's flow on the sample data (Sam, Pull A, 2026-12-11), as steps for `Flows/Train`. Lives here, not in `src`, because Code rule 5 keeps `await` out of `src` files that are not state hooks. */
+/** The exercise list. */
 const exercises = (canvasElement: HTMLElement) => canvasElement.querySelector('ol[aria-label=Exercises]')!;
 const setRow = (canvasElement: HTMLElement, n: number) => canvasElement.querySelectorAll('table tbody tr')[n - 1];
 
+/**
+ * Train's flow on the sample data (Sam, Pull A, 2026-12-11), as steps for `Flows/Train`. They live here, not in `src`,
+ * because Code rule 5 keeps `await` out of `src` files that are not state hooks.
+ */
 export const trainSteps: Step[] = [
   {
     name: 'start today’s session',

@@ -4,8 +4,9 @@ import { SETTINGS_KEY, setSettings } from '../../src/shared/settings';
 
 /**
  * Put the browser demo back to the bundled sample data (athlete Sam): forget every saved key the app wrote, except the
- * theme and hand settings the toolbar controls, pin kg, then open the demo folder with the disclaimer agreed. The demo store
- * starts from the bundled sample data when it finds no saved files.
+ * settings, which keep the theme and hand the toolbar controls but are set to kg (the sample's targets are in kg),
+ * then open the demo folder with the disclaimer agreed. The demo store starts from the bundled sample data when it
+ * finds no saved files.
  */
 export function seedSampleData(): void {
   for (const key of Object.keys(localStorage)) {
