@@ -1,6 +1,6 @@
 // node scripts/gen-notices.ts: write src/features/about/licences/notices.json from the installed production
 // dependencies (`pnpm licenses`). Run it after `pnpm install` whenever dependencies change; a unit test checks that
-// every direct dependency is in the file. Licence texts are copied from each package, never written by hand.
+// every direct dependency is in the file. Licence texts are copied byte for byte (trimmed) from each package's licence file, never written by hand.
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -17,36 +17,12 @@ interface ListedPackage {
 
 const FILE = /^(licen[sc]e|copying|notice)(\.(md|txt))?$/i;
 
-/** Drop the indent a file's lines share (after its title line), so a text indented under its title reads flush left. */
-export function dedent(text: string): string {
-  const lines = text.split('\n');
-  const indents = lines
-    .slice(1)
-    .filter(line => line.trim() !== '')
-    .map(line => line.length - line.trimStart().length);
-  const common = indents.length === 0 ? 0 : Math.min(...indents);
-  return lines
-    .map((line, i) => (i === 0 ? line : line.slice(Math.min(common, line.length - line.trimStart().length)).trimEnd()))
-    .join('\n');
-}
-
-/** Join a paragraph's hard-wrapped lines into one, so the text wraps to the screen. Indented lines (lists) stay apart. */
-export function reflow(text: string): string {
-  return text
-    .split('\n\n')
-    .map(paragraph => {
-      const lines = paragraph.split('\n');
-      return lines.some(line => line.startsWith(' ')) ? paragraph : lines.join(' ');
-    })
-    .join('\n\n');
-}
-
 function licenceText(dir: string): string {
   const files = readdirSync(dir)
     .filter(name => FILE.test(name))
     .sort();
   return files
-    .map(name => reflow(dedent(readFileSync(join(dir, name), 'utf8').replaceAll('\r\n', '\n').trim())))
+    .map(name => readFileSync(join(dir, name), 'utf8').replaceAll('\r\n', '\n').trim())
     .join('\n\n')
     .trim();
 }
@@ -57,16 +33,19 @@ export function buildNotices(listed: Record<string, ListedPackage[]>): Notices {
   const withoutFile: MissingNotice[] = [];
   for (const [licence, packages] of Object.entries(listed)) {
     for (const pkg of packages) {
-      const version = pkg.versions[0] ?? '';
-      const text = pkg.paths[0] ? licenceText(pkg.paths[0]) : '';
-      if (text === '') {
-        withoutFile.push({ name: pkg.name, version, licence, homepage: pkg.homepage ?? '' });
-        continue;
-      }
-      const group = byText.get(text) ?? { licence, text, packages: [] };
-      if (!group.licence.split(', ').includes(licence)) group.licence += `, ${licence}`;
-      group.packages.push({ name: pkg.name, version });
-      byText.set(text, group);
+      // One entry per installed version, so a package present twice is listed twice.
+      pkg.paths.forEach((path, i) => {
+        const version = pkg.versions[i] ?? pkg.versions[0] ?? '';
+        const text = licenceText(path);
+        if (text === '') {
+          withoutFile.push({ name: pkg.name, version, licence, homepage: pkg.homepage ?? '' });
+          return;
+        }
+        const group = byText.get(text) ?? { licence, text, packages: [] };
+        if (!group.licence.split(', ').includes(licence)) group.licence += `, ${licence}`;
+        group.packages.push({ name: pkg.name, version });
+        byText.set(text, group);
+      });
     }
   }
   const byName = (a: NoticePackage, b: NoticePackage) => a.name.localeCompare(b.name);

@@ -1,6 +1,7 @@
+import * as React from 'react';
 import type { Route } from '../../routes';
 import { AboutScreen } from './AboutScreen';
-import { LicencesScreen } from './licences/LicencesScreen';
+const LicencesScreen = React.lazy(() => import('./licences/LicencesScreen').then(m => ({ default: m.LicencesScreen })));
 
 /** About, under More. Back goes up to More, except from 1024 px, where About is a sidebar item. */
 export const routes: Route[] = [
@@ -16,6 +17,10 @@ export const routes: Route[] = [
     tab: 'more',
     titled: true,
     parent: () => '#/more/about',
-    render: () => <LicencesScreen back="#/more/about" />,
+    render: () => (
+      <React.Suspense fallback={null}>
+        <LicencesScreen back="#/more/about" />
+      </React.Suspense>
+    ),
   },
 ];

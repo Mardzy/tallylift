@@ -230,6 +230,7 @@ export const SHOTS: Shot[] = [
   },
   { name: 'more', key: true, tag: '@shell', open: go('more'), skipFrom: 1024 },
   { name: 'about', key: true, tag: '@shell', open: go('more/about') },
+  { name: 'about-licences', tag: '@shell', open: go('more/about/licences') },
   {
     name: 'crash',
     key: true,

@@ -1,7 +1,8 @@
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { buildNotices, dedent, reflow } from '../../../../scripts/gen-notices.ts';
+import { buildNotices } from '../../../../scripts/gen-notices.ts';
 import { notices } from './notices';
 
 const pkg = JSON.parse(readFileSync(resolve(import.meta.dirname, '../../../../package.json'), 'utf8')) as {
@@ -39,22 +40,33 @@ describe('buildNotices', () => {
     expect(result.notices[0]?.packages.map(p => p.name)).toEqual(['a', 'b']);
     expect(result.withoutFile.map(p => p.name)).toEqual(['nofile']);
   });
+
+  it('lists a package installed in two versions once for each', () => {
+    const dir = resolve(import.meta.dirname, '../../../..');
+    const result = buildNotices({
+      MIT: [{ name: 'twice', versions: ['1.0.0', '2.0.0'], paths: [dir, dir], license: 'MIT' }],
+    });
+    expect(result.notices[0]?.packages).toEqual([
+      { name: 'twice', version: '1.0.0' },
+      { name: 'twice', version: '2.0.0' },
+    ]);
+  });
 });
 
-describe('dedent', () => {
-  it('removes the indent the lines after the title share, and keeps deeper indents', () => {
-    expect(dedent('MIT License\n\n    Copyright (c) A\n\n    Permission\n      nested  ')).toBe(
-      'MIT License\n\nCopyright (c) A\n\nPermission\n  nested',
-    );
-  });
-
-  it('leaves a one-line text alone', () => {
-    expect(dedent('Unlicense')).toBe('Unlicense');
-  });
-});
-
-describe('reflow', () => {
-  it('joins hard-wrapped lines within a paragraph and keeps paragraphs and indented lists', () => {
-    expect(reflow('one\ntwo\n\nthree\n\n(a) x\n  (b) y')).toBe('one two\n\nthree\n\n(a) x\n  (b) y');
-  });
+describe('freshness', () => {
+  it('lists exactly the installed production packages and versions (run node scripts/gen-notices.ts)', () => {
+    const json = execFileSync('pnpm', ['licenses', 'list', '--prod', '--json'], {
+      cwd: resolve(import.meta.dirname, '../../../..'),
+      encoding: 'utf8',
+      maxBuffer: 64 * 1024 * 1024,
+    });
+    const installed = Object.values(JSON.parse(json) as Record<string, { name: string; versions: string[] }[]>)
+      .flat()
+      .flatMap(p => p.versions.map(v => `${p.name}@${v}`))
+      .sort();
+    const listed = [...notices.notices.flatMap(n => n.packages), ...notices.withoutFile]
+      .map(p => `${p.name}@${p.version}`)
+      .sort();
+    expect(listed).toEqual(installed);
+  }, 60_000);
 });
