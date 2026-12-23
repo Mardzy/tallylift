@@ -17,6 +17,7 @@ let depth = 0;
 let baseHref = '';
 /** Set while a `history.go` of ours is in flight, so its popstate is not taken for a Back. */
 let undoing = false;
+let undoTimer: ReturnType<typeof setTimeout> | null = null;
 let reconcileTimer: ReturnType<typeof setTimeout> | null = null;
 let listening = false;
 
@@ -37,38 +38,57 @@ const abandon = () => {
 
 function undo(count: number) {
   undoing = true;
-  setTimeout(() => (undoing = false), UNDO_TIMEOUT_MS);
+  if (undoTimer !== null) clearTimeout(undoTimer);
+  undoTimer = setTimeout(finishUndo, UNDO_TIMEOUT_MS);
   history.go(-count);
+}
+
+/** Pushes the layers of overlays that opened while an undo was still in flight: pushing earlier would be undone. */
+function pushMissing() {
+  while (depth < stack.length) {
+    if (depth === 0) baseHref = location.href;
+    depth += 1;
+    const state: unknown = history.state;
+    history.pushState({ ...(state && typeof state === 'object' ? state : {}), [MARK]: depth }, '');
+  }
+}
+
+function finishUndo() {
+  undoing = false;
+  if (undoTimer !== null) clearTimeout(undoTimer);
+  undoTimer = null;
+  pushMissing();
+  if (depth > stack.length) scheduleReconcile();
 }
 
 function onPopState() {
   if (undoing) {
-    undoing = false;
+    finishUndo();
     return;
   }
-  if (depth === 0) {
-    // A layer left behind (Forward onto a closed overlay, or Back from a page reached through a link in one): skip it.
-    if (markOf() > 0) undo(markOf());
-    return;
-  }
+  // Without layers there is nothing to do. A layer left behind (Back from a page reached through a link inside an
+  // overlay, or Forward onto a closed one) is the page as it was: it is not skipped, because the unsaved-changes
+  // guard may be undoing a move at the same moment.
+  if (depth === 0) return;
   if (location.href !== baseHref) {
     abandon();
     return;
   }
   const mark = markOf();
-  if (mark > depth) {
-    // Forward onto a layer that was already closed: nothing to show, so step back over it.
-    undo(mark - depth);
-    return;
-  }
+  if (mark >= depth) return;
   // The layers above `mark` are gone from history. Close the overlays that owned them, top first.
   depth = mark;
   while (stack.length > depth) stack.pop()?.close();
 }
 
+function scheduleReconcile() {
+  reconcileTimer ??= setTimeout(reconcile, 0);
+}
+
 /** Removes the layers no overlay owns any more, once, after every overlay that closes in this task has said so. */
 function reconcile() {
   reconcileTimer = null;
+  if (undoing) return; // finishUndo looks again
   const extra = depth - stack.length;
   if (extra <= 0) return;
   if (!onOurEntry()) {
@@ -80,24 +100,22 @@ function reconcile() {
 }
 
 function add(close: () => void): Entry {
-  if (depth > 0 && !onOurEntry()) abandon();
-  if (depth === 0) baseHref = location.href;
-  depth += 1;
-  const state: unknown = history.state;
-  history.pushState({ ...(state && typeof state === 'object' ? state : {}), [MARK]: depth }, '');
+  if (depth > 0 && !undoing && !onOurEntry()) abandon();
   const entry = { close };
   stack.push(entry);
   if (!listening) {
     listening = true;
     window.addEventListener('popstate', onPopState);
   }
+  // While an undo is in flight the layer is pushed once it lands (pushMissing).
+  if (!undoing) pushMissing();
   return entry;
 }
 
 function release(entry: Entry) {
   const at = stack.indexOf(entry);
   if (at >= 0) stack.splice(at, 1);
-  reconcileTimer ??= setTimeout(reconcile, 0);
+  scheduleReconcile();
 }
 
 /**
@@ -105,7 +123,7 @@ function release(entry: Entry) {
  * While `active`, the overlay owns one layer of history on top of the page: Back removes the top layer and closes the
  * overlay that is on top. Closing an overlay another way removes a layer again, so overlays that close together or
  * hand over to each other leave nothing behind. A link followed from inside an overlay leaves its layer in history, so
- * Back from the new page returns to the old one first.
+ * Back from the new page returns to the old one first (one extra press, on purpose: see `onPopState`).
  */
 export function useBackToClose(active: boolean, onClose: () => void) {
   const closeRef = React.useRef(onClose);

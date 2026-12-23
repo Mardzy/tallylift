@@ -517,6 +517,31 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     expect(page.url()).toBe(url);
   });
 
+  test('T24c Back right after closing and reopening Pick a day still closes it; Back from a day opened through its link returns to Train', async ({
+    page,
+  }) => {
+    const url = page.url();
+    const pick = page.getByRole('button', { name: 'Pick a day' });
+    await pick.click();
+    await expect(sheet(page, 'Pick a day')).toBeVisible();
+    // No waiting between closing and reopening: the history undo of the first is still on its way.
+    await page.keyboard.press('Escape');
+    await pick.click();
+    await expect(sheet(page, 'Pick a day')).toBeVisible();
+    await page.goBack();
+    await expect(sheet(page, 'Pick a day')).toBeHidden();
+    expect(page.url()).toBe(url);
+
+    await page.clock.setFixedTime(new Date('2026-12-11T10:00:00')); // the sample data's week
+    await page.reload();
+    await pick.click();
+    await sheet(page, 'Pick a day').getByRole('link', { name: 'Tue 8, logged' }).click();
+    await expect(page).toHaveURL(/#\/history\/2026-12-08$/);
+    await page.goBack();
+    await expect(sheet(page, 'Pick a day')).toBeHidden();
+    await expect(pick).toBeVisible();
+  });
+
   test('T25 Overview lists every exercise and the rules, and Back returns to Train', async ({ page }) => {
     await page.getByRole('button', { name: 'More actions' }).click();
     await page.getByRole('menuitem', { name: 'Overview' }).click();

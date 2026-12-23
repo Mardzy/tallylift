@@ -1,4 +1,5 @@
 import { act, cleanup, render, waitFor } from '@testing-library/react';
+import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { layers, layersAre } from './layers';
 import { useBackToClose } from './useBackToClose';
@@ -96,21 +97,46 @@ describe('useBackToClose', () => {
     await layersAre(0);
   });
 
-  it('steps back over a layer that Forward brings back', async () => {
+  it('keeps its layer when it reopens right after closing, while the undo is still on its way', async () => {
     const onClose = vi.fn();
     const { rerender } = render(<Overlay open onClose={onClose} />);
     rerender(<Overlay open={false} onClose={onClose} />);
+    // Past the task that starts the undo, before its popstate.
+    await act(async () => new Promise(resolve => setTimeout(resolve, 1)));
+    rerender(<Overlay open onClose={onClose} />);
+    await layersAre(1);
+    await back();
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
     await layersAre(0);
-    const pops = vi.fn();
-    window.addEventListener('popstate', pops);
+  });
+
+  it('keeps exactly one layer under StrictMode, and Back closes once', async () => {
+    const onClose = vi.fn();
+    render(
+      <React.StrictMode>
+        <Overlay open onClose={onClose} />
+      </React.StrictMode>,
+    );
+    await layersAre(1);
+    await back();
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    await layersAre(0);
+  });
+
+  it('forgets its layers when a Back lands on another page, and does not close the overlay', async () => {
+    location.hash = '#/p';
+    await waitFor(() => expect(location.hash).toBe('#/p'));
+    history.replaceState(null, ''); // jsdom keeps the old state on a hash change, browsers do not
+    const onClose = vi.fn();
+    const { rerender } = render(<Overlay open onClose={onClose} />);
+    await layersAre(1);
     await act(async () => {
-      history.forward();
+      history.go(-2); // past the page the layer sits on
     });
-    // One popstate for the Forward, one for stepping back over the layer.
-    await waitFor(() => expect(pops).toHaveBeenCalledTimes(2));
-    window.removeEventListener('popstate', pops);
-    await layersAre(0);
+    await waitFor(() => expect(location.hash).toBe(''));
     expect(onClose).not.toHaveBeenCalled();
+    rerender(<Overlay open={false} onClose={onClose} />);
+    await layersAre(0);
   });
 
   it('does not undo a move made after the overlay opened', async () => {
