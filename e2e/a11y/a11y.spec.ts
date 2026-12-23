@@ -57,6 +57,9 @@ for (const [mode, settings] of Object.entries(MODES)) {
   test.describe(mode, () => {
     test.beforeEach(async ({ page }) => {
       await page.clock.setFixedTime(NOW);
+      // The app drops its fades and slides for this setting, so no scan catches a half-faded control (the AI button fades
+      // while it yields to a screen, and a half-faded label failed contrast on a slow runner).
+      await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.addInitScript(s => localStorage.setItem('tallylift.settings', JSON.stringify(s)), settings);
     });
 
