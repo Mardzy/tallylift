@@ -95,7 +95,20 @@ export function useShellState(): ShellState {
       revision,
       github: isGitHubDir(dir),
     };
-  }, [route.entry, route.params, store, dir, source, revision, bump, changeFolder, sampleData, resetSampleData, exportData, back]);
+  }, [
+    route.entry,
+    route.params,
+    store,
+    dir,
+    source,
+    revision,
+    bump,
+    changeFolder,
+    sampleData,
+    resetSampleData,
+    exportData,
+    back,
+  ]);
   const leaving = leavesMore(route.route, layout);
   return {
     layout,

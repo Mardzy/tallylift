@@ -45,7 +45,13 @@ export interface SettingsState extends Settings {
 }
 
 /** Theme, units and left-handed mode (saved on the device), and the data folder actions, each behind a confirm. */
-export function useSettingsState({ dir, sampleData, changeFolder, resetSampleData, exportData }: SettingsOptions): SettingsState {
+export function useSettingsState({
+  dir,
+  sampleData,
+  changeFolder,
+  resetSampleData,
+  exportData,
+}: SettingsOptions): SettingsState {
   const settings = useSettings();
   const [pending, setPending] = React.useState<SettingsAsk | null>(null);
   const [failure, setFailure] = React.useState<string | null>(null);

@@ -114,7 +114,7 @@ export const strings = {
     stopSampleTitle: 'Stop using sample data?',
     stopSampleText: 'Opens the welcome screen, where you can build your own split or start empty.',
     exportRow: 'Export my data',
-    exportHint: 'Saves every file of your data folder as one zip, a backup you can open on any computer.',
+    exportHint: 'Saves all your files as one zip, a backup you can open on any computer.',
     exported: ({ name }: { name: string }) => `Saved ${name}`,
     exportSkipped: ({ files }: { files: string }) => `Left out of the zip: ${files}`,
     exportFailed: ({ message }: { message: string }) => `Not exported: ${message}`,
