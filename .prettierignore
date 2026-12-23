@@ -32,10 +32,8 @@ lib/store/fs-store.ts
 lib/store/memory-fs.ts
 lib/units.ts
 playwright.config.ts
-src/ConfirmDialog.tsx
 src/FirstRun.tsx
 src/HistoryScreen.tsx
-src/Loaded.tsx
 src/LogSet.tsx
 src/OneOff.tsx
 src/Page.tsx
@@ -45,7 +43,6 @@ src/Workout.tsx
 src/components/Analysis.tsx
 src/components/ExerciseRow.tsx
 src/components/Header.tsx
-src/components/IconButton.tsx
 src/components/PhoneSession.tsx
 src/components/Proposals.tsx
 src/components/ReviewLifts.tsx
