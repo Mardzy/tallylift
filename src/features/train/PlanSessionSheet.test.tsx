@@ -34,7 +34,7 @@ function Sheet() {
     sheet: 'plan',
     store,
     split,
-    units: 'kg',
+    units: 'metric',
     closeSheet,
     onSheetChange: closeSheet,
     reset,

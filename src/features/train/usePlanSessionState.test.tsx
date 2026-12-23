@@ -22,7 +22,7 @@ function setup() {
   const onClose = vi.fn();
   const onDone = vi.fn();
   const r = renderHook(
-    () => usePlanSessionState({ store, info: useSplitInfoState(store), units: 'kg', onClose, onDone }),
+    () => usePlanSessionState({ store, info: useSplitInfoState(store), units: 'metric', onClose, onDone }),
     {
       wrapper: queryWrapper(),
     },
