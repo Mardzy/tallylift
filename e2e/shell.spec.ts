@@ -332,6 +332,17 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       expect((await box(nav(page))).x).toBe(0);
     });
 
+    test('1280 x 800: sidebar links keep 12 px of inline padding, whatever the stylesheet order', async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 800 });
+      const link = nav(page).getByRole('link', { name: 'Train' });
+      await expect(link).toBeVisible();
+      const padding = await link.evaluate(el => {
+        const { paddingInlineStart, paddingInlineEnd } = getComputedStyle(el);
+        return { start: paddingInlineStart, end: paddingInlineEnd };
+      });
+      expect(padding).toEqual({ start: '12px', end: '12px' });
+    });
+
     for (const [size, viewport] of [
       ['bar', { width: 360, height: 740 }],
       ['rail', { width: 820, height: 1180 }],
