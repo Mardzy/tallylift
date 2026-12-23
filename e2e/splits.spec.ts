@@ -167,14 +167,15 @@ test.describe('Splits and rotation', { tag: '@splits' }, () => {
       await page.setViewportSize({ width: 1280, height: 800 });
       await page.goto('/#/splits/Pull%20A');
       const list = page.getByRole('link', { name: 'Push A', exact: true });
-      const picked = page.getByRole('heading', { level: 1, name: 'Pull A' });
+      const picked = page.getByRole('heading', { level: 2, name: 'Pull A' });
       await expect(list).toBeVisible();
       await expect(picked).toBeVisible();
       const [a, b] = [await list.boundingBox(), await picked.boundingBox()];
       expect(a!.x + a!.width).toBeLessThanOrEqual(b!.x); // the list is left of the session
       await list.click();
-      await expect(page.getByRole('heading', { level: 1, name: 'Push A' })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 2, name: 'Push A' })).toBeVisible();
       await expect(page.getByRole('link', { name: 'Push A', exact: true })).toBeVisible(); // the list stays
+      await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1); // one h1 per page
     });
 
     test('the slot form: every button is 48px tall and the action row keeps 12px between its buttons', async ({
@@ -196,6 +197,11 @@ test.describe('Splits and rotation', { tag: '@splits' }, () => {
           ? Math.max(cancel!.y, save!.y) - Math.min(cancel!.y, save!.y) - Math.min(cancel!.height, save!.height)
           : Math.abs(cancel!.x - save!.x) - (cancel!.x < save!.x ? cancel!.width : save!.width);
       expect(Math.round(gap)).toBe(12);
+      // 20 px before the action row, and the fields are 48 px tall like the buttons.
+      const before = await page.locator('.tl-ActionRow').evaluate(el => getComputedStyle(el).paddingTop);
+      expect(before).toBe('20px');
+      for (const f of await page.locator('.fui-Input, .fui-Dropdown__button').all())
+        expect((await f.boundingBox())!.height).toBeGreaterThanOrEqual(48);
     });
   });
 

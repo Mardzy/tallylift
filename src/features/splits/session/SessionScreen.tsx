@@ -33,6 +33,7 @@ export function SessionScreen({ embedded = false }: { embedded?: boolean }) {
     <Root>
       <TitleBar
         title={session?.name ?? strings.notFound}
+        level={embedded ? 'h2' : 'h1'}
         mirrored={mirrored}
         {...backProps}
         {...(add && { actions: [add] as [React.ReactNode] })}
