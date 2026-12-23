@@ -1,5 +1,6 @@
 import { moveSession, parseProgram, type Program, type ProgramSession, type Slot } from '../../../lib/program';
 import type { ExerciseNames } from '../../../lib/types';
+import { dataKeys } from '../../data/hooks';
 
 /** What the Splits screens read: the active split, the exercise names and the saved splits. */
 export interface SplitsData {
@@ -10,7 +11,7 @@ export interface SplitsData {
 }
 
 /** Under `data`, so a sync, the window regaining focus and a legacy write all read it again. */
-export const splitsKey = ['data', 'splits'] as const;
+export const splitsKey = dataKeys.splits();
 
 /** One saved split: its file and what it holds. */
 export interface SavedSplit {

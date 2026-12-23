@@ -4,7 +4,7 @@ import { handleApiRequest, readData, reviewPage, sessionIndex } from "../lib/api
 import { removeExerciseRow, upsertExerciseRow, validateExercise } from "../lib/exercise-edit.ts";
 import { moveSession, parseProgram, setRotation, setSession, setSplitInfo, validateSession, validateSlot } from "../lib/program.ts";
 import { planNext, dueIndex, rotationList } from "../lib/active.ts";
-import { STARTER, TEMPLATES, applyPlanToProgram, coverageNotes, customPlan, exampleFor, examplePlan, formatReps, parseReps, planToLog, planToProgram, roundSets, planIssueText, validatePlan } from "../lib/templates.ts";
+import { STARTER, TEMPLATES, applyPlanToProgram, coverageNotes, customPlan, exampleFor, examplePlan, formatReps, parseReps, planToLog, planToProgram, roundSets, validatePlan } from "../lib/templates.ts";
 import { ageOn, dmyToIso, isoToDmy } from "../lib/dates.ts";
 import { formatHeight, parseImperialHeight, fromKg, splitInches, toKg, showLoad, storeLoad, showSet } from "../lib/units.ts";
 import { validateMeasurement, parseProfile, setProfile, validateProfileFields, validateWeight } from "../lib/profile.ts";
@@ -506,16 +506,16 @@ describe("flexible split building", () => {
   test("a custom split starts empty and must be filled in before it is valid", () => {
     const plan = customPlan(["Day 1", "Day 2"]);
     expect(plan.rotation).toEqual(["Day 1", "Day 2"]);
-    expect(validatePlan(plan).map(planIssueText)).toEqual(["Day 1 has no exercises yet", "Day 2 has no exercises yet"]);
+    expect(validatePlan(plan).map((i) => i.code)).toEqual(["session-empty", "session-empty"]);
     plan.sessions.forEach((s) => s.slots.push({ exercise: "Leg Press", sets: 3, reps: [8, 12], kg: 60 }));
     expect(validatePlan(plan)).toEqual([]);
     plan.sessions[1]!.name = "day 1";
-    expect(validatePlan(plan).map(planIssueText).join()).toMatch(/Two sessions are called/);
+    expect(validatePlan(plan).map((i) => i.code)).toContain("session-name-duplicate");
     plan.sessions[1]!.name = "";
-    expect(validatePlan(plan).map(planIssueText).join()).toMatch(/needs a name/);
+    expect(validatePlan(plan).map((i) => i.code)).toContain("session-name-missing");
     plan.sessions[1]!.name = "Day 2";
     plan.sessions[0]!.slots[0]!.sets = 0;
-    expect(validatePlan(plan).map(planIssueText).join()).toMatch(/sets must be 1 to 10/);
+    expect(validatePlan(plan).map((i) => i.code)).toContain("sets-out-of-range");
   });
   test("reps text", () => {
     expect(parseReps("8-12")).toEqual([8, 12]);
