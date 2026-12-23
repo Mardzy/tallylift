@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   applyEvent,
   appendText,
+  failUnsettled,
   markUndone,
   markUndoError,
   setProposalState,
@@ -130,5 +131,33 @@ describe('undo outcomes on the line', () => {
     const done = markUndone(line(), 'a1');
     expect(markUndone(done, 'a1', true)[0]).not.toHaveProperty('already');
     expect(markUndoError(done, 'a1', 'failed')[0]).not.toHaveProperty('undoError');
+  });
+});
+
+describe('failUnsettled', () => {
+  const waiting = applyEvent([], { type: 'proposal', id: 'p1', reason: 'write_cap' }, 'k1');
+
+  it('marks the card failed', () => {
+    const failed = failUnsettled(waiting, 'p1')[0];
+    expect(failed).toMatchObject({ state: 'failed' });
+    expect(failed).not.toHaveProperty('partial');
+  });
+
+  it('marks it partial when the Apply could not take back all it wrote (#180)', () => {
+    const items = applyEvent(waiting, { type: 'failed', tool: 'proposal', code: 'partial_write' }, 'k2');
+    expect(failUnsettled(items, 'p1')[0]).toMatchObject({ state: 'failed', partial: true });
+  });
+
+  it("does not take another card's earlier partial_write for this Apply's own failure", () => {
+    const two = applyEvent(waiting, { type: 'proposal', id: 'p2', reason: 'write_cap' }, 'k2');
+    // p1's Apply ended partial; later p2's Apply failed cleanly. `from` is the transcript length when p2's began.
+    const afterP1 = applyEvent(two, { type: 'failed', tool: 'proposal', code: 'partial_write' }, 'k3');
+    const settled = failUnsettled(afterP1, 'p1');
+    const afterP2 = applyEvent(settled, { type: 'failed', tool: 'proposal', code: 'crashed' }, 'k4');
+    const result = failUnsettled(afterP2, 'p2', settled.length);
+    expect(result.find(i => i.kind === 'proposal' && i.proposal === 'p1')).toMatchObject({ partial: true });
+    const second = result.find(i => i.kind === 'proposal' && i.proposal === 'p2');
+    expect(second).toMatchObject({ state: 'failed' });
+    expect(second).not.toHaveProperty('partial');
   });
 });

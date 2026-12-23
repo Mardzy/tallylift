@@ -1,5 +1,6 @@
-import { Body1, Field, Input, MessageBar, MessageBarBody } from '@fluentui/react-components';
+import { Body1, MessageBar, MessageBarBody } from '@fluentui/react-components';
 import { ExternalLink } from '../../shared/external-link';
+import { TextField } from '../../shared/forms';
 import { ActionRow, Button } from '../../ui';
 import { strings } from './strings';
 import type { GitHubSetupState } from './useGitHubSetupState';
@@ -14,27 +15,20 @@ export function SetupForm({ state }: { state: GitHubSetupState }) {
   return (
     <form className={classes.root} noValidate onSubmit={state.submit}>
       <Body1>{text.lead}</Body1>
-      <Field label={text.repository}>
-        <Input
-          placeholder={text.repositoryPlaceholder}
-          autoCapitalize="off"
-          autoCorrect="off"
-          spellCheck={false}
-          value={state.repo}
-          onChange={state.changeRepo}
-        />
-      </Field>
-      <Field label={text.branch}>
-        <Input
-          autoCapitalize="off"
-          autoCorrect="off"
-          spellCheck={false}
-          value={state.branch}
-          onChange={state.changeBranch}
-        />
-      </Field>
-      <Field
+      <TextField
+        control={state.control}
+        name="repo"
+        label={text.repository}
+        placeholder={text.repositoryPlaceholder}
+        literal
+      />
+      <TextField control={state.control} name="branch" label={text.branch} literal />
+      <TextField
+        control={state.control}
+        name="token"
         label={text.token}
+        type="password"
+        autoComplete="off"
         hint={
           <>
             {text.tokenHintBefore}
@@ -42,9 +36,7 @@ export function SetupForm({ state }: { state: GitHubSetupState }) {
             {text.tokenHintAfter}
           </>
         }
-      >
-        <Input type="password" autoComplete="off" value={state.token} onChange={state.changeToken} />
-      </Field>
+      />
       {state.error && (
         <MessageBar intent="error" role="alert">
           <MessageBarBody>{state.error}</MessageBarBody>

@@ -2,12 +2,19 @@ import { describe, expect, it } from 'vitest';
 import { parseProgram, type ProgramSession } from '../../../lib/program';
 import {
   applySessionOrder,
+  copyName,
   exerciseCount,
   exerciseLine,
+  firstLine,
+  flatSlots,
   moved,
   rotationChain,
   sameList,
   savedName,
+  slotParts,
+  swapSlots,
+  withSlotAt,
+  withoutSlot,
 } from './splitsModel';
 
 const MD = `# Program: Mine
@@ -71,5 +78,45 @@ describe('splitsModel', () => {
   it('names a saved split by its title, else its file', () => {
     expect(savedName({ file: 'x.md', program: parseProgram(MD) })).toBe('Mine');
     expect(savedName({ file: 'x.md', program: { ...parseProgram(MD), title: '' } })).toBe('x.md');
+  });
+
+  it('lists the slots of a session as one ordered list', () => {
+    const flat = flatSlots(sessions[0] as ProgramSession);
+    expect(flat.map(f => [f.si, f.ki, f.slot.exercise])).toEqual([
+      [0, 0, 'Cable Curl'],
+      [0, 1, 'Squat'],
+    ]);
+  });
+
+  it('swaps a slot with its neighbour and stops at the ends', () => {
+    const s = sessions[0] as ProgramSession;
+    expect(flatSlots(swapSlots(s, 0, 1)).map(f => f.slot.exercise)).toEqual(['Squat', 'Cable Curl']);
+    expect(swapSlots(s, 0, -1)).toBe(s);
+    expect(swapSlots(s, 1, 1)).toBe(s);
+  });
+
+  it('takes a slot out and puts it back where it was', () => {
+    const s = sessions[0] as ProgramSession;
+    const slot = flatSlots(s)[0]!.slot;
+    const without = withoutSlot(s, 0, 0);
+    expect(flatSlots(without).map(f => f.slot.exercise)).toEqual(['Squat']);
+    expect(withSlotAt(without, 0, 0, slot)).toEqual(s);
+    expect(flatSlots(s)).toHaveLength(2);
+  });
+
+  it('names a copy, counting up while the name is taken', () => {
+    expect(copyName('A', ['A', 'B'])).toBe('A copy');
+    expect(copyName('A', ['A', 'a copy'])).toBe('A copy 2');
+    expect(copyName('A', ['A', 'A copy', 'a copy 2'])).toBe('A copy 3');
+  });
+
+  it('trims the parts of a slot and takes the first line of a text', () => {
+    expect(slotParts({ exercise: 'x', sets: ' 3 x 5 ', rpe: '', notes: ' slow ' })).toEqual({
+      sets: '3 x 5',
+      rpe: '',
+      notes: 'slow',
+    });
+    expect(firstLine('one\ntwo')).toBe('one');
+    expect(firstLine('')).toBe('');
   });
 });

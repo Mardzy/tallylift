@@ -54,6 +54,41 @@ describe('GitHubSetup', () => {
     expect((await screen.findByRole('alert')).textContent).toContain("didn't accept that token");
   });
 
+  it('names a bad repository and a missing token under their fields, and connects nothing', async () => {
+    render(<GitHubSetup onConnected={onConnected} onBack={onBack} />);
+    fill('Repository', 'training');
+    fireEvent.click(screen.getByRole('button', { name: 'Connect' }));
+    await waitFor(() => expect(screen.getAllByRole('alert')).toHaveLength(2));
+    const text = screen.getAllByRole('alert').map(a => a.textContent);
+    expect(text).toEqual(['Enter the repository as owner/name, for example "me/training".', 'Paste a GitHub token.']);
+    expect(github.connect).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(screen.getByLabelText('Repository'));
+  });
+
+  it('keeps the repository and branch boxes plain text for typing exactly, and the token hidden', () => {
+    render(<GitHubSetup onConnected={onConnected} onBack={onBack} />);
+    const repo = screen.getByLabelText('Repository');
+    expect(repo.getAttribute('autocapitalize')).toBe('off');
+    expect(repo.getAttribute('spellcheck')).toBe('false');
+    expect(screen.getByLabelText('Token').getAttribute('type')).toBe('password');
+    expect(screen.getByLabelText('Token').getAttribute('autocomplete')).toBe('off');
+  });
+
+  it('trims the branch and defaults it to main', async () => {
+    render(<GitHubSetup onConnected={onConnected} onBack={onBack} />);
+    fill('Repository', 'me/training');
+    fill('Branch', '  ');
+    fill('Token', ' github_pat_x ');
+    fireEvent.click(screen.getByRole('button', { name: 'Connect' }));
+    await waitFor(() => expect(onConnected).toHaveBeenCalledOnce());
+    expect(github.connect).toHaveBeenCalledWith({
+      owner: 'me',
+      repo: 'training',
+      branch: 'main',
+      token: 'github_pat_x',
+    });
+  });
+
   it('goes back', () => {
     render(<GitHubSetup onConnected={onConnected} onBack={onBack} />);
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));

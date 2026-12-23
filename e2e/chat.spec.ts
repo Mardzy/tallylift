@@ -2,7 +2,7 @@ import { expect, test, type Page, type Route } from '@playwright/test';
 import { mockChat } from './chat-mock';
 import { appHooks, clearErrors, more } from './helpers';
 
-// Silo: the AI coach. This file holds its settings part (#127), its sheet and side panel (#168), its conversation (#174), its action line and Undo (#175), its confirm card (#176), its delete card (#177) and its button (#130).
+// Silo: the AI coach. This file holds its settings part (#127), its sheet and side panel (#168), its conversation (#174), its action line and Undo (#175), its confirm card (#176), its delete card (#177), its session and rotation cards (#179), its batch card (#180) and its button (#130).
 // Run alone with `pnpm e2e --grep @chat`. api.anthropic.com is always mocked: no real call, no real key.
 appHooks();
 
@@ -1044,5 +1044,222 @@ test.describe('AI coach split card', { tag: '@chat' }, () => {
     expect(apply.height).toBeGreaterThanOrEqual(48);
     const card = (await page.getByRole('group').boundingBox())!;
     expect(card.width).toBeLessThanOrEqual(360);
+  });
+});
+
+test.describe('AI coach answer links', { tag: '@chat' }, () => {
+  const ANSWER = 'You benched 80 for 8 that day. [Open Wed 16 Dec](#/results/2026-12-16)';
+
+  test('on a phone a link closes the sheet and opens that day', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.clock.setFixedTime(new Date(`${DAY}T18:00:00`));
+    await mockChat(page, [{ text: ANSWER }]);
+    await openChat(page);
+    await send(page, 'what did I bench on Wednesday');
+    await page.getByRole('log').getByRole('button', { name: 'Open Wed 16 Dec' }).click();
+    await expect(page).toHaveURL(/#\/history\/2026-12-16$/);
+    await expect(page.getByRole('dialog', { name: 'AI coach' })).toBeHidden();
+  });
+
+  test('at 820 px the panel stays open', async ({ page }) => {
+    await page.setViewportSize({ width: 820, height: 900 });
+    await page.clock.setFixedTime(new Date(`${DAY}T18:00:00`));
+    await mockChat(page, [{ text: ANSWER }]);
+    await openChat(page);
+    await send(page, 'what did I bench on Wednesday');
+    await page.getByRole('log').getByRole('button', { name: 'Open Wed 16 Dec' }).click();
+    await expect(page).toHaveURL(/#\/history\/2026-12-16$/);
+    await expect(page.getByRole('log')).toBeVisible();
+  });
+
+  test('a long label wraps inside the sheet at 360 px', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    const label = 'Open the Wednesday session where the bench press went really well and the log notes ran long';
+    await mockChat(page, [{ text: `Here. [${label}](#/results/2026-12-16)` }]);
+    await openChat(page);
+    await send(page, 'where');
+    const button = page.getByRole('log').getByRole('button', { name: `${label}, opens a screen` });
+    await expect(button).toBeVisible();
+    const box = (await button.boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(360);
+    expect(box.height).toBeGreaterThan(48);
+  });
+
+  test('an external link shows only its label', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await mockChat(page, [{ text: 'See [this page](https://example.com).' }]);
+    await openChat(page);
+    await send(page, 'link me');
+    await expect(page.getByRole('log').getByText('See this page.')).toBeVisible();
+    await expect(page.getByRole('log').getByRole('link')).toHaveCount(0);
+    await expect(page.getByRole('log').getByRole('button', { name: 'this page' })).toHaveCount(0);
+  });
+});
+
+// The session diff card and the rotation card (#179).
+/** The active split's program.md as written to the browser demo's files. */
+const programFile = (page: Page) =>
+  page.evaluate(() => {
+    const files = JSON.parse(localStorage.getItem('tallylift.demoFiles') ?? '{}') as Record<string, string>;
+    return Object.entries(files).find(([k]) => k.endsWith('/program.md'))?.[1] ?? '';
+  });
+
+/** Pull A with its first exercise at 3 sets instead of 2 (RPE and notes repeated, so they stay). */
+const SESSION_EDIT = {
+  session: 'Pull A',
+  name: 'Pull A',
+  exercises: [
+    {
+      exercise: 'Underhand Lat Pulldown',
+      sets: 3,
+      reps: { min: 6, max: 10 },
+      rpe: '10',
+      notes: 'Set 3 after 30 s rest',
+    },
+    { exercise: 'Cable Curl', sets: 3, reps: { min: 8, max: 10 }, rpe: '9', notes: 'Flat bar' },
+  ],
+};
+
+test.describe('AI coach session and rotation cards', { tag: '@chat' }, () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.clock.setFixedTime(new Date(`${DAY}T18:00:00`));
+  });
+
+  const askFor = async (page: Page, tool: string, input: object, after: string) => {
+    await mockChat(page, [{ tools: [[tool, input]] }, { text: after }]);
+    await openChat(page);
+    await send(page, 'Change my split');
+  };
+
+  test('a session edit shows its − and + lines, writes nothing until Apply, and Undo reverts it', async ({ page }) => {
+    await askFor(page, 'upsert_session', SESSION_EDIT, 'Changed it.');
+    const card = page.getByRole('group', { name: 'Change Pull A?' });
+    await expect(card).toContainText('Needs your OK');
+    await expect(card.getByRole('listitem')).toHaveText([
+      '−Cable Curl · 2 x 8–10 · RPE 9 · Flat bar',
+      '+Cable Curl · 3 x 8–10 · RPE 9 · Flat bar',
+    ]);
+    // The browser demo saves its files on the first write, so until Apply there is no changed file to find.
+    expect(await programFile(page)).not.toContain('3 x 8–10');
+
+    await card.getByRole('button', { name: 'Apply' }).click();
+    const log = page.getByRole('log');
+    await expect(log.getByText('Changed it.')).toBeVisible();
+    await expect(log.getByRole('status')).toContainText('Changed Pull A');
+    expect(await programFile(page)).toContain('3 x 8–10');
+
+    await log.getByRole('button', { name: /^Undo/ }).click();
+    await expect(log.getByText('Undone')).toBeVisible();
+    expect(await programFile(page)).not.toContain('3 x 8–10');
+    expect(await programFile(page)).toContain('2 x 8–10');
+  });
+
+  test('a rotation change shows the order before and after, and Cancel changes nothing', async ({ page }) => {
+    await askFor(page, 'set_rotation', { sessions: ['Push A', 'Pull A'] }, 'Left it.');
+    const card = page.getByRole('group', { name: 'Change the rotation?' });
+    await expect(card.getByRole('listitem')).toHaveText(['−Pull A → Push A', '+Push A → Pull A']);
+    await expect(card).toContainText(/Next up (stays|changes from)/);
+    await card.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByRole('log').getByRole('status')).toContainText('Cancelled, nothing changed');
+    expect(await programFile(page)).not.toContain('rotation: Push A → Pull A');
+  });
+
+  test('a split that changed behind the card is not overwritten: the card refreshes, and the next Apply writes', async ({
+    page,
+  }) => {
+    // From 1440 px the chat is a panel beside the screen, which stays editable.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await askFor(page, 'set_rotation', { sessions: ['Push A', 'Pull A'] }, 'Changed it.');
+    const card = page.getByRole('group', { name: 'Change the rotation?' });
+    await expect(card.getByRole('listitem').first()).toHaveText('−Pull A → Push A');
+    // The rotation moves on behind the card: Push A is added at the end in the plan editor.
+    await page.goto('/#/splits');
+    const main = page.getByRole('main');
+    await main.getByRole('link', { name: 'Edit split' }).click();
+    await main.getByLabel('Add a session to the rotation').selectOption('Push A');
+    await main.getByRole('button', { name: 'Save split' }).click();
+    const moved = await programFile(page);
+    expect(moved).toContain('Pull A → Push A → Push A');
+
+    await card.getByRole('button', { name: 'Apply' }).click();
+    await expect(card).toContainText('This changed since the card was shown');
+    await expect(card.getByRole('listitem').first()).toHaveText('−Pull A → Push A → Push A');
+    expect(await programFile(page)).toBe(moved);
+
+    await card.getByRole('button', { name: 'Apply' }).click();
+    await expect(page.getByRole('log').getByText('Changed it.')).toBeVisible();
+    expect(await programFile(page)).toContain('rotation: Push A → Pull A');
+  });
+
+  test('Apply and Cancel are 48 px high', async ({ page }) => {
+    await askFor(page, 'set_rotation', { sessions: ['Push A', 'Pull A'] }, 'Done.');
+    for (const name of ['Apply', 'Cancel']) {
+      const box = await page.getByRole('button', { name }).boundingBox();
+      expect(box!.height).toBeGreaterThanOrEqual(48);
+    }
+  });
+});
+
+// The batch card (#180): writes past the 20 a message may make wait on one card.
+test.describe('AI coach batch card', { tag: '@chat' }, () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.clock.setFixedTime(new Date(`${DAY}T18:00:00`));
+  });
+
+  const WRITES = 32;
+  const askForMany = async (page: Page) => {
+    const set = ['log_sets', { exercise: 'Cable Curl', sets: [{ load: 80, reps: 8 }] }] as [string, unknown];
+    await mockChat(page, [{ tools: Array.from({ length: WRITES }, () => set) }, { text: 'Done.' }]);
+    await openChat(page);
+    await send(page, 'Log 80 for 8, again and again');
+    await expect(page.getByRole('group', { name: '12 more changes' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Send' })).toBeVisible();
+  };
+  const written = async (page: Page) => ((await dayFile(page)).match(/80x8/g) ?? []).length;
+
+  test('20 writes apply with their lines, the rest wait on one card, and Apply writes them as one action with one Undo', async ({
+    page,
+  }) => {
+    await askForMany(page);
+    const log = page.getByRole('log');
+    await expect(log.getByRole('status')).toHaveCount(20);
+    const card = page.getByRole('group', { name: '12 more changes' });
+    await expect(card).toContainText('Needs your OK');
+    await expect(card.getByRole('listitem')).toHaveCount(12);
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    const before = await written(page);
+    expect(before).toBe(20);
+
+    await card.getByRole('button', { name: 'Apply' }).click();
+    await expect(log.getByText('Done.')).toBeVisible();
+    await expect(log.getByRole('status').filter({ hasText: '12 changes applied' })).toBeVisible();
+    expect(await written(page)).toBe(WRITES);
+
+    await log.getByRole('button', { name: 'Undo 12 changes' }).click();
+    await expect(log.getByText('Undone')).toBeVisible();
+    expect(await written(page)).toBe(20);
+  });
+
+  test('Cancel writes none of the rest', async ({ page }) => {
+    await askForMany(page);
+    await page.getByRole('group', { name: '12 more changes' }).getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByRole('log').getByText('Done.')).toBeVisible();
+    await expect(
+      page.getByRole('log').getByRole('status').filter({ hasText: 'Cancelled, nothing changed' }),
+    ).toBeVisible();
+    expect(await written(page)).toBe(20);
+  });
+
+  test('the list scrolls inside the card, so Apply and Cancel stay in view', async ({ page }) => {
+    await askForMany(page);
+    const list = page.getByRole('region', { name: 'More changes' });
+    expect(await list.evaluate(el => el.scrollHeight > el.clientHeight)).toBe(true);
+    for (const name of ['Apply', 'Cancel']) {
+      const box = await page.getByRole('button', { name }).boundingBox();
+      expect(box!.height).toBeGreaterThanOrEqual(48);
+      expect(box!.y + box!.height).toBeLessThanOrEqual(740);
+    }
   });
 });

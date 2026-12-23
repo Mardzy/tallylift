@@ -5,7 +5,7 @@
 // (the "update screenshots" workflow), never on a Mac: font rendering differs between systems.
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { mockChat } from '../chat-mock';
-import { filterSheet, fitWindowToPage, heading, startSample } from '../helpers';
+import { filterSheet, fitWindowToPage, forceCrash, heading, startSample } from '../helpers';
 
 const MODES = {
   light: {},
@@ -133,7 +133,6 @@ const SHOTS: Shot[] = [
           : { ...((await import(/* @vite-ignore */ sample)) as { sampleFiles: Record<string, string> }).sampleFiles };
         for (const k of Object.keys(files)) if (k.endsWith('/log/2026-12-11.md')) delete files[k];
         localStorage.setItem('tallylift.demoFiles', JSON.stringify(files));
-        localStorage.removeItem('tallylift.date');
       });
       await goto(page, 'today');
       await page.reload();
@@ -234,6 +233,15 @@ const SHOTS: Shot[] = [
   },
   { name: 'more', key: true, tag: '@shell', open: go('more'), skipFrom: 1024 },
   { name: 'about', key: true, tag: '@shell', open: go('more/about') },
+  {
+    name: 'crash',
+    key: true,
+    tag: '@shell',
+    open: async page => {
+      await forceCrash(page);
+      await expect(page.getByRole('heading', { name: 'Something went wrong' })).toBeVisible();
+    },
+  },
   // The AI coach (#168, #174): the empty chat, and a short conversation over a mocked Claude. Opened through the
   // store (the button comes with #130).
   {
@@ -351,6 +359,52 @@ const SHOTS: Shot[] = [
       }
     },
   })),
+  // The session diff card and the rotation card (#179): − and + lines, and where next up lands.
+  ...(['chat-session-diff', 'chat-rotation'] as const).map((name): Shot => ({
+    name,
+    tag: '@chat',
+    open: async page => {
+      await goto(page, 'today');
+      const lift = (exercise: string, sets: number, rpe: string, notes: string) => ({
+        exercise,
+        sets,
+        reps: { min: 6, max: 10 },
+        rpe,
+        notes,
+      });
+      const edit = {
+        session: 'Pull A',
+        name: 'Pull A',
+        exercises: [
+          lift('Underhand Lat Pulldown', 3, '10', 'Set 3 after 30 s rest'),
+          lift('Cable Curl', 3, '9', 'Flat bar'),
+        ],
+      };
+      const tool =
+        name === 'chat-session-diff' ? ['upsert_session', edit] : ['set_rotation', { sessions: ['Push A', 'Pull A'] }];
+      await mockChat(page, [{ tools: [tool as [string, unknown]] }, { text: 'Changed it.' }]);
+      await openChat(page);
+      await page.getByRole('textbox', { name: 'Message the AI coach' }).fill('change my split');
+      await page.getByRole('button', { name: 'Send' }).click();
+      await expect(page.getByRole('group', { name: /^Change / })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Send' })).toBeVisible();
+    },
+  })),
+  // The batch card (#180): 32 set writes in one message, 20 apply and 12 wait on one card with a scrolling list.
+  {
+    name: 'chat-batch',
+    tag: '@chat',
+    open: async page => {
+      await goto(page, 'today');
+      const set = ['log_sets', { exercise: 'Cable Curl', sets: [{ load: 80, reps: 8 }] }] as [string, unknown];
+      await mockChat(page, [{ tools: Array.from({ length: 32 }, () => set) }, { text: 'Done.' }]);
+      await openChat(page);
+      await page.getByRole('textbox', { name: 'Message the AI coach' }).fill('log 80 for 8, again and again');
+      await page.getByRole('button', { name: 'Send' }).click();
+      await expect(page.getByRole('group', { name: '12 more changes' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Send' })).toBeVisible();
+    },
+  },
 ];
 
 for (const [mode, settings] of Object.entries(MODES)) {

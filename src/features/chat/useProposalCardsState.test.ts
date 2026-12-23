@@ -84,4 +84,33 @@ describe('lookupDetails', () => {
     );
     expect(found).toEqual([{ kind: 'weight', value: 80, unit: 'kg' }]);
   });
+
+  it('reads the session and the rotation a structure change would touch, from the active split', async () => {
+    const found = await lookupDetails(
+      [
+        { tool: 'upsert_session', input: { session: 'pull a', name: 'Pull A' } },
+        { tool: 'upsert_session', input: { name: 'Legs' } },
+        { tool: 'set_rotation', input: { sessions: ['push a', 'Pull A'] } },
+      ],
+      store(),
+      SAMPLE_CTX,
+    );
+    expect(found?.[0]).toMatchObject({ kind: 'session', before: { name: 'Pull A', inRotation: true } });
+    expect(found?.[1]).toEqual({ kind: 'session', resolved: {}, ambiguous: [], nameTaken: false, before: null });
+    expect(found?.[2]).toMatchObject({ kind: 'rotation', before: ['Pull A', 'Push A'], after: ['Push A', 'Pull A'] });
+  });
+
+  it('resolves the exercises of a session edit the way the command does, and leaves out one it cannot', async () => {
+    const input = {
+      session: 'Pull A',
+      name: 'Pull A',
+      exercises: [
+        { exercise: 'CABLE curl', sets: 2, reps: { min: 8, max: 10 } },
+        { exercise: 'Zercher Curl', sets: 2, reps: { min: 8, max: 10 } },
+      ],
+    };
+    const found = await lookupDetails([{ tool: 'upsert_session', input }], store(), SAMPLE_CTX);
+    expect(found?.[0]).toMatchObject({ kind: 'session', resolved: { 'cable curl': 'Cable Curl' } });
+    expect(found?.[0]).not.toHaveProperty('resolved.zercher curl');
+  });
 });

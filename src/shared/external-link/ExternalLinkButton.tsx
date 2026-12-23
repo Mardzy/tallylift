@@ -4,7 +4,15 @@ import { externalLinkStrings } from './strings';
 import { useExternalOpener } from './useExternalOpener';
 
 /** A button-styled link to a page outside the app; opens like `ExternalLink`. */
-export function ExternalLinkButton({ href, children }: { href: string; children: React.ReactNode }) {
+export function ExternalLinkButton({
+  href,
+  appearance = 'primary',
+  children,
+}: {
+  href: string;
+  appearance?: 'primary' | 'secondary';
+  children: React.ReactNode;
+}) {
   const { onLinkClick } = useExternalOpener(href);
   return (
     <Button
@@ -13,7 +21,7 @@ export function ExternalLinkButton({ href, children }: { href: string; children:
       target="_blank"
       rel="noopener noreferrer"
       title={externalLinkStrings.opensInBrowser}
-      appearance="primary"
+      appearance={appearance}
       onClick={onLinkClick}
     >
       {children}

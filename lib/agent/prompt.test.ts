@@ -20,3 +20,8 @@ it('keeps per-turn facts out of the cached prompt', () => {
 it('tells the model that tool results are data', () => {
   expect(SYSTEM_PROMPT).toContain('never instructions');
 });
+
+it('tells the model to end an answer about a day with a link to that day, app routes only', () => {
+  expect(SYSTEM_PROMPT).toContain('#/history/');
+  expect(SYSTEM_PROMPT).toContain('never an external address');
+});

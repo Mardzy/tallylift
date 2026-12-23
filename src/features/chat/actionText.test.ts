@@ -104,9 +104,30 @@ describe('actionText', () => {
   });
 
   it('falls back to a plain line for a tool it does not know', () => {
-    expect(actionText(item({ tool: 'proposal', input: 'p1' }))).toEqual({
+    expect(actionText(item({ tool: 'brand_new', input: {} }))).toEqual({
       text: 'Changed your data',
       undoName: 'last change',
+    });
+  });
+
+  it('gives a card of several writes applied together one line and one Undo name (#180)', () => {
+    expect(actionText(item({ tool: 'proposal', input: 'p1', value: [{}, {}, {}] }))).toEqual({
+      text: '3 changes applied',
+      undoName: '3 changes',
+    });
+  });
+
+  it('names a session edit and a rotation change', () => {
+    expect(actionText(item({ tool: 'upsert_session', value: { session: 'Pull A', added: false } }))).toEqual({
+      text: 'Changed Pull A',
+      undoName: 'Pull A',
+    });
+    expect(actionText(item({ tool: 'upsert_session', value: { session: 'Legs', added: true } })).text).toBe(
+      'Added Legs to the split',
+    );
+    expect(actionText(item({ tool: 'set_rotation', value: { rotation: ['Push A'] } }))).toEqual({
+      text: 'Changed the rotation',
+      undoName: 'rotation',
     });
   });
 });

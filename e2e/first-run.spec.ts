@@ -178,7 +178,7 @@ test.describe("First run and wizard", { tag: "@first-run" }, () => {
       await page.goto("/#/splits/new");
       await page.getByLabel("Name", { exact: true }).fill("Day one");
       await page.getByRole("button", { name: "Add session" }).click();
-      await expect(page.getByText(/No exercises yet. Tap the \+ button/)).toBeVisible();
+      await expect(page.getByRole("heading", { name: "No exercises yet" })).toBeVisible();
       // sample data: none of the first-run cards
       await page.evaluate(() => localStorage.clear());
       await page.goto("/");

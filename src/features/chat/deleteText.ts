@@ -5,7 +5,7 @@ import { MEASURES } from '../../../lib/profile';
 import { AGENT_TOOLS } from '../../../lib/agent/tools/registry';
 import type { SetOut } from '../../../lib/agent/tools/read';
 import { actionStrings as a, confirmStrings as c, deleteStrings as t } from './strings';
-import type { DeleteDetail, ProposalCall } from './items';
+import type { CardDetail, ProposalCall } from './items';
 
 const DESTRUCTIVE = new Set(AGENT_TOOLS.filter(tool => tool.destructive).map(tool => tool.definition.name));
 
@@ -35,7 +35,7 @@ export function setOutText(set: SetOut): string {
 const dateText = (date: unknown, today: string) => (!date || date === today ? t.today : str(date));
 const measureLabel = (name: string) => MEASURES.find(m => m.key === name)?.label.toLowerCase() ?? name;
 
-function describe(call: ProposalCall, detail: DeleteDetail | null, today: string): DeleteText {
+function describe(call: ProposalCall, detail: CardDetail | null, today: string): DeleteText {
   const input = obj(call.input);
   const date = dateText(input.date, today);
   switch (call.tool) {
@@ -85,7 +85,7 @@ function describe(call: ProposalCall, detail: DeleteDetail | null, today: string
 /** The card for a proposal that deletes: one call reads as its own question, several as a list of them. */
 export function deleteText(
   calls: ProposalCall[],
-  details: (DeleteDetail | null)[] | undefined,
+  details: (CardDetail | null)[] | undefined,
   today: string,
 ): DeleteText {
   const parts = calls.map((call, i) => describe(call, details?.[i] ?? null, today));
