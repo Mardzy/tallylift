@@ -130,5 +130,13 @@ export function combineNewDay(path: string, mine: string, theirs: string): strin
     const same = section(lf(mine), 'Cardio').trim() === section(lf(theirs), 'Cardio').trim();
     return hasCardio(mine) && same ? theirs : null;
   }
-  return withStatus(withSection(lf(theirs), 'Actual', actual), 'done');
+  const merged = withStatus(withSection(lf(theirs), 'Actual', actual), 'done');
+  // GitHub's day is cardio only (`session: Cardio`) and sets were lifted here: the day is the session lifted, so the
+  // rotation records it (an activity never moves the rotation, #572).
+  const cardioOnly = hasCardio(theirs) && !section(lf(theirs), 'Plan').trim();
+  return cardioOnly && m.session !== t.session ? withSession(merged, m.session) : merged;
+}
+
+function withSession(md: string, session: string): string {
+  return /^session:.*$/m.test(md) ? md.replace(/^session:.*$/m, `session: ${session}`) : md;
 }
