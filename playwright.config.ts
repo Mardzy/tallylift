@@ -17,7 +17,7 @@ export default defineConfig({
   updateSnapshots: process.env.CI ? "none" : "missing",
   expect: { toHaveScreenshot: { animations: "disabled", caret: "hide", scale: "css", threshold: 0.02, maxDiffPixelRatio: 0.001 } },
   projects: [
-    { name: "e2e", testMatch: /.*\.spec\.ts/ },
+    { name: "e2e", testMatch: /.*\.spec\.ts/, testIgnore: /a11y\// },
     // Accessibility: axe on every screen the visual spec opens, at phone size. Run by `pnpm a11y`, not by `pnpm e2e`.
     { name: "a11y", testDir: "e2e/a11y", testMatch: /.*\.spec\.ts/, retries: 0, timeout: 60_000, use: { viewport: SIZES.phone } },
     ...Object.entries(SIZES).map(([size, viewport]) => ({
