@@ -87,7 +87,8 @@ earlier version. Make the repository private in its GitHub settings and connect 
 now reads **Connect anyway**.
 
 - To keep your data private, make the repository private in its GitHub settings (**Settings > General > Danger Zone >
-  Change visibility**), then tap **Connect** again. Making it private does not hide what anyone has already copied
+  Change visibility**), then tap the button again. It may still read **Connect anyway**; once the repository is
+  private it connects without any warning. Making it private does not hide what anyone has already copied
   while it was public.
 - To use the public repository as it is, tap **Connect anyway**. It connects, and from then on everything you sync is
   readable by anyone.
