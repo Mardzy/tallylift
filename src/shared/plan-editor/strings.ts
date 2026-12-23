@@ -12,6 +12,8 @@ export const strings = {
   moveUp: ({ exercise }: { exercise: string }) => `Move ${exercise} up`,
   moveDown: ({ exercise }: { exercise: string }) => `Move ${exercise} down`,
   remove: ({ exercise }: { exercise: string }) => `Remove ${exercise}`,
+  startsAt: ({ amount, unit }: { amount: number; unit: string }) => `Starts at about ${amount} ${unit}`,
+  bodyweight: 'Bodyweight',
   addLabel: 'Add an exercise',
   addPlaceholder: 'Choose an exercise',
   removeTitle: ({ exercise }: { exercise: string }) => `Remove ${exercise}?`,

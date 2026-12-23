@@ -38,6 +38,7 @@ const useStyles = makeStyles({
     rowGap: tokens.spacingVerticalM,
   },
   slotFieldsMirrored: { flexDirection: 'row-reverse' },
+  slotNote: { color: tokens.colorNeutralForeground2 },
   slotItem: { listStyleType: 'none', paddingInline: tokens.spacingHorizontalM },
 });
 
@@ -56,5 +57,6 @@ export function useSessionEditorStyles({
     slotButtons: s.slotButtons,
     slotFields: mergeClasses(s.slotFields, mirrored && s.slotFieldsMirrored),
     slotItem: s.slotItem,
+    slotNote: s.slotNote,
   };
 }

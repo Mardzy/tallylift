@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import * as React from 'react';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { PlanSession } from '../../../lib/templates';
+import type { Units } from '../../../lib/units';
 import { stubNoAnimation } from '../../ui/noAnimation';
 import { SessionEditor } from './SessionEditor';
 
@@ -19,11 +20,25 @@ const start: PlanSession = {
 };
 
 /** The caller's side: it holds the session and saves each change. */
-function Host({ initial = start, mirrored = false }: { initial?: PlanSession; mirrored?: boolean }) {
+function Host({
+  initial = start,
+  mirrored = false,
+  weightUnits,
+}: {
+  initial?: PlanSession;
+  mirrored?: boolean;
+  weightUnits?: Units;
+}) {
   const [session, setSession] = React.useState(initial);
   return (
     <FluentProvider theme={webLightTheme}>
-      <SessionEditor session={session} onChange={setSession} exerciseOptions={['Fly', 'Squat']} mirrored={mirrored} />
+      <SessionEditor
+        session={session}
+        onChange={setSession}
+        exerciseOptions={['Fly', 'Squat']}
+        mirrored={mirrored}
+        {...(weightUnits && { weightUnits })}
+      />
     </FluentProvider>
   );
 }
@@ -134,5 +149,20 @@ describe('SessionEditor', () => {
     render(<Host initial={{ ...start, name: '', slots: [] }} />);
     expect(screen.getByText('Every session needs a name')).toBeTruthy();
     expect(screen.getByText('A session has no exercises yet')).toBeTruthy();
+  });
+
+  it('shows no starting weight unless asked', () => {
+    render(<Host />);
+    expect(screen.queryByText(/Starts at about/)).toBeNull();
+    expect(screen.queryByText('Bodyweight')).toBeNull();
+  });
+
+  it('shows each starting weight in the chosen units, and Bodyweight for none', () => {
+    render(<Host weightUnits="metric" />);
+    expect(within(screen.getByRole('group', { name: 'Bench Press' })).getByText('Starts at about 60 kg')).toBeTruthy();
+    expect(within(screen.getByRole('group', { name: 'Dips' })).getByText('Bodyweight')).toBeTruthy();
+    cleanup();
+    render(<Host weightUnits="imperial" />);
+    expect(screen.getByText('Starts at about 132.3 lb')).toBeTruthy();
   });
 });

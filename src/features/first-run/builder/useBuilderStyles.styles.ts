@@ -25,6 +25,15 @@ const useStyles = makeStyles({
   mirrored: { textAlign: 'right' },
   names: { display: 'flex', flexDirection: 'column', rowGap: tokens.spacingVerticalM },
   link: { alignSelf: 'stretch' },
+  block: {
+    display: 'flex',
+    flexDirection: 'column',
+    rowGap: tokens.spacingVerticalM,
+    paddingTop: tokens.spacingVerticalM,
+    borderTopWidth: tokens.strokeWidthThin,
+    borderTopStyle: 'solid',
+    borderTopColor: tokens.colorNeutralStroke2,
+  },
 });
 
 export function useBuilderStyles(props: { mirrored?: boolean; className?: string | undefined } = {}) {
@@ -37,5 +46,6 @@ export function useBuilderStyles(props: { mirrored?: boolean; className?: string
     step: s.step,
     names: s.names,
     link: s.link,
+    block: s.block,
   };
 }

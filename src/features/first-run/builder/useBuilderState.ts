@@ -1,16 +1,19 @@
 import * as React from 'react';
 import { clearDraft, freshDraft, loadDraft, saveDraft, stepNumber, type Draft } from '../../../shared/onboarding';
+import type { ExerciseNames } from '../../../../lib/types';
 import { useSettingsStore } from '../../../shared/settings';
 import { canGoNext, choose, move, renameAt, resizeNames } from './builderSteps';
+import { useEditStepState } from './useEditStepState';
 
 /** Where Save and exit and a discarded draft go. */
 const HOME = '#/today';
 
 /** What the split builder remembers: the draft (saved on every change) and whether Discard is asking. */
-export function useBuilderState() {
+export function useBuilderState(library: ExerciseNames) {
   const [draft, setDraft] = React.useState<Draft>(() => loadDraft() ?? freshDraft());
   const [discarding, setDiscarding] = React.useState(false);
   const mirrored = useSettingsStore(s => s.leftHanded);
+  const edit = useEditStepState(draft, setDraft, library);
   React.useEffect(() => saveDraft(draft), [draft]);
   // Each step starts at its top, not where Next was tapped.
   React.useEffect(() => window.scrollTo(0, 0), [draft.step]);
@@ -36,6 +39,7 @@ export function useBuilderState() {
     progress: stepNumber(draft),
     canNext: canGoNext(draft),
     mirrored,
+    edit,
     discarding,
     home: HOME,
     pick,
