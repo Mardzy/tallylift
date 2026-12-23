@@ -2,23 +2,30 @@ import { makeResetStyles, mergeClasses, tokens } from '@fluentui/react-component
 import { batchCardMaxHeight } from '../../ui/tokens';
 
 export const batchCardClassNames = {
+  scroll: 'tl-BatchCard__scroll',
   list: 'tl-BatchCard__list',
 };
 
-const useListStyles = makeResetStyles({
-  display: 'flex',
-  flexDirection: 'column',
+const useScrollStyles = makeResetStyles({
   boxSizing: 'border-box',
   width: '100%',
   maxHeight: batchCardMaxHeight,
-  margin: tokens.spacingVerticalNone,
-  padding: tokens.spacingHorizontalNone,
-  listStyleType: 'none',
   overflowY: 'auto',
   overscrollBehavior: 'contain',
   overflowWrap: 'anywhere',
 });
 
+const useListStyles = makeResetStyles({
+  display: 'flex',
+  flexDirection: 'column',
+  margin: tokens.spacingVerticalNone,
+  padding: tokens.spacingHorizontalNone,
+  listStyleType: 'none',
+});
+
 export function useBatchCardStyles() {
-  return { list: mergeClasses(batchCardClassNames.list, useListStyles()) };
+  return {
+    scroll: mergeClasses(batchCardClassNames.scroll, useScrollStyles()),
+    list: mergeClasses(batchCardClassNames.list, useListStyles()),
+  };
 }

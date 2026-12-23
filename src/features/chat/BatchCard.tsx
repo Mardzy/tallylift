@@ -18,13 +18,15 @@ export function BatchCard({ item, className }: { item: Proposal; className?: str
   const lines = batchLines(item);
   return (
     <ConfirmCard item={item} {...(className !== undefined && { className })}>
-      <ul role="region" aria-label={batchStrings.listLabel} tabIndex={0} className={classes.list}>
-        {lines.map((line, i) => (
-          <li key={`${i}${line}`}>
-            <Body1>{line}</Body1>
-          </li>
-        ))}
-      </ul>
+      <div role="region" aria-label={batchStrings.listLabel} tabIndex={0} className={classes.scroll}>
+        <ul className={classes.list}>
+          {lines.map((line, i) => (
+            <li key={`${i}${line}`}>
+              <Body1>{line}</Body1>
+            </li>
+          ))}
+        </ul>
+      </div>
       {item.changed && <Caption1 role="status">{batchStrings.changed}</Caption1>}
     </ConfirmCard>
   );

@@ -219,12 +219,15 @@ export function endOf(result: LoopResult): NewItem | null {
   return result.status === 'step_limit' ? { kind: 'stepLimit' } : null;
 }
 
-/** After an Apply that reported no action: the proposal did not go through (its failure is already shown). */
-export function failUnsettled(items: ChatItem[], proposal: string): ChatItem[] {
+/**
+ * After an Apply that reported no action: the proposal did not go through (its failure is already shown). `from` is
+ * how many items the transcript had when the Apply began: only a `partial_write` reported after that belongs to this
+ * Apply, so another card's earlier failure never marks this one (#180).
+ */
+export function failUnsettled(items: ChatItem[], proposal: string, from = 0): ChatItem[] {
   // `partial_write`: part of the failed change is still in the files, so the line must not say nothing changed.
-  const at = items.findIndex(item => item.kind === 'proposal' && item.proposal === proposal);
   const partial = items
-    .slice(at + 1)
+    .slice(from)
     .some(i => i.kind === 'failed' && i.tool === 'proposal' && i.code === 'partial_write');
   return items.map(item =>
     item.kind === 'proposal' && item.proposal === proposal && item.state === 'waiting'
