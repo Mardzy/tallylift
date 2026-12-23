@@ -1,4 +1,4 @@
-import { useExternalOpener } from '../../shared/external-link';
+import { externalLinkStrings, useExternalOpener } from '../../shared/external-link';
 import { disclaimerSections, disclaimerStrings } from '../../shared/disclaimer';
 import { APP_VERSION } from '../../shared/version';
 import { ListGroup, ListRow, SectionHeader, TitleBar } from '../../ui';
@@ -35,6 +35,7 @@ export function AboutScreen({ back, className }: AboutScreenProps) {
             title={strings.inspired}
             secondary={strings.inspiredText}
             onClick={openInspired}
+            hint={externalLinkStrings.opensInBrowser}
             mirrored={mirrored}
           />
         </ListGroup>

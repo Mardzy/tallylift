@@ -30,7 +30,9 @@ describe('AboutScreen', () => {
   it('shows the credits, with the inspiration opening in the system browser', () => {
     render(<AboutScreen back={null} />);
     expect(screen.getByRole('region', { name: 'Credits' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /Inspired by/ }));
+    const row = screen.getByRole('button', { name: /Inspired by/ });
+    expect(row.getAttribute('title')).toBe('Opens in your browser');
+    fireEvent.click(row);
     expect(opener.openUrl).toHaveBeenCalledWith('https://www.instagram.com/pathradecha/');
     expect(screen.getByText(/A training log that keeps your data in plain files/)).toBeTruthy();
   });

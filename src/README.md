@@ -68,7 +68,7 @@ Each silo owns its files; see [CONTRIBUTING.md](../CONTRIBUTING.md) for how silo
 | 7 App shell | `app/shell/` (bar, rail, sidebar, Back), `features/more/`, `features/about/`, `routes.tsx`, `Page.tsx`, `toast.tsx`, `ConfirmDialog.tsx`, `components/Header.tsx`, `components/IconButton.tsx` |
 | 8 Native shell | `data/tauri-fs.ts` |
 | GitHub sync (#16) | `data/github-sync.ts`, `features/sync/` (the sync screen at `#/more/sync`, and the welcome screen step); see [docs/github-sync.md](../docs/github-sync.md) |
-| Shared | `Loaded.tsx`, `components/Credit.tsx`, `components/sheetStyles.ts`, `pages/pageStyles.ts` |
+| Shared | `Loaded.tsx`, `components/sheetStyles.ts`, `pages/pageStyles.ts` |
 
 The review page (`features/results/ReviewScreen.tsx`) opens from Results at `#/history/review/<id>`: under 1024 px it takes the screen, from 1024 px it sits in the detail pane.
 
