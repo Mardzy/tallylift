@@ -14,7 +14,7 @@ export interface ScreenOptions {
   chat?: { replies: CannedReply[]; key?: boolean };
   /** Start as on a first launch: no data folder, the health notice not yet agreed. */
   freshInstall?: boolean;
-  /** Sam's data plus about a year of made-up earlier days and reviews. */
+  /** Sam's data plus about a year of made-up earlier days and reviews. Not with `freshInstall`, which clears it (fresh install wins). */
   longHistory?: boolean;
 }
 

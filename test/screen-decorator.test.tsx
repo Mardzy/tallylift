@@ -1,4 +1,5 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { withScreen, type ScreenOptions } from '../.storybook/flow/screen';
 import { FLOW_NOW } from '../.storybook/flow/clock';
@@ -21,6 +22,7 @@ function drawn(options?: ScreenOptions) {
 describe('withScreen', () => {
   afterEach(() => {
     cleanup();
+    history.replaceState(null, '', '#');
     localStorage.clear();
   });
 
@@ -44,6 +46,15 @@ describe('withScreen', () => {
     expect(localStorage.getItem(COACH_KEY_SLOT)).toBeTruthy();
     view.unmount();
     expect(localStorage.getItem(COACH_KEY_SLOT)).toBeNull();
+    expect(Date).toBe(before);
+  });
+
+  it('leaves the real clock back after unmount under StrictMode', () => {
+    const before = Date;
+    const Decorated = withScreen() as unknown as (S: () => React.ReactElement, c: { id: string }) => React.ReactElement;
+    const view = render(<StrictMode>{Decorated(Probe, { id: 'story' })}</StrictMode>);
+    expect(Date).not.toBe(before);
+    view.unmount();
     expect(Date).toBe(before);
   });
 });

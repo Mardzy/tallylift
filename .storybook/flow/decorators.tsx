@@ -19,7 +19,7 @@ export function FrozenClock({ children }: { children: React.ReactNode }) {
   // Frozen in the first render, before any child reads the time, and again after StrictMode's unmount and remount.
   const undo = useRef<(() => void) | undefined>(undefined);
   useOnce(() => {
-    undo.current = freezeClock();
+    undo.current ??= freezeClock();
   });
   useEffect(() => {
     undo.current ??= freezeClock();
