@@ -8,13 +8,18 @@ import { FULL_SIZE, SIZES } from './e2e/visual/sizes';
 //   passing on its second try. In CI a missing baseline fails instead of being written: baselines come only from
 //   the "update screenshots" workflow.
 // Neither covers the Tauri/Android shell (file picker, fs plugin, WebView): see README.
+// E2E_BASE_URL runs the specs against an already deployed build (e.g. a per-PR preview) instead of the local dev
+// server: it becomes the baseURL and no webServer starts. Unset, nothing changes (dev server on port 5173).
+const LOCAL_URL = 'http://localhost:5173';
+const baseURL = process.env.E2E_BASE_URL || LOCAL_URL;
+
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: {
-    baseURL: 'http://localhost:5173',
+    baseURL,
     viewport: { width: 390, height: 800 },
     hasTouch: true,
     locale: 'en-GB',
@@ -53,5 +58,7 @@ export default defineConfig({
       ...(size === FULL_SIZE ? {} : { grep: /@key/ }),
     })),
   ],
-  webServer: { command: 'pnpm dev', url: 'http://localhost:5173', reuseExistingServer: !process.env.CI },
+  ...(process.env.E2E_BASE_URL
+    ? {}
+    : { webServer: { command: 'pnpm dev', url: LOCAL_URL, reuseExistingServer: !process.env.CI } }),
 });
