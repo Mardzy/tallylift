@@ -160,7 +160,7 @@ const DATE = z.iso.date();
 /** The day Today shows: today's own, else the newest planned day still unfinished; null when there is none. */
 function activeDay(logs: Logs, today: string): string | null {
   if (logs[today]) return today;
-  const newest = plannedDates(logs).at(-1);
+  const newest = plannedDates(logs, today).at(-1);
   return newest && !isComplete(logs[newest]) ? newest : null;
 }
 

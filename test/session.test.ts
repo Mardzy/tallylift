@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { handleApiRequest, readData, reviewPage, sessionIndex } from '../lib/api.ts';
 import { removeExerciseRow, upsertExerciseRow, validateExercise } from '../lib/exercise-edit.ts';
 import {
@@ -53,6 +53,7 @@ import { applyAliases, parseAliases, parseLog, parseSets } from '../lib/parse-lo
 import { parseReview } from '../lib/parse-review.ts';
 import { buildReview, isoWeek } from '../lib/review.ts';
 import { buildSession, currentIndex } from '../lib/session.ts';
+import { storeSource } from '../src/data/source.ts';
 import { createFsStore } from '../lib/store/fs-store.ts';
 import { nodeFs } from '../lib/store/node-fs.ts';
 import type { TrainingStore } from '../lib/store/types.ts';
@@ -250,6 +251,17 @@ describe('API over any TrainingStore', () => {
     });
   });
 
+  test('GET /sessions leaves a plan dated after today out, so removing todayIso() there fails', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 10, 12) });
+    try {
+      const { body } = await handleApiRequest({ store: memory }, '/sessions');
+      expect(body).toMatchObject({ dates: ['2026-12-10'], initialDate: '2026-12-10' });
+      expect((body as { errors: object }).errors).toEqual({});
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   test('GET /sessions/:date returns the page data, or 404 with the reason', async () => {
     const ok = await handleApiRequest({ store: memory }, '/sessions/2026-12-10?x=1');
     expect((ok.body as { rows: { name: string }[] }).rows[0]?.name).toBe('Underhand Lat Pulldown');
@@ -279,8 +291,20 @@ describe('the sample data', () => {
     }
     const planned = Object.values(logs).flatMap(l => l.plan.map(p => p.exercise));
     expect(planned.filter(e => !(e in names))).toEqual([]);
-    expect(sessionIndex(logs, names).errors).toEqual({});
-    expect(sessionIndex(logs, names).initialDate).toBe('2026-12-11');
+    expect(sessionIndex(logs, names, {}, '2026-12-11').errors).toEqual({});
+    expect(sessionIndex(logs, names, {}, '2026-12-11').initialDate).toBe('2026-12-11');
+  });
+
+  test('a plan dated after today is not the day the page opens on, in the API and the in-app source', async () => {
+    const [logs, names, reviews] = await readData({ store });
+    expect(sessionIndex(logs, names, reviews, '2026-12-09').initialDate).toBe('2026-12-08');
+    expect(sessionIndex(logs, names, reviews, '2026-12-11').initialDate).toBe('2026-12-11');
+    vi.useFakeTimers({ now: new Date(2026, 11, 9, 12) });
+    try {
+      expect((await storeSource(store).index()).initialDate).toBe('2026-12-08');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   test('every review builds', async () => {

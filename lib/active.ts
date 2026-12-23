@@ -108,7 +108,7 @@ export function planText(session: ProgramSession, logs: Logs, date: string): str
  */
 export function planNext(logs: Logs, programMd: string | null, today: string): { date: string; text: string } | null {
   if (!programMd || logs[today]) return null;
-  const newest = plannedDates(logs).at(-1);
+  const newest = plannedDates(logs, today).at(-1);
   if (newest && !isComplete(logs[newest])) return null;
   const program = parseProgram(programMd);
   if (program.status !== 'active') return null; // paused or ended: Today does not plan from it

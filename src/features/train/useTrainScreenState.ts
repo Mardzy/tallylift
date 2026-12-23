@@ -12,7 +12,7 @@ import { useSessionSwapState } from './useSessionSwapState';
 import { useSplitActionsState } from './useSplitActionsState';
 import { useSplitInfoState } from './useSplitInfoState';
 import { useTrainState } from './useTrainState';
-import { weekDays } from './weekDays';
+import { datesUpTo, weekDays } from './weekDays';
 
 export type TrainSheet = 'week' | 'session' | 'save';
 export type TrainMode = 'loading' | 'error' | 'upnext' | 'nosplit' | 'workout';
@@ -60,8 +60,10 @@ export function useTrainScreenState({ store }: TrainScreenOptions) {
     onDone: reset,
   });
   const actions = useSplitActionsState({ store, split, proposal, reset });
-  const week = weekDays(todayIso(), Object.keys(split?.logs ?? {}));
-  const newestDay = split ? Object.keys(split.logs).sort().at(-1) : undefined;
+  const today = todayIso();
+  const week = weekDays(today, datesUpTo(split?.logs ?? {}, today));
+  // The newest day up to today: a plan ahead is not the day the screen is on.
+  const newestDay = split ? datesUpTo(split.logs, today).sort().at(-1) : undefined;
   const splitOff = !!split?.program && split.program.status !== 'active' && split.program.sessions.length > 0;
   const finishedSplit = splitOff && !!newestDay && isComplete(split?.logs[newestDay]) && train.date === newestDay;
 

@@ -6,6 +6,7 @@
 //   GET /__coach/api/reviews/:id      → ReviewData, or { error } with 404
 //
 // Framework-free so it can be tested directly and moved into any server.
+import { todayIso } from './dates.ts';
 import { buildReview } from './review.ts';
 import { buildSession, plannedDates } from './session.ts';
 import type { TrainingStore } from './store/types.ts';
@@ -41,9 +42,9 @@ export function reviewPage(logs: Logs, names: ExerciseNames, reviews: Reviews, i
 }
 
 /** Which planned days build, and why the others don't; and which reviews exist. */
-export function sessionIndex(logs: Logs, names: ExerciseNames, reviews: Reviews = {}): SessionIndex {
+export function sessionIndex(logs: Logs, names: ExerciseNames, reviews: Reviews, today: string): SessionIndex {
   const index: SessionIndex = { dates: [], initialDate: null, errors: {}, reviews: Object.keys(reviews).sort() };
-  for (const d of plannedDates(logs)) {
+  for (const d of plannedDates(logs, today)) {
     try {
       buildSession(logs, names, d);
       index.dates.push(d);
@@ -67,7 +68,7 @@ export async function handleApiRequest(
   if (route !== '/sessions' && !date && !review) return { status: 404, body: { error: `no such endpoint: ${route}` } };
   try {
     const [logs, names, reviews] = await readData(options);
-    if (!date && !review) return { status: 200, body: sessionIndex(logs, names, reviews) };
+    if (!date && !review) return { status: 200, body: sessionIndex(logs, names, reviews, todayIso()) };
     try {
       const body = date ? buildSession(logs, names, date) : reviewPage(logs, names, reviews, review ?? '');
       return { status: 200, body };
