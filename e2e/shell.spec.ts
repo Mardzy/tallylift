@@ -45,7 +45,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       }
       await more(page, /^Splits/);
       await expect(nav.getByRole('link', { name: 'More', exact: true })).toHaveAttribute('aria-current', 'page'); // More stays active on its child routes
-      await expect(page.getByRole('link', { name: 'Open Pull A' })).toContainText('Cable Curl');
+      await expect(page.getByRole('link', { name: 'Pull A', exact: true })).toContainText('Cable Curl');
       await more(page, /^Exercises/);
       await expect(page.getByText('Underhand Lat Pulldown').first()).toBeVisible();
       await nav.getByRole('link', { name: 'Results' }).click();
@@ -102,7 +102,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       [`splits/${enc('Pull A')}`, '2 exercises', 'More'],
       [`splits/${enc('Pull A')}/edit`, 'Edit session', 'More'],
       [`splits/${enc('Pull A')}/slot/0-0`, 'Edit exercise', 'More'],
-      ['build', 'Step 1 of 4', 'More'],
+      ['build', 'Build my split', 'More'],
       ['splits/~popular', 'Popular workout splits', 'More'],
       ['exercises', 'Exercises', 'More'],
       ['exercises/new', 'Add exercise', 'More'],
@@ -166,7 +166,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       const nav = page.getByRole('navigation', { name: 'Main' });
       await nav.getByRole('link', { name: 'Results' }).click();
       await more(page, /^Splits/);
-      await page.getByRole('link', { name: 'Open Pull A' }).click();
+      await page.getByRole('link', { name: 'Pull A', exact: true }).click();
       await expect(page.locator('header').first()).toContainText('2 exercises');
       await page.goBack();
       await expect(page.locator('header').first()).toContainText('Splits');
@@ -231,6 +231,36 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       await expect(text).toContainText('Not medical or professional advice');
       await expect(text).toContainText('Talk to a doctor first');
       await expect(text).toContainText('at your own risk');
+    });
+
+    test('About checks for updates against the GitHub releases (mocked), and says when it cannot', async ({ page }) => {
+      const requests: string[] = [];
+      let mode: 'newer' | 'same' | 'down' = 'newer';
+      await page.route('https://api.github.com/repos/Mardzy/tallylift/releases**', route => {
+        requests.push(route.request().url());
+        if (mode === 'down') return route.abort('internetdisconnected');
+        const tag = mode === 'newer' ? 'v99.0.0' : 'v0.1.0';
+        return route.fulfill({
+          json: [{ tag_name: tag, html_url: `https://github.com/Mardzy/tallylift/releases/tag/${tag}`, draft: false }],
+        });
+      });
+      await more(page, /^About/);
+      expect(requests).toHaveLength(0); // nothing is sent until the row is tapped
+      const row = page.getByRole('button', { name: /Check for updates/ });
+      await row.click();
+      await expect(page.getByText('Version 99.0.0 is available')).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Open release page' })).toHaveAttribute(
+        'href',
+        'https://github.com/Mardzy/tallylift/releases/tag/v99.0.0',
+      );
+      expect(requests).toEqual(['https://api.github.com/repos/Mardzy/tallylift/releases?per_page=5']);
+      mode = 'same';
+      await row.click();
+      await expect(page.getByText('You have the latest version (0.1.0)')).toBeVisible();
+      mode = 'down';
+      await row.click();
+      await expect(page.getByText(/Couldn't reach GitHub/)).toBeVisible();
+      clearErrors(); // the aborted request is logged by the browser, on purpose
     });
 
     test("deep links to More's screens still work and keep More active", async ({ page }) => {
@@ -478,7 +508,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
         await check(page, 'Add exercise', side);
         await page.goto('/#/splits');
         await check(page, 'Add session', side);
-        await page.getByRole('link', { name: 'Open Pull A' }).click();
+        await page.getByRole('link', { name: 'Pull A', exact: true }).click();
         await check(page, 'Add exercise', side);
       });
     }

@@ -1,7 +1,10 @@
 import { disclaimerSections, disclaimerStrings } from '../../shared/disclaimer';
 import { APP_VERSION } from '../../shared/version';
 import { ListGroup, ListRow, SectionHeader, TitleBar } from '../../ui';
-import { strings } from './strings';
+import { privacySections } from './privacySections';
+import { privacy, strings } from './strings';
+import { UpdateCheckRow } from './UpdateCheckRow';
+import { UpdateCheckStatus } from './UpdateCheckStatus';
 import { useAboutState } from './useAboutState';
 import { useAboutStyles } from './useAboutStyles.styles';
 
@@ -15,7 +18,7 @@ const INSPIRED_BY = 'https://www.instagram.com/pathradecha/';
 
 /** About and credits, at #/more/about. */
 export function AboutScreen({ back, className }: AboutScreenProps) {
-  const { mirrored } = useAboutState();
+  const { mirrored, update } = useAboutState();
   const classes = useAboutStyles({ className });
   const backProps = back === null ? {} : { backHref: back, backLabel: strings.back };
   return (
@@ -25,12 +28,21 @@ export function AboutScreen({ back, className }: AboutScreenProps) {
         <ListGroup header={<SectionHeader>{strings.credits}</SectionHeader>}>
           <ListRow title={strings.appName} secondary={strings.appText} mirrored={mirrored} />
           <ListRow title={strings.version({ version: APP_VERSION })} mirrored={mirrored} />
+          <UpdateCheckRow update={update} mirrored={mirrored} />
           <ListRow title={strings.inspired} secondary={strings.inspiredText} href={INSPIRED_BY} mirrored={mirrored} />
         </ListGroup>
+        <UpdateCheckStatus update={update} />
       </section>
       <section className={classes.root} aria-label={disclaimerStrings.title}>
         <ListGroup header={<SectionHeader>{disclaimerStrings.title}</SectionHeader>}>
           {disclaimerSections.map(({ heading, text }) => (
+            <ListRow key={heading} title={heading} secondary={text} mirrored={mirrored} />
+          ))}
+        </ListGroup>
+      </section>
+      <section className={classes.root} aria-label={privacy.title}>
+        <ListGroup header={<SectionHeader>{privacy.title}</SectionHeader>}>
+          {privacySections.map(({ heading, text }) => (
             <ListRow key={heading} title={heading} secondary={text} mirrored={mirrored} />
           ))}
         </ListGroup>

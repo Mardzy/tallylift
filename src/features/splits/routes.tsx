@@ -1,24 +1,29 @@
-import PopularSplits from '../../PopularSplits';
 import type { Route } from '../../routes';
-import { SessionDetailPage, SessionFormPage, SlotFormPage, SplitFormPage, Splits } from '../../SessionsScreen';
+import { SessionDetailPage, SessionFormPage, SlotFormPage } from '../../SessionsScreen';
+import { EditSplitScreen } from './EditSplitScreen';
+import { SplitsContainer } from './SplitsContainer';
 
 const session = (params: Record<string, string>) => `#/splits/${encodeURIComponent(params.session!)}`;
 
-/** Splits, their sessions and slots. Back goes up one level: slot or edit, session, Splits, More. */
+/**
+ * Splits, their sessions and slots. Back goes up one level: slot or edit, session, Splits, More. The list and Edit
+ * split are rebuilt; the session and slot screens are still the old ones in `src/SessionsScreen.tsx`.
+ */
 export const routes: Route[] = [
   {
     path: 'splits',
     tab: 'more',
+    titled: true,
     parent: () => '#/more',
-    render: c => <Splits store={c.store} revision={c.revision} onChanged={c.onChanged} />,
+    render: c => <SplitsContainer store={c.store} onChanged={c.onChanged} back={c.back} />,
   },
   {
     path: 'splits/~edit',
     tab: 'more',
+    titled: true,
     parent: () => '#/splits',
-    render: c => <SplitFormPage store={c.store} revision={c.revision} onChanged={c.onChanged} />,
+    render: c => <EditSplitScreen store={c.store} onChanged={c.onChanged} />,
   },
-  { path: 'splits/~popular', tab: 'more', parent: () => '#/splits', render: () => <PopularSplits /> },
   {
     path: 'splits/new',
     tab: 'more',

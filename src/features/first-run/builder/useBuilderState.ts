@@ -1,22 +1,37 @@
 import * as React from 'react';
 import { clearDraft, freshDraft, loadDraft, saveDraft, stepNumber, type Draft } from '../../../shared/onboarding';
+import type { WritableStore } from '../../../../lib/store/fs-store';
 import type { ExerciseNames } from '../../../../lib/types';
 import { useSettingsStore } from '../../../shared/settings';
 import { canGoNext, choose, move, renameAt, resizeNames } from './builderSteps';
 import { useEditStepState } from './useEditStepState';
+import { useFinishState } from './useFinishState';
 
 /** Where Save and exit and a discarded draft go. */
 const HOME = '#/today';
 
+/** What the split builder needs from its screen. */
+export interface BuilderOptions {
+  store: WritableStore;
+  library: ExerciseNames;
+  /** Called after the data folder changed. */
+  onChanged: () => void;
+}
+
 /** What the split builder remembers: the draft (saved on every change) and whether Discard is asking. */
-export function useBuilderState(library: ExerciseNames) {
+export function useBuilderState({ store, library, onChanged }: BuilderOptions) {
   const [draft, setDraft] = React.useState<Draft>(() => loadDraft() ?? freshDraft());
   const [discarding, setDiscarding] = React.useState(false);
   const mirrored = useSettingsStore(s => s.leftHanded);
   const edit = useEditStepState(draft, setDraft, library);
-  React.useEffect(() => saveDraft(draft), [draft]);
+  const finish = useFinishState({ store, library, onChanged, plan: draft.plan });
+  React.useEffect(() => {
+    saveDraft(draft);
+  }, [draft]);
   // Each step starts at its top, not where Next was tapped.
-  React.useEffect(() => window.scrollTo(0, 0), [draft.step]);
+  React.useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [draft.step]);
   const pick = React.useCallback((value: string) => setDraft(d => choose(d, value as NonNullable<Draft['from']>)), []);
   const next = React.useCallback(() => setDraft(d => move(d, 1)), []);
   const back = React.useCallback(() => setDraft(d => move(d, -1)), []);
@@ -40,6 +55,7 @@ export function useBuilderState(library: ExerciseNames) {
     canNext: canGoNext(draft),
     mirrored,
     edit,
+    finish,
     discarding,
     home: HOME,
     pick,

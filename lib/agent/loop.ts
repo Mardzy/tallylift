@@ -21,7 +21,7 @@ import type {
 import { SYSTEM_PROMPT, volatileContext } from './prompt.ts';
 import { callRead, isReadTool, type ReadTool } from './tools/read.ts';
 import type { ToolRegistry } from './tools/registry.ts';
-import type { AgentWrites, ApplyOutcome, ProposalReason, ToolOutcome, WriteTurn } from './tools/write.ts';
+import type { AgentWrites, ApplyAttempt, ApplyOutcome, ProposalReason, ToolOutcome, WriteTurn } from './tools/write.ts';
 
 /** Model calls one message may take; a runaway tool loop stops here. */
 export const MAX_STEPS = 12;
@@ -47,6 +47,8 @@ export type LoopResult =
   | { status: 'step_limit' };
 
 export type Decision = 'apply' | 'cancel';
+/** Checked just before an Apply writes: false means the card no longer says what would happen. */
+export type Guard = () => Promise<boolean>;
 
 export interface AgentLoopOptions {
   client: ChatClient;
@@ -65,7 +67,11 @@ export interface AgentLoop {
   /** The person's message. Cancels proposals still waiting from before. */
   send(text: string, signal?: AbortSignal): Promise<LoopResult>;
   /** The person tapped Apply or Not now on a proposal the loop paused for. */
-  resume(proposal: string, decision: Decision, signal?: AbortSignal): Promise<LoopResult>;
+  /**
+   * `guard` (Apply only) is checked inside the write's own serial step: false means what the person was shown no
+   * longer holds, so nothing is written and the proposal still waits (`paused`).
+   */
+  resume(proposal: string, decision: Decision, signal?: AbortSignal, guard?: Guard): Promise<LoopResult>;
   /** Run the model again on the conversation as it stands, after an error: the last message is not added twice. */
   retry(signal?: AbortSignal): Promise<LoopResult>;
   /** Forget the conversation. */
@@ -258,8 +264,9 @@ async function retryTurn(s: Session, signal?: AbortSignal): Promise<LoopResult> 
 
 /** Apply a proposal and report it. A failed Apply drops the card: kept after a `partial_write`, it could be applied
  * again and log a set twice; after the others Claude reads again and proposes anew. */
-async function applyProposal(s: Session, proposal: string): Promise<ApplyOutcome> {
-  const outcome = await s.writes.apply(proposal);
+async function applyProposal(s: Session, proposal: string, guard?: Guard): Promise<ApplyAttempt> {
+  const outcome = await s.writes.apply(proposal, guard);
+  if (outcome.status === 'changed') return outcome;
   if (outcome.status === 'applied') {
     s.emit({
       type: 'action',
@@ -281,6 +288,7 @@ async function resumeProposal(
   proposal: string,
   decision: Decision,
   signal?: AbortSignal,
+  guard?: Guard,
 ): Promise<LoopResult> {
   const p = s.pending;
   const slots = p?.waiting.get(proposal);
@@ -289,7 +297,9 @@ async function resumeProposal(
     s.writes.dismiss(proposal);
     for (const slot of slots) p.slots[slot] = result(p.useIds[slot] ?? '', { status: 'cancelled' });
   } else {
-    const outcome = await applyProposal(s, proposal);
+    const outcome = await applyProposal(s, proposal, guard);
+    // The guard said it changed: nothing ran, the proposal still waits and the person decides again.
+    if (outcome.status === 'changed') return { status: 'paused', proposals: [...p.waiting.keys()] };
     for (const slot of slots) p.slots[slot] = applyResult(p.useIds[slot] ?? '', outcome);
   }
   p.waiting.delete(proposal);
@@ -321,7 +331,7 @@ export function createAgentLoop(options: AgentLoopOptions): AgentLoop {
   return {
     send: (text, signal) => serial(() => sendMessage(s, text, signal)),
     retry: signal => serial(() => retryTurn(s, signal)),
-    resume: (proposal, decision, signal) => serial(() => resumeProposal(s, proposal, decision, signal)),
+    resume: (proposal, decision, signal, guard) => serial(() => resumeProposal(s, proposal, decision, signal, guard)),
     reset: () => {
       if (s.pending) cancelPending(s, s.pending);
       s.pending = null;

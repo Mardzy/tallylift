@@ -10,7 +10,10 @@ import { useChatConversationStyles } from './useChatConversationStyles.styles';
 export function ChatConversation() {
   const empty = useChatContext(s => s.items.length === 0);
   const hasKey = useCoachStore(s => s.apiKey !== null);
+  const loading = useCoachStore(s => s.keyStatus === 'loading');
   const classes = useChatConversationStyles();
+  // The key is being read from the device: show neither the pitch nor the composer for a moment.
+  if (loading && !hasKey) return <div className={classes.root} />;
   if (!hasKey) {
     return (
       <div className={classes.root}>

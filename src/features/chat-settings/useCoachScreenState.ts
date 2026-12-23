@@ -1,5 +1,14 @@
 import * as React from 'react';
-import { MODELS, type ModelId, removeKey, keyEnding, setModel, setReturnTo, useCoachStore } from '../../shared/coach';
+import {
+  MODELS,
+  type CoachState,
+  type ModelId,
+  removeKey,
+  keyEnding,
+  setModel,
+  setReturnTo,
+  useCoachStore,
+} from '../../shared/coach';
 import { useSettings } from '../../shared/settings';
 import { showToast } from '../../toast';
 import { strings } from './strings';
@@ -18,8 +27,22 @@ export interface CoachScreenState {
   mirrored: boolean;
 }
 
+/** The status card's two lines: the key is read from the device first, and a keystore that cannot be read is not "not set up". */
+function statusLines(keyStatus: CoachState['keyStatus'], apiKey: string | null, model: ModelId) {
+  if (apiKey !== null) {
+    return {
+      statusTitle: strings.ready,
+      statusText: strings.statusReady({ model: strings.modelName(model), ending: keyEnding(apiKey) }),
+    };
+  }
+  if (keyStatus === 'loading') return { statusTitle: strings.checking, statusText: '' };
+  if (keyStatus === 'error') return { statusTitle: strings.keyUnavailable, statusText: strings.statusKeyUnavailable };
+  return { statusTitle: strings.notSetUp, statusText: strings.statusNotSetUp };
+}
+
 export function useCoachScreenState(): CoachScreenState {
   const apiKey = useCoachStore(s => s.apiKey);
+  const keyStatus = useCoachStore(s => s.keyStatus);
   const model = useCoachStore(s => s.model);
   const { leftHanded } = useSettings();
   const [confirmOpen, setConfirmOpen] = React.useState(false);
@@ -30,17 +53,16 @@ export function useCoachScreenState(): CoachScreenState {
     if (picked) setModel(picked);
   }, []);
   const remove = React.useCallback(() => {
-    removeKey();
+    removeKey().then(
+      () => showToast(strings.removedToast),
+      () => showToast(strings.removeFailedToast),
+    );
     setConfirmOpen(false);
-    showToast(strings.removedToast);
   }, []);
   const hasKey = apiKey !== null;
   return {
     hasKey,
-    statusTitle: hasKey ? strings.ready : strings.notSetUp,
-    statusText: hasKey
-      ? strings.statusReady({ model: strings.modelName(model), ending: keyEnding(apiKey) })
-      : strings.statusNotSetUp,
+    ...statusLines(keyStatus, apiKey, model),
     model,
     chooseModel,
     confirmOpen,

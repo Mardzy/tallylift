@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { readDoneByHand, readOpenExercise, writeDoneByHand, writeOpenExercise } from './trainProgress';
+import { clearChosenDay, readDoneByHand, readOpenExercise, writeDoneByHand, writeOpenExercise } from './trainProgress';
 
 afterEach(() => localStorage.clear());
 
@@ -31,5 +31,11 @@ describe('trainProgress', () => {
     localStorage.setItem('tallylift.ex.2026-12-01', '"unterminated');
     expect(readDoneByHand('2026-12-01')).toEqual([]);
     expect(readOpenExercise('2026-12-01')).toBeNull();
+  });
+
+  it('forgets the chosen day', () => {
+    localStorage.setItem('tallylift.date', '2026-12-01');
+    clearChosenDay();
+    expect(localStorage.getItem('tallylift.date')).toBeNull();
   });
 });

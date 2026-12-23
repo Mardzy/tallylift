@@ -60,7 +60,7 @@ function sampleWrites() {
 
 beforeEach(() => {
   localStorage.clear();
-  useCoachStore.setState({ ...toCoachState(null), returnTo: null });
+  useCoachStore.setState({ ...toCoachState(null), keyStatus: 'ready', returnTo: null });
 });
 
 function setup(script: Scripted[] | ChatClient) {

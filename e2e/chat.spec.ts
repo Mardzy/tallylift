@@ -2,7 +2,7 @@ import { expect, test, type Page, type Route } from '@playwright/test';
 import { mockChat } from './chat-mock';
 import { appHooks, clearErrors, more } from './helpers';
 
-// Silo: the AI coach. This file holds its settings part (#127), its sheet and side panel (#168), its conversation (#174), its action line and Undo (#175), its confirm card (#176) and its button (#130).
+// Silo: the AI coach. This file holds its settings part (#127), its sheet and side panel (#168), its conversation (#174), its action line and Undo (#175), its confirm card (#176), its delete card (#177) and its button (#130).
 // Run alone with `pnpm e2e --grep @chat`. api.anthropic.com is always mocked: no real call, no real key.
 appHooks();
 
@@ -174,7 +174,7 @@ test.describe('AI coach settings', { tag: '@chat' }, () => {
       Object.entries(saved)
         .filter(([, v]) => v.includes(KEY))
         .map(([k]) => k),
-    ).toEqual(['tallylift.coach']);
+    ).toEqual(['tallylift.secret.tallylift.anthropic-key']);
   });
 });
 
@@ -878,5 +878,94 @@ test.describe('AI coach confirm card', { tag: '@chat' }, () => {
       const box = await page.getByRole('button', { name }).boundingBox();
       expect(box!.height).toBeGreaterThanOrEqual(48);
     }
+  });
+});
+
+// The delete card (#177).
+const DELETE_EXERCISE = 'Underhand Lat Pulldown';
+/** Log set 1 on Train, then ask the (mocked) AI coach to delete it; the card waits on the first reply. */
+async function askToDelete(page: Page, after: string) {
+  await page.getByRole('button', { name: 'Log set 1' }).click();
+  await expect(page.getByRole('button', { name: 'Edit set 1' })).toBeVisible();
+  const logged = await actual(page);
+  expect(logged).toContain(DELETE_EXERCISE);
+  await mockChat(page, [
+    { tools: [['delete_set', { date: DAY, exercise: DELETE_EXERCISE, set: 1 }]] },
+    { text: after },
+  ]);
+  await openChat(page);
+  await send(page, 'Delete the last set');
+  await expect(page.getByRole('group', { name: 'Delete set 1?' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Send' })).toBeVisible();
+  return logged;
+}
+
+test.describe('AI coach delete card', { tag: '@chat' }, () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.clock.setFixedTime(new Date(`${DAY}T18:00:00`));
+  });
+
+  test('"Delete the last set" waits on a delete card; Delete removes the set and Undo brings it back', async ({
+    page,
+  }) => {
+    const before = await askToDelete(page, 'Deleted it.');
+    const card = page.getByRole('group', { name: 'Delete set 1?' });
+    await expect(card).toContainText('Delete · needs your OK');
+    await expect(card).toContainText(`${DELETE_EXERCISE}: `);
+    expect(await actual(page)).toBe(before);
+
+    await card.getByRole('button', { name: 'Delete' }).click();
+    const log = page.getByRole('log');
+    await expect(log.getByText('Deleted it.')).toBeVisible();
+    await expect(page.getByRole('group')).toHaveCount(0);
+    await expect(log.getByRole('status')).toContainText(/^Deleted /);
+    expect(await actual(page)).not.toBe(before);
+    expect(await actual(page)).not.toContain(DELETE_EXERCISE);
+
+    await log.getByRole('button', { name: /^Undo/ }).click();
+    await expect(log.getByText('Undone')).toBeVisible();
+    expect(await actual(page)).toBe(before);
+  });
+
+  test('Cancel leaves the Cancelled line and changes nothing', async ({ page }) => {
+    const before = await askToDelete(page, 'Left it.');
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    const log = page.getByRole('log');
+    await expect(log.getByText('Left it.')).toBeVisible();
+    await expect(log.getByRole('status')).toContainText('Delete set 1? · Cancelled, nothing changed');
+    await expect(page.getByRole('group')).toHaveCount(0);
+    expect(await actual(page)).toBe(before);
+  });
+
+  test('Delete and Cancel are 48 px high', async ({ page }) => {
+    await askToDelete(page, 'Deleted it.');
+    for (const name of ['Delete', 'Cancel']) {
+      const box = await page.getByRole('group', { name: 'Delete set 1?' }).getByRole('button', { name }).boundingBox();
+      expect(box!.height).toBeGreaterThanOrEqual(48);
+    }
+  });
+
+  test('a set that changed while the card was open is not deleted: the card refreshes, and the next Delete applies', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await askToDelete(page, 'Deleted it.');
+    // The log moves on behind the card: from 1440 px the chat is a panel beside Train, which stays editable.
+    const main = page.getByRole('main');
+    await main.getByRole('button', { name: 'Edit set 1' }).click();
+    await main.getByLabel('Reps', { exact: true }).fill('12');
+    await main.getByRole('button', { name: 'Update set 1' }).click();
+    const moved = await actual(page);
+    expect(moved).toContain('x12');
+    const card = page.getByRole('group', { name: 'Delete set 1?' });
+    await card.getByRole('button', { name: 'Delete' }).click();
+    await expect(card).toContainText('This changed since the card was shown');
+    await expect(card).toContainText('62.5 kg × 12');
+    expect(await actual(page)).toBe(moved);
+
+    await card.getByRole('button', { name: 'Delete' }).click();
+    await expect(page.getByRole('log').getByText('Deleted it.')).toBeVisible();
+    expect(await actual(page)).not.toContain(DELETE_EXERCISE);
   });
 });
