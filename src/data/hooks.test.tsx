@@ -1,5 +1,5 @@
 // The data hooks on TanStack Query, against the sample data in an in-memory store (no mocks): what they return, and what
-// refetches after a write, a completed sync, a focus or a legacy bump.
+// refetches after a write, a completed sync or a focus.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import type * as React from 'react';
@@ -36,15 +36,12 @@ function setup() {
     review: id => (calls.review++, real.review(id)),
   };
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
-  let revision = 0;
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={client}>
-      <DataProvider source={source} revision={revision}>
-        {children}
-      </DataProvider>
+      <DataProvider source={source}>{children}</DataProvider>
     </QueryClientProvider>
   );
-  return { fs, client, calls, wrapper, bump: () => revision++ };
+  return { fs, client, calls, wrapper };
 }
 
 describe('keysReading', () => {
@@ -58,14 +55,14 @@ describe('keysReading', () => {
     expect(keysReading('athletes/sam/reviews/2026-W50.md')).toEqual([dataKeys.index(), dataKeys.review('2026-W50')]);
   });
 
-  it('the program, profile, splits and the athlete marker feed none of them', () => {
-    for (const path of [
-      'athletes/sam/program.md',
-      'athletes/sam/profile.md',
-      'athletes/sam/splits/a.md',
-      '.coach.json',
-    ])
-      expect(keysReading(path), path).toEqual([]);
+  it('the program and the splits beside it feed Train, and the profile feeds its profile card', () => {
+    for (const path of ['athletes/sam/program.md', 'athletes/sam/splits/a.md'])
+      expect(keysReading(path), path).toEqual([dataKeys.splitInfo(), dataKeys.proposal(), dataKeys.splits()]);
+    expect(keysReading('athletes/sam/profile.md')).toEqual([dataKeys.profileCard(), dataKeys.profile()]);
+  });
+
+  it('the athlete marker feeds none of them', () => {
+    expect(keysReading('.coach.json')).toEqual([]);
   });
 });
 
@@ -158,15 +155,5 @@ describe('what a write refetches', () => {
     await waitFor(() => expect(index.result.current.isSuccess && session.result.current.isSuccess).toBe(true));
     await act(() => invalidateAll(client));
     await waitFor(() => expect(calls).toMatchObject({ index: 2, session: 2 }));
-  });
-
-  it('a revision bump (legacy screens after a write) refetches everything, but the first render does not', async () => {
-    const { wrapper, calls, bump } = setup();
-    const { result, rerender } = renderHook(() => useSessionIndex(), { wrapper });
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(calls.index).toBe(1);
-    bump();
-    rerender();
-    await waitFor(() => expect(calls.index).toBe(2));
   });
 });

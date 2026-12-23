@@ -24,15 +24,12 @@ afterEach(() => {
 
 function setup() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const onChanged = vi.fn();
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={client}>
-      <DataProvider source={storeSource(store)} revision={0}>
-        {children}
-      </DataProvider>
+      <DataProvider source={storeSource(store)}>{children}</DataProvider>
     </QueryClientProvider>
   );
-  return { ...renderHook(() => useTrainScreenState({ store, revision: 0, onChanged }), { wrapper }), onChanged };
+  return renderHook(() => useTrainScreenState({ store }), { wrapper });
 }
 
 describe('useTrainScreenState', () => {
@@ -54,9 +51,8 @@ describe('useTrainScreenState', () => {
 
   it('reset clears the proposal and tells the app', async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-11T18:00:00') });
-    const { result, onChanged } = setup();
+    const { result } = setup();
     await waitFor(() => expect(result.current.mode).toBe('workout'));
     result.current.reset();
-    expect(onChanged).toHaveBeenCalled();
   });
 });

@@ -66,3 +66,24 @@ export function groupByMonth(logs: Logs): MonthGroup[] {
   }
   return groups;
 }
+
+/** Months drawn at first, and added by each Show earlier. */
+export const MONTHS_PER_PAGE = 3;
+
+/**
+ * The newest `shown` months, plus any older ones needed so the picked day's month is drawn too
+ * (a day opened by link must stay in the list and highlighted).
+ */
+export function visibleMonths(months: readonly MonthGroup[], shown: number, pickedDay: string | null): MonthGroup[] {
+  const pickedAt = pickedDay === null ? -1 : months.findIndex(m => m.key === pickedDay.slice(0, 7));
+  return months.slice(0, Math.max(shown, pickedAt + 1));
+}
+
+/** Reviews drawn at first, and added by each Show earlier reviews. */
+export const REVIEWS_PER_PAGE = 4;
+
+/** The newest `shown` review ids, plus any older ones needed so the picked review stays in the list. */
+export function visibleReviews(ids: readonly string[], shown: number, picked: string | null): string[] {
+  const pickedAt = picked === null ? -1 : ids.indexOf(picked);
+  return ids.slice(0, Math.max(shown, pickedAt + 1));
+}

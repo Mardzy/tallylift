@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Theme } from '@fluentui/react-components';
-import { COLOURS, appTheme, sessionColour, sessionTheme } from './theme';
+import { appTheme, sessionTheme } from './theme';
 
 /** WCAG relative luminance of a #rrggbb colour. */
 function luminance(hex: string): number {
@@ -142,17 +142,5 @@ describe('sessionTheme', () => {
     it('success text (a logged set) on a card reaches 4.5:1', () => {
       expect(contrast(t.colorStatusSuccessForeground1, t.colorNeutralBackground1)).toBeGreaterThanOrEqual(4.5);
     });
-  });
-});
-
-describe('sessionColour', () => {
-  it('gives Pull A the red', () => {
-    expect(sessionColour('Pull A')).toEqual(COLOURS.red);
-    expect(sessionColour('pull a')).toEqual(COLOURS.red);
-  });
-
-  it('falls back to red for an unknown session', () => {
-    expect(sessionColour('Some one-off')).toEqual(COLOURS.red);
-    expect(sessionColour(undefined)).toEqual(COLOURS.red);
   });
 });

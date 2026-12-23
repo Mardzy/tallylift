@@ -15,7 +15,6 @@ export function useSessionActionsState(
   store: WritableStore,
   data: SplitsData | undefined,
   session: ProgramSession | undefined,
-  onChanged: () => void,
   closeAsk: () => void,
 ) {
   const client = useQueryClient();
@@ -27,10 +26,9 @@ export function useSessionActionsState(
     async (fn: (md: string) => string) => {
       if (athlete === undefined) return;
       await store.updateProgram(athlete, fn);
-      onChanged();
       await client.invalidateQueries({ queryKey: ['data'] });
     },
-    [athlete, store, onChanged, client],
+    [athlete, store, client],
   );
   const attempt = React.useCallback(async (work: () => Promise<void>) => {
     setFailure(null);

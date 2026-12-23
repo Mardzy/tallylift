@@ -3,7 +3,7 @@ import type * as React from 'react';
 import type { TrainScreenState } from './useTrainScreenState';
 
 /** What the workout itself needs, and what a past day (`DayView`) provides too: the day's state and the settings. */
-export type TrainCoreState = Pick<TrainScreenState, 'train' | 'units' | 'mirrored' | 'store' | 'revision'> & {
+export type TrainCoreState = Pick<TrainScreenState, 'train' | 'units' | 'mirrored' | 'store'> & {
   /** A past day opened from Results, not today's workout. */
   past?: boolean;
 };

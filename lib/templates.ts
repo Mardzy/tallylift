@@ -376,28 +376,6 @@ export function validatePlan(plan: Plan): PlanIssue[] {
   });
 }
 
-/** Today's English sentence for an issue, for the legacy screens. The close-out deletes it once every screen has its own strings. */
-export function planIssueText(issue: PlanIssue): string {
-  switch (issue.code) {
-    case 'session-name-missing':
-      return 'Every session needs a name';
-    case 'session-name-invalid':
-      return `"${issue.params.name}": a name can't contain | # → or line breaks`;
-    case 'session-name-duplicate':
-      return `Two sessions are called "${issue.params.name}"`;
-    case 'session-empty':
-      return `${issue.params.name || 'A session'} has no exercises yet`;
-    case 'slot-exercise-missing':
-      return `${issue.params.name || 'A session'}: every slot needs an exercise`;
-    case 'sets-out-of-range':
-      return `${issue.params.name}: sets must be 1 to 10`;
-    case 'rotation-empty':
-      return 'The rotation is empty: add at least one session to it';
-    case 'rotation-unknown-session':
-      return 'The rotation names a session that does not exist';
-  }
-}
-
 const GROUPS: [string, string[]][] = [
   ['chest', ['chest']],
   ['back', ['lats', 'middle back', 'lower back', 'traps']],

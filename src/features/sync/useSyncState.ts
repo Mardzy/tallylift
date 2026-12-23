@@ -1,4 +1,6 @@
+import { useQueryClient } from '@tanstack/react-query';
 import * as React from 'react';
+import { invalidateAll } from '../../data/hooks';
 import { disconnect, isGitHubDir, useGitHubConfigStore, useSync } from '../../data/github-sync';
 import { useSettingsStore } from '../../shared/settings';
 import { strings } from './strings';
@@ -8,8 +10,6 @@ import { conflictRows, copyRows, syncStatus, type ConflictRow, type CopyRow, typ
 export interface SyncOptions {
   /** The data folder: sync is connected when it is a GitHub one. */
   dir: string;
-  /** Call after a write that changed the data, so screens read it again. */
-  onChanged: () => void;
   /** Forget the data folder and go back to the welcome screen. */
   changeFolder: () => void;
   /** Where Back goes, or null when the shell shows none (from 1024 px sync is a sidebar item). */
@@ -44,8 +44,22 @@ export interface SyncScreenState {
 
 const HOME = '#/today';
 
+/** Without sync (a link typed by hand, or after Disconnect) there is nothing to show: go home. */
+function useHomeUnlessConnected(connected: boolean) {
+  React.useEffect(() => {
+    if (!connected) location.replace(HOME);
+  }, [connected]);
+}
+
+/** Read everything on screen again: after the files changed outside the store's own writes. */
+function useRefreshData() {
+  const client = useQueryClient();
+  return React.useCallback(() => void invalidateAll(client), [client]);
+}
+
 /** The GitHub sync screen's state: the sync's status, its choices, set-aside copies and Disconnect. */
-export function useSyncState({ dir, onChanged, changeFolder, back }: SyncOptions): SyncScreenState {
+export function useSyncState({ dir, changeFolder, back }: SyncOptions): SyncScreenState {
+  const refresh = useRefreshData();
   const sync = useSync();
   const config = useGitHubConfigStore(s => s.config);
   const mirrored = useSettingsStore(s => s.leftHanded);
@@ -53,10 +67,7 @@ export function useSyncState({ dir, onChanged, changeFolder, back }: SyncOptions
   const [busy, setBusy] = React.useState(false);
   const [confirming, setConfirming] = React.useState(false);
   const [failure, setFailure] = React.useState<string | null>(null);
-  // Without sync (a link typed by hand, or after Disconnect) there is nothing to show: go home.
-  React.useEffect(() => {
-    if (!connected) location.replace(HOME);
-  }, [connected]);
+  useHomeUnlessConnected(connected);
   const fs = sync?.fs;
   const state = sync?.state ?? null;
   const { copies, refresh: refreshCopies } = useSyncCopiesState(fs, state);
@@ -77,27 +88,27 @@ export function useSyncState({ dir, onChanged, changeFolder, back }: SyncOptions
     setBusy(true);
     setFailure(null);
     await fs.sync().then(
-      result => result.ok && result.pulled && onChanged(),
+      result => void (result.ok && result.pulled && refresh()),
       () => setFailure(strings.syncFailed),
     );
     setBusy(false);
-  }, [fs, onChanged]);
+  }, [fs, refresh]);
   const keep = React.useCallback(
     (path: string, side: 'mine' | 'theirs') =>
       void attempt(async () => {
         await fs?.resolve(path, side);
-        onChanged();
+        refresh();
         if (side === 'mine') await syncNow();
       }),
-    [attempt, fs, onChanged, syncNow],
+    [attempt, fs, refresh, syncNow],
   );
   const putBack = React.useCallback(
     (file: string) =>
       void attempt(async () => {
         await fs?.restoreCopy(file);
-        onChanged();
+        refresh();
       }),
-    [attempt, fs, onChanged],
+    [attempt, fs, refresh],
   );
   const deleteCopy = React.useCallback((file: string) => void attempt(async () => fs?.deleteCopy(file)), [attempt, fs]);
   const confirmDisconnect = React.useCallback(() => {

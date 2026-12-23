@@ -1,5 +1,5 @@
-import { defineConfig } from "@playwright/test";
-import { FULL_SIZE, SIZES } from "./e2e/visual/sizes";
+import { defineConfig } from '@playwright/test';
+import { FULL_SIZE, SIZES } from './e2e/visual/sizes';
 
 // Two projects against the browser demo's sample data:
 // - e2e: the real UI in Chromium at phone width (behaviour). One spec per silo, tagged (@train, @shell, ...).
@@ -9,20 +9,42 @@ import { FULL_SIZE, SIZES } from "./e2e/visual/sizes";
 //   the "update screenshots" workflow.
 // Neither covers the Tauri/Android shell (file picker, fs plugin, WebView): see README.
 export default defineConfig({
-  testDir: "e2e",
+  testDir: 'e2e',
   fullyParallel: true,
   retries: process.env.CI ? 1 : 0,
-  reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
-  use: { baseURL: "http://localhost:5173", viewport: { width: 390, height: 800 }, hasTouch: true, locale: "en-GB", timezoneId: "Europe/London", trace: "off" },
-  updateSnapshots: process.env.CI ? "none" : "missing",
-  expect: { toHaveScreenshot: { animations: "disabled", caret: "hide", scale: "css", threshold: 0.02, maxDiffPixelRatio: 0.001 } },
+  reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
+  use: {
+    baseURL: 'http://localhost:5173',
+    viewport: { width: 390, height: 800 },
+    hasTouch: true,
+    locale: 'en-GB',
+    timezoneId: 'Europe/London',
+    trace: 'off',
+  },
+  updateSnapshots: process.env.CI ? 'none' : 'missing',
+  expect: {
+    toHaveScreenshot: {
+      animations: 'disabled',
+      caret: 'hide',
+      scale: 'css',
+      threshold: 0.02,
+      maxDiffPixelRatio: 0.001,
+    },
+  },
   projects: [
-    { name: "e2e", testMatch: /.*\.spec\.ts/, testIgnore: /a11y\// },
+    { name: 'e2e', testMatch: /.*\.spec\.ts/, testIgnore: /a11y\// },
     // Accessibility: axe on every screen the visual spec opens, at phone size. Run by `pnpm a11y`, not by `pnpm e2e`.
-    { name: "a11y", testDir: "e2e/a11y", testMatch: /.*\.spec\.ts/, retries: 0, timeout: 60_000, use: { viewport: SIZES.phone } },
+    {
+      name: 'a11y',
+      testDir: 'e2e/a11y',
+      testMatch: /.*\.spec\.ts/,
+      retries: 0,
+      timeout: 60_000,
+      use: { viewport: SIZES.phone },
+    },
     ...Object.entries(SIZES).map(([size, viewport]) => ({
       name: `visual-${size}`,
-      testDir: "e2e/visual",
+      testDir: 'e2e/visual',
       testMatch: /.*\.visual\.ts/,
       retries: 0,
       snapshotPathTemplate: `{testDir}/__screenshots__/${size}/{arg}{ext}`,
@@ -31,5 +53,5 @@ export default defineConfig({
       ...(size === FULL_SIZE ? {} : { grep: /@key/ }),
     })),
   ],
-  webServer: { command: "pnpm dev", url: "http://localhost:5173", reuseExistingServer: !process.env.CI },
+  webServer: { command: 'pnpm dev', url: 'http://localhost:5173', reuseExistingServer: !process.env.CI },
 });

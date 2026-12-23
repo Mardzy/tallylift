@@ -16,7 +16,7 @@ const client = new QueryClient({ defaultOptions: { queries: { retry: false } } }
 const show = () =>
   render(
     <QueryClientProvider client={client}>
-      <Builder store={store} library={library} onChanged={() => undefined} />
+      <Builder store={store} library={library} />
     </QueryClientProvider>,
   );
 

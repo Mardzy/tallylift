@@ -18,8 +18,7 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-const setup = (name: string | null) =>
-  renderHook(() => useSessionFormState({ store, name, onChanged: vi.fn() }), { wrapper: withClient });
+const setup = (name: string | null) => renderHook(() => useSessionFormState({ store, name }), { wrapper: withClient });
 const sessions = async () => parseProgram((await store.readProgramMd('paul')) ?? '').sessions;
 
 describe('useSessionFormState', () => {

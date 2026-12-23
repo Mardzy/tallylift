@@ -9,8 +9,6 @@ import { useSplitsActionsState } from './useSplitsActionsState';
 
 export interface SplitsOptions {
   store: WritableStore;
-  /** Call after a write, so the screens that read by revision read again. */
-  onChanged: () => void;
   /** Where Back goes, or null when the shell shows none. */
   back: string | null;
 }
@@ -41,13 +39,13 @@ const nameOf = (saved: readonly SavedSplit[], file: string) => {
 };
 
 /** The Splits list: the data, the split's status, the saved splits and the questions before changing them. */
-export function useSplitsState({ store, onChanged, back }: SplitsOptions) {
+export function useSplitsState({ store, back }: SplitsOptions) {
   const query = useSplitsQuery(store);
   const mirrored = useSettingsStore(s => s.leftHanded);
   const [confirming, setConfirming] = React.useState<Confirming>(null);
   const data = query.data;
   const close = React.useCallback(() => setConfirming(null), []);
-  const actions = useSplitsActionsState(store, data, onChanged, close);
+  const actions = useSplitsActionsState(store, data, close);
   const program = data?.program ?? null;
   return {
     status: query.isError ? ('failed' as const) : data ? ('ready' as const) : ('loading' as const),

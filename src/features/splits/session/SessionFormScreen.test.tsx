@@ -21,8 +21,7 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-const show = (name: string | null) =>
-  render(<SessionFormScreen store={store} name={name} onChanged={vi.fn()} />, { wrapper: withClient });
+const show = (name: string | null) => render(<SessionFormScreen store={store} name={name} />, { wrapper: withClient });
 const sessions = async () => parseProgram((await store.readProgramMd('paul')) ?? '').sessions;
 const nameField = () => screen.findByRole('textbox', { name: 'Name' });
 
