@@ -119,6 +119,13 @@ The build fails unless the APK is signed by exactly one certificate, with SHA-25
 To rotate the key, set `ANDROID_CERT_SHA256` as a repository or environment variable (Settings > Secrets and variables >
 Actions > Variables), or change the default in `release.yml`.
 
+The in-app **Update now** button (More > About) installs only an APK signed by the pinned certificate
+(`PINNED_SIGNER` in `src-tauri/plugins/update-install`). So rotate in two steps: first release a build whose
+`PINNED_SIGNER` is the new certificate, signed with the old key, and let people update to it; only then sign releases with
+the new key. An installed app that still pins the old key refuses a release signed with the new one, and Android refuses it too when
+it is installed by hand over the old app (different signer). The About screen says so ("signed with a different key");
+those users have to uninstall first, which removes the app's data unless it is synced to GitHub.
+
 ## The Mac dmg
 
 The `macos` job (runner `macos-14`) builds one universal (Apple silicon and Intel) app, signs it with a Developer ID

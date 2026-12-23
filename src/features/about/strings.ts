@@ -62,3 +62,30 @@ export const privacy = {
     },
   },
 };
+
+/** PROPOSED wording for the Android "Update now" button (#527); Paul approves before merge. */
+export const androidUpdateStrings = {
+  update: 'Update now',
+  downloading: 'Downloading…',
+  downloadingOf: ({ received, total }: { received: string; total: string }) => `Downloading ${received} of ${total} MB`,
+  verifying: 'Checking the file…',
+  installing: 'Waiting for Android…',
+  progressLabel: 'Download progress',
+  done: 'Update installed',
+  openSettings: 'Open settings',
+  permission:
+    'Android needs your permission first. Open settings, switch on "Allow from this source" for TallyLift, then come back and tap Update now.',
+  offline: "Couldn't download the update. Check your connection and try again; nothing was changed.",
+  unpublished:
+    'The update file for this version is not published yet. Try again in a few minutes, or download it from the release page.',
+  tooLarge: 'The update file is larger than expected, so it was not installed. Download it from the release page.',
+  busy: 'An update is already in progress. Wait for it to finish.',
+  cancelled: 'The update was not installed. Tap Update now to try again.',
+  notNewer: 'You already have this version or a newer one, so nothing was installed.',
+  wrongSigner:
+    "This update is signed with a different key than the app on your phone, so Android won't install it over the app. Nothing was changed. The release page explains what to do.",
+  unverified:
+    "The update file didn't pass TallyLift's checks, so nothing was installed. Download it from the release page.",
+  failed:
+    "The update couldn't be installed, so nothing was changed. Try again later, or download it from the release page.",
+};
