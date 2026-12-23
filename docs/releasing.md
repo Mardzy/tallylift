@@ -127,7 +127,7 @@ and uploads it as the artifact `TallyLift-<version>-mac-dry-run`, kept 1 day, an
 
 > **Status: written but never run.** The Apple secrets (#515) did not exist when this was written, so nothing here has
 > been executed against Apple. Expect to fix small things on the first dry run (for example a signing flag or the
-> notarization wait). The job refuses to run with missing or placeholder values; it never produces an unsigned dmg.
+> notarization wait). The job stops at once when a secret is empty or missing, and it never produces an unsigned dmg. A wrong value fails closed later, at the identity check or at Apple.
 
 ### Secrets Paul supplies (environment `release`, #515)
 
@@ -170,6 +170,12 @@ shasum -a 256 -c TallyLift-<version>-universal.dmg.sha256
 
 The real test is on a Mac that never built the app: download the dmg from the release, double click, drag to
 Applications, open it. No "developer cannot be verified" dialog should appear.
+
+### Approvals and re-runs
+
+The `macos` job uses the `release` environment too. With a required reviewer, a tag run asks for approval twice: once for
+the Android job and once for the Mac job, which arrives after the APK is already public. If the Mac job fails after the
+release exists, the release has an APK but no dmg: re-run only the failed job (the upload uses `--clobber`).
 
 ### Not covered yet
 
