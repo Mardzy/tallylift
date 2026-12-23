@@ -7,7 +7,8 @@ import { FloatingButton } from './FloatingButton';
 /**
  * The AI coach's cards and lines for structure and the rest, one story per state, on the sample data (athlete Sam,
  * Pull A) with the clock at 2026-12-11 09:00 and a mocked Claude: the split, session and rotation cards, a bodyweight,
- * an answer link and starting a session. Each story sets up its own `withScreen`, because two of them would mount the coach twice.
+ * an answer link and starting a session. Each story sets up its own `withScreen`, because two of them would mount
+ * the coach twice.
  */
 const meta = {
   title: 'Screens/AI coach cards',
@@ -117,7 +118,7 @@ export const AnswerLink: Story = {
       chat: { replies: [{ text: 'You benched 80 for 8 that day. [Open Wed 16 Dec](#/results/2026-12-16)' }] },
     }),
   ],
-  play: coachPlay({ message: 'what did I bench on Wednesday', button: 'Open Wed 16 Dec' }),
+  play: coachPlay({ message: 'what did I bench on Wednesday', button: /^Open Wed 16 Dec/ }),
 };
 
 /** "Start my session" with today's workout not started: the coach starts the due session, shown as an action line. */
