@@ -18,12 +18,19 @@ export { DATA_DIR_KEY, DEMO_KEY };
 /** The data folder's name while the app runs on the browser demo. */
 export const BROWSER_DIR = '(browser demo, in memory)';
 
-/** Change the store, and throw if the device refused to save it (full or blocked storage), as a plain write would. */
+/**
+ * Change the store, and throw if the device refused to save it (full or blocked storage), as a plain write would. The
+ * change is then taken back, so what the app holds is what the device holds.
+ */
 function setAndSave(change: Partial<DataFolderState>): void {
+  const { dir, demoFiles } = useDataFolderStore.getState();
   takeWriteError();
   useDataFolderStore.setState(change);
   const error = takeWriteError();
-  if (error) throw error;
+  if (!error) return;
+  useDataFolderStore.setState({ dir, demoFiles });
+  takeWriteError();
+  throw error;
 }
 
 export const readDataDir = (): string | null => useDataFolderStore.getState().dir;

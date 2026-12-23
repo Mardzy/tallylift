@@ -48,6 +48,22 @@ describe('a write the device refuses', () => {
     expect(() => saveDemoFiles({ 'a.md': 'x' })).toThrow();
     vi.unstubAllGlobals();
   });
+
+  it('leaves what the app holds as it was, and the next write goes through', () => {
+    writeDataDir('/kept');
+    vi.stubGlobal('localStorage', {
+      getItem: () => null,
+      setItem: () => {
+        throw new DOMException('full', 'QuotaExceededError');
+      },
+      removeItem: () => undefined,
+    });
+    expect(() => writeDataDir('/refused')).toThrow();
+    expect(readDataDir()).toBe('/kept');
+    vi.unstubAllGlobals();
+    writeDataDir('/next');
+    expect(localStorage.getItem('tallylift.dataDir')).toBe('/next');
+  });
 });
 
 describe('isSampleData', () => {
