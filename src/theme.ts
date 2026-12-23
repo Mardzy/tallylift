@@ -9,25 +9,9 @@ import type { BrandVariants, Theme } from '@fluentui/react-components';
 /** Headline font (session name, exercise names, weights). Body text uses Barlow. */
 export const displayFont = '"Barlow Condensed", sans-serif';
 
-/** A session's colour pair (and for review pages). Change a colour here, or add a session (lower-case key). */
-export interface SessionColour {
-  /** Background. */
-  bg: string;
-  /** Text on that background. */
-  ink: string;
-}
+/** The tile colours a session name can map to (spec, Icon tiles). The sessions no longer paint the theme. */
+export type ColourName = 'red' | 'blue' | 'green' | 'yellow' | 'orange' | 'slate';
 
-/** Session colours. They no longer paint the theme; they become icon-tile colours (spec, Icon tiles). */
-export const COLOURS = {
-  red: { bg: '#d7262d', ink: '#ffffff' },
-  blue: { bg: '#1f5fd1', ink: '#ffffff' },
-  green: { bg: '#1d7a46', ink: '#ffffff' },
-  yellow: { bg: '#f2c21b', ink: '#141516' },
-  orange: { bg: '#ea6a12', ink: '#ffffff' },
-  slate: { bg: '#33404f', ink: '#ffffff' },
-} satisfies Record<string, SessionColour>;
-
-export type ColourName = keyof typeof COLOURS;
 export const SESSION_COLOUR: Record<string, ColourName> = {
   'push a': 'blue',
   'pull a': 'red',
@@ -37,12 +21,6 @@ export const SESSION_COLOUR: Record<string, ColourName> = {
   review: 'slate',
   'mock review': 'slate',
 };
-
-/** The colours for a session name; unknown sessions get red. */
-export function sessionColour(title: string | undefined): SessionColour {
-  const name = SESSION_COLOUR[String(title).toLowerCase()];
-  return name ? COLOURS[name] : COLOURS.red;
-}
 
 /** Fluent needs a 16-step brand ramp; mix the accent with black and white. */
 function brandRamp(hex: string): BrandVariants {
