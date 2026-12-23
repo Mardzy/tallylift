@@ -36,15 +36,5 @@ jobs:
           # Passed through the environment, never pasted into the script: the body is the PR author's text.
           PR_BODY: ${{ github.event.pull_request.body }}
         run: |
-          if [ ! -f scripts/scope-check.ts ]; then
-            echo "scope: scripts/scope-check.ts isn't on main yet; nothing to run." | tee -a "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          : > "$RUNNER_TEMP/files.txt"
-          for page in $(seq 1 30); do
-            batch=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100&page=$page" \
-              --jq '.[] | .filename, (.previous_filename // empty)')
-            [ -z "$batch" ] && break
-            echo "$batch" >> "$RUNNER_TEMP/files.txt"
-          done
+          node scripts/pr-files.ts files > "$RUNNER_TEMP/files.txt"
           node scripts/scope-check.ts < "$RUNNER_TEMP/files.txt"
