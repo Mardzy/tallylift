@@ -18,9 +18,11 @@ describe('tracked file names', () => {
   });
 
   // macOS and Windows file systems ignore case, so two such files overwrite each other on checkout
-  // and imports resolve to the wrong one.
+  // and imports resolve to the wrong one. (safe.directory: CI runs in a container owned by another user.)
   it('has no two tracked files that differ only by case', () => {
-    const tracked = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' }).split('\0').filter(Boolean);
+    const tracked = execFileSync('git', ['-c', 'safe.directory=*', 'ls-files', '-z'], { encoding: 'utf8' })
+      .split('\0')
+      .filter(Boolean);
     expect(caseClashes(tracked)).toEqual([]);
   });
 });
