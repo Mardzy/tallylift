@@ -19,7 +19,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 const setup = (session: string, slot: string) =>
-  renderHook(() => useSlotFormState({ store, session, slot, onChanged: vi.fn() }), { wrapper: withClient });
+  renderHook(() => useSlotFormState({ store, session, slot }), { wrapper: withClient });
 const slots = async () => parseProgram((await store.readProgramMd('paul')) ?? '').sessions[0]!.sections[0]!.slots;
 
 describe('useSlotFormState', () => {

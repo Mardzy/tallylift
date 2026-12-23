@@ -24,7 +24,7 @@ afterEach(() => {
 });
 
 const show = (session: string | null) =>
-  render(<SplitsPage store={store} onChanged={vi.fn()} back="#/more" session={session} />, { wrapper: withClient });
+  render(<SplitsPage store={store} back="#/more" session={session} />, { wrapper: withClient });
 
 describe('SplitsPage', () => {
   it('at 360 px shows the list alone at #/splits', async () => {

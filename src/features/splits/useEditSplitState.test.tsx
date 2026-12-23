@@ -12,16 +12,14 @@ import { useEditSplitState } from './useEditSplitState';
 vi.mock('../../toast', () => ({ showToast: vi.fn() }));
 
 let store: WritableStore;
-const onChanged = vi.fn();
 beforeEach(() => {
   store = createFsStore(memoryFs(splitsFiles()), exercises as ExerciseNames);
   setSettings({ leftHanded: false });
-  onChanged.mockClear();
 });
 afterEach(cleanup);
 
 async function ready() {
-  const hook = renderHook(() => useEditSplitState({ store, onChanged }), { wrapper: withClient });
+  const hook = renderHook(() => useEditSplitState({ store }), { wrapper: withClient });
   await waitFor(() => expect(hook.result.current.status).toBe('ready'));
   await waitFor(() => expect(hook.result.current.rotation).toEqual(['Pull A', 'Push A']));
   return hook;
@@ -36,7 +34,7 @@ describe('useEditSplitState', () => {
 
   it('says so when the file cannot be read', async () => {
     store.readProgramMd = () => Promise.reject(new Error('disk gone'));
-    const { result } = renderHook(() => useEditSplitState({ store, onChanged }), { wrapper: withClient });
+    const { result } = renderHook(() => useEditSplitState({ store }), { wrapper: withClient });
     await waitFor(() => expect(result.current.status).toBe('failed'));
     expect(result.current.loadError).toContain('disk gone');
   });
@@ -55,7 +53,6 @@ describe('useEditSplitState', () => {
     await waitFor(async () => expect((await saved()).rotation).toEqual(['Push A', 'Pull A', 'Push A']));
     expect((await saved()).sessions.map(s => s.name)).toEqual(['Push A', 'Pull A']);
     expect((await saved()).title).toBe('Two days');
-    expect(onChanged).toHaveBeenCalled();
   });
 
   it('keeps the file when a save fails, and says why', async () => {

@@ -21,8 +21,7 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-const show = (name = 'Pull A') =>
-  render(<SessionContainer store={store} name={name} onChanged={vi.fn()} />, { wrapper: withClient });
+const show = (name = 'Pull A') => render(<SessionContainer store={store} name={name} />, { wrapper: withClient });
 const sessions = async () => parseProgram((await store.readProgramMd('paul')) ?? '').sessions.map(s => s.name);
 
 /** Pull A with a second and third exercise, so there is something to move. */

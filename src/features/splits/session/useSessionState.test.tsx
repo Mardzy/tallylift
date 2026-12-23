@@ -17,8 +17,7 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-const setup = (name: string) =>
-  renderHook(() => useSessionState({ store, name, onChanged: vi.fn() }), { wrapper: withClient });
+const setup = (name: string) => renderHook(() => useSessionState({ store, name }), { wrapper: withClient });
 
 describe('useSessionState', () => {
   it('reads the session and its exercises in order', async () => {

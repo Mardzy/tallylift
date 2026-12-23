@@ -10,7 +10,7 @@ export const routes: Route[] = [
     path: 'today',
     tab: 'today',
     titled: true,
-    render: c => <TrainScreen store={c.store} onChanged={c.onChanged} />,
+    render: c => <TrainScreen store={c.store} />,
   },
   {
     path: 'today/overview',
@@ -24,13 +24,13 @@ export const routes: Route[] = [
     tab: 'today',
     titled: true,
     parent: () => '#/today',
-    render: c => <LogWorkoutScreen store={c.store} back={c.back} onChanged={c.onChanged} />,
+    render: c => <LogWorkoutScreen store={c.store} back={c.back} />,
   },
   {
     path: 'profile/quick-add',
     tab: 'more',
     titled: true,
     parent: () => '#/more',
-    render: c => <QuickAddScreen store={c.store} back={c.back} onChanged={c.onChanged} />,
+    render: c => <QuickAddScreen store={c.store} back={c.back} />,
   },
 ];

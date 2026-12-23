@@ -26,7 +26,7 @@ describe('OverviewScreen', () => {
     render(
       <FluentProvider theme={webLightTheme}>
         <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-          <DataProvider source={storeSource(store)} revision={0}>
+          <DataProvider source={storeSource(store)}>
             <OverviewScreen back="#/today" />
           </DataProvider>
         </QueryClientProvider>
