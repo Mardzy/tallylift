@@ -6,7 +6,8 @@
 TallyLift for Android is not on Google Play. Each version is a signed APK on the
 [GitHub Releases page](https://github.com/Mardzy/tallylift/releases), built by the release workflow
 ([how releases are made](releasing.md)). You install it by hand once, and then either update by hand or let
-[Obtainium](https://obtainium.imranr.dev/) do it. There is no Mac download yet.
+[Obtainium](https://obtainium.imranr.dev/) do it. There is no Mac download yet; the
+plan for Macs is in [Install on a Mac with Homebrew](#install-on-a-mac-with-homebrew).
 
 Until version 1.0.0 every release is marked **Pre-release** on GitHub. That mark is the only sign that a build isn't
 final; there is no `-beta` in the version number.
@@ -15,7 +16,7 @@ final; there is no `-beta` in the version number.
 
 Your training files live in the app's private storage on the phone. They are kept when you update, and lost when you
 uninstall (see [What survives what](#what-survives-what)). The way to keep a copy that outlives the phone is to turn on
-GitHub sync before you rely on the app: **More > GitHub sync**. The steps are in [the GitHub sync guide](github-sync.md).
+GitHub sync before you rely on the app: **More > GitHub sync**. The steps are in [the private-repository setup guide](sync-setup.md).
 Once it says "Everything is synced.", your files are also in your repository.
 
 ## Install by hand
@@ -145,6 +146,65 @@ Release builds are signed with the project's release key, and so is the release 
 Android settings > Apps > TallyLift > **Uninstall**, or press and hold the app icon. This deletes the data stored on
 the phone (see [What survives what](#what-survives-what)), not your repository, and not the token and key: those are in
 the phone's protected key storage (the Android Keystore) and go with the app.
+
+## Install on a Mac with Homebrew
+
+> **Not available yet.** None of this works until the Mac build is signed and notarized, the release has a dmg, and the
+> Homebrew tap `Mardzy/homebrew-tallylift` exists ([#519](https://github.com/Mardzy/tallylift/issues/519)). Until then
+> `brew` will answer that it can't find the tap or the cask. Remove this note when the tap is live and its install has
+> been checked on a Mac.
+
+[Homebrew](https://brew.sh/) is a package manager for macOS. It installs TallyLift from a *tap*, which is a GitHub
+repository of install recipes. Ours is `Mardzy/homebrew-tallylift`, and its recipe for TallyLift is a *cask* that
+downloads the signed dmg from the [Releases page](https://github.com/Mardzy/tallylift/releases) and puts
+`TallyLift.app` in your Applications folder.
+
+### Install
+
+```sh
+brew install --cask mardzy/tallylift/tallylift
+```
+
+The long name tells Homebrew which tap to use, so you don't need `brew tap` first. Then open TallyLift from
+Applications or Spotlight. TallyLift needs macOS 11 (Big Sur) or newer. Because the dmg is signed and notarized, macOS should open it without a Gatekeeper warning.
+
+The shorter `brew install tallylift` only works once TallyLift is in Homebrew's official cask list
+([#522](https://github.com/Mardzy/tallylift/issues/522)). That is a separate request to the Homebrew project, and it
+may not be accepted. Use the long form until this page says otherwise.
+
+### Update
+
+```sh
+brew update
+brew upgrade --cask tallylift
+```
+
+`brew update` refreshes the list of versions, and `brew upgrade` installs the newer one over the old. Your training
+files are in the folder you picked, not in the app, so an update keeps them.
+
+### Uninstall
+
+```sh
+brew uninstall --cask tallylift
+```
+
+This removes `TallyLift.app`. Your training files stay where you chose to keep them, and your GitHub copy is untouched.
+To also remove the small files the app keeps for itself, such as settings, use `--zap`:
+
+```sh
+brew uninstall --cask --zap tallylift
+```
+
+`--zap` never deletes the folder you picked for your training files. It also leaves your GitHub token and AI coach key,
+which TallyLift keeps in the macOS Keychain. Delete them in Keychain Access (search for `tallylift`), or remove them in
+the app first (**More > GitHub sync** and the AI coach settings). If you don't use GitHub sync, export your data
+first (**More > Settings > Data > Export my data**).
+
+### Without Homebrew
+
+Download the signed `TallyLift-<version>-universal.dmg` from the Releases page, open it, and drag TallyLift to Applications. To
+update, download the new dmg and replace the app. Don't mix this with Homebrew: if Homebrew installed the app, update
+it with `brew upgrade`.
 
 ## What leaves your device
 
