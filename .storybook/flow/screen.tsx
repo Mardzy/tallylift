@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import type { Decorator } from '@storybook/react-vite';
+import { resetChatStore } from '../../src/features/chat';
 import { AppProviders } from '../../src/app/AppProviders';
 import type { CannedReply } from '../../src/shared/testing/chatMock';
 import { FrozenClock, SampleData, useOnce } from './decorators';
@@ -22,6 +24,32 @@ export interface ScreenOptions {
   github?: SyncScene;
   /** Replace the data folder's files (path to text, as `sampleFiles`): for a story whose state is data. Not with `longHistory` or `freshInstall`. */
   files?: Record<string, string>;
+}
+
+/** Storybook's own roots, which Fluent's modal hides while it is open and does not unhide when a story unmounts with it open. */
+const STORYBOOK_ROOTS = ['storybook-root', 'storybook-docs', 'storybook-highlights-root'];
+
+function showStorybookRoots(): void {
+  for (const id of STORYBOOK_ROOTS) {
+    const root = document.getElementById(id);
+    root?.removeAttribute('aria-hidden');
+    root?.removeAttribute('inert');
+  }
+}
+
+function resetCoach(): void {
+  resetChatStore();
+  showStorybookRoots();
+}
+
+/** The coach's open flag lives in a module-level store, which Storybook keeps between stories: close it on setup and teardown, and unhide the page the old modal hid (idempotent, so StrictMode's second run is harmless). */
+function FreshCoach({ children }: { children: React.ReactNode }) {
+  useOnce(resetCoach);
+  useEffect(() => {
+    showStorybookRoots();
+    return resetCoach;
+  }, []);
+  return <>{children}</>;
 }
 
 function Route({ route, children }: { route?: string | undefined; children: React.ReactNode }) {
@@ -62,7 +90,9 @@ export const withScreen =
     if (options.longHistory) body = <LongHistory>{body}</LongHistory>;
     return (
       <SampleData key={context.id}>
-        <FrozenClock>{body}</FrozenClock>
+        <FrozenClock>
+          <FreshCoach>{body}</FreshCoach>
+        </FrozenClock>
       </SampleData>
     );
   };
