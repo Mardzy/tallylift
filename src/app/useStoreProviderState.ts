@@ -2,8 +2,10 @@ import { useEventCallback } from '@fluentui/react-components';
 import { useQueryClient } from '@tanstack/react-query';
 import * as React from 'react';
 import exercises from '../../exercises.json';
+import { exportZip } from '../../lib/export-zip';
 import { createFsStore } from '../../lib/store/fs-store';
 import type { ExerciseNames } from '../../lib/types';
+import { saveExportFile, type ExportResult } from '../data/save-export';
 import { invalidateAll, invalidateForPath } from '../data/hooks';
 import { sampleFiles } from '../data/sample';
 import { storeSource } from '../data/source';
@@ -73,7 +75,14 @@ export function useStoreProviderState() {
     bump();
   });
 
-  return { dir, fs, store, source, revision, bump, onPulled, setDir, changeFolder, resetSampleData };
+  /** Zip every file of the data folder and let the person save it; null when they cancel the save screen. */
+  const exportData = useEventCallback(async (): Promise<ExportResult | null> => {
+    if (!fs) throw new Error('no data folder is open');
+    const { name, bytes, skipped } = await exportZip(fs);
+    return (await saveExportFile(name, bytes)) ? { name, skipped } : null;
+  });
+
+  return { dir, fs, store, source, revision, bump, onPulled, setDir, changeFolder, resetSampleData, exportData };
 }
 
 export type StoreProviderState = ReturnType<typeof useStoreProviderState>;

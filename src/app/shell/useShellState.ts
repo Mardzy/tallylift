@@ -52,7 +52,7 @@ export function useShellState(): ShellState {
   const dark = useDarkMode();
   const groups = useMoreGroups();
   const store = useStore();
-  const { dir, source, revision, bump, changeFolder, resetSampleData } = useStoreContext(s => s);
+  const { dir, source, revision, bump, changeFolder, resetSampleData, exportData } = useStoreContext(s => s);
   const sampleData = useSampleData(dir);
 
   // From 1024 px the sidebar holds More's rows, so #/more goes to the first one (replacing the address).
@@ -87,6 +87,7 @@ export function useShellState(): ShellState {
         changeFolder,
         sampleData,
         resetSampleData,
+        exportData,
         params: route.params,
         back,
       },
@@ -94,7 +95,7 @@ export function useShellState(): ShellState {
       revision,
       github: isGitHubDir(dir),
     };
-  }, [route.entry, route.params, store, dir, source, revision, bump, changeFolder, sampleData, resetSampleData, back]);
+  }, [route.entry, route.params, store, dir, source, revision, bump, changeFolder, sampleData, resetSampleData, exportData, back]);
   const leaving = leavesMore(route.route, layout);
   return {
     layout,

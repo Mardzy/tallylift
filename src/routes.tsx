@@ -9,6 +9,7 @@
 // The first row that matches wins, so put fixed segments before :params. Rows keep the order of the modules below.
 import type { ReactNode } from 'react';
 import type { WritableStore } from '../lib/store/fs-store';
+import type { ExportResult } from './data/save-export';
 import { routes as about } from './features/about/routes';
 import { routes as chatSettings } from './features/chat-settings/routes';
 import { routes as developer } from './features/developer/routes';
@@ -41,6 +42,8 @@ export type RouteContext = {
   sampleData: boolean;
   /** Put the sample files back, dropping what was added to them. */
   resetSampleData: () => Promise<void>;
+  /** Zip the data folder and let the person save it: what was saved, or null when they cancelled. */
+  exportData: () => Promise<ExportResult | null>;
   /** The GitHub sync card for Settings, when sync is set up. */
   sync?: ReactNode;
   /** The path's :params, URI-decoded. */
