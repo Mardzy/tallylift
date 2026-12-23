@@ -6,25 +6,9 @@ export const KNOWN: Record<string, string> = {
   // heading-order: a heading level skipped.
   'heading-order results-past-day dark-left': '#41',
   'heading-order results-past-day light': '#41',
-  // label-content-name-mismatch: an aria-label that replaces the visible text (WCAG 2.5.3).
-  'label-content-name-mismatch about dark-left': '#41',
-  'label-content-name-mismatch about light': '#41',
-  'label-content-name-mismatch bar-more-active dark-left': '#41',
-  'label-content-name-mismatch bar-more-active light': '#41',
-  'label-content-name-mismatch exercises dark-left': '#41',
-  'label-content-name-mismatch exercises light': '#41',
-  'label-content-name-mismatch more dark-left': '#41',
-  'label-content-name-mismatch more light': '#41',
-  'label-content-name-mismatch results dark-left': '#41',
-  'label-content-name-mismatch results light': '#41',
+  // label-content-name-mismatch: the Edit set button's aria-label leaves out the tick and Edit hint it shows (WCAG 2.5.3; goes with the Train rebuild).
   'label-content-name-mismatch results-past-day dark-left': '#41',
   'label-content-name-mismatch results-past-day light': '#41',
-  'label-content-name-mismatch settings dark-left': '#41',
-  'label-content-name-mismatch settings light': '#41',
-  'label-content-name-mismatch splits dark-left': '#41',
-  'label-content-name-mismatch splits light': '#41',
-  'label-content-name-mismatch start-choice dark-left': '#41',
-  'label-content-name-mismatch start-choice light': '#41',
   'label-content-name-mismatch train-set-logged dark-left': '#41',
   'label-content-name-mismatch train-set-logged light': '#41',
 };

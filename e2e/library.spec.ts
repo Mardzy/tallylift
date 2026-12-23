@@ -131,7 +131,10 @@ test.describe('Exercise library', { tag: '@library' }, () => {
       page,
     }) => {
       await page.getByLabel('Search exercises').fill('cable curl');
-      await page.getByRole('link', { name: 'Cable Curl', exact: true }).first().click();
+      await page
+        .getByRole('link', { name: /^Cable Curl/ })
+        .first()
+        .click();
       await expect(page).toHaveURL(/#\/exercises\/Cable%20Curl$/);
       await expect(page.locator('header')).toContainText('Cable Curl');
       await expect(page.getByRole('region', { name: 'Details' })).toContainText('Also called');
@@ -173,7 +176,10 @@ test.describe('Exercise library', { tag: '@library' }, () => {
     test('from 1024 px the list and the picked exercise show side by side, with no Back', async ({ page }) => {
       await expect(page.getByText('Pick an exercise to see it here.')).toBeVisible();
       await page.getByLabel('Search exercises').fill('cable curl');
-      await page.getByRole('link', { name: 'Cable Curl', exact: true }).first().click();
+      await page
+        .getByRole('link', { name: /^Cable Curl/ })
+        .first()
+        .click();
       await expect(page).toHaveURL(/#\/exercises\/Cable%20Curl$/);
       const list = await page.getByLabel('Search exercises').boundingBox();
       const detail = page.getByRole('region', { name: 'Your history' });
@@ -183,10 +189,7 @@ test.describe('Exercise library', { tag: '@library' }, () => {
       await expect(page.getByRole('heading', { level: 2, name: 'Cable Curl' })).toBeVisible();
       await expect(page.getByRole('link', { name: 'Back', exact: true })).toHaveCount(0);
       await expect(page.getByLabel('Search exercises')).toHaveValue('cable curl'); // picking keeps the search
-      await expect(page.getByRole('link', { name: 'Cable Curl', exact: true }).first()).toHaveAttribute(
-        'aria-current',
-        'page',
-      ); // the open row
+      await expect(page.getByRole('link', { name: /^Cable Curl/ }).first()).toHaveAttribute('aria-current', 'page'); // the open row
       await expect(page.getByRole('region', { name: 'Cable Curl' })).toBeVisible(); // the pane is named by its heading
     });
 

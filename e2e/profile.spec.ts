@@ -27,7 +27,7 @@ test.describe('Profile, settings and units', { tag: '@profile' }, () => {
       await page.getByRole('radio', { name: 'Dark' }).click();
       await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
       await expect.poll(() => pageBackground(page)).not.toBe(light); // the app repaints live, no reload needed
-      await page.getByRole('link', { name: 'Train' }).click();
+      await page.getByRole('link', { name: 'Train', exact: true }).click();
       await expect(heading(page)).toBeVisible();
       await page.getByRole('button', { name: 'Log set 1' }).click();
       await expect(page.getByRole('button', { name: 'Edit set 1' })).toBeVisible();
@@ -74,7 +74,8 @@ test.describe('Profile, settings and units', { tag: '@profile' }, () => {
 
     test('left-handed mode mirrors the bottom bar, steppers and action buttons, and persists', async ({ page }) => {
       await page.setViewportSize({ width: 360, height: 740 });
-      const x = async (name: string) => (await page.getByRole('link', { name, exact: true }).boundingBox())!.x;
+      const x = async (name: string) =>
+        (await page.getByRole('link', { name: new RegExp(`^${name}`) }).boundingBox())!.x;
       const nav = page.getByRole('navigation', { name: 'Main' });
       expect(await x('Train')).toBeLessThan(await x('More'));
       const minusX = async () => (await page.getByRole('button', { name: 'Weight (kg) minus' }).boundingBox())!.x;
@@ -83,7 +84,7 @@ test.describe('Profile, settings and units', { tag: '@profile' }, () => {
       await more(page, /Settings/);
       await page.getByRole('switch', { name: 'Left-handed mode' }).check();
       expect(await x('Train')).toBeGreaterThan(await x('More')); // bar mirrored
-      await nav.getByRole('link', { name: 'Train' }).click();
+      await nav.getByRole('link', { name: 'Train', exact: true }).click();
       await expect(heading(page)).toBeVisible();
       expect(await minusX()).toBeGreaterThan(await plusX()); // steppers mirrored
       for (const name of ['Weight (kg) minus', 'Weight (kg) plus', 'Log set 1']) {
@@ -185,7 +186,7 @@ test.describe('Profile, settings and units', { tag: '@profile' }, () => {
     });
 
     test('Reset (after confirm) brings back a sample day deleted earlier, and drops one added', async ({ page }) => {
-      await page.getByRole('link', { name: 'Train' }).click();
+      await page.getByRole('link', { name: 'Train', exact: true }).click();
       await page.getByRole('button', { name: 'Log set 1' }).click(); // the first write saves the whole demo in localStorage
       await expect(page.getByRole('button', { name: 'Edit set 1' })).toBeVisible();
       const day = Object.keys(await demoFiles(page)).find(k => /\/log\/2026-12-0\d\.md$/.test(k))!;
