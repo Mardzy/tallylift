@@ -36,8 +36,12 @@ export function useQuickAddState({ store, back }: QuickAddOptions) {
   const options = query.data?.options ?? [];
   const [day, setDay] = React.useState(todayIso());
   const [picked, setPicked] = React.useState<string | null>(null);
-  const [load, setLoad] = React.useState('');
-  const [reps, setReps] = React.useState('');
+  const [load, setLoadValue] = React.useState('');
+  const [reps, setRepsValue] = React.useState('');
+  // The hint waits until the person has typed something since the last save.
+  const [edited, setEdited] = React.useState(false);
+  const setLoad = React.useCallback((v: string) => (setLoadValue(v), setEdited(true)), []);
+  const setReps = React.useCallback((v: string) => (setRepsValue(v), setEdited(true)), []);
   const [error, setError] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [cooling, setCooling] = React.useState(false);
@@ -61,7 +65,8 @@ export function useQuickAddState({ store, back }: QuickAddOptions) {
       await store.appendSet(await store.defaultAthlete(), day, exercise, stored, reps.trim());
       setCooling(true);
       // The weight stays for the next set of the exercise; the reps are typed fresh.
-      setReps('');
+      setRepsValue('');
+      setEdited(false);
       markSetLogged();
       const name = options.find(o => o.id === exercise)?.name ?? exercise;
       showToast(
@@ -91,6 +96,7 @@ export function useQuickAddState({ store, back }: QuickAddOptions) {
     reps,
     setReps,
     valid,
+    showHint: edited && !valid && (load !== '' || reps !== ''),
     busy,
     cooling,
     error,

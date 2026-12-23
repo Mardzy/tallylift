@@ -18,6 +18,27 @@ describe('exerciseOptions', () => {
   });
 });
 
+describe('exerciseOptions duplicates', () => {
+  const twin = (kit: string) => ({ name: 'Bayesian Curl', kit, side: 'L/R' });
+  it('tells same-named exercises apart by their kit', () => {
+    const opts = exerciseOptions({ A: twin('D handle'), B: twin('Low pulley') } as unknown as ExerciseNames);
+    expect(opts.map(o => o.name)).toEqual(['Bayesian Curl (D handle)', 'Bayesian Curl (Low pulley)']);
+  });
+  it('falls back to the id when the kit does not tell them apart', () => {
+    const opts = exerciseOptions({ A: twin(''), B: twin('') } as unknown as ExerciseNames);
+    expect(opts.map(o => o.name)).toEqual(['Bayesian Curl (A)', 'Bayesian Curl (B)']);
+  });
+  it('never lists one name twice', () => {
+    const opts = exerciseOptions({
+      A: twin('X'),
+      B: twin('X'),
+      C: twin('Y'),
+      D: { name: 'Squat' },
+    } as unknown as ExerciseNames);
+    expect(new Set(opts.map(o => o.name)).size).toBe(opts.length);
+  });
+});
+
 describe('startExercise', () => {
   const options = exerciseOptions(names);
   it('starts on the planned exercise when it is offered', () => expect(startExercise(options, 'squat')).toBe('squat'));

@@ -117,6 +117,17 @@ describe('useQuickAddState, more', () => {
     await act(async () => r.result.current.onSave());
     expect(r.result.current.load).toBe('20');
     expect(r.result.current.reps).toBe('');
+    expect(r.result.current.showHint).toBe(false);
+  });
+
+  it('shows the hint only once something invalid is typed', async () => {
+    const r = setup();
+    await ready(r);
+    expect(r.result.current.showHint).toBe(false);
+    fill(r, '20', 'x');
+    expect(r.result.current.showHint).toBe(true);
+    fill(r, '20', '9');
+    expect(r.result.current.showHint).toBe(false);
   });
 
   it('stores pounds as kilograms', async () => {

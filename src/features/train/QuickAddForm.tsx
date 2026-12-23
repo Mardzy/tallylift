@@ -18,6 +18,7 @@ export function QuickAddForm() {
   const setReps = useQuickAddContext(s => s.setReps);
   const units = useQuickAddContext(s => s.units);
   const valid = useQuickAddContext(s => s.valid);
+  const showHint = useQuickAddContext(s => s.showHint);
   const busy = useQuickAddContext(s => s.busy);
   const cooling = useQuickAddContext(s => s.cooling);
   const error = useQuickAddContext(s => s.error);
@@ -53,7 +54,7 @@ export function QuickAddForm() {
         increaseLabel={strings.repsMore}
         mirrored={mirrored}
       />
-      {!valid && (load !== '' || reps !== '') && <Caption1>{strings.badEntry}</Caption1>}
+      {showHint && <Caption1>{strings.badEntry}</Caption1>}
       {error && (
         <MessageBar intent="error">
           <MessageBarBody role="alert">{error}</MessageBarBody>
