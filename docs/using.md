@@ -92,7 +92,7 @@ set up a copy early.
   (`owner/training`), a **Branch**, and a **Token** (a fine-grained token for that one repository with Contents: Read and
   write). It stays on the device. Tap **Connect**. The screen then says **Everything is synced.** when it is up to date,
   and **Sync now** forces it. If the same lines changed on two devices you get **Keep mine** or **Keep GitHub's**: pick a
-  copy. Full details are in [github-sync.md](github-sync.md).
+  copy. Full details are in [the GitHub sync guide](github-sync.md).
 - **Export my data** (**More > Settings > Data**) saves everything in your data folder as one zip, named
   `tallylift-YYYY-MM-DD.zip` with today's date, a backup you can open on any computer. A save screen asks where to put it
   (on Android the system's "create document" screen, on desktop a save dialog); closing it saves nothing. A toast says
@@ -101,12 +101,12 @@ set up a copy early.
 
 ## 7. Updating
 
-Updating keeps your data. The steps, including Obtainium for automatic updates, are in [install.md](install.md).
+Updating keeps your data. The steps, including Obtainium for automatic updates, are in [the install guide](install.md).
 **More > About > Check for updates** tells you if a newer version exists; it installs nothing.
 
 ## If something looks wrong
 
 - The app opened on the first screen after an update: see "My data is gone after an update" in
-  [install.md](install.md#troubleshooting).
+  [the install guide's troubleshooting](install.md#troubleshooting).
 - A sync says a file needs your choice: open **More > GitHub sync** and pick a copy.
 - The AI coach says your key was not accepted: **More > AI coach > Replace key**, and copy it again from the Console.
