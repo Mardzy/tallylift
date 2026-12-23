@@ -4,7 +4,8 @@ The Tauri 2 shell. All app logic lives in the web UI ([`src/`](../src/README.md)
 only registers plugins: **dialog** (pick the data folder), **fs** (read and write the markdown files),
 **persisted-scope** (remember picked folders), **opener** (open https links in the system browser; the capability allows
 https only) and, on Android and macOS only, **keyring-store** (secrets, see
-[`docs/native/secret-storage.md`](../docs/native/secret-storage.md)).
+[`docs/native/secret-storage.md`](../docs/native/secret-storage.md)). On Android only there is also **update-install**, our own plugin
+([`plugins/update-install/`](plugins/update-install/README.md)) that downloads, checks and installs TallyLift's own updates.
 
 | Command | What |
 |---|---|

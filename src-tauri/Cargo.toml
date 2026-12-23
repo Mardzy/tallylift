@@ -28,3 +28,8 @@ tauri-plugin-keyring-store = "0.3"
 [target.'cfg(target_os = "macos")'.dependencies]
 tauri-plugin-process = "2"
 tauri-plugin-updater = "2"
+
+# TallyLift's own installer for its own updates (download, check, hand to Android's PackageInstaller): plugins/update-install.
+# Android only, so desktop and web builds never compile it.
+[target.'cfg(target_os = "android")'.dependencies]
+tauri-plugin-update-install = { path = "plugins/update-install" }

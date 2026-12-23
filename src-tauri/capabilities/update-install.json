@@ -1,0 +1,14 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "update-install",
+  "description": "Download TallyLift's own update, check it and hand it to Android's installer (Android only).",
+  "windows": [
+    "main"
+  ],
+  "platforms": [
+    "android"
+  ],
+  "permissions": [
+    "update-install:default"
+  ]
+}
