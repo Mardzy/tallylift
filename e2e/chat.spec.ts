@@ -2,7 +2,7 @@ import { expect, test, type Page, type Route } from '@playwright/test';
 import { mockChat } from './chat-mock';
 import { appHooks, clearErrors, more } from './helpers';
 
-// Silo: the AI coach. This file holds its settings part (#127), its sheet and side panel (#168), its conversation (#174), its action line and Undo (#175), its confirm card (#176), its delete card (#177) and its button (#130).
+// Silo: the AI coach. This file holds its settings part (#127), its sheet and side panel (#168), its conversation (#174), its action line and Undo (#175), its confirm card (#176), its delete card (#177), its session and rotation cards (#179) and its button (#130).
 // Run alone with `pnpm e2e --grep @chat`. api.anthropic.com is always mocked: no real call, no real key.
 appHooks();
 
@@ -1044,5 +1044,110 @@ test.describe('AI coach split card', { tag: '@chat' }, () => {
     expect(apply.height).toBeGreaterThanOrEqual(48);
     const card = (await page.getByRole('group').boundingBox())!;
     expect(card.width).toBeLessThanOrEqual(360);
+  });
+});
+
+// The session diff card and the rotation card (#179).
+/** The active split's program.md as written to the browser demo's files. */
+const programFile = (page: Page) =>
+  page.evaluate(() => {
+    const files = JSON.parse(localStorage.getItem('tallylift.demoFiles') ?? '{}') as Record<string, string>;
+    return Object.entries(files).find(([k]) => k.endsWith('/program.md'))?.[1] ?? '';
+  });
+
+/** Pull A with its first exercise at 3 sets instead of 2 (RPE and notes repeated, so they stay). */
+const SESSION_EDIT = {
+  session: 'Pull A',
+  name: 'Pull A',
+  exercises: [
+    {
+      exercise: 'Underhand Lat Pulldown',
+      sets: 3,
+      reps: { min: 6, max: 10 },
+      rpe: '10',
+      notes: 'Set 3 after 30 s rest',
+    },
+    { exercise: 'Cable Curl', sets: 3, reps: { min: 8, max: 10 }, rpe: '9', notes: 'Flat bar' },
+  ],
+};
+
+test.describe('AI coach session and rotation cards', { tag: '@chat' }, () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.clock.setFixedTime(new Date(`${DAY}T18:00:00`));
+  });
+
+  const askFor = async (page: Page, tool: string, input: object, after: string) => {
+    await mockChat(page, [{ tools: [[tool, input]] }, { text: after }]);
+    await openChat(page);
+    await send(page, 'Change my split');
+  };
+
+  test('a session edit shows its − and + lines, writes nothing until Apply, and Undo reverts it', async ({ page }) => {
+    await askFor(page, 'upsert_session', SESSION_EDIT, 'Changed it.');
+    const card = page.getByRole('group', { name: 'Change Pull A?' });
+    await expect(card).toContainText('Needs your OK');
+    await expect(card.getByRole('listitem')).toHaveText([
+      '−Cable Curl · 2 x 8–10 · RPE 9 · Flat bar',
+      '+Cable Curl · 3 x 8–10 · RPE 9 · Flat bar',
+    ]);
+    // The browser demo saves its files on the first write, so until Apply there is no changed file to find.
+    expect(await programFile(page)).not.toContain('3 x 8–10');
+
+    await card.getByRole('button', { name: 'Apply' }).click();
+    const log = page.getByRole('log');
+    await expect(log.getByText('Changed it.')).toBeVisible();
+    await expect(log.getByRole('status')).toContainText('Changed Pull A');
+    expect(await programFile(page)).toContain('3 x 8–10');
+
+    await log.getByRole('button', { name: /^Undo/ }).click();
+    await expect(log.getByText('Undone')).toBeVisible();
+    expect(await programFile(page)).not.toContain('3 x 8–10');
+    expect(await programFile(page)).toContain('2 x 8–10');
+  });
+
+  test('a rotation change shows the order before and after, and Cancel changes nothing', async ({ page }) => {
+    await askFor(page, 'set_rotation', { sessions: ['Push A', 'Pull A'] }, 'Left it.');
+    const card = page.getByRole('group', { name: 'Change the rotation?' });
+    await expect(card.getByRole('listitem')).toHaveText(['−Pull A → Push A', '+Push A → Pull A']);
+    await expect(card).toContainText(/Next up (stays|changes from)/);
+    await card.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByRole('log').getByRole('status')).toContainText('Cancelled, nothing changed');
+    expect(await programFile(page)).not.toContain('rotation: Push A → Pull A');
+  });
+
+  test('a split that changed behind the card is not overwritten: the card refreshes, and the next Apply writes', async ({
+    page,
+  }) => {
+    // From 1440 px the chat is a panel beside the screen, which stays editable.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await askFor(page, 'set_rotation', { sessions: ['Push A', 'Pull A'] }, 'Changed it.');
+    const card = page.getByRole('group', { name: 'Change the rotation?' });
+    await expect(card.getByRole('listitem').first()).toHaveText('−Pull A → Push A');
+    // The rotation moves on behind the card: Push A is added at the end in the plan editor.
+    await page.goto('/#/splits');
+    const main = page.getByRole('main');
+    await main.getByRole('link', { name: 'Edit split' }).click();
+    await main.getByLabel('Add a session to the rotation').selectOption('Push A');
+    await main.getByRole('button', { name: 'Save split' }).click();
+    const moved = await programFile(page);
+    expect(moved).toContain('Pull A → Push A → Push A');
+
+    await card.getByRole('button', { name: 'Apply' }).click();
+    await expect(card).toContainText('This changed since the card was shown');
+    await expect(card.getByRole('listitem').first()).toHaveText('−Pull A → Push A → Push A');
+    expect(await programFile(page)).toBe(moved);
+
+    await card.getByRole('button', { name: 'Apply' }).click();
+    await expect(page.getByRole('log').getByText('Changed it.')).toBeVisible();
+    expect(await programFile(page)).toContain('rotation: Push A → Pull A');
+  });
+
+  test('Apply and Cancel are 48 px high', async ({ page }) => {
+    await askFor(page, 'set_rotation', { sessions: ['Push A', 'Pull A'] }, 'Done.');
+    for (const name of ['Apply', 'Cancel']) {
+      const box = await page.getByRole('button', { name }).boundingBox();
+      expect(box!.height).toBeGreaterThanOrEqual(48);
+    }
   });
 });

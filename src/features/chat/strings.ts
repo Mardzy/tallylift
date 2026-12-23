@@ -100,6 +100,9 @@ export const actionStrings = {
   bodyweightEntry: 'bodyweight',
   measurementEntry: 'measurements',
   changedProfile: 'Changed your profile',
+  addedSession: ({ session }: { session: string }) => `Added ${session} to the split`,
+  changedSession: ({ session }: { session: string }) => `Changed ${session}`,
+  changedRotation: 'Changed the rotation',
   fallback: 'Changed your data',
   /** What an Undo button names for each change. */
   undoSet: ({ exercise, set }: { exercise: string; set: string }) => `${exercise} ${set}`,
@@ -107,6 +110,7 @@ export const actionStrings = {
   undoBodyweight: ({ weight }: { weight: string }) => `bodyweight ${weight}`,
   undoMeasurements: ({ list }: { list: string }) => list,
   undoProfile: 'profile change',
+  undoRotation: 'rotation',
   undoFallback: 'last change',
 };
 
@@ -198,4 +202,42 @@ export const deleteStrings = {
   today: 'today',
   generic: 'Delete this?',
   many: ({ count }: { count: number }) => `Make ${count} changes, with deletes?`,
+};
+
+/** The session diff card and the rotation card (#179): the confirm card with − and + lines for a change to the split. */
+export const editStrings = {
+  changed: 'This changed since the card was shown. Check it, then Apply again.',
+  generic: 'Change the split?',
+  sessionTitle: ({ session }: { session: string }) => `Change ${session}?`,
+  newSessionTitle: ({ session }: { session: string }) => `Add ${session} to the split?`,
+  rotationTitle: 'Change the rotation?',
+  /** The unchanged part of a line, from the file: "Cable Curl · 2 x 8-10 · RPE 9 · Flat bar". */
+  slot: ({
+    section,
+    exercise,
+    sets,
+    rpe,
+    notes,
+  }: {
+    section: string;
+    exercise: string;
+    sets: string;
+    rpe: string;
+    notes: string;
+  }) =>
+    [section ? `${section}: ${exercise}` : exercise, sets, rpe ? `RPE ${rpe}` : '', notes].filter(Boolean).join(' · '),
+  name: ({ name }: { name: string }) => `Name: ${name}`,
+  description: ({ text }: { text: string }) => (text ? `Description: ${text}` : 'No description'),
+  rotation: ({ sessions }: { sessions: string }) => sessions,
+  emptyRotation: 'No order: the sessions come round as listed',
+  arrow: ' → ',
+  nothingChanges: 'Nothing in the file would change.',
+  reordered: 'The exercises that stay come in a new order.',
+  rewritesSets: "Sets the AI coach can't write, like 5+ or AMRAP, become the sets and reps shown.",
+  unknownExercises: ({ names }: { names: string }) => `${names} isn't in your exercises, so Apply would fail.`,
+  nameTaken: ({ name }: { name: string }) => `A session called ${name} already exists, so Apply would fail.`,
+  unknownSessions: ({ names }: { names: string }) => `${names} isn't a session of this split, so Apply would fail.`,
+  staleRotation: ({ from }: { from: string }) => `The rotation still says ${from}.`,
+  nextStays: ({ session }: { session: string }) => `Next up stays ${session}.`,
+  nextChanges: ({ from, to }: { from: string; to: string }) => `Next up changes from ${from} to ${to}.`,
 };

@@ -109,4 +109,18 @@ describe('actionText', () => {
       undoName: 'last change',
     });
   });
+
+  it('names a session edit and a rotation change', () => {
+    expect(actionText(item({ tool: 'upsert_session', value: { session: 'Pull A', added: false } }))).toEqual({
+      text: 'Changed Pull A',
+      undoName: 'Pull A',
+    });
+    expect(actionText(item({ tool: 'upsert_session', value: { session: 'Legs', added: true } })).text).toBe(
+      'Added Legs to the split',
+    );
+    expect(actionText(item({ tool: 'set_rotation', value: { rotation: ['Push A'] } }))).toEqual({
+      text: 'Changed the rotation',
+      undoName: 'rotation',
+    });
+  });
 });
