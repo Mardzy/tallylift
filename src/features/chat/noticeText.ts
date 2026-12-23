@@ -4,7 +4,10 @@ import type { ChatItem } from './items';
 /** The sentence a notice item says. */
 export function noticeText(item: ChatItem): string {
   if (item.kind === 'stepLimit') return errorStrings.stepLimit;
-  if (item.kind === 'failed') return item.code === 'stale' ? errorStrings.stale : errorStrings.notFound;
+  if (item.kind === 'failed') {
+    if (item.code === 'partial_write') return errorStrings.partialWrite;
+    return item.code === 'stale' ? errorStrings.stale : errorStrings.notFound;
+  }
   if (item.kind !== 'error') return '';
   switch (item.code) {
     case 'no_key':

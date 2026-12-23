@@ -26,6 +26,8 @@ export interface SessionDetail {
   kind: 'session';
   /** The exercises the call names, by the name as typed (lower case) to the name the command resolves it to. */
   resolved: Record<string, string>;
+  /** The exercises of the call that match more than one exercise, by the name as typed (lower case). */
+  ambiguous: string[];
   /** Another session already has the name the call gives: Apply would fail `already_exists`. */
   nameTaken: boolean;
   before: { name: string; description: string; slots: SlotView[]; inRotation: boolean } | null;
@@ -70,13 +72,19 @@ function target(program: Program, input: Record<string, unknown>) {
  * of the call as the command resolves it (an id or alias becomes the name the file uses); a name it can't resolve is
  * left out.
  */
-export function sessionDetail(program: Program, input: unknown, resolved: Record<string, string> = {}): SessionDetail {
+export function sessionDetail(
+  program: Program,
+  input: unknown,
+  resolved: Record<string, string> = {},
+  ambiguous: string[] = [],
+): SessionDetail {
   const call = obj(input);
   const session = target(program, call);
   const name = str(call.name);
   const base = {
     kind: 'session' as const,
     resolved,
+    ambiguous,
     nameTaken: name !== '' && program.sessions.some(s => s !== session && key(s.name) === key(name)),
   };
   if (!session) return { ...base, before: null };
@@ -129,8 +137,10 @@ export interface SessionDiff {
   rewritesSets: boolean;
   /** The session is renamed and the rotation still names the old name. */
   staleRotation: boolean;
-  /** Exercises of the call the command can't resolve, as typed. */
+  /** Exercises of the call the command can't find at all, as typed. */
   unknownExercises: string[];
+  /** Exercises of the call that match more than one exercise, as typed: Apply would fail `ambiguous`. */
+  ambiguousExercises: string[];
   /** Another session already has this name. */
   nameTaken: boolean;
 }
@@ -179,6 +189,7 @@ export function diffSession(detail: SessionDetail, input: unknown): SessionDiff 
   }
   const removed = free.filter(f => !f.taken).map(f => f.slot);
   const description = call.description === undefined ? null : str(call.description);
+  const typedExercises = arr(call.exercises).map(k => str(obj(k).exercise));
   return {
     added: old === null,
     renamed: old && name !== '' && name !== old.name ? { from: old.name, to: name } : null,
@@ -191,9 +202,10 @@ export function diffSession(detail: SessionDetail, input: unknown): SessionDiff 
     reordered: matched.some((index, i) => i > 0 && index < matched[i - 1]!),
     rewritesSets: removed.some(s => !PLAIN.test(s.sets.trim())),
     staleRotation: !!old && name !== '' && key(name) !== key(old.name) && old.inRotation,
-    unknownExercises: arr(call.exercises)
-      .map(k => str(obj(k).exercise))
-      .filter(typed => detail.resolved[key(typed)] === undefined),
+    unknownExercises: typedExercises.filter(
+      typed => detail.resolved[key(typed)] === undefined && !detail.ambiguous.includes(key(typed)),
+    ),
+    ambiguousExercises: typedExercises.filter(typed => detail.ambiguous.includes(key(typed))),
     nameTaken: detail.nameTaken,
   };
 }

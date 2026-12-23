@@ -96,7 +96,7 @@ describe('lookupDetails', () => {
       SAMPLE_CTX,
     );
     expect(found?.[0]).toMatchObject({ kind: 'session', before: { name: 'Pull A', inRotation: true } });
-    expect(found?.[1]).toEqual({ kind: 'session', resolved: {}, nameTaken: false, before: null });
+    expect(found?.[1]).toEqual({ kind: 'session', resolved: {}, ambiguous: [], nameTaken: false, before: null });
     expect(found?.[2]).toMatchObject({ kind: 'rotation', before: ['Pull A', 'Push A'], after: ['Push A', 'Pull A'] });
   });
 

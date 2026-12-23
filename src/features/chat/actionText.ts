@@ -129,6 +129,11 @@ export function actionText(item: Action): ActionText {
     }
     case 'set_rotation':
       return { text: t.changedRotation, undoName: t.undoRotation };
+    case 'proposal': {
+      // A card of several writes applied as one action (#180): one line, one Undo.
+      const count = Array.isArray(item.value) ? item.value.length : 0;
+      return { text: t.changedMany({ count }), undoName: t.undoMany({ count }) };
+    }
     case 'edit_profile':
       return { text: t.changedProfile, undoName: t.undoProfile };
     default:
