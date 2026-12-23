@@ -23,22 +23,24 @@ In `privacy.sections.files`, replace "or tap Check for updates, which only asks 
 
 > **App updates.** Check for updates asks GitHub for the list of this project's releases. It is a public list: TallyLift
 > sends no login and nothing from your phone, no training data, keys or tokens. If GitHub sync is on, TallyLift also asks
-> once after a sync, at most once every 24 hours, at the same GitHub address that sync uses, and shows "Update available"
-> in More if there is a newer version. It never checks at start-up or in the background, and without sync it never
-> checks by itself. You can turn this off in More > Settings. TallyLift has no analytics. GitHub can see your IP address
+> as part of a sync, at most once a day, at the same GitHub address that sync uses, and shows "Update available" in More
+> if there is a newer version. It checks only as part of a sync (the app syncs when it opens, shortly after you save
+> changes and when you come back online), never on a timer of its own, and without sync it never checks by itself. This is
+> on by default; you can turn it off in More > Settings. TallyLift has no analytics. GitHub can see your IP address
 > and device type, as with any web request.
 
-The settings switch label (decided in #529): "Check for updates when syncing".
+The settings switch label (decided in #529): "Check for updates when syncing". Its hint should say "at most once a day".
+The default is on (Paul's call on #529 is still open; change "on by default" if it changes).
 
 ## B. Ships with #526 and #527 (Update now)
 
 Replace the row above with this (it keeps everything in section A):
 
 > **App updates.** Check for updates asks GitHub for the list of this project's releases. It is a public list: TallyLift
-> sends no login and nothing from your phone. If GitHub sync is on, TallyLift also asks once after a sync, at most once
-> every 24 hours, at the same GitHub address that sync uses, and shows "Update available" in More. You can turn this
-> off in More > Settings. **Update now** downloads the new version of TallyLift from this project's releases on GitHub
-> (github.com and GitHub's file servers), checks that it is the same app, newer than yours and signed with the same
+> sends no login and nothing from your phone. If GitHub sync is on, TallyLift also asks as part of a sync, at most once
+> a day, at the same GitHub address that sync uses, and shows "Update available" in More. It never checks on a timer of
+> its own. This is on by default; you can turn it off in More > Settings. **Update now** downloads the new version of
+> TallyLift from this project's releases on GitHub (a github.com address), checks that it is the same app, newer than yours and signed with the same
 > key, and hands it to Android to install. Android asks you to confirm. TallyLift only downloads when you tap Update
 > now, never in the background. No training data, keys or tokens are sent. GitHub can see your IP address and device
 > type, as with any download. TallyLift has no analytics.
@@ -54,6 +56,9 @@ Update row text (replaces `updateStrings.rowText`): "Looks up the newest release
 
 Notes for the PR that ships this:
 
+- **#526 must pin redirect hosts.** The wording says "a github.com address" and does not name GitHub's file servers. If
+  #526 pins the redirect targets to GitHub's own hosts in code (the lawyer review asked for it), the wording may say
+  "github.com and GitHub's file servers"; until then it must not.
 - Never write "verified safe". The `.sha256` file sits beside the APK, so it detects a damaged download. The signing
   key check, which Android also enforces, is the real protection.
 - Say "your changes are synced first" on the update screen only if the screen does that (#527 scope).
@@ -65,7 +70,7 @@ Now: unchanged except a sentence naming the planned check (below). When #526 shi
 
 > The app's web code talks only to `api.github.com` (sync and update check) and `api.anthropic.com` (AI coach, only
 > with your own key), and its content security policy allows no other hosts. The in-app update (Update now) downloads
-> from `github.com` release assets (`https://github.com/Mardzy/tallylift/releases/download/…`, which GitHub redirects to
-> its release file servers) from native code, outside that policy; it installs only an APK named
+> a `github.com` release address (`https://github.com/Mardzy/tallylift/releases/download/…`; GitHub may redirect the
+> download, and redirects must stay on HTTPS) from native code, outside that policy; it installs only an APK named
 > `TallyLift-<version>.apk` for `app.tallylift`, newer than the installed one, with the same signing certificate. The
 > app also gains Android's `REQUEST_INSTALL_PACKAGES` permission, used only for this.

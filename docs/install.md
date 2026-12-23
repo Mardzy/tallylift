@@ -93,13 +93,14 @@ thing it sends: a request to GitHub for the list of releases.
 > [#524](https://github.com/Mardzy/tallylift/issues/524). Until it ships ([#526](https://github.com/Mardzy/tallylift/issues/526),
 > [#527](https://github.com/Mardzy/tallylift/issues/527)), update by hand or with Obtainium. Remove this note when it does.
 
-- **Update available row.** If GitHub sync is on, the app looks for a new release once after a sync, at most once every
-  24 hours, and shows **Update available** on More. Turn this off in **More > Settings > Check for updates when
-  syncing**. With sync off it never checks by itself; **More > About > Check for updates** always works.
+- **Update available row.** If GitHub sync is on, the app looks for a new release as part of a sync, at most once a day,
+  and shows **Update available** on More. It never checks on a timer of its own. This is on by default; turn it off in
+  **More > Settings > Check for updates when syncing**. With sync off it never checks by itself; **More > About > Check for updates** always works.
 - **Update now.** In **More > About**, tap **Update now**. TallyLift downloads `TallyLift-<version>.apk` from the
-  project's GitHub release, checks that it is the same app, newer than yours and signed with the same key, and hands it
-  to Android. Android shows its own **Update** prompt: that tap is the only one. Your data stays.
-- **Allow installs from TallyLift.** The first time, TallyLift sends you to Android's **Install unknown apps** setting
+  project's GitHub release (a github.com address), checks that it is the same app, newer than yours and signed with the same key, and hands it
+  to Android. Android shows its own **Update** prompt: after the first-time permission below, that tap is the only one.
+  Your data stays.
+- **Allow installs from TallyLift (first time only).** The first time, TallyLift sends you to Android's **Install unknown apps** setting
   for TallyLift. Switch it on. TallyLift uses it only to install its own updates. Switch it off again any time.
 - **One updater rule.** Use **either** Update now **or** Obtainium **or** update by hand, not a mix (see
   [Get updates with Obtainium](#get-updates-with-obtainium)). Android records who installed the app, and mixing makes
@@ -110,8 +111,7 @@ thing it sends: a request to GitHub for the list of releases.
   about an app it does not know to Google. Choose to install anyway if you trust the release. *"App not installed":*
   see [Troubleshooting](#troubleshooting). *Signature mismatch:* the installed build was signed with a different key
   (for example a debug build); uninstall it first, after syncing or exporting your data. *Update now says it is not
-  allowed:* switch on Install unknown apps for TallyLift. *Android 7:* there is no one-tap path; use Obtainium or update
-  by hand.
+  allowed:* switch on Install unknown apps for TallyLift. *Android 7:* the setting is Android's global **Unknown sources** switch, not a per-app one.
 
 ## What survives what
 
