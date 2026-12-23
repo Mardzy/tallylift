@@ -200,13 +200,15 @@ test.describe("Results and past days", { tag: "@results" }, () => {
     });
 
     test("a day opened by link is drawn and highlighted, and the next press still adds months", async ({ page }) => {
+      // The newest day of the sixth month, newest first: six months are drawn at once, and 14 exist.
+      const sixth = [...new Set(days.map(d => d.slice(0, 7)))].sort().reverse()[5]!;
+      const picked = days.filter(d => d.startsWith(sixth)).at(-1)!;
       await page.setViewportSize({ width: 1280, height: 800 }); // the list and the day sit side by side
-      await open(page, `history/${oldest}`);
-      await expect(dayLink(page, oldest)).toHaveAttribute("aria-current", "page");
-      const drawn = await months(page).count();
-      expect(drawn).toBeGreaterThan(3);
-      const more = page.getByRole("button", { name: "Show earlier months" });
-      if (await more.count()) { await more.click(); await expect(months(page)).toHaveCount(drawn + 3); }
+      await open(page, `history/${picked}`);
+      await expect(dayLink(page, picked)).toHaveAttribute("aria-current", "page");
+      await expect(months(page)).toHaveCount(6);
+      await page.getByRole("button", { name: "Show earlier months" }).click();
+      await expect(months(page)).toHaveCount(9);
     });
 
     test("Show earlier reviews adds four more", async ({ page }) => {

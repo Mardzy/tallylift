@@ -1,6 +1,6 @@
 // The performance budgets (#312), in one place so the spec (the last describe of train.spec.ts) and
 // docs/development.md agree. Each is the longest a screen may take on two years of data (scripts/make-big-sample.ts)
-// with Chromium's CPU slowed down CPU_SLOWDOWN times, from the tap to the screen being there. They are about 2.5 times
+// with Chromium's CPU slowed down CPU_SLOWDOWN times, from the tap to the screen being there. They are 3 to 5 times
 // the quiet measurement, because this test runs on every full CI run and on main, where a busy runner must not turn
 // main red: they catch an order-of-magnitude regression (a screen that suddenly reads everything twice), not a small
 // one. The quiet measurement is beside each. A budget only goes down, when a fix lands.

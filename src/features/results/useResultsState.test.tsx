@@ -106,3 +106,24 @@ describe('useResultsState showing more after a deep link', () => {
     expect(r.current.months).toHaveLength(9);
   });
 });
+
+describe('useResultsState showing more reviews after a deep link', () => {
+  it('adds a page to the reviews that are drawn', async () => {
+    const base = Object.entries(sampleFiles).find(([k]) => /\/reviews\/.*\.md$/.test(k))!;
+    const files: Record<string, string> = { ...sampleFiles };
+    for (let w = 37; w <= 50; w++) files[base[0].replace(/W\d+/, `W${w}`)] = base[1];
+    const store = createFsStore(memoryFs(files), exercises as ExerciseNames);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    );
+    const hook = renderHook(
+      () => useResultsState({ store, day: null, back: '#/history', renderDay: String, review: '2026-W42' }),
+      { wrapper },
+    );
+    await waitFor(() => expect(hook.result.current.loading).toBe(false));
+    expect(hook.result.current.reviewIds).toHaveLength(9);
+    act(() => hook.result.current.showEarlierReviews());
+    expect(hook.result.current.reviewIds).toHaveLength(13);
+  });
+});
