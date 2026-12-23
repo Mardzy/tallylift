@@ -141,6 +141,41 @@ describe('GitHub config store', () => {
     expect(JSON.parse(localStorage.getItem('tallylift.github') ?? '{}').token).toBe('t');
   });
 
+  it('ignores a store answer that arrives after the timeout, so it cannot undo what the person did meanwhile', async () => {
+    localStorage.setItem(
+      'tallylift.github',
+      JSON.stringify({ state: { config: { ...config, token: undefined } }, version: 2 }),
+    );
+    const { getConfig, loadGitHubToken, useGitHubConfigStore } = await import('../src/data/github-sync');
+    let answer: (token: string) => void = () => undefined;
+    const late = {
+      get: () => new Promise<string | null>(resolve => (answer = resolve)),
+      set: async () => undefined,
+      remove: async () => undefined,
+    };
+    await loadGitHubToken(late, 10);
+    const other = { owner: 'x', repo: 'y', branch: 'main', token: 'new' };
+    useGitHubConfigStore.setState({ config: other });
+    answer('old');
+    await new Promise(resolve => setTimeout(resolve, 10));
+    expect(getConfig()).toEqual(other);
+  });
+
+  it('does not delete a token the person saved while the first check was stalled', async () => {
+    const { loadGitHubToken } = await import('../src/data/github-sync');
+    const remove = vi.fn(async () => undefined);
+    let answer: (token: string) => void = () => undefined;
+    const late = {
+      get: () => new Promise<string | null>(resolve => (answer = resolve)),
+      set: async () => undefined,
+      remove,
+    };
+    await loadGitHubToken(late, 10);
+    answer('just-saved');
+    await new Promise(resolve => setTimeout(resolve, 10));
+    expect(remove).not.toHaveBeenCalled();
+  });
+
   it('does not reject when the store throws while nothing is connected', async () => {
     const { loadGitHubToken } = await import('../src/data/github-sync');
     const failing = {

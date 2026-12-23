@@ -79,28 +79,41 @@ export function getConfig(): GitHubConfig | null {
 /** How long the app waits for the secret store at start before it opens without the token. */
 export const TOKEN_LOAD_TIMEOUT_MS = 3000;
 
-async function readToken(store: SecretStore): Promise<void> {
+/**
+ * `stale()` is true once the start gave up waiting, or the person connected or disconnected meanwhile: a late answer
+ * from a stalled store must then change nothing (it could resurrect a repo or delete a token `connect` just saved).
+ */
+async function readToken(store: SecretStore, stale: () => boolean): Promise<void> {
   const config = useGitHubConfigStore.getState().config;
+  const changed = () => stale() || useGitHubConfigStore.getState().config !== config;
   if (!config) {
-    legacyToken = null;
-    saveRepo(null);
     // Not connected: a token left in the store (a Disconnect that could not delete it) goes now, best effort.
-    await store.remove('githubToken').catch(() => undefined);
+    try {
+      const left = await store.get('githubToken');
+      if (left && !changed()) await store.remove('githubToken');
+    } catch {
+      // Best effort.
+    }
+    if (!changed()) {
+      legacyToken = null;
+      saveRepo(null);
+    }
     return;
   }
   let token: string | null = null;
   try {
     token = await store.get('githubToken');
-    if (!token && legacyToken) {
+    if (!token && legacyToken && !changed()) {
       await store.set('githubToken', legacyToken);
       token = legacyToken;
     }
+    if (changed()) return;
     legacyToken = null;
     saveRepo(toRepo(config)); // rewritten without the token
   } catch {
     token = token ?? legacyToken;
   }
-  if (token) useGitHubConfigStore.setState({ config: { ...config, token } });
+  if (token && !changed()) useGitHubConfigStore.setState({ config: { ...config, token } });
 }
 
 /**
@@ -109,19 +122,23 @@ async function readToken(store: SecretStore): Promise<void> {
  * failing store never loses it (it is used from memory this run and tried again next time).
  *
  * Never rejects and never waits longer than `timeoutMs`: a store that fails or stalls leaves the app not connected for
- * this run (the data folder looks disconnected until the next start), and the old localStorage token stays put. If a
- * stalled read finishes later, the token is simply loaded then.
+ * this run (the data folder looks disconnected until the next start), and the old localStorage token stays put. A stalled
+ * read that finishes after the timeout is ignored, so it can never overwrite what the person did meanwhile.
  */
 export async function loadGitHubToken(
   store: SecretStore = getSecretStore(),
   timeoutMs: number = TOKEN_LOAD_TIMEOUT_MS,
 ): Promise<void> {
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let gaveUp = false;
   const timeout = new Promise<void>(resolve => {
-    timer = setTimeout(resolve, timeoutMs);
+    timer = setTimeout(() => {
+      gaveUp = true;
+      resolve();
+    }, timeoutMs);
   });
   try {
-    await Promise.race([readToken(store), timeout]);
+    await Promise.race([readToken(store, () => gaveUp), timeout]);
   } catch {
     // The store failed in a way readToken did not handle: open without the token.
   } finally {
