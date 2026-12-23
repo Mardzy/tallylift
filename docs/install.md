@@ -140,7 +140,7 @@ brew install --cask mardzy/tallylift/tallylift
 ```
 
 The long name tells Homebrew which tap to use, so you don't need `brew tap` first. Then open TallyLift from
-Applications or Spotlight. Because the dmg is signed and notarized, macOS opens it without a warning.
+Applications or Spotlight. TallyLift needs macOS 10.15 (Catalina) or newer. Because the dmg is signed and notarized, macOS should open it without a Gatekeeper warning.
 
 The shorter `brew install tallylift` only works once TallyLift is in Homebrew's official cask list
 ([#522](https://github.com/Mardzy/tallylift/issues/522)). That is a separate request to the Homebrew project, and it
@@ -153,8 +153,8 @@ brew update
 brew upgrade --cask tallylift
 ```
 
-`brew update` refreshes the list of versions, and `brew upgrade` installs the newer one over the old. Your data is
-not in the app, so an update keeps it.
+`brew update` refreshes the list of versions, and `brew upgrade` installs the newer one over the old. Your training
+files are in the folder you picked, not in the app, so an update keeps them.
 
 ### Uninstall
 
@@ -169,12 +169,14 @@ To also remove the small files the app keeps for itself, such as settings, use `
 brew uninstall --cask --zap tallylift
 ```
 
-`--zap` never deletes the folder you picked for your training files. Check the cask's `zap` list in the tap before
-you rely on that. If you don't use GitHub sync, export your data first (**More > Settings > Data > Export my data**).
+`--zap` never deletes the folder you picked for your training files. It also leaves your GitHub token and AI coach key,
+which TallyLift keeps in the macOS Keychain. Delete them in Keychain Access (search for `tallylift`), or remove them in
+the app first (**More > GitHub sync** and the AI coach settings). If you don't use GitHub sync, export your data
+first (**More > Settings > Data > Export my data**).
 
 ### Without Homebrew
 
-Download the signed `TallyLift-<version>.dmg` from the Releases page, open it, and drag TallyLift to Applications. To
+Download the signed `TallyLift-<version>-universal.dmg` from the Releases page, open it, and drag TallyLift to Applications. To
 update, download the new dmg and replace the app. Don't mix this with Homebrew: if Homebrew installed the app, update
 it with `brew upgrade`.
 
