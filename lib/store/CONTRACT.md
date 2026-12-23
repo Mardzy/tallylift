@@ -63,9 +63,8 @@ counted days oldest first:
 - a session outside the rotation (a one-off or an activity): nothing.
 
 Names compare case-insensitively. Out-of-turn sessions count only until the due one is done, so old repeats can't
-change today's Next up. The coach plugin's own planner may still follow the old rule (the pointer jumps to the
-session done) until it is changed there ([#93](https://github.com/Mardzy/tallylift/issues/93)), so after a swap the
-app's Next up and the coach's plan can disagree.
+change today's Next up. The coach plugin's own planner follows its own rule (the pointer jumps to the session done), and TallyLift does not
+change the plugin. After a swap, the app's Next up and the coach's plan can disagree; the app's rule is the one above.
 
 ## Forward compatibility
 
