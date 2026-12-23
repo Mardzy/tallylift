@@ -70,7 +70,7 @@ test.describe('AI coach settings', { tag: '@chat' }, () => {
       await expect(page.getByRole('heading', { name })).toBeVisible();
     }
     await expect(page.getByText("isn't part of a Claude Pro or Max subscription")).toBeVisible();
-    await expect(page.getByText(/never goes into your data folder or to GitHub/)).toBeVisible();
+    await expect(page.getByText(/never in your data folder or on GitHub/)).toBeVisible();
     const links = page.getByRole('heading', { name: 'How to get a key' }).locator('..').getByRole('link');
     await expect(links).toHaveCount(5);
     for (const link of await links.all()) {
