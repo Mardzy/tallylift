@@ -30,3 +30,8 @@ export const readOpenExercise = (date: string): string | null => {
 };
 export const writeOpenExercise = (date: string, id: string): void =>
   localStorage.setItem(openKey(date), JSON.stringify(id));
+
+const chosenDayKey = 'tallylift.date';
+
+/** Forgets the day Train was last opened on, so Train opens on today. Done when the split changes. */
+export const clearChosenDay = (): void => localStorage.removeItem(chosenDayKey);
