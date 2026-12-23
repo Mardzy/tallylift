@@ -33,7 +33,7 @@ export function UpdateCheckStatus({ update }: { update: UpdateCheckState }) {
         <MessageBar intent="info">
           <MessageBarBody>{updateStrings.available({ version: result.version })}</MessageBarBody>
           <MessageBarActions>
-            {installer.available ? (
+            {installer.error === 'restart' ? null : installer.available ? (
               <Button appearance="primary" disabled={installer.installing} onClick={installer.install}>
                 {installer.installing ? updateStrings.installing : updateStrings.install}
               </Button>
