@@ -2,7 +2,7 @@
 // settings each is shown in. Add a screen here and both specs pick it up.
 import { expect, type Locator, type Page } from '@playwright/test';
 import { mockChat } from '../chat-mock';
-import { filterSheet } from '../helpers';
+import { filterSheet, forceCrash } from '../helpers';
 
 export const MODES = {
   light: {},
@@ -231,6 +231,15 @@ export const SHOTS: Shot[] = [
   },
   { name: 'more', key: true, tag: '@shell', open: go('more'), skipFrom: 1024 },
   { name: 'about', key: true, tag: '@shell', open: go('more/about') },
+  {
+    name: 'crash',
+    key: true,
+    tag: '@shell',
+    open: async page => {
+      await forceCrash(page);
+      await expect(page.getByRole('heading', { name: 'Something went wrong' })).toBeVisible();
+    },
+  },
   // The AI coach (#168, #174): the empty chat, and a short conversation over a mocked Claude. Opened through the
   // store (the button comes with #130).
   {
