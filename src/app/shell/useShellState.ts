@@ -2,14 +2,14 @@ import * as React from 'react';
 import { isGitHubDir } from '../../data/github-sync';
 import { itemsForRoute, MORE_ITEMS, useMoreGroups, type MoreItemId } from '../../features/more';
 import { useSettingsStore } from '../../shared/settings';
-import type { RouteContext } from '../../routes';
+import type { RouteContext, Tab } from '../../routes';
 import { breakpointLarge, breakpointMedium } from '../../ui';
 import { useMediaQuery } from '../../ui/ListDetail/useMediaQuery';
 import useDarkMode from '../../useDarkMode';
 import { useSampleData } from '../useSampleData';
 import { useStore, useStoreContext } from '../storeContext';
 import type { SessionSource } from '../../data/source';
-import { backFor, layoutFor, leavesMore, MORE_REDIRECT, showsCoachButton, type NavLayout } from './navModel';
+import { backFor, layoutFor, leavesMore, MORE_REDIRECT, showsCoachButton, tabFor, type NavLayout } from './navModel';
 import { useRoute, type ResolvedRoute } from './useRoute';
 
 export interface ShellState {
@@ -58,6 +58,16 @@ export function useShellState(): ShellState {
     }
   }, [route.route, layout]);
 
+  // The tab the person came from, so an exercise opened from Train keeps Train highlighted (adjusting state
+  // while rendering, not in an effect).
+  const [visit, setVisit] = React.useState<{ route: string; tab: Tab; from: Tab | null }>({
+    route: route.route,
+    tab: route.entry.tab,
+    from: null,
+  });
+  const tab = tabFor(route.entry, visit.route === route.route ? visit.from : visit.tab);
+  if (visit.route !== route.route) setVisit({ route: route.route, tab, from: visit.tab });
+
   const back = backFor(route.entry, route.params, route.route, layout, MORE_HREFS);
   const currentMore = React.useMemo(
     () =>
@@ -93,7 +103,7 @@ export function useShellState(): ShellState {
     layout,
     leftHanded,
     dark,
-    tab: route.entry.tab,
+    tab,
     currentMore,
     leaving,
     back,

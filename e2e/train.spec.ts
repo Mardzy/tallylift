@@ -73,6 +73,21 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     await expect(page.getByText('Now', { exact: true })).toHaveCount(0);
   });
 
+  test('T1 opening Train does not scroll the page (#605)', async ({ page }) => {
+    await expect(heading(page)).toBeVisible();
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+  });
+
+  test('T1 opening another exercise brings its card above the tab bar (#605)', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await openEx(page, 2);
+    const done = page.getByRole('button', { name: 'Mark exercise done' });
+    await expect(done).toBeInViewport({ ratio: 1 });
+    const nav = await page.getByRole('navigation', { name: 'Main' }).boundingBox();
+    const button = await done.boundingBox();
+    expect(button!.y + button!.height).toBeLessThanOrEqual(nav!.y);
+  });
+
   test("T1 opens on today's session with targets prefilled and number keypads", async ({ page }) => {
     await expect(page.getByRole('heading', { name: 'Pull A' })).toBeVisible();
     await expect(chip(page, 1)).toContainText('0/3');
