@@ -82,3 +82,22 @@ The review page (`features/results/ReviewScreen.tsx`) opens from Results at `#/h
   [Quick start](../docs/development.md#quick-start)).
 - **Tauri app**: `data/tauri-fs.ts`, a `DataFs` over a real folder through Tauri's fs plugin (a picked folder on
   desktop, app storage on Android).
+
+### Decision: how the file store's status reaches screens (#400, part of #46)
+
+Keep TanStack Query for the data folder's content, and keep the GitHub sync status in its own memory-only store.
+Do not add a store for loading status.
+
+- **Loading and errors** of the folder's content are the query state (`isLoading`, `error`) that `useSessionIndex`,
+  `useSession` and `useReview` already return. A second copy in a zustand store would have to be kept in step with the
+  cache by hand, and Code rule 8 says data-folder content goes through TanStack Query.
+- **Freshness** is by invalidation, not by a counter: a write to a file invalidates the queries that read it
+  (`invalidateForPath`), and a completed sync or the window regaining focus invalidates all (`invalidateAll`).
+- **Sync status** (`shared/sync/useSyncStore.ts`) is app state about a running job, not folder content. It stays a small
+  zustand store in memory only.
+- **`DataProvider` + `revision` + `bump`** stay only until the last legacy screens (`Loaded.tsx`, `SessionsScreen.tsx`)
+  are deleted in the close-out ([#107](https://github.com/Mardzy/tallylift/issues/107)); then `revision` goes with them.
+  No follow-up issue is needed: #107 already owns it.
+
+Rejected: moving everything into zustand (duplicates the query cache, loses its dedupe and refetch), and a new
+`revision`-style counter for the new screens (the invalidation above already does that precisely).
