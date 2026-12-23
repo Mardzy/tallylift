@@ -1,4 +1,3 @@
-import PopularSplits from '../../PopularSplits';
 import type { Route } from '../../routes';
 import { SessionDetailPage, SessionFormPage, SlotFormPage, SplitFormPage, Splits } from '../../SessionsScreen';
 
@@ -18,7 +17,6 @@ export const routes: Route[] = [
     parent: () => '#/splits',
     render: c => <SplitFormPage store={c.store} revision={c.revision} onChanged={c.onChanged} />,
   },
-  { path: 'splits/~popular', tab: 'more', parent: () => '#/splits', render: () => <PopularSplits /> },
   {
     path: 'splits/new',
     tab: 'more',
