@@ -1,7 +1,8 @@
 import { FluentProvider, webLightTheme } from '@fluentui/react-components';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { stubNoAnimation } from '../../ui/noAnimation';
+import { layers } from '../../ui/useBackToClose/layers';
 import { DirtyGuardDialog } from './DirtyGuardDialog';
 import { formStrings } from './strings';
 
@@ -48,5 +49,15 @@ describe('DirtyGuardDialog', () => {
     const guard = show(true, true);
     fireEvent.click(screen.getByRole('button', { name: formStrings.discard }));
     expect(guard.leave).toHaveBeenCalled();
+  });
+
+  it('leaves Back to the history guard: no layer is pushed and Back does not stay', async () => {
+    const guard = show(true);
+    expect(layers()).toBe(0);
+    await act(async () => {
+      history.back();
+      await new Promise(resolve => requestAnimationFrame(resolve));
+    });
+    await waitFor(() => expect(guard.stay).not.toHaveBeenCalled());
   });
 });

@@ -70,7 +70,7 @@ wide panel sizes are in the project files, `tallylift/chat/`.
 - **Composer** at the bottom: a multi-line text field (grows to about five lines), **Send** as a 48 px accent icon
   button (disabled while empty), Enter sends and Shift+Enter adds a line. Under it, in `Caption1`: the model and "dictate
   with your keyboard's mic". No microphone of our own: keyboard dictation is the voice path until #133.
-- **Close** (button, scrim, Escape, Android back) returns to exactly the screen, scroll position and focus you left,
+- **Close** (button, scrim, Escape, the system Back, see [Back navigation](navigation.md#back-navigation)) returns to exactly the screen, scroll position and focus you left,
   focus going back to the button or menu row that opened it. The conversation stays until New conversation or the
   app closes; it is never saved (#127).
 - **No screen context** (Paul, 2026-12-20): the AI coach carries nothing from the screen behind it and is the same

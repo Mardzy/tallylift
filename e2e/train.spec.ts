@@ -514,6 +514,72 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     );
   });
 
+  test('T24b the system Back closes the Pick a day sheet instead of leaving the page, also after the sheet was closed another way', async ({
+    page,
+  }) => {
+    const url = page.url();
+    const pick = page.getByRole('button', { name: 'Pick a day' });
+    await pick.click();
+    await expect(sheet(page, 'Pick a day')).toBeVisible();
+    await page.goBack();
+    await expect(sheet(page, 'Pick a day')).toBeHidden();
+    expect(page.url()).toBe(url);
+    await pick.click();
+    await expect(sheet(page, 'Pick a day')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(sheet(page, 'Pick a day')).toBeHidden();
+    await pick.click();
+    await expect(sheet(page, 'Pick a day')).toBeVisible();
+    await page.goBack();
+    await expect(sheet(page, 'Pick a day')).toBeHidden();
+    expect(page.url()).toBe(url);
+  });
+
+  test('T24c Back right after closing and reopening Pick a day still closes it; Back from a day opened through its link returns to Train', async ({
+    page,
+  }) => {
+    const url = page.url();
+    const pick = page.getByRole('button', { name: 'Pick a day' });
+    // Reopen 0 to 3 ms after the history undo of the close was issued, while it is still on its way.
+    for (const gap of [0, 1, 2, 3]) {
+      await page.evaluate(async delay => {
+        const button = () =>
+          [...document.querySelectorAll('button')].find(b => b.getAttribute('aria-label') === 'Pick a day')!;
+        const go = history.go.bind(history);
+        history.go = (steps?: number) => {
+          history.go = go;
+          go(steps);
+          setTimeout(() => button().click(), delay);
+        };
+        button().click();
+        await new Promise(resolve => setTimeout(resolve, 150));
+        document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        await new Promise(resolve => setTimeout(resolve, 300));
+        history.go = go;
+      }, gap);
+      await expect(sheet(page, 'Pick a day')).toBeVisible();
+      await page.goBack();
+      await expect(sheet(page, 'Pick a day')).toBeHidden();
+      expect(page.url()).toBe(url);
+    }
+
+    await page.clock.setFixedTime(new Date('2026-12-11T10:00:00')); // the sample data's week
+    await page.reload();
+    await pick.click();
+    await sheet(page, 'Pick a day').getByRole('link', { name: 'Tue 8, logged' }).click();
+    await expect(page).toHaveURL(/#\/history\/2026-12-08$/);
+    // The route has switched (Train and its sheet are gone), not only the hash.
+    await expect(sheet(page, 'Pick a day')).toBeHidden();
+    await page.goBack();
+    await expect(sheet(page, 'Pick a day')).toBeHidden();
+    await expect(pick).toBeVisible();
+    // The layer the sheet left behind must not count for the next one: its first Back closes it.
+    await pick.click();
+    await expect(sheet(page, 'Pick a day')).toBeVisible();
+    await page.goBack();
+    await expect(sheet(page, 'Pick a day')).toBeHidden();
+  });
+
   test('T25 Overview lists every exercise and the rules, and Back returns to Train', async ({ page }) => {
     await page.getByRole('button', { name: 'More actions' }).click();
     await page.getByRole('menuitem', { name: 'Overview' }).click();
