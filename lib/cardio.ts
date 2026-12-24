@@ -14,6 +14,21 @@ import type { Logs } from './types.ts';
 
 export { parseActivity, type Activity };
 
+/** The activity at that place in the day is not the one the page showed: the file changed since. Nothing was written. */
+export class StaleActivityError extends Error {
+  constructor(index: number) {
+    super(`activity ${index + 1} is not the one that was shown`);
+    this.name = 'StaleActivityError';
+  }
+}
+
+const same = (a: Activity, b: Activity): boolean =>
+  a.name === b.name &&
+  a.minutes === b.minutes &&
+  a.calories === b.calories &&
+  a.note === b.note &&
+  a.details === b.details;
+
 const NOTES_HEADING = /^##\s+(?:notes|заметки)\s*$/i;
 
 /** The activities of a day, in the order written. */
@@ -104,10 +119,15 @@ function rawLine(line: string): string {
 
 /**
  * Remove the activity at `index` (counting activities, in the order written) and return the new text and the line
- * removed, so a delete can be undone. A day left with no sets and no activity is `planned`, never `done` with
+ * removed, so a delete can be undone. With `expected` (the activity as the page showed it) it throws `StaleActivityError`
+ * and changes nothing when the activity at `index` is a different one. A day left with no sets and no activity is `planned`, never `done` with
  * nothing logged (the coach rejects that); the store removes a day left with nothing at all.
  */
-export function removeActivityFromLog(markdown: string, index: number): { text: string; removed: string } {
+export function removeActivityFromLog(
+  markdown: string,
+  index: number,
+  expected?: Activity,
+): { text: string; removed: string } {
   const lines = toLines(markdown);
   const range = cardioRange(lines);
   const hit =
@@ -117,6 +137,9 @@ export function removeActivityFromLog(markdown: string, index: number): { text: 
       .filter(({ l, i }) => i > range[0] && i < range[1] && isItem(l) && parseActivity(l))
       .at(index);
   if (!hit) throw new Error(`no activity ${index + 1} in this day`);
+  // The page's list can be older than the file (a sync, the coach, another device): delete only what was shown.
+  const there = parseActivity(hit.l);
+  if (expected && (!there || !same(there, expected))) throw new StaleActivityError(index);
   lines.splice(hit.i, 1);
   let text = fromLines(lines, markdown);
   const bare = !section(text.replace(/\r\n?/g, '\n'), 'Actual').trim() && !activitiesOf(text).length;

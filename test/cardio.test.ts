@@ -8,6 +8,7 @@ import {
   formatActivity,
   parseActivity,
   removeActivityFromLog,
+  StaleActivityError,
 } from '../lib/cardio.ts';
 import { parseLog } from '../lib/parse-log.ts';
 
@@ -203,6 +204,31 @@ describe('through the store', () => {
     const out = await store.removeActivity('sam', '2026-12-14', 0);
     expect(activitiesOf(out.text)).toHaveLength(1);
     expect(await fs.exists('athletes/sam/log/2026-12-14.md')).toBe(true);
+  });
+});
+
+describe('deleting only the activity that was shown', () => {
+  const two = day('## Cardio\n- Run 30min Z2, 5km — easy\n- Spin 45min — 520 kcal\n', 'done', 'Cardio');
+
+  test('the shown activity goes; a different one at that place refuses and writes nothing', async () => {
+    const shown = parseActivity('- Spin 45min — 520 kcal')!;
+    expect(removeActivityFromLog(two, 1, shown).removed).toBe('- Spin 45min — 520 kcal');
+    expect(() => removeActivityFromLog(two, 0, shown)).toThrow(StaleActivityError);
+    expect(() => removeActivityFromLog(two, 5, shown)).toThrow(/no activity 6/);
+  });
+
+  test('the store refuses a stale delete and the file stays as it was', async () => {
+    const fs = memoryFs({
+      '.coach.json': '{"schema":1,"default_athlete":"sam","athletes":{"sam":{"name":"Sam"}}}',
+      'athletes/sam/log/2026-12-14.md': two,
+    });
+    const store = createFsStore(fs, {});
+    const shown = parseActivity('- Spin 45min — 520 kcal')!;
+    await expect(store.removeActivity('sam', '2026-12-14', 0, shown)).rejects.toBeInstanceOf(StaleActivityError);
+    expect(await fs.readText('athletes/sam/log/2026-12-14.md')).toBe(two);
+    await expect(store.removeActivity('sam', '2026-12-14', 1, shown)).resolves.toMatchObject({
+      removed: '- Spin 45min — 520 kcal',
+    });
   });
 });
 
