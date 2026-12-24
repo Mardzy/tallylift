@@ -44,8 +44,8 @@ export const showSet = (set: string, u: Units): string =>
 
 // One number: "1,000.5" (comma thousands), "2,5" (comma decimal) or "62.5".
 const KG_NUM = String.raw`(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:[.,]\d+)?)`;
-// Between the numbers of a range or list: "60-80", "60 to 80", "60/80", "60, 80", "60 or 80".
-const KG_SEP = String.raw`(?:\s?[-–/]\s?|\s(?:to|and|or)\s|,\s)`;
+// Between the numbers of a range or list: "60-80", "60 to 80", "60/80", "60 or 80". Not a comma: "Week 3, 80 kg" is two things.
+const KG_SEP = String.raw`(?:\s?[-–/]\s?|\s(?:to|and|or)\s)`;
 // Not glued to a word, digit or decimal point before it, except a times sign ("5x100 kg", "5×100 kg").
 const KG_TEXT = new RegExp(String.raw`(?<![\d.,A-WYZa-wyz_])${KG_NUM}(?:${KG_SEP}${KG_NUM})*\s?kg\b`, 'gi');
 const lbOf = (n: string) => {
