@@ -100,7 +100,10 @@ the app.
 
 - **Update now.** Tap **Update now**. TallyLift downloads `TallyLift-<version>.apk` from this project's GitHub release
   (github.com and GitHub's own file servers, nowhere else), checks that it is the same app, newer than yours and signed
-  with the same key, and hands it to Android. Android shows its own **Update** prompt; that tap is the only extra one.
+  with the same key, and hands it to Android. Android shows its own **Update** prompt; that tap is the only extra one. On Android 12 and newer TallyLift also asks
+  Android to skip that prompt. This is best effort and Android decides: it only agrees when TallyLift installed the
+  version you have now (so the first update through the app still asks) and may still ask at other times. When it
+  asks, tap **Update** as usual.
   Your data stays. If GitHub sync is on, TallyLift first tries to send your waiting changes to GitHub (it waits up to 15
   seconds), so a copy exists off your phone. If that fails or is slow, the update goes ahead and the changes go out
   after the restart.
