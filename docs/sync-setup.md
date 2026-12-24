@@ -140,7 +140,7 @@ on GitHub (the history keeps old versions until the repository itself is deleted
 
 | What | Where |
 |---|---|
-| The token | The Android Keystore (the macOS Keychain on a Mac). Never in your training files, the export zip, or the repository |
+| The token | The device's secret store: the Android Keystore, the macOS Keychain, Windows Credential Manager, or the Linux Secret Service. Never in your training files, the export zip, or the repository |
 | Repository name and branch | On the device, in the app's own storage |
 | A working copy of your files and the queue of changes waiting to sync | On the device, in the app's own storage |
 | Your files | In the repository, as plain text files (markdown, plus a few small JSON files) |

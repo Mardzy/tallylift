@@ -3,9 +3,11 @@ import * as React from 'react';
 import { useForm, useWatch, type Control } from 'react-hook-form';
 import { parseRepo } from '../../../lib/store/github-api';
 import { connect, PublicRepositoryError, type GitHubConfig } from '../../data/github-sync';
+import { SecretStoreError } from '../../shared/secrets';
 import { useSettingsStore } from '../../shared/settings';
 import useDarkMode from '../../useDarkMode';
 import { emptyGitHubSetup, githubConfigFrom, githubSetupSchema, type GitHubSetupValues } from './githubSetupSchema';
+import { strings } from './strings';
 
 export interface GitHubSetupOptions {
   /** After the token was checked and saved. */
@@ -52,6 +54,7 @@ export function useGitHubSetupState({ onConnected, onBack }: GitHubSetupOptions)
         await onConnected(config);
       } catch (e) {
         if (e instanceof PublicRepositoryError) setPublicFor(values.repo);
+        else if (e instanceof SecretStoreError && e.unavailable) setError(strings.setup.noSecretService);
         else setError(e instanceof Error ? e.message : String(e));
       } finally {
         setBusy(false);
