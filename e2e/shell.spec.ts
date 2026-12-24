@@ -488,8 +488,8 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       await page.setViewportSize({ width: 360, height: 640 });
       await page.addStyleTag({ content: 'nav[aria-label="Main"] { min-height: 96px !important; }' });
       const nav = page.getByRole('navigation', { name: 'Main' });
-      for (const hash of ['#/today', '#/more', '#/exercises']) {
-        await page.evaluate(h => (location.hash = h), hash);
+      for (const route of ['#/today', '#/more', '#/exercises']) {
+        await page.evaluate(h => (location.hash = h), route);
         await expect(nav).toBeVisible();
         await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
         const bar = await box(nav);
