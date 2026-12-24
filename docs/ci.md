@@ -121,7 +121,9 @@ an intended visual change on a PR:
 - add the label **update-screenshots** to the PR (every screen at the phone size, the only size a PR is gated on); or
 - **Actions > update screenshots > Run workflow**, choose the PR's branch under "Use workflow from", and optionally
   narrow it to some `sizes` and `screens`, or `gh workflow run "update screenshots" --ref <branch> -f sizes="tablet
-  laptop" -f screens=@train`. `fresh` remakes a size from scratch, dropping baselines of removed screens.
+  laptop" -f screens=@train`. With `screens`, the matching baselines are deleted first, so they are always remade (a
+  text-only change under the comparison tolerance is not kept). `fresh` remakes a size from scratch, dropping
+  baselines of removed screens.
 
 A PR updates the **phone** baselines only. The other sizes are compared after a merge by the advisory `visual more`
 jobs, which find a merged UI change has moved their screens. Those jobs show green in the checks list (they are

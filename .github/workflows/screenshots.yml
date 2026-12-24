@@ -1,7 +1,9 @@
 # Regenerate the visual baselines for a branch, at every size or only some. Two ways:
 # - Manual: Actions > "update screenshots" > Run workflow, pick the PR's branch under "Use workflow from", and
 #   optionally narrow it with "sizes" and "screens" (or `gh workflow run "update screenshots" --ref <branch>
-#   -f sizes="tablet laptop" -f screens=@train`). "fresh" also drops baselines of screens that no longer exist.
+#   -f sizes="tablet laptop" -f screens=@train`). With "screens", the matching baselines are always remade from
+#   scratch (a text-only change under the comparison tolerance is not kept). "fresh" also drops baselines of
+#   screens that no longer exist.
 # - Label: add the label "update-screenshots" to the PR: every screen at the phone size (the only size a PR is gated
 #   on; the other sizes are refreshed together with sizes "rest", see docs/ci.md), rewriting only the images that
 #   differ (the label is removed again when the run ends).
@@ -103,10 +105,22 @@ jobs:
       - uses: ./.github/actions/setup
       # "changed" rewrites only the images that differ from their baseline (and writes missing ones), so the PR diff
       # shows exactly the screens that changed. "fresh" empties the size's folder first, which also drops the
-      # baselines of screens that no longer exist.
+      # baselines of screens that no longer exist; "screens" drops only the matching baselines first, so they are
+      # always remade.
       - name: Make the baselines
         run: |
           if [ "$FRESH" = true ]; then rm -rf "e2e/visual/__screenshots__/$SIZE"; fi
+          # With a screens filter, drop the baselines of the matching tests first: "changed" keeps an image that
+          # differs less than the tolerance, so a text-only change would silently keep the old picture (#644).
+          # A title "about dark-left" is the file "about-dark-left.png" (the name is the last part of the list line).
+          if [ -n "$SCREENS" ]; then
+            pnpm exec playwright test --list --project="visual-$SIZE" --grep "$SCREENS" \
+              | sed -n 's/^.* › //p' | tr ' ' '-' \
+              | while read -r name; do
+                  echo "Remaking $name.png"
+                  rm -f "e2e/visual/__screenshots__/$SIZE/$name.png"
+                done
+          fi
           pnpm exec playwright test --project="visual-$SIZE" --update-snapshots=changed ${SCREENS:+--grep "$SCREENS"}
       # A push made with GITHUB_TOKEN doesn't start check.yml, so prove the new baselines are stable here.
       - name: Compare again with the new baselines
