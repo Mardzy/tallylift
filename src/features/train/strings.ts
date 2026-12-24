@@ -56,7 +56,7 @@ export const strings = {
   removeErrors: {
     started: 'That plan already has sets logged, so it stays',
     gone: 'That plan is not there any more',
-    undo: "Couldn't put the plan back. Plan it again from Plan a session",
+    undo: "Couldn't put the plan back: that day has a workout or a plan now",
     other: "Couldn't remove the plan",
   },
   moveTitle: 'Change day',

@@ -199,21 +199,37 @@ describe('remove_plan', () => {
   });
 });
 
-describe('store.readPlanText', () => {
-  it('gives the plan day exactly as written, so removing it can be undone', async () => {
-    const { store: st } = store({
-      [AHEAD]: sampleFiles()[DAY]!.replace('2026-12-11', '2026-12-15').replace('status: done', 'status: planned'),
-    });
-    const text = await st.readPlanText('sam', '2026-12-15');
-    expect(text).toContain('status: planned');
-    expect(await st.removePlan('sam', '2026-12-15')).toBe('done');
-    expect(await st.planSession('sam', '2026-12-15', text!)).toBe(true);
-    expect(await st.readPlanText('sam', '2026-12-15')).toBe(text);
+describe('store.takePlan', () => {
+  const planned = sampleFiles()[DAY]!.replace('2026-12-11', '2026-12-15').replace('status: done', 'status: planned');
+
+  it('removes the plan and hands back the whole file, so planSession can restore it exactly', async () => {
+    const { store: st, fs } = store({ [AHEAD]: planned });
+    const taken = await st.takePlan('sam', '2026-12-15');
+    expect(taken).toEqual({ change: 'done', restore: planned });
+    expect(await fs.exists(AHEAD)).toBe(false);
+    expect(await st.planSession('sam', '2026-12-15', taken.restore!)).toBe(true);
+    expect(await fs.readText(AHEAD)).toBe(planned);
   });
 
-  it('is null for no day, no plan, and a day with sets', async () => {
-    const { store: st } = store({ [DAY]: withSets(sampleFiles()[DAY]!) });
-    expect(await st.readPlanText('sam', '2026-12-20')).toBeNull();
-    expect(await st.readPlanText('sam', '2026-12-11')).toBeNull();
+  it('keeps the file for a day with cardio or notes, and then has nothing to restore', async () => {
+    const { store: st, fs } = store({ [AHEAD]: `${planned}\n## Cardio\n- Spin 45min\n` });
+    const taken = await st.takePlan('sam', '2026-12-15');
+    expect(taken).toEqual({ change: 'done', restore: null });
+    expect(await fs.exists(AHEAD)).toBe(true);
+    expect(await fs.readText(AHEAD)).not.toContain('## Plan');
+  });
+
+  it('refuses a day with no plan or with sets, writes nothing and restores nothing', async () => {
+    const { store: st, fs } = store({ [DAY]: withSets(planned) });
+    expect(await st.takePlan('sam', '2026-12-20')).toEqual({ change: 'no_plan', restore: null });
+    expect(await st.takePlan('sam', '2026-12-11')).toEqual({ change: 'has_sets', restore: null });
+    expect(await fs.exists(DAY)).toBe(true);
+  });
+
+  it('is what removePlan does: the same change, the same file', async () => {
+    const a = store({ [AHEAD]: planned });
+    const b = store({ [AHEAD]: planned });
+    expect(await a.store.removePlan('sam', '2026-12-15')).toBe((await b.store.takePlan('sam', '2026-12-15')).change);
+    expect(await a.fs.exists(AHEAD)).toBe(await b.fs.exists(AHEAD));
   });
 });

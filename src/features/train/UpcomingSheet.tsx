@@ -14,7 +14,7 @@ export function UpcomingSheet() {
   const open = useTrainScreenContext(s => s.sheet === 'upcoming');
   const { upcoming, store, split, units, closeSheet, onSheetChange, reset, mirrored } = useTrainScreenContext(s => s);
   const move = useMovePlanState({ open, store, info: split, units, onDone: reset });
-  const { remove } = useRemovePlanState({ store, info: split, units, onClose: closeSheet, onDone: reset });
+  const { remove } = useRemovePlanState({ store, info: split, onClose: closeSheet, onDone: reset });
   const { plan, start, cancel, save } = move;
   return (
     <Sheet
