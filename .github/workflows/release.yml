@@ -2,13 +2,21 @@ name: release
 # A v*.*.* tag builds the signed universal APK and publishes it as a GitHub Release, then the `macos` job adds the
 # ad-hoc signed, not notarized, universal dmg, plus the updater tarball signed with our own key (.app.tar.gz and .sig), to that release
 # (docs/releasing.md).
-# workflow_dispatch is the dry run: it builds and signs the same files and uploads them as workflow artifacts, and
-# publishes nothing. The signing secrets live in the `release` environment; the Android secrets are read only by the
+# Two channels (docs/releasing.md, "Channels"): a plain version (0.4.0) is a stable release, a -beta.N version
+# (0.4.0-beta.2) is a testing build, published as a GitHub pre-release.
+# Run workflow is a dry run by default (dry_run on): it builds and signs the same files and uploads them as workflow
+# artifacts, and publishes nothing. Untick dry_run, with a v* tag chosen as the ref, to publish that tag by hand.
+# The signing secrets live in the `release` environment; the Android secrets are read only by the
 # `release` job. The Mac build needs no Apple secrets.
 on:
   push:
     tags: ['v*.*.*']
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run: build and sign, upload as artifacts, publish nothing. Untick only with a v* tag as the ref.'
+        type: boolean
+        default: true
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
@@ -22,6 +30,8 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
       prerelease: ${{ steps.version.outputs.prerelease }}
+      versioncode: ${{ steps.version.outputs.versioncode }}
+      publish: ${{ steps.version.outputs.publish }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -40,16 +50,27 @@ jobs:
         env:
           REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
+          EVENT: ${{ github.event_name }}
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
           version="$(node -p "require('./src-tauri/tauri.conf.json').version")"
           if [ "$REF_TYPE" = tag ] && [ "$REF_NAME" != "v$version" ]; then
             echo "::error title=Tag does not match the version::The tag is $REF_NAME but src-tauri/tauri.conf.json says $version. Run pnpm version:set, merge it, then tag again (docs/releasing.md)."
             exit 1
           fi
-          # Below 1.0.0 every release is a pre-release (docs/releasing.md, "The version rule").
-          case "$version" in 0.*) prerelease=true ;; *) prerelease=false ;; esac
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
+          # The version decides the channel (scripts/release-version.ts): a -beta.N suffix is a pre-release, a plain x.y.z is stable.
+          node scripts/release-version.ts "$version" >> "$GITHUB_OUTPUT"
+          # A real release is a tag push, or a manual run on a v* tag with dry_run unticked. A branch can only be a dry run.
+          publish=false
+          if [ "$EVENT" = push ]; then publish=true
+          elif [ "$DRY_RUN" = false ]; then
+            if [ "$REF_TYPE" != tag ]; then
+              echo "::error title=Not a tag::dry_run is off but the ref is $REF_NAME, not a v* tag. Pick the tag in Use workflow from, or leave dry_run on."
+              exit 1
+            fi
+            publish=true
+          fi
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
@@ -99,9 +120,11 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          VERSIONCODE: ${{ needs.verify.outputs.versioncode }}
         run: |
           export NDK_HOME="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}"
-          pnpm android:build
+          # The versionCode comes from scripts/release-version.ts, not from Tauri's own formula: betas rise, and the stable outranks them.
+          pnpm android:build --config "{\"bundle\":{\"android\":{\"versionCode\":${VERSIONCODE}}}}"
       - name: Name the APK, check its signature, write its checksum
         env:
           # The release certificate's SHA-256 (public, not a secret). A repository or environment variable of the same name overrides it.
@@ -125,28 +148,35 @@ jobs:
           fi
           cp THIRD-PARTY-NOTICES.md release/THIRD-PARTY-NOTICES.md
       - name: Upload for the dry run
-        if: github.event_name == 'workflow_dispatch'
+        if: needs.verify.outputs.publish != 'true'
         uses: actions/upload-artifact@v7
         with:
           name: TallyLift-${{ needs.verify.outputs.version }}-dry-run
           path: release/*
           retention-days: 1
       - name: Publish the GitHub Release
-        if: github.event_name == 'push'
+        if: needs.verify.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
           PRERELEASE: ${{ needs.verify.outputs.prerelease }}
         run: |
           flags=""
-          [ "$PRERELEASE" = true ] && flags="--prerelease"
+          if [ "$PRERELEASE" = true ]; then
+            flags="--prerelease"
+          else
+            # A stable release's notes run from the previous stable release, not from the last beta tag.
+            previous="$(gh release list --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // empty')"
+            [ -z "$previous" ] || flags="--notes-start-tag $previous"
+          fi
           gh release create "$TAG" release/* --verify-tag --title "TallyLift $VERSION" --generate-notes $flags
   macos:
     name: build the Mac dmg
     needs: [verify, release]
     # A dry run builds the dmg even when the Android job fails (for example before its keystore exists).
-    # A tag run adds the dmg to the release that the `release` job made, so that job has to have succeeded.
-    if: ${{ !cancelled() && needs.verify.result == 'success' && (github.event_name == 'workflow_dispatch' || needs.release.result == 'success') }}
+    # A published run adds the dmg to the release that the `release` job made, so that job has to have succeeded.
+    if: ${{ !cancelled() && needs.verify.result == 'success' && (needs.verify.outputs.publish != 'true' || needs.release.result == 'success') }}
+    # macos-14 was retired by GitHub (the job failed: "configuration macos-14-arm64-us-default is not supported").
     runs-on: macos-15
     timeout-minutes: 90
     environment: release
@@ -223,14 +253,14 @@ jobs:
           case "$archs" in *arm64*x86_64*|*x86_64*arm64*) ;; *) echo "::error title=Not universal::The binary has '$archs', expected arm64 and x86_64."; exit 1 ;; esac
           (cd release && shasum -a 256 "TallyLift-$VERSION-universal.dmg" > "TallyLift-$VERSION-universal.dmg.sha256" && cat "TallyLift-$VERSION-universal.dmg.sha256")
       - name: Upload for the dry run
-        if: github.event_name == 'workflow_dispatch'
+        if: needs.verify.outputs.publish != 'true'
         uses: actions/upload-artifact@v7
         with:
           name: TallyLift-${{ needs.verify.outputs.version }}-mac-dry-run
           path: release/*
           retention-days: 1
       - name: Add the dmg to the GitHub Release
-        if: github.event_name == 'push'
+        if: needs.verify.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}

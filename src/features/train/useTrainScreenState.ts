@@ -9,6 +9,7 @@ import { dataKeys } from '../../data/hooks';
 import { useSettingsStore } from '../../shared/settings';
 import { breakpointLarge, phoneLandscape, useMediaQuery } from '../../ui';
 import { upcomingList } from './upcoming';
+import { useBumpMissedState } from './useBumpMissedState';
 import { useSessionSwapState } from './useSessionSwapState';
 import { useSplitActionsState } from './useSplitActionsState';
 import { useSplitInfoState } from './useSplitInfoState';
@@ -24,6 +25,7 @@ export interface TrainScreenOptions {
 
 export function useTrainScreenState({ store }: TrainScreenOptions) {
   const client = useQueryClient();
+  useBumpMissedState(store);
   const train = useTrainState(store);
   const split = useSplitInfoState(store);
   const units = useSettingsStore(s => s.units);

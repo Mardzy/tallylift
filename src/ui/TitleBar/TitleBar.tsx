@@ -1,5 +1,6 @@
-import { Button, Subtitle1, Title3 } from '@fluentui/react-components';
+import { Subtitle1, Title3 } from '@fluentui/react-components';
 import type * as React from 'react';
+import { Button } from '../Button';
 import { ChevronIcon } from '../ChevronIcon';
 import { useTitleBarStyles } from './useTitleBarStyles.styles';
 

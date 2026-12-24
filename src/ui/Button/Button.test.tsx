@@ -47,4 +47,19 @@ describe('Button', () => {
     expect(link.getAttribute('href')).toBe('#/more');
     expect(link.className).toContain('extra');
   });
+
+  it('gives an icon-only link text of its own, so the accessibility tree does not read its href', () => {
+    wrap(<Button as="a" href="#/exercises/Barbell%20Back%20Squat/edit" aria-label="Back" icon={<svg />} />);
+    const link = screen.getByRole('link', { name: 'Back' });
+    expect(link.textContent).toBe('Back');
+  });
+
+  it('leaves the text of a link with a label alone', () => {
+    wrap(
+      <Button as="a" href="#/more" aria-label="Open more">
+        More
+      </Button>,
+    );
+    expect(screen.getByRole('link', { name: 'Open more' }).textContent).toBe('More');
+  });
 });

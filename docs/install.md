@@ -9,8 +9,9 @@ TallyLift for Android is not on Google Play. Each version is a signed APK on the
 [Obtainium](https://obtainium.imranr.dev/) do it. There is no Mac download yet; the
 plan for Macs is in [Install on a Mac with Homebrew](#install-on-a-mac-with-homebrew).
 
-Until version 1.0.0 every release is marked **Pre-release** on GitHub. That mark is the only sign that a build isn't
-final; there is no `-beta` in the version number.
+There are two channels. A plain version such as `0.4.0` is a **stable** release. A version such as `0.4.0-beta.2` is a
+**testing** build, marked **Pre-release** on GitHub, for people who want changes early and accept rough edges. Stable
+users never see testing builds.
 
 ## Before you start: connect GitHub sync
 
@@ -48,8 +49,8 @@ update by hand, but don't mix them.
 1. Install Obtainium from [its own page](https://github.com/ImranR98/Obtainium/releases) and open it. Allow it to
    install apps when Android asks.
 2. Tap **Add App** and paste `https://github.com/Mardzy/tallylift`.
-3. While TallyLift is below 1.0.0, turn on **Include prereleases** on the Add App screen, after you paste the URL.
-   Without it, Obtainium sees no release at all, because every release is a pre-release.
+3. Choose the channel. Leave **Include prereleases** off on the Add App screen for stable releases only. Turn it on to
+   also get testing builds (`-beta.N`); Obtainium then offers whichever is newest.
 4. Tap **Add**, then install the version it finds.
 5. Turn on background updates and notifications, so Obtainium checks without you opening it:
    - In Obtainium, open **Settings** and make sure background updates are on (the setting may be worded a little
@@ -243,8 +244,8 @@ by Google Play, and Play Protect warns about apps it hasn't seen. Tap **More det
 Check the SHA-256 first if you are unsure where the file came from: only download it from the
 [Releases page](https://github.com/Mardzy/tallylift/releases).
 
-**Obtainium says it found no release.** Turn on **Include prereleases** for TallyLift in Obtainium (every release is a
-pre-release until 1.0.0).
+**Obtainium says it found no release.** There may be no stable release yet. Turn on **Include prereleases** for TallyLift
+in Obtainium to see testing builds.
 
 **Obtainium installed it, but asks me to tap every time.** Background installs without a tap are best effort. They need
 Android 12 or newer, background updates turned on in Obtainium, and Obtainium as the app that installed the current

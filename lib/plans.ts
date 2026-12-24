@@ -1,0 +1,55 @@
+// Dated plans that were not done on their day (#577, part 5 of #31): "bump, don't skip".
+import { addDays } from './dates.ts';
+import { upcomingPlans } from './session.ts';
+import type { Logs } from './types.ts';
+
+/** One dated plan changing day. */
+export interface PlanMove {
+  from: string;
+  to: string;
+}
+
+const startedOn = (log: Logs[string]) => log.actual.some(a => a.sets.length);
+
+/**
+ * The plans whose date passed without being started, oldest first: `status: planned`, a plan, no set logged. A day
+ * with cardio or notes written on it is left out, because those belong to that date and the plan cannot move off it.
+ * `held` is the store's own test (any non-blank line), so what is counted here is never refused there.
+ */
+export function missedPlans(logs: Logs, today: string): string[] {
+  return Object.keys(logs)
+    .filter(d => {
+      const log = logs[d];
+      return (
+        d < today &&
+        !!log &&
+        log.status === 'planned' &&
+        log.plan.length > 0 &&
+        !startedOn(log) &&
+        !log.cardio &&
+        !log.held
+      );
+    })
+    .sort();
+}
+
+/**
+ * The moves that carry missed plans along: the missed plans and every upcoming one shift forward by as many plans as
+ * were missed, each onto the next planned date, so no session is skipped and the gaps between plans stay. The last
+ * ones need dates past the final plan: the next free days (days with no file), counted from today when nothing is
+ * planned ahead. Pure; the order is the order to apply them in (last plan first), so every step has a free target and
+ * stopping after any step leaves a valid set of plans. Nothing missed: no moves.
+ */
+export function bumpMissed(logs: Logs, today: string): PlanMove[] {
+  const missed = missedPlans(logs, today);
+  if (!missed.length) return [];
+  const ahead = upcomingPlans(logs, today);
+  const targets = [...ahead];
+  let day = ahead.length ? addDays(ahead.at(-1)!, 1) : today;
+  while (targets.length < missed.length + ahead.length) {
+    if (!logs[day]) targets.push(day);
+    day = addDays(day, 1);
+  }
+  const plans = [...missed, ...ahead];
+  return plans.map((from, i) => ({ from, to: targets[i]! })).reverse();
+}

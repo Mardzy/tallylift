@@ -41,14 +41,22 @@ import { chip, more, openEx, heading, setRow, sheet, appHooks } from './helpers'
 //  T31 A name used before is one tap in Add activity: it fills minutes and calories from the last time
 //  T32 A day's activities are listed on its Results page; a cardio-only day opens with activities only
 //  T33 An activity can be deleted from its day, with Undo bringing it back
+//  T34 A plan whose day passed moves to the next free day when Train opens (bump, don't skip, #577)
 appHooks();
 
-/** The `## Actual` section of the sample session's day (2026-12-11), as written to the browser demo's files. */
+/**
+ * The `## Actual` section of the sample session's day, as written to the browser demo's files. The sample plan is dated
+ * 2026-12-11; on the real clock that date has passed, so Train moves the plan to today (#577): the day is the newest
+ * log file with a plan.
+ */
 const actual = (page: import('@playwright/test').Page) =>
   page.evaluate(() => {
     const files = JSON.parse(localStorage.getItem('tallylift.demoFiles') ?? '{}') as Record<string, string>;
-    const file = Object.entries(files).find(([k]) => k.endsWith('/log/2026-12-11.md'))?.[1] ?? '';
-    return file.split('## Actual')[1]?.split(/^## /m)[0] ?? '';
+    const day = Object.keys(files)
+      .filter(k => /\/log\/[\d-]+\.md$/.test(k) && files[k]!.includes('## Plan'))
+      .sort()
+      .at(-1);
+    return (day ? files[day]! : '').split('## Actual')[1]?.split(/^## /m)[0] ?? '';
   });
 
 test.describe('Train: log a workout', { tag: '@train' }, () => {
@@ -313,6 +321,9 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
   });
 
   test('T33 Results: deleting an activity removes it, and Undo brings it back', async ({ page }) => {
+    // Two days before the sample plan, so nothing was missed and the plan is not moved onto today (#577).
+    await page.clock.setFixedTime(new Date('2026-12-09T10:00:00'));
+    await page.reload();
     await page.goto('/#/activity');
     await page.getByRole('textbox', { name: 'Activity' }).fill('Spin');
     await page.getByRole('textbox', { name: 'Minutes' }).fill('45');
@@ -426,11 +437,7 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
   test("T4 a logged set is written to the day's log file under ## Actual", async ({ page }) => {
     await page.getByRole('button', { name: 'Log set 1' }).click();
     await expect(setRow(page, 1)).toContainText('62.5 × 8');
-    const file = await page.evaluate(() => {
-      const files = JSON.parse(localStorage.getItem('tallylift.demoFiles')!) as Record<string, string>;
-      return Object.entries(files).find(([k]) => k.endsWith('/log/2026-12-11.md'))?.[1] ?? '';
-    });
-    const logged = file.split('## Actual')[1] ?? '';
+    const logged = await actual(page);
     expect(logged).toMatch(/Underhand Lat Pulldown: 62\.5 ?x ?8\b/);
     expect(logged).not.toContain('Cable Curl'); // nothing logged there yet
   });
@@ -527,8 +534,6 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
   });
 
   test("T13 logging every set of every exercise ends on 'Session complete'", async ({ page }) => {
-    await page.clock.setFixedTime(new Date('2026-12-11T18:00:00')); // the sample session's own day
-    await page.reload();
     for (const n of [1, 2, 3]) await page.getByRole('button', { name: `Log set ${n}` }).click();
     await page.getByRole('button', { name: /Next: Cable Curl/ }).click();
     await expect(heading(page)).toContainText('Cable Curl');
@@ -730,6 +735,27 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
       .click();
     await expect(page.locator('.fui-ToastTitle', { hasText: /^Push A is back on/ })).toBeVisible();
     expect((await files()).some(k => k.endsWith(`/log/${later}.md`))).toBe(true);
+  });
+
+  test('T34 a plan whose day passed moves to today when Train opens, with its content kept (#577)', async ({
+    page,
+  }) => {
+    const days = () =>
+      page.evaluate(() =>
+        Object.keys(JSON.parse(localStorage.getItem('tallylift.demoFiles') ?? '{}') as Record<string, string>)
+          .filter(k => /\/log\/[\d-]+\.md$/.test(k))
+          .map(k => k.slice(-13, -3)),
+      );
+    // The sample plan is dated 2026-12-11, today in these specs. Not touched on its day, it is missed three days later.
+    await page.clock.setFixedTime(new Date('2026-12-14T09:00:00'));
+    await page.reload();
+    await expect(heading(page)).toContainText('Underhand Lat Pulldown');
+    await expect.poll(days).toContain('2026-12-14');
+    expect(await days()).not.toContain('2026-12-11');
+    // Opening Train again moves nothing more.
+    await page.reload();
+    await expect(heading(page)).toContainText('Underhand Lat Pulldown');
+    expect((await days()).filter(d => d > '2026-12-14')).toEqual([]);
   });
 
   test('an open sheet covers the fixed rail at 820 px: the rail is not drawn above it (#589)', async ({ page }) => {

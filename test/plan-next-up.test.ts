@@ -189,6 +189,17 @@ describe('plans dated ahead (#31)', () => {
   });
 });
 
+describe('a past plan that cannot move (#599)', () => {
+  const held = parseLog(
+    '---\nsession: Push\nstatus: planned\n---\n\n## Plan\n- Leg Press: 60 x 10\n\n## Notes\nFelt ill.\n',
+  );
+  test('is not the day in progress, so Train plans the next session', () => {
+    expect(plannedDates({ '2026-12-01': held }, '2026-12-05')).toEqual([]);
+    expect(plannedDates({ '2026-12-01': held }, '2026-12-01')).toEqual(['2026-12-01']);
+    expect(planNext({ '2026-12-01': held }, PPL, '2026-12-05')?.date).toBe('2026-12-05');
+  });
+});
+
 describe('upcomingPlans (#31)', () => {
   const started = parseLog(
     '---\nsession: Legs\nstatus: done\n---\n\n## Plan\n- Leg Press: 60 x 10\n\n## Actual\n- Leg Press: 60x10\n',
