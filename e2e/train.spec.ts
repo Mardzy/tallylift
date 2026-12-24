@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { makeBigSample } from '../scripts/make-big-sample.ts';
 import { DISCLAIMER_VERSION } from '../src/shared/storage/disclaimerAck';
 import { BUDGET_MS, CPU_SLOWDOWN } from './perf-budgets';
-import { chip, more, openEx, heading, setRow, sheet, appHooks } from './helpers';
+import { chip, more, openEx, heading, setRow, sheet, appHooks, pickExercise } from './helpers';
 
 // Silo: Train: log a workout. Run alone with `pnpm e2e --grep @train`.
 //
@@ -198,7 +198,7 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     await more(page, /Quick add/);
     await expect(page.locator('header')).toContainText('Quick add');
     await page.getByLabel('Day').fill('2026-12-08');
-    await page.getByLabel('Exercise').selectOption('Cable Curl');
+    await pickExercise(page, 'Exercise', 'Cable Curl');
     await page.getByLabel('Weight (kg)', { exact: true }).fill('21');
     await page.getByLabel('Reps', { exact: true }).fill('9');
     await page.getByRole('button', { name: 'Save set' }).click();
@@ -347,7 +347,7 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     await more(page, /Quick add/);
     await expect(page.locator('header')).toContainText('Quick add');
     await page.getByLabel('Day').fill('2026-12-08');
-    await page.getByLabel('Exercise').selectOption('Cable Curl');
+    await pickExercise(page, 'Exercise', 'Cable Curl');
     await page.getByLabel('Weight (kg)', { exact: true }).fill('20,5'); // a decimal comma is read as a point
     await page.getByLabel('Reps', { exact: true }).fill('9');
     const save = page.getByRole('button', { name: 'Save set' });

@@ -4,6 +4,8 @@ import type { FieldValues } from 'react-hook-form';
 import type { FieldViewProps } from './types';
 import { fieldErrorProps } from './useFieldError';
 import type { DropdownOption } from './DropdownField';
+import { SearchSelect } from './SearchSelect';
+import { SEARCH_FROM } from './searchOptions';
 
 export interface DropdownFieldViewProps<TValues extends FieldValues> extends FieldViewProps<TValues> {
   options: readonly DropdownOption[];
@@ -26,19 +28,23 @@ export function DropdownFieldView<TValues extends FieldValues>({
   const selected = options.find(o => o.value === value);
   return (
     <Field label={label} className={className} {...fieldErrorProps(fieldState.error, messageParams, required)}>
-      <Dropdown
-        ref={ref}
-        value={selected?.label ?? ''}
-        selectedOptions={selected ? [selected.value] : []}
-        onOptionSelect={select}
-        onBlur={onBlur}
-      >
-        {options.map(o => (
-          <Option key={o.value} value={o.value}>
-            {o.label}
-          </Option>
-        ))}
-      </Dropdown>
+      {options.length > SEARCH_FROM ? (
+        <SearchSelect ref={ref} options={options} value={selected?.value ?? ''} onSelect={onChange} onBlur={onBlur} />
+      ) : (
+        <Dropdown
+          ref={ref}
+          value={selected?.label ?? ''}
+          selectedOptions={selected ? [selected.value] : []}
+          onOptionSelect={select}
+          onBlur={onBlur}
+        >
+          {options.map(o => (
+            <Option key={o.value} value={o.value}>
+              {o.label}
+            </Option>
+          ))}
+        </Dropdown>
+      )}
     </Field>
   );
 }

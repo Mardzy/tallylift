@@ -6,7 +6,7 @@ import { createAgentWrites } from '../../lib/agent/tools/write';
 import { createCommandRunner } from '../../lib/commands';
 import { todayIso } from '../../lib/dates';
 import type { ExerciseNames } from '../../lib/types';
-import exercises from '../../exercises.json';
+import { exerciseNames as exercises } from '../../lib/exercise-catalog';
 import { useSettings } from '../shared/settings';
 import { useStoreContext } from './storeContext';
 import type { ChatEnv } from '../features/chat';

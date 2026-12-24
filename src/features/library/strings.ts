@@ -5,6 +5,7 @@ export const strings = {
   searchLabel: 'Search exercises',
   searchPlaceholder: 'Search exercises',
   filter: 'Filter',
+  showMore: ({ left }: { left: number }) => `Show more (${left} left)`,
   filterCount: (n: number) => `Filter (${n})`,
   filterTitle: 'Filter exercises',
   loading: 'Loading exercises',

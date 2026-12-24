@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { DISCLAIMER_VERSION } from '../src/shared/storage/disclaimerAck';
-import { startSample } from './helpers';
+import { pickExercise, startSample } from './helpers';
 
 // GitHub sync end to end, against a fake GitHub API served by page.route (no network, no token).
 
@@ -125,9 +125,13 @@ const FILES = {
 };
 const DAY = () => `athletes/me/log/${today()}.md`;
 
+/** The catalog's name for Bench Press. The first set logged under it adds it as an alias on the Bench Press row of exercises.md, a second changed file. */
+const BENCH = 'Barbell Bench Press - Medium Grip';
+
 /** Log one set of Bench Press, 80 x 5, on today. */
 async function logSet(page: Page) {
   await page.goto('/#/profile/quick-add');
+  await pickExercise(page, 'Exercise', BENCH);
   await page.getByLabel('Weight (kg)', { exact: true }).fill('80');
   await page.getByLabel('Reps', { exact: true }).fill('5');
   await page.getByRole('button', { name: 'Save set' }).click();
@@ -169,6 +173,7 @@ test(
     await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
 
     await page.goto('/#/profile/quick-add');
+    await pickExercise(page, 'Exercise', BENCH);
     await page.getByLabel('Weight (kg)', { exact: true }).fill('80');
     await page.getByLabel('Reps', { exact: true }).fill('5');
     await page.getByRole('button', { name: 'Save set' }).click();
@@ -181,11 +186,11 @@ test(
     await page.goto('/#/more/sync');
     const card = status(page);
     await expect(card).toContainText('me/training · main');
-    await expect(card).toContainText('1 change waiting to sync');
+    await expect(card).toContainText('2 changes waiting to sync');
     await syncNow(page);
     await expect(card).toContainText('Everything is synced');
     expect(gh.commits.size).toBe(2); // two sets, one commit
-    expect([...gh.commits.values()][1]!.message).toBe(`Log ${today()} (TallyLift, browser)`);
+    expect([...gh.commits.values()][1]!.message).toBe(`Log ${today()} and 1 more file (TallyLift, browser)`);
     expect(gh.file(`athletes/me/log/${today()}.md`)).toMatch(/: 80x5, 80x5/);
     expect(
       await page.evaluate(() =>
@@ -303,11 +308,11 @@ test('the sync screen shows synced, waiting and unreachable', { tag: '@github-sy
   await expect(status(page)).toContainText('Everything is synced');
   await logSet(page);
   await page.goto('/#/more/sync');
-  await expect(status(page)).toContainText('1 change waiting to sync');
+  await expect(status(page)).toContainText('2 changes waiting to sync');
   gh.down = true;
   await syncNow(page);
   await expect(status(page)).toContainText('Offline: changes are kept on this device');
-  await expect(status(page)).toContainText('1 change waiting to sync'); // nothing was lost
+  await expect(status(page)).toContainText('2 changes waiting to sync'); // nothing was lost
   gh.down = false;
   await syncNow(page);
   await expect(status(page)).toContainText('Everything is synced');

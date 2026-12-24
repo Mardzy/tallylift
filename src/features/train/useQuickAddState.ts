@@ -81,7 +81,7 @@ export function useQuickAddState({ store, back }: QuickAddOptions) {
   };
 
   const onDay = React.useCallback((_: unknown, data: { value: string }) => setDay(data.value), []);
-  const onExercise = React.useCallback((_: unknown, data: { value: string }) => setPicked(data.value), []);
+  const onExercise = React.useCallback((value: string) => setPicked(value), []);
 
   return {
     status: query.isError ? ('failed' as const) : query.isLoading ? ('loading' as const) : ('ready' as const),

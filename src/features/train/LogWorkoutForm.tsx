@@ -1,4 +1,6 @@
 import { Body1, Field, Input, MessageBar, MessageBarBody, Select } from '@fluentui/react-components';
+import * as React from 'react';
+import { SearchSelect } from '../../shared/forms';
 import { ActionRow, Button } from '../../ui';
 import { useLogWorkoutContext } from './LogWorkoutContext';
 import { PlannedRow } from './PlannedRow';
@@ -11,6 +13,7 @@ const text = strings.logWorkout;
 export function LogWorkoutForm() {
   const sessions = useLogWorkoutContext(s => s.sessions);
   const options = useLogWorkoutContext(s => s.options);
+  const items = React.useMemo(() => options.map(o => ({ value: o.id, label: o.name })), [options]);
   const startedToday = useLogWorkoutContext(s => s.startedToday);
   const name = useLogWorkoutContext(s => s.name);
   const count = useLogWorkoutContext(s => s.rows.length);
@@ -50,14 +53,7 @@ export function LogWorkoutForm() {
         <PlannedRow key={i} index={i} />
       ))}
       <Field label={text.add}>
-        <Select value="" onChange={onAdd}>
-          <option value="">{text.addPlaceholder}</option>
-          {options.map(o => (
-            <option key={o.id} value={o.id}>
-              {o.name}
-            </option>
-          ))}
-        </Select>
+        <SearchSelect options={items} value="" onSelect={onAdd} placeholder={text.addPlaceholder} />
       </Field>
       {error && (
         <MessageBar intent="error">
