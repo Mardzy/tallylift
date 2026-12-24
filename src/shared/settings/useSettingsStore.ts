@@ -41,10 +41,17 @@ export const useSettingsStore = create<Settings>()(
   }),
 );
 
+/** The page background in dark mode (Fluent's dark Background1), behind the safe-area padding. */
+const DARK_PAGE_BACKGROUND = '#1f1f1f';
+
 function apply({ theme, leftHanded }: Settings): void {
   const root = document.documentElement;
   root.dataset.theme = theme;
   root.dataset.hand = leftHanded ? 'left' : 'right';
+  // Same as public/theme-init.js, so a change while the app is open leaves no light strip behind the status bar.
+  const dark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+  root.style.colorScheme = dark ? 'dark' : 'light';
+  root.style.background = dark ? DARK_PAGE_BACKGROUND : '';
 }
 apply(useSettingsStore.getState());
 useSettingsStore.subscribe(apply);

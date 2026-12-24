@@ -27,6 +27,16 @@ describe('settings store', () => {
     expect(document.documentElement.dataset.hand).toBe('left');
   });
 
+  it('paints the page background with the theme, so no light strip shows behind the status bar (#687)', async () => {
+    const { setSettings } = await import('./useSettingsStore');
+    act(() => setSettings({ theme: 'dark' }));
+    expect(document.documentElement.style.background).toBe('#1f1f1f');
+    expect(document.documentElement.style.colorScheme).toBe('dark');
+    act(() => setSettings({ theme: 'light' }));
+    expect(document.documentElement.style.background).toBe('');
+    expect(document.documentElement.style.colorScheme).toBe('light');
+  });
+
   it('falls back to the defaults for missing or unknown values', async () => {
     const { toSettings } = await import('./useSettingsStore');
     expect(toSettings({ theme: 'neon', units: 'furlongs' })).toMatchObject({ theme: 'light', leftHanded: false });

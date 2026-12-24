@@ -8,6 +8,7 @@ import { NavBar } from './NavBar';
 import { NavRail } from './NavRail';
 import { NavSidebar } from './NavSidebar';
 import { ScreenOutlet } from './ScreenOutlet';
+import { StatusBarScrim } from './StatusBarScrim';
 import { useShellContext } from './shellContext';
 import { useShellGlobalStyles, useShellStyles } from './useShellStyles.styles';
 
@@ -24,6 +25,7 @@ export function ShellLayout({ className }: { className?: string }) {
   const classes = useShellStyles({ layout, mirrored: leftHanded, coachButton, className });
   return (
     <FluentProvider theme={appTheme(dark)}>
+      <StatusBarScrim />
       {/* The layout class sits on this div, not the provider: Fluent copies the provider's class onto every popup's portal. */}
       <div className={classes.root}>
         {layout === 'rail' && <NavRail />}
