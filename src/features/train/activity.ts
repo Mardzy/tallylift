@@ -2,7 +2,7 @@
 import { nameReadsBack, type ActivityInput } from '../../../lib/cardio';
 
 /** What is wrong with the form. Codes, not sentences: the strings turn them into text. */
-export type ActivityProblem = 'name' | 'nameRead' | 'minutes' | 'calories';
+export type ActivityProblem = 'name' | 'nameRead' | 'minutes' | 'calories' | 'date';
 
 export interface ActivityForm {
   name: string;

@@ -1,5 +1,6 @@
 import { Body1, Field, Input, MessageBar, MessageBarBody, Textarea } from '@fluentui/react-components';
 import { ActionRow, Button } from '../../ui';
+import { ActivityDayField } from './ActivityDayField';
 import { ActivityChips } from './ActivityChips';
 import { useAddActivityContext } from './AddActivityContext';
 import { strings } from './strings';
@@ -7,7 +8,7 @@ import { useAddActivityStyles } from './useAddActivityStyles.styles';
 
 const text = strings.addActivity;
 
-/** Name, minutes, calories and a note, a problem if there is one, and Cancel and Save. */
+/** Name, minutes, calories, the day and a note, a problem if there is one, and Cancel and Save. */
 export function AddActivityForm() {
   const form = useAddActivityContext(s => s.form);
   const problems = useAddActivityContext(s => s.problems);
@@ -56,6 +57,7 @@ export function AddActivityForm() {
           className={classes.input}
         />
       </Field>
+      <ActivityDayField />
       <Field label={text.noteLabel}>
         <Textarea value={form.note} onChange={onNote} resize="vertical" />
       </Field>
