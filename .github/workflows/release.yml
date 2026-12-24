@@ -150,6 +150,7 @@ jobs:
             echo "::error title=Licence notices missing::THIRD-PARTY-NOTICES.md is not in the repository. Run node scripts/gen-notices.ts, merge it, then tag again (docs/releasing.md)."
             exit 1
           fi
+          cp THIRD-PARTY-NOTICES.md release/THIRD-PARTY-NOTICES.md
       - name: Upload for the dry run
         if: needs.verify.outputs.publish != 'true'
         uses: actions/upload-artifact@v7
