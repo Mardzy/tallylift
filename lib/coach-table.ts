@@ -29,6 +29,8 @@ const COACH_MUSCLE: Record<string, string> = {
   abdominals: 'abs',
   'middle back': 'back-upper',
   'lower back': 'lower-back',
+  lats: 'back-lats',
+  traps: 'back-upper',
 };
 
 /**
