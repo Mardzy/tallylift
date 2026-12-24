@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { NAMES } from '../../test/store-helpers.ts';
 import { createFsStore } from '../store/fs-store.ts';
 import { memoryFs } from '../store/memory-fs.ts';
-import { movePlan, planSession, removePlan } from './plans.ts';
+import { applyBumpMissed, movePlan, planSession, removePlan } from './plans.ts';
 import { SAMPLE_CTX, runCommand, sampleFiles } from './test-helpers.ts';
 
 const DAY = 'athletes/sam/log/2026-12-11.md';
@@ -274,5 +274,49 @@ describe('store.takePlan', () => {
     const b = store({ [AHEAD]: planned });
     expect(await a.store.removePlan('sam', '2026-12-15')).toBe((await b.store.takePlan('sam', '2026-12-15')).change);
     expect(await a.fs.exists(AHEAD)).toBe(await b.fs.exists(AHEAD));
+  });
+});
+
+describe('applyBumpMissed', () => {
+  const plan = (date: string, session: string) =>
+    `---\ndate: ${date}\nsession: ${session}\nstatus: planned\n---\n\n## Plan\n- Cable Curl: 20 x 10\n`;
+  // The sample's own planned day is 2026-12-11: on that day it is today's, not a missed one.
+  const CTX = { ...SAMPLE_CTX, today: '2026-12-11' };
+  const path = (date: string) => `athletes/sam/log/${date}.md`;
+
+  it('moves the missed plan and every later one along, and writes nothing else', async () => {
+    const seed = {
+      ...sampleFiles(),
+      [path('2026-12-10')]: plan('2026-12-10', 'Push A'),
+      [path('2026-12-14')]: plan('2026-12-14', 'Pull A'),
+    };
+    const fs = memoryFs(seed);
+    const moved = await applyBumpMissed(createFsStore(fs, NAMES), CTX);
+    expect(moved).toEqual([
+      { from: '2026-12-14', to: '2026-12-15' },
+      { from: '2026-12-10', to: '2026-12-14' },
+    ]);
+    expect(fs.files[path('2026-12-10')]).toBeUndefined();
+    expect(fs.files[path('2026-12-14')]).toBe(plan('2026-12-14', 'Push A'));
+    expect(fs.files[path('2026-12-15')]).toBe(plan('2026-12-15', 'Pull A'));
+    expect(await applyBumpMissed(createFsStore(fs, NAMES), CTX)).toEqual([]);
+  });
+
+  it('asks nothing and writes nothing when no plan was missed', async () => {
+    const fs = memoryFs(sampleFiles());
+    expect(await applyBumpMissed(createFsStore(fs, NAMES), CTX)).toEqual([]);
+    expect(fs.files).toEqual(sampleFiles());
+  });
+
+  it('stops at a refusal and keeps what already moved', async () => {
+    const seed = {
+      ...sampleFiles(),
+      [path('2026-12-10')]: plan('2026-12-10', 'Push A'),
+      [path('2026-12-14')]: plan('2026-12-14', 'Pull A'),
+    };
+    const fs = memoryFs(seed);
+    const s = createFsStore(fs, NAMES);
+    vi.spyOn(s, 'movePlan').mockResolvedValueOnce('done').mockResolvedValueOnce('has_sets');
+    expect(await applyBumpMissed(s, CTX)).toEqual([{ from: '2026-12-14', to: '2026-12-15' }]);
   });
 });

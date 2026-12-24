@@ -24,6 +24,8 @@ export interface ParsedLog {
   actual: ExerciseLine[];
   /** Activity lines under `## Cardio` (see lib/cardio.ts). Absent on a log built by hand in a test. */
   cardio?: number;
+  /** True when `## Notes` has a line in it; absent otherwise. Notes belong to their date (a dated plan with notes does not move). */
+  notes?: true;
   /** The activities under `## Cardio`, in the order written (lib/cardio-line.ts). Absent on a log built by hand in a test. */
   activities?: Activity[];
 }

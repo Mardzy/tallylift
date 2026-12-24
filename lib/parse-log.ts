@@ -110,6 +110,7 @@ export function parseLog(markdown: string): ParsedLog {
     plan: exerciseLines(md, 'Plan'),
     actual: exerciseLines(md, 'Actual'),
     cardio: cardioCount(md),
+    ...(section(md, 'Notes').trim() ? { notes: true as const } : {}),
     activities: activitiesIn(md.split('\n')),
   };
 }
