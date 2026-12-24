@@ -1,32 +1,50 @@
 import { Body1 } from '@fluentui/react-components';
-import { formatDate } from '../../../lib/dates';
 import { Button, Sheet } from '../../ui';
 import { strings } from './strings';
 import { useTrainScreenContext } from './TrainContext';
+import { UpcomingMoveForm } from './UpcomingMoveForm';
+import { UpcomingRow } from './UpcomingRow';
+import { useMovePlanState } from './useMovePlanState';
 import { useTrainHomeStyles } from './useTrainHomeStyles.styles';
 
-/** The plans ahead, oldest first: a read-only list of the day and the session (#576). */
+/** The plans ahead, oldest first, each with Change day (#576). */
 export function UpcomingSheet() {
   const c = useTrainHomeStyles();
   const open = useTrainScreenContext(s => s.sheet === 'upcoming');
-  const { upcoming, closeSheet, onSheetChange, mirrored } = useTrainScreenContext(s => s);
+  const { upcoming, store, split, units, closeSheet, onSheetChange, reset, mirrored } = useTrainScreenContext(s => s);
+  const move = useMovePlanState({ open, store, info: split, units, onDone: reset });
+  const { plan, start, cancel, save } = move;
   return (
     <Sheet
       open={open}
       onOpenChange={onSheetChange}
-      title={strings.upcomingTitle}
+      title={plan ? strings.moveTitle : strings.upcomingTitle}
       mirrored={mirrored}
-      actions={{ primary: <Button onClick={closeSheet}>{strings.close}</Button> }}
+      actions={
+        plan
+          ? {
+              primary: (
+                <Button appearance="primary" disabled={move.busy} onClick={save}>
+                  {strings.moveSave}
+                </Button>
+              ),
+              secondary: <Button onClick={cancel}>{strings.moveBack}</Button>,
+            }
+          : { primary: <Button onClick={closeSheet}>{strings.close}</Button> }
+      }
     >
-      <Body1 className={c.muted}>{strings.upcomingText}</Body1>
-      <ul className={c.upcomingList} aria-label={strings.upcomingTitle}>
-        {upcoming.map(p => (
-          <li key={p.date} className={c.upcomingRow}>
-            {formatDate(p.date)}
-            {p.session && <span className={c.muted}>{strings.upcomingJoin + p.session}</span>}
-          </li>
-        ))}
-      </ul>
+      {plan ? (
+        <UpcomingMoveForm move={move} />
+      ) : (
+        <>
+          <Body1 className={c.muted}>{strings.upcomingText}</Body1>
+          <ul className={c.upcomingList} aria-label={strings.upcomingTitle}>
+            {upcoming.map(p => (
+              <UpcomingRow key={p.date} plan={p} onChange={start} />
+            ))}
+          </ul>
+        </>
+      )}
     </Sheet>
   );
 }

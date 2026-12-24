@@ -626,6 +626,30 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     await expect(upcoming.getByRole('listitem')).toContainText('Push A');
   });
 
+  test('T30c Upcoming plans: Change day moves the plan to another day (#576)', async ({ page }) => {
+    const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await page.getByRole('menuitem', { name: 'Plan a session' }).click();
+    const plan = sheet(page, 'Plan a session');
+    await plan.getByLabel('Day').fill(day(5));
+    await plan.getByRole('radio', { name: 'Push A' }).check();
+    await plan.getByRole('button', { name: 'Plan it' }).click();
+    await expect(plan).toBeHidden();
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await page.getByRole('menuitem', { name: 'Upcoming plans' }).click();
+    await page.getByRole('button', { name: /^Change day of Push A/ }).click();
+    const change = sheet(page, 'Change day');
+    await change.getByRole('button', { name: 'Move it' }).click();
+    await expect(change.getByText('Pick a day')).toBeVisible();
+    await change.getByLabel('New day').fill(day(8));
+    await change.getByRole('button', { name: 'Move it' }).click();
+    await expect(change).toBeHidden();
+    const files = await page.evaluate(() => JSON.parse(localStorage.getItem('tallylift.demoFiles') ?? '{}'));
+    const has = (d: string) => Object.keys(files).some(k => k.endsWith(`/log/${d}.md`));
+    expect(has(day(8))).toBe(true);
+    expect(has(day(5))).toBe(false);
+  });
+
   test('an open sheet covers the fixed rail at 820 px: the rail is not drawn above it (#589)', async ({ page }) => {
     await page.setViewportSize({ width: 820, height: 1180 });
     await page.getByRole('button', { name: 'Pick a day' }).click();

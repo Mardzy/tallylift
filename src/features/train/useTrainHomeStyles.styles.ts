@@ -55,8 +55,11 @@ export const useTrainHomeStyles = makeStyles({
   upcomingRow: {
     display: 'flex',
     alignItems: 'center',
+    justifyContent: 'space-between',
+    columnGap: tokens.spacingHorizontalM,
     minHeight: tapTarget,
   },
+  upcomingLabel: { minWidth: tokens.spacingHorizontalNone },
   planControl: { minHeight: tapTarget },
   sessionButton: { width: '100%', justifyContent: 'space-between' },
 });
