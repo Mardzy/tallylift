@@ -19,8 +19,9 @@ const iso = (days: number) => new Date(Date.now() + days * 86_400_000).toISOStri
 const planned = (date: string) =>
   `---\ndate: ${date}\nsession: Push A\nstatus: planned\n---\n\n## Plan\n- Bench press: 3x8 @ 60 kg\n\n## Cardio\n- Spin 30min\n`;
 beforeEach(() => {
-  files = { ...sampleFiles, [`athletes/sam/log/${iso(3)}.md`]: planned(iso(3)) };
-  store = createFsStore(memoryFs(files), exercises as ExerciseNames);
+  const fs = memoryFs({ ...sampleFiles, [`athletes/sam/log/${iso(3)}.md`]: planned(iso(3)) });
+  files = fs.files;
+  store = createFsStore(fs, exercises as ExerciseNames);
   vi.mocked(showToast).mockClear();
 });
 
@@ -62,6 +63,8 @@ describe('useChangeSessionState', () => {
     await act(async () => action?.run());
     logs = await store.readLogs('sam');
     expect(logs[iso(3)]?.session).toBe('Push A');
+    // Exactly what was there, not a plan made again: the coach's hand-written load (60 kg) is back.
+    expect(files[`athletes/sam/log/${iso(3)}.md`]).toBe(planned(iso(3)));
     expect(showToast).toHaveBeenLastCalledWith(`Push A is back on ${formatDate(iso(3))}`);
   });
 
@@ -79,7 +82,7 @@ describe('useChangeSessionState', () => {
     await waitFor(() => expect(result.current.sessions.length).toBeGreaterThan(1));
     act(() => result.current.start(plan()));
     act(() => result.current.choose('Pull A'));
-    vi.spyOn(store, 'changePlan').mockResolvedValueOnce('has_sets');
+    vi.spyOn(store, 'changePlan').mockResolvedValueOnce({ change: 'has_sets', previous: null });
     act(() => result.current.save());
     await waitFor(() => expect(result.current.error).toBe('started'));
     act(() => result.current.start({ date: iso(9), session: 'Push A' }));
@@ -95,5 +98,34 @@ describe('useChangeSessionState', () => {
     act(() => result.current.start(plan()));
     rerender({ open: false });
     expect(result.current.plan).toBeNull();
+  });
+
+  it('Undo leaves a day alone that was changed to another session after this change', async () => {
+    const { result } = setup();
+    await waitFor(() => expect(result.current.sessions.length).toBeGreaterThan(1));
+    act(() => result.current.start(plan()));
+    act(() => result.current.choose('Pull A'));
+    act(() => result.current.save());
+    await waitFor(() => expect(showToast).toHaveBeenCalledTimes(1));
+    const [, action] = vi.mocked(showToast).mock.calls[0]!;
+    const path = `athletes/sam/log/${iso(3)}.md`;
+    const elsewhere = files[path]!.replace('session: Pull A', 'session: Leg Day');
+    files[path] = elsewhere; // the coach moved it on meanwhile
+    await act(async () => action?.run());
+    expect(files[path]).toBe(elsewhere);
+    expect(showToast).toHaveBeenLastCalledWith('That day changed elsewhere. Close this and try again');
+  });
+
+  it('refuses a change when the day no longer has the session the page showed', async () => {
+    const { result, onDone } = setup();
+    await waitFor(() => expect(result.current.sessions.length).toBeGreaterThan(1));
+    const path = `athletes/sam/log/${iso(3)}.md`;
+    files[path] = files[path]!.replace('session: Push A', 'session: Pull A'); // changed elsewhere
+    act(() => result.current.start(plan()));
+    act(() => result.current.choose('Pull A'));
+    act(() => result.current.save());
+    await waitFor(() => expect(result.current.error).toBe('stale'));
+    expect(onDone).not.toHaveBeenCalled();
+    expect(files[path]).toContain('session: Pull A');
   });
 });

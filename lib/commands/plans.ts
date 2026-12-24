@@ -5,8 +5,8 @@
 import { z } from 'zod';
 import { planText } from '../active.ts';
 import { parseProgram } from '../program.ts';
-import type { PlanChange } from '../store/fs-store.ts';
-import { defineCommand, fail, ok, type CommandFailure } from './define.ts';
+import type { PlanChange, WritableStore } from '../store/fs-store.ts';
+import { defineCommand, fail, ok, type CommandContext, type CommandFailure, type CommandOutcome } from './define.ts';
 import { resolveName } from './sets.ts';
 
 const logPath = (athlete: string, date: string) => `athletes/${athlete}/log/${date}.md`;
@@ -56,26 +56,45 @@ export const movePlan = defineCommand({
   },
 });
 
+const changeInput = z.strictObject({
+  date: dayField,
+  session: z.string().min(1),
+  /** The session the person saw on that day: refused as `stale` when the day has another one now. */
+  expected: z.string().optional(),
+});
+
+/**
+ * Put another session on a planned day. Also hands back the day's text as it was (`previous`) for the app's exact
+ * Undo; the command itself returns only codes and values, so that text never reaches the chat agent.
+ */
+export async function changePlanWithUndo(
+  store: WritableStore,
+  ctx: CommandContext,
+  input: z.output<typeof changeInput>,
+): Promise<{ outcome: CommandOutcome<{ date: string; session: string }>; previous: string | null }> {
+  const none = (outcome: CommandOutcome<{ date: string; session: string }>) => ({ outcome, previous: null });
+  if (input.date < ctx.today) return none(past('date'));
+  const md = await store.readProgramMd(ctx.athlete);
+  const program = md ? parseProgram(md) : null;
+  if (!program?.sessions.length) return none(fail('not_found'));
+  if (program.status !== 'active') return none(fail('not_found', { reason: 'program_not_active' }));
+  const usable = program.sessions.filter(s => s.sections.some(x => x.slots.length));
+  const known = new Map(usable.map(s => [s.name.trim().replace(/\s+/g, ' ').toLowerCase(), s.name]));
+  const name = resolveName(input.session, known);
+  if (!name.ok)
+    return none(name.code === 'not_found' ? fail('not_found', { candidates: usable.map(s => s.name) }) : name);
+  const session = usable.find(s => s.name === name.name)!;
+  const text = planText(session, await store.readLogs(ctx.athlete), input.date);
+  const { change, previous } = await store.changePlan(ctx.athlete, input.date, text, input.expected);
+  if (change === 'stale') return none(fail('stale', { path: logPath(ctx.athlete, input.date) }));
+  if (change !== 'done') return none(refused(change, ctx.athlete, input.date));
+  return { outcome: ok({ date: input.date, session: session.name }), previous };
+}
+
 export const changePlanSession = defineCommand({
   name: 'change_plan_session',
-  input: z.strictObject({ date: dayField, session: z.string().min(1) }),
-  run: async (store, ctx, input) => {
-    if (input.date < ctx.today) return past('date');
-    const md = await store.readProgramMd(ctx.athlete);
-    const program = md ? parseProgram(md) : null;
-    if (!program?.sessions.length) return fail('not_found');
-    if (program.status !== 'active') return fail('not_found', { reason: 'program_not_active' });
-    const usable = program.sessions.filter(s => s.sections.some(x => x.slots.length));
-    const known = new Map(usable.map(s => [s.name.trim().replace(/\s+/g, ' ').toLowerCase(), s.name]));
-    const name = resolveName(input.session, known);
-    if (!name.ok) return name.code === 'not_found' ? fail('not_found', { candidates: usable.map(s => s.name) }) : name;
-    const session = usable.find(s => s.name === name.name)!;
-    const text = planText(session, await store.readLogs(ctx.athlete), input.date);
-    const change = await store.changePlan(ctx.athlete, input.date, text);
-    return change === 'done'
-      ? ok({ date: input.date, session: session.name })
-      : refused(change, ctx.athlete, input.date);
-  },
+  input: changeInput,
+  run: async (store, ctx, input) => (await changePlanWithUndo(store, ctx, input)).outcome,
 });
 
 export const removePlan = defineCommand({

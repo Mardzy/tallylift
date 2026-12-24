@@ -321,10 +321,50 @@ describe('change_plan_session', () => {
     const { fs, store: s } = store(ahead());
     await s.readLogs('sam');
     fs.files[AHEAD] = withSets(fs.files[AHEAD]!);
-    expect(await s.changePlan('sam', '2026-12-15', '---\nsession: Pull A\n---\n\n## Plan\n- X: 3x8\n')).toBe(
-      'has_sets',
-    );
+    const text = '---\nsession: Pull A\n---\n\n## Plan\n- X: 3x8\n';
+    expect(await s.changePlan('sam', '2026-12-15', text)).toEqual({ change: 'has_sets', previous: null });
     expect(fs.files[AHEAD]).toContain('Cable Curl: 20x10');
     expect(fs.files[AHEAD]).not.toContain('Pull A');
+  });
+
+  it('the same session writes nothing, so a plan the coach wrote stays', async () => {
+    const { result, changed } = await runCommand(
+      changePlanSession,
+      { date: '2026-12-15', session: 'Push A' },
+      SAMPLE_CTX,
+      ahead(),
+    );
+    expect(result).toMatchObject({ ok: true, value: { session: 'Push A' } });
+    expect(changed).toEqual({});
+  });
+
+  it('refuses as stale when the day has another session than the one expected, and writes nothing', async () => {
+    const r = await runCommand(
+      changePlanSession,
+      { date: '2026-12-15', session: 'Pull A', expected: 'Legs' },
+      SAMPLE_CTX,
+      ahead(),
+    );
+    expect(r.result).toMatchObject({ ok: false, code: 'stale', detail: { path: AHEAD } });
+    expect(r.changed).toEqual({});
+    const fine = await runCommand(
+      changePlanSession,
+      { date: '2026-12-15', session: 'Pull A', expected: 'Push A' },
+      SAMPLE_CTX,
+      ahead(),
+    );
+    expect(fine.result).toMatchObject({ ok: true });
+  });
+
+  it('hands back the previous text, and writing it back with the new session expected restores the bytes', async () => {
+    const { fs, store: s } = store(ahead('\n## Notes\nSlept badly.\n'));
+    const before = fs.files[AHEAD]!;
+    const text = '---\ndate: 2026-12-15\nsession: Pull A\nstatus: planned\n---\n\n## Plan\n- Cable Curl: 25 x 10\n';
+    const done = await s.changePlan('sam', '2026-12-15', text, 'Push A');
+    expect(done).toEqual({ change: 'done', previous: before });
+    expect(fs.files[AHEAD]).toContain('session: Pull A');
+    expect((await s.changePlan('sam', '2026-12-15', done.previous!, 'Legs')).change).toBe('stale');
+    expect((await s.changePlan('sam', '2026-12-15', done.previous!, 'Pull A')).change).toBe('done');
+    expect(fs.files[AHEAD]).toBe(before);
   });
 });

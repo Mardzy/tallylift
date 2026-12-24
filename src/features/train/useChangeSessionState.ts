@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { parseInput } from '../../../lib/commands';
-import { changePlanSession } from '../../../lib/commands/plans';
+import { changePlanSession, changePlanWithUndo } from '../../../lib/commands/plans';
 import { formatDate, todayIso } from '../../../lib/dates';
 import { StaleLogError, type WritableStore } from '../../../lib/store/fs-store';
 import type { Units } from '../../../lib/units';
@@ -65,13 +65,14 @@ export function useChangeSessionState({ open, store, info, units, onClose, onDon
     setPicked(name);
     setError(null);
   };
-  const apply = async (date: string, name: string) => {
-    if (!info) return null;
-    const parsed = parseInput(changePlanSession, { date, session: name });
-    if (!parsed.ok) return 'other' as const;
+  /** The change itself; `previous` is the day's text before it, for the exact Undo. */
+  const apply = async (date: string, name: string, expected: string) => {
+    if (!info) return { failed: 'other' as const, previous: null };
+    const parsed = parseInput(changePlanSession, { date, session: name, ...(expected ? { expected } : {}) });
+    if (!parsed.ok) return { failed: 'other' as const, previous: null };
     const ctx = { athlete: info.athlete, units, today: todayIso() };
-    const result = await changePlanSession.run(store, ctx, parsed.input);
-    return result.ok ? null : errorOf(result.code, result.detail?.reason);
+    const { outcome, previous } = await changePlanWithUndo(store, ctx, parsed.input);
+    return { failed: outcome.ok ? null : errorOf(outcome.code, outcome.detail?.reason), previous };
   };
   const save = async () => {
     if (!info || !plan || saving.current) return;
@@ -79,7 +80,7 @@ export function useChangeSessionState({ open, store, info, units, onClose, onDon
     saving.current = true;
     setBusy(true);
     try {
-      const failed = await apply(plan.date, session);
+      const { failed, previous } = await apply(plan.date, session, plan.session);
       if (failed) return setError(failed);
       const before = plan.session;
       const label = { session, date: formatDate(plan.date) };
@@ -89,14 +90,16 @@ export function useChangeSessionState({ open, store, info, units, onClose, onDon
       onDone();
       const undo = async () => {
         try {
-          const back = await apply(plan.date, before);
+          // Writes back the plan exactly as it was, and only if the day still has the session this change wrote.
+          const back = await store.changePlan(info.athlete, plan.date, previous ?? '', session);
           onDone();
-          showToast(back ? strings.sessionErrors.undo : strings.sessionUndone({ ...label, session: before }));
+          const failure = back.change === 'stale' ? strings.sessionErrors.stale : strings.sessionErrors.undo;
+          showToast(back.change === 'done' ? strings.sessionUndone({ ...label, session: before }) : failure);
         } catch {
           showToast(strings.sessionErrors.undo);
         }
       };
-      showToast(strings.sessionDone(label), before ? { label: strings.undo, run: undo } : undefined);
+      showToast(strings.sessionDone(label), before && previous ? { label: strings.undo, run: undo } : undefined);
     } catch (thrown) {
       setError(thrown instanceof StaleLogError ? 'stale' : 'other');
     } finally {
