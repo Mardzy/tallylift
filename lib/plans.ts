@@ -58,14 +58,16 @@ export function bumpMissed(logs: Logs, today: string): PlanMove[] {
  * Room for an activity planned on `date`, a day after `today` that holds a planned session: that session and every
  * later plan move forward one planned date, the last onto the next free day after the final plan (a day with no
  * file). Nothing is skipped; the activity takes the day. Pure; the order is the order to apply them in (last plan
- * first), so every step has a free target. No moves when the day has no unstarted plan, or when it already has cardio
- * or notes written on it (the person put something there already, and the plan cannot leave such a day).
+ * first), so every step has a free target. A later plan that has cardio or notes written on it cannot move, so it is left
+ * out and stays on its day. No moves when the day has no unstarted plan, or when it already has cardio or notes written
+ * on it (the person put something there already, and the plan cannot leave such a day).
  * Activities never move the rotation: only a plan sitting on the day the activity is planned for does.
  */
 export function bumpForActivity(logs: Logs, date: string, today: string): PlanMove[] {
-  const plans = upcomingPlans(logs, today).filter(d => d >= date);
   const log = logs[date];
-  if (plans[0] !== date || !log || log.cardio || log.held) return [];
+  // A plan with cardio or notes written on it cannot move: it stays on its day, and the others go around it.
+  const plans = upcomingPlans(logs, today).filter(d => d >= date && !logs[d]?.cardio && !logs[d]?.held);
+  if (plans[0] !== date || !log) return [];
   const targets = plans.slice(1);
   let day = addDays(plans.at(-1)!, 1);
   while (targets.length < plans.length) {

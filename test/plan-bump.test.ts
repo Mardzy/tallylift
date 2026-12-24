@@ -155,6 +155,18 @@ describe('bumpForActivity (#572)', () => {
     expect(bumpForActivity(logs, '2026-12-13', TODAY)).toEqual([{ from: '2026-12-13', to: '2026-12-15' }]);
   });
 
+  test('a later plan with cardio or notes written on it stays; the others go around it', () => {
+    const logs: Logs = {
+      '2026-12-12': planned('Push'),
+      '2026-12-13': withExtra('## Notes\nAway.'),
+      '2026-12-14': planned('Pull'),
+    };
+    expect(bumpForActivity(logs, '2026-12-12', TODAY)).toEqual([
+      { from: '2026-12-14', to: '2026-12-15' },
+      { from: '2026-12-12', to: '2026-12-14' },
+    ]);
+  });
+
   test('nothing moves for a day with no plan, today, a past day, or a day that already holds cardio or notes', () => {
     const logs: Logs = {
       [TODAY]: planned('Legs'),

@@ -100,8 +100,8 @@ today* that holds an unstarted plan (`status: planned`, a `## Plan`, no set, no 
 `move_plan`, last plan first: that plan and every later one go to the next planned date, the last onto the next day
 with no file after the final plan. Only then is the activity written, so the day becomes a cardio-only day
 (`session: Cardio`, `status: done`) and no session is skipped. A refusal stops the run and writes no activity (what
-moved is a valid set of plans). Today's own plan, a day with no plan, and a day that already has cardio or notes move
-nothing: the activity is just added, as before. The form says which session it will move before saving, and the
+moved is a valid set of plans). A later plan with cardio or notes written on it cannot move, so it stays and the others go around it. Today's own plan, a day with no plan, and a day that already has cardio or notes (a plan day with an activity already on it keeps its plan too) move
+nothing: the activity is just added, as before. The moved plans have no Undo; the person moves them back with Change day. The form says which session it will move before saving, and the
 toast says it moved. The format does not change.
 
 What was checked and what was not:

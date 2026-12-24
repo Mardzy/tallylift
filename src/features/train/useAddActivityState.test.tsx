@@ -191,7 +191,7 @@ describe('useAddActivityState', () => {
       await waitFor(() => expect(result.current.planned).toBe('Push A'));
       type(result, 'Run', '30');
       act(() => result.current.onSave());
-      await waitFor(() => expect(result.current.error).toContain('nothing was saved'));
+      await waitFor(() => expect(result.current.error).toContain('activity was not saved'));
       expect(activitiesOf(fs.files[file(d1)] ?? '')).toHaveLength(0);
     });
   });

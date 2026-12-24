@@ -143,7 +143,8 @@ export const strings = {
     willMove: ({ session, date }: { session: string; date: string }) =>
       `${session} is planned for ${date}. Saving moves it and every later plan to the next planned day.`,
     savedMoved: ({ name, session }: { name: string; session: string }) => `${name} added. ${session} moved along.`,
-    roomRefused: 'A planned session could not be moved, so nothing was saved. Look at your plans and try again.',
+    roomRefused:
+      'Some planned sessions could not be moved, so the activity was not saved. Check your plans and try again.',
     chipsLabel: 'Used before',
     chip: ({ name, minutes }: { name: string; minutes: number }) =>
       `${name}, ${minutes} ${minutes === 1 ? 'minute' : 'minutes'} last time`,
