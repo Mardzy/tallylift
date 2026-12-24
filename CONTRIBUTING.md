@@ -48,7 +48,7 @@ Every silo issue has the same sections:
 Work that is not a silo (docs, CI, sync) gets its own issue in the same shape.
 
 New issues start from a form (**Task**, **Bug** or **Epic**); blank issues are off. The forms ask for each section and
-the silo, and whoever triages adds the matching `silo:*` label.
+the silo, and whoever triages adds the matching `area/*` label.
 
 ### Agent-ready
 
@@ -63,7 +63,7 @@ If one doesn't, fix the issue or label it `blocked`.
 - [ ] **Acceptance criteria are testable**: each item can be checked by a test, a command or a screenshot, not by taste.
 - [ ] **Verify commands are given**: How to verify names the commands to run (for example `pnpm e2e --grep @train`).
 - [ ] **Dependencies are merged**: every issue or PR it depends on is closed or merged.
-- [ ] **Silo label set**: one `silo:*` label, or none for work that is not a silo.
+- [ ] **Area label set**: one `area/*` label, or none for work that is not a silo.
 
 Epics are never `agent-ready`; their task issues are.
 

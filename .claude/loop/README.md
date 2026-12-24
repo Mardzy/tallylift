@@ -59,7 +59,7 @@ no other thread does, and a request on GitHub doesn't count. Before labelling, t
 - **Decisions**: any choice Paul already made that the work depends on, and **Depends on** with issue or PR links
   (all closed or merged), if any.
 
-Plus one `silo:*` label, or none for work that is not a silo. Anything less is labelled `blocked`, not `agent-ready`.
+Plus one `area/*` label, or none for work that is not a silo. Anything less is labelled `blocked`, not `agent-ready`.
 
 ## Every PR, not only the loop's
 

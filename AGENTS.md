@@ -10,7 +10,7 @@ This file is a map, not a manual: follow the links, read the code, and decide ho
 | What the app is | [README.md](README.md) |
 | Quick start, doc index | [docs/development.md](docs/development.md) |
 | Silos, which files each owns, issues, branch and PR flow, what done means | [CONTRIBUTING.md](CONTRIBUTING.md) |
-| Open work | GitHub issues, by label: `silo:*`, `type:*`, `agent-ready`, `blocked` |
+| Open work | GitHub issues, by label: `area/*`, `kind/*`, `agent-ready`, `blocked` (names: [docs/labels.md](docs/labels.md)) |
 | Data folder and file formats | [docs/data-format.md](docs/data-format.md), [lib/store/CONTRACT.md](lib/store/CONTRACT.md) |
 | Parsers, store, plan engine | [lib/README.md](lib/README.md) |
 | Screens and routes | [src/README.md](src/README.md) |

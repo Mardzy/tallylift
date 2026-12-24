@@ -7,17 +7,16 @@ changelog:
   categories:
     - title: New
       labels:
-        - type:feature
+        - kind/feature
     - title: Fixes
       labels:
-        - type:bug
-        - bug
+        - kind/bug
     - title: Accessibility
       labels:
         - accessibility
     - title: Docs
       labels:
-        - documentation
+        - kind/docs
     - title: Updates
       labels:
         - dependencies

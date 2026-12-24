@@ -1,6 +1,6 @@
 name: Task
 description: A feature, test or other change, written so an agent can pick it up.
-labels: ['type:feature']
+labels: ['kind/feature']
 body:
   - type: markdown
     attributes:
@@ -15,22 +15,21 @@ body:
     validations:
       required: true
   - type: dropdown
-    id: silo
+    id: area
     attributes:
-      label: Silo
-      description: The silo that owns the files under Scope ([CONTRIBUTING.md](https://github.com/Mardzy/tallylift/blob/main/CONTRIBUTING.md#silos)). Whoever triages adds the matching `silo:*` label.
+      label: Area
+      description: The area (silo) that owns the files under Scope ([CONTRIBUTING.md](https://github.com/Mardzy/tallylift/blob/main/CONTRIBUTING.md#silos)). Whoever triages adds the matching `area/*` label.
       options:
-        - 0 Test harness and visual regression (silo:0-harness)
-        - 1 Data and storage (silo:1-data)
-        - 2 Plan engine (silo:2-plan)
-        - 3 Train (silo:3-train)
-        - 4 Results and review (silo:4-results)
-        - 5 Library, splits and first run (silo:5-library)
-        - 6 Profile, settings and units (silo:6-profile)
-        - 7 App shell and navigation (silo:7-shell)
-        - 8 Native shell (silo:8-native)
-        - 9 Nutrition (silo:9-nutrition)
-        - Not a silo (docs, CI, sync)
+        - Test harness and visual regression (area/testing)
+        - Data and storage (area/data)
+        - Plan engine (area/plan)
+        - Train (area/train)
+        - Results and review (area/results)
+        - Library, splits and first run (area/library)
+        - Profile, settings and units (area/profile)
+        - App shell and navigation (area/shell)
+        - Native shell (area/native)
+        - Not an area (docs, CI, sync)
     validations:
       required: true
   - type: textarea
