@@ -7,6 +7,7 @@ import type { GitHubSetupState } from './useGitHubSetupState';
 import { useGitHubSetupStyles } from './useGitHubSetupStyles.styles';
 
 const TOKEN_URL = 'https://github.com/settings/personal-access-tokens/new';
+const GUIDE_URL = 'https://github.com/Mardzy/tallylift/blob/main/docs/sync-setup.md#2-create-a-fine-grained-token';
 
 /** Repository, branch and token, an error in words, and Connect. */
 export function SetupForm({ state }: { state: GitHubSetupState }) {
@@ -34,6 +35,8 @@ export function SetupForm({ state }: { state: GitHubSetupState }) {
             {text.tokenHintBefore}
             <ExternalLink href={TOKEN_URL}>{text.tokenLink}</ExternalLink>
             {text.tokenHintAfter}
+            <ExternalLink href={GUIDE_URL}>{text.guideLink}</ExternalLink>
+            {text.guideAfter}
           </>
         }
       />

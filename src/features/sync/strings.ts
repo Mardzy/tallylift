@@ -67,7 +67,9 @@ export const strings = {
     tokenHintBefore: 'Make a ',
     tokenLink: 'fine-grained token',
     tokenHintAfter:
-      ' that can reach your repository, with Contents: Read and write. Reaching only that repository is the safest choice, but any fine-grained token with that permission works. Use a private repository: your profile, bodyweight and measurements are synced too, and GitHub keeps every earlier version. The token is stored only on this device and never written to your data.',
+      ' that can reach your repository, with Contents: Read and write. Reaching only that repository is the safest choice, but any fine-grained token with that permission works. Use a private repository: your profile, bodyweight and measurements are synced too, and GitHub keeps every earlier version. The token is stored only on this device and never written to your data. Need help? See the ',
+    guideLink: 'step-by-step guide',
+    guideAfter: '.',
     connect: 'Connect',
     connectAnyway: 'Connect anyway',
     /** Shown instead of connecting when the repository is public; Connect anyway then connects. */
