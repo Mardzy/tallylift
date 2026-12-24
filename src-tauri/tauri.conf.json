@@ -14,7 +14,9 @@
       {
         "title": "TallyLift",
         "width": 480,
-        "height": 860
+        "height": 860,
+        "minWidth": 360,
+        "minHeight": 560
       }
     ],
     "security": {
@@ -28,6 +30,14 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "publisher": "TallyLift contributors",
+    "homepage": "https://github.com/Mardzy/tallylift",
+    "license": "MIT",
+    "licenseFile": "../LICENSE",
+    "copyright": "Copyright (c) 2026 TallyLift contributors",
+    "category": "Sports",
+    "shortDescription": "TallyLift training log",
+    "longDescription": "A training log that reads and writes your own markdown data folder. Log sets, plan splits and keep notes; your data stays in plain files.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

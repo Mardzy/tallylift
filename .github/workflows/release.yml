@@ -2,6 +2,8 @@ name: release
 # A v*.*.* tag builds the signed arm64 APK and publishes it as a GitHub Release, then the `macos` job adds the
 # ad-hoc signed, not notarized, universal dmg, plus the updater tarball signed with our own key (.app.tar.gz and .sig), to that release
 # (docs/releasing.md).
+# The `windows` and `linux` jobs add the unsigned Windows NSIS installer and the Linux AppImage, deb and rpm to the same release; they
+# need no secret, and a failure in either does not stop the Android or Mac job.
 # Two channels (docs/releasing.md, "Channels"): a plain version (0.4.0) is a stable release, a -beta.N version
 # (0.4.0-beta.2) is a testing build, published as a GitHub pre-release.
 # Run workflow is a dry run by default (dry_run on): it builds and signs the same files and uploads them as workflow
@@ -261,6 +263,115 @@ jobs:
           path: release/*
           retention-days: 1
       - name: Add the dmg to the GitHub Release
+        if: needs.verify.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release upload "$TAG" release/* --clobber
+  windows:
+    name: build the Windows installer
+    needs: [verify, release]
+    # Like the Mac job: a dry run builds it even when the Android job fails; a published run adds it to the release the Android job made.
+    if: ${{ !cancelled() && needs.verify.result == 'success' && (needs.verify.outputs.publish != 'true' || needs.release.result == 'success') }}
+    runs-on: windows-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.verify.outputs.version }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - name: Build the unsigned NSIS installer
+        # tauri.windows.conf.json: NSIS only, per-user install, WebView2 bootstrapper embedded. No code-signing certificate (docs/releasing.md).
+        run: pnpm tauri build --bundles nsis
+      - name: Name the installer, write its checksum, add the licence notices
+        run: |
+          set -euo pipefail
+          if [ ! -s THIRD-PARTY-NOTICES.md ]; then
+            echo "::error title=Licence notices missing::THIRD-PARTY-NOTICES.md is not in the repository. Run node scripts/gen-notices.ts, merge it, then tag again (docs/releasing.md)."
+            exit 1
+          fi
+          mkdir -p release
+          installer="$(ls src-tauri/target/release/bundle/nsis/*-setup.exe | head -n 1)"
+          cp "$installer" "release/TallyLift-$VERSION-x64-setup.exe"
+          (cd release && sha256sum "TallyLift-$VERSION-x64-setup.exe" > "TallyLift-$VERSION-x64-setup.exe.sha256" && cat "TallyLift-$VERSION-x64-setup.exe.sha256")
+          cp THIRD-PARTY-NOTICES.md release/THIRD-PARTY-NOTICES.md
+      - name: Upload for the dry run
+        if: needs.verify.outputs.publish != 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: TallyLift-${{ needs.verify.outputs.version }}-windows-dry-run
+          path: release/*
+          retention-days: 1
+      - name: Add the installer to the GitHub Release
+        if: needs.verify.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          # THIRD-PARTY-NOTICES.md is the same file the Android job uploaded; --clobber replaces it with itself.
+          gh release upload "$TAG" release/* --clobber
+  linux:
+    name: build the Linux packages
+    needs: [verify, release]
+    if: ${{ !cancelled() && needs.verify.result == 'success' && (needs.verify.outputs.publish != 'true' || needs.release.result == 'success') }}
+    # The oldest runner GitHub still offers, so the AppImage links an older glibc and runs on older distros.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.verify.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: System libraries for Tauri on Linux
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libxdo-dev libssl-dev libfuse2 rpm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - name: Build the AppImage, deb and rpm
+        env:
+          # linuxdeploy is itself an AppImage and the runner has no FUSE mount: run it extracted.
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+        run: pnpm tauri build --bundles appimage,deb,rpm
+      - name: Name the packages, write their checksums, add the licence notices
+        run: |
+          set -euo pipefail
+          if [ ! -s THIRD-PARTY-NOTICES.md ]; then
+            echo "::error title=Licence notices missing::THIRD-PARTY-NOTICES.md is not in the repository. Run node scripts/gen-notices.ts, merge it, then tag again (docs/releasing.md)."
+            exit 1
+          fi
+          bundle=src-tauri/target/release/bundle
+          mkdir -p release
+          pick() { f="$(ls $bundle/$1 2>/dev/null | head -n 1)"; [ -n "$f" ] || { echo "::error title=Package missing::No $1 under $bundle"; exit 1; }; cp "$f" "release/$2"; }
+          pick 'appimage/*.AppImage' "TallyLift-$VERSION-x86_64.AppImage"
+          pick 'deb/*.deb' "TallyLift-$VERSION-amd64.deb"
+          pick 'rpm/*.rpm' "TallyLift-$VERSION-x86_64.rpm"
+          chmod +x "release/TallyLift-$VERSION-x86_64.AppImage"
+          cp THIRD-PARTY-NOTICES.md release/THIRD-PARTY-NOTICES.md
+          (cd release && for f in TallyLift-"$VERSION"-*; do sha256sum "$f" > "$f.sha256"; cat "$f.sha256"; done)
+          dpkg-deb --info "release/TallyLift-$VERSION-amd64.deb"
+          rpm -qip "release/TallyLift-$VERSION-x86_64.rpm"
+      - name: Upload for the dry run
+        if: needs.verify.outputs.publish != 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: TallyLift-${{ needs.verify.outputs.version }}-linux-dry-run
+          path: release/*
+          retention-days: 1
+      - name: Add the packages to the GitHub Release
         if: needs.verify.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}

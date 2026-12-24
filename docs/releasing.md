@@ -264,3 +264,35 @@ install. The Mac app itself is only ad-hoc signed ([#515](https://github.com/Mar
 updates**, then **Install and restart**. The app restarts on N+1 with the data folder untouched. Also check that the
 `updater` release shows `latest.json` with `darwin-aarch64` and `darwin-x86_64` entries whose `url` ends in
 `TallyLift-<version>-universal.app.tar.gz`.
+
+## The Windows installer
+
+The `windows` job (runner `windows-latest`, [#714](https://github.com/Mardzy/tallylift/issues/714)) builds an **unsigned** NSIS installer for x64
+(`pnpm tauri build --bundles nsis`, config in `src-tauri/tauri.windows.conf.json`) and uploads `TallyLift-<version>-x64-setup.exe`, its `.sha256` and
+`THIRD-PARTY-NOTICES.md`. It runs after the Android job like the Mac job: a dry run builds it on its own
+(artifact `TallyLift-<version>-windows-dry-run`, kept 1 day); a tag run adds the files to the release the Android job made. A failure here does not stop the
+Android or Mac job. It needs no secret and does not use the `release` environment.
+
+- **Per user.** `installMode` is `currentUser`: no administrator prompt, installs under the user's AppData.
+- **WebView2.** `webviewInstallMode` is `embedBootstrapper`: Windows 11 and current Windows 10 already have WebView2, and when it is missing the
+  installer runs Microsoft's 1.8 MB bootstrapper, which needs internet once. The fully offline option (`offlineInstaller`) adds about 130 MB, so it was not chosen.
+- **No code signing.** SmartScreen shows "Windows protected your PC" on first run: choose **More info > Run anyway**. Check the download with
+  `certutil -hashfile TallyLift-<version>-x64-setup.exe SHA256` against the `.sha256` file.
+- The window has a minimum size of 360x560 (`tauri.conf.json`), so it stays usable when resized on a desktop.
+- Arm64 Windows and an MSI are out of scope.
+
+## The Linux packages
+
+The `linux` job (runner `ubuntu-22.04`, the oldest GitHub offers, so the AppImage runs on older distros,
+[#715](https://github.com/Mardzy/tallylift/issues/715)) builds an AppImage, a `.deb` and an `.rpm` for x86_64 (config in
+`src-tauri/tauri.linux.conf.json`; description, licence, homepage and publisher are in `tauri.conf.json`). Assets:
+`TallyLift-<version>-x86_64.AppImage`, `TallyLift-<version>-amd64.deb`, `TallyLift-<version>-x86_64.rpm`, a `.sha256` for each, and
+`THIRD-PARTY-NOTICES.md`. Dry run and tag run behave as for Windows (artifact `TallyLift-<version>-linux-dry-run`).
+
+Install: `chmod +x TallyLift-<version>-x86_64.AppImage && ./TallyLift-<version>-x86_64.AppImage`, `sudo apt install ./TallyLift-<version>-amd64.deb`, or
+`sudo dnf install ./TallyLift-<version>-x86_64.rpm`. The system needs WebKitGTK 4.1 (the packages declare it; the AppImage needs it on the host).
+
+> **Status: written but never run.** Expect to fix small things on the first dry run (file names, rpm version with a `-beta.N` suffix).
+
+Neither desktop build has a secret store yet (the keyring is compiled for Android and macOS only), so the AI coach key and the GitHub token
+cannot be saved on Windows or Linux until that is added.
