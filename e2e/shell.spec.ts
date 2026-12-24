@@ -516,11 +516,16 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       await page.setViewportSize({ width: 360, height: 640 });
       await page.addStyleTag({ content: 'nav[aria-label="Main"] { min-height: 96px !important; }' });
       await openEx(page, 2);
-      const card = page.locator('[aria-current="step"]');
-      await expect(card).toContainText('Cable Curl');
+      await expect(heading(page)).toContainText('Cable Curl');
+      const card = heading(page).locator('xpath=ancestor::*[@aria-current="step"]');
       const bar = await box(page.getByRole('navigation', { name: 'Main' }));
+      const action = card.getByRole('button', { name: /^(Log set|Reopen)/ }).last(); // the buttons #590 found under the bar
+      await expect(action).toBeVisible();
       await expect
-        .poll(async () => (await card.boundingBox())!.y + (await card.boundingBox())!.height)
+        .poll(async () => {
+          const found = await action.boundingBox();
+          return found ? found.y + found.height : Infinity;
+        })
         .toBeLessThanOrEqual(bar.y);
     });
 
