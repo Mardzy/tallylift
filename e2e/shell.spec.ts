@@ -328,7 +328,8 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
     }) => {
       await page.setViewportSize({ width: 844, height: 390 });
       await expect(nav(page).getByRole('link')).toHaveText(['Train', 'Results', 'More']);
-      expect(await nav(page).evaluate(el => getComputedStyle(el).position)).toBe('fixed'); // not sticky: it cannot slide
+      // Not sticky: it cannot slide. Retried, because the rail can re-mount after the resize.
+      await expect(nav(page)).toHaveCSS('position', 'fixed');
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
       const rail = await box(nav(page));
       expect(rail.y).toBe(0);
@@ -497,18 +498,22 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       for (const [route, ready] of screens) {
         await page.evaluate(h => (location.hash = h), route);
         await expect(ready.first(), route).toBeVisible();
-        await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
         const bar = await box(nav);
         const ai = await box(page.locator('.tl-FloatingButton'));
         expect(bar.height, route).toBeGreaterThanOrEqual(96);
         expect(ai.y + ai.height, route).toBeLessThanOrEqual(bar.y);
-        const lastBottom = await page.getByRole('main').evaluate(main => {
-          let last = 0;
-          main.querySelectorAll('*').forEach(e => (last = Math.max(last, e.getBoundingClientRect().bottom)));
-          return last;
-        });
-        expect(lastBottom, route).toBeGreaterThan(0);
-        expect(lastBottom, route).toBeLessThanOrEqual(ai.y);
+        // Scrolled to the end again on every try: a list that renders after the heading makes the page grow, and the
+        // first scroll then stops short of its end.
+        await expect
+          .poll(async () => {
+            await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+            return page.getByRole('main').evaluate((main, aiTop) => {
+              let last = 0;
+              main.querySelectorAll('*').forEach(e => (last = Math.max(last, e.getBoundingClientRect().bottom)));
+              return last > 0 && last <= aiTop;
+            }, ai.y);
+          }, route)
+          .toBe(true);
       }
     });
 
