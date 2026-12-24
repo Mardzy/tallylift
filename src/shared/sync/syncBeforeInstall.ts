@@ -16,8 +16,8 @@ export const SYNC_BEFORE_INSTALL_MS = 15_000;
 /**
  * Push whatever waits to go to GitHub, so a copy exists off the phone before Android replaces the app. Does nothing
  * when sync is off or nothing waits. `onPushing(true)` is called when a push starts and `onPushing(false)` when it ends
- * or is given up on, so the screen can say what the wait is. Never throws and never waits longer than `timeoutMs`: a failed or slow push is not a reason to
- * block the update, because the changes (and the sync queue) stay on the device and go out after the restart.
+ * or is given up on, so the screen can say what the wait is. Never throws and never waits longer than `timeoutMs`: a
+ * failed or slow push is not a reason to block the update, because the changes (and the sync queue) stay on the device and go out after the restart.
  */
 export async function syncBeforeInstall(
   timeoutMs = SYNC_BEFORE_INSTALL_MS,

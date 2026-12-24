@@ -98,7 +98,7 @@ Update available row goes away; Check for updates in About still works, and a ne
 
 On a Mac, **More > About > Check for updates** shows **Install and restart** when a newer release exists. It downloads the
 update from this project's GitHub releases (github.com and GitHub's own file servers), checks its signature against the
-key built into TallyLift, installs it and restarts the app. It only downloads when you tap it. Nothing from your Mac is
+key built into TallyLift, installs it and restarts the app. It only downloads when you tap it. No training data, keys or tokens are
 sent. The rest of this section is about Android.
 
 On Android, **More > About > Check for updates** finds a newer release, and **Update now** installs it without leaving
