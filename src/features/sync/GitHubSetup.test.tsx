@@ -1,7 +1,9 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as github from '../../data/github-sync';
+import { SecretStoreError } from '../../shared/secrets';
 import { GitHubSetup } from './GitHubSetup';
+import { strings } from './strings';
 import { stubNoAnimation } from '../../ui/noAnimation';
 
 vi.mock('../../data/github-sync', async importOriginal => ({
@@ -41,6 +43,16 @@ describe('GitHubSetup', () => {
       { owner: 'me', repo: 'training', branch: 'main', token: 'github_pat_x' },
       { allowPublic: false },
     );
+  });
+
+  it('says there is no secret service when the device has nowhere to keep the token', async () => {
+    vi.mocked(github.connect).mockRejectedValueOnce(new SecretStoreError('set', 'githubToken', true));
+    render(<GitHubSetup onConnected={onConnected} onBack={onBack} />);
+    fill('Repository', 'me/training');
+    fill('Token', 'github_pat_x');
+    fireEvent.click(screen.getByRole('button', { name: 'Connect' }));
+    expect((await screen.findByText(strings.setup.noSecretService)).textContent).toContain('secret service');
+    expect(onConnected).not.toHaveBeenCalled();
   });
 
   it('warns about a public repository instead of connecting, and Connect anyway connects it', async () => {

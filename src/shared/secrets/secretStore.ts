@@ -1,5 +1,5 @@
 // The one interface the screens use for secrets (the GitHub token, the Anthropic key), so they do not care where a
-// secret lives (#314). Tauri builds keep them in the Android Keystore (macOS Keychain later) through
+// secret lives (#314). Tauri builds keep them in the OS credential store (Android Keystore, macOS Keychain, Windows Credential Manager, Linux Secret Service) through
 // `tauri-plugin-keyring-store`; the browser build keeps them in localStorage. See docs/native/secret-storage.md.
 //
 // The plugin has no per-key scope, so this module owns the key names: code asks for a `SecretKey`, never a free string.
@@ -30,13 +30,24 @@ export type SecretOperation = 'get' | 'set' | 'remove';
 export class SecretStoreError extends Error {
   readonly operation: SecretOperation;
   readonly key: SecretKey;
+  /** The device has no working secret store (on Linux: no Secret Service such as GNOME Keyring or KWallet is running). */
+  readonly unavailable: boolean;
 
-  constructor(operation: SecretOperation, key: SecretKey) {
+  constructor(operation: SecretOperation, key: SecretKey, unavailable = false) {
     super(`Could not ${operation} the secret "${key}"`);
     this.name = 'SecretStoreError';
     this.operation = operation;
     this.key = key;
+    this.unavailable = unavailable;
   }
+}
+
+// What the keyring plugin says when its store could not start or reach the Secret Service. Read here, never shown.
+const UNAVAILABLE = /init(ialization)? failed|no storage access|secret ?service|dbus|org\.freedesktop/i;
+
+/** True when a plugin failure means the device has no secret store at all, not that one write failed. */
+export function isStoreUnavailable(error: unknown): boolean {
+  return UNAVAILABLE.test(error instanceof Error ? error.message : typeof error === 'string' ? error : '');
 }
 
 /** Blank or missing counts as no secret. */

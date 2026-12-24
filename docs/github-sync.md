@@ -72,7 +72,7 @@ A fine-grained personal access token for the one repository, with **Contents: Re
 (<https://github.com/settings/personal-access-tokens/new>). Classic tokens (`ghp_…`, which reach every repository the
 account owns) are refused. On connect, TallyLift checks the repository and branch exist and proves the token can write
 by creating an empty blob (`POST /git/blobs`; it needs Contents: write and isn't referenced by any commit), since the
-repo's `permissions` field describes the account, not the token. The token is kept in the secret store (Android Keystore, macOS Keychain; see [Secret storage](native/secret-storage.md)), never in the data folder. An older token in localStorage is moved there on first launch and removed. In the browser build (dev and tests only) the store is localStorage, which any script on the page's origin can read.
+repo's `permissions` field describes the account, not the token. The token is kept in the secret store (Android Keystore, macOS Keychain, Windows Credential Manager, Linux Secret Service; see [Secret storage](native/secret-storage.md)), never in the data folder. An older token in localStorage is moved there on first launch and removed. In the browser build (dev and tests only) the store is localStorage, which any script on the page's origin can read.
 
 On Android, a sync started when the app goes to the background may be suspended before the commit lands; it then
 runs again on the next start. Checked by step 4 of the device test in #16.

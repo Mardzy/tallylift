@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChatClientError, checkApiKey } from '../../../lib/agent/client';
 import { getApiKey, OPEN_COACH_EVENT, setReturnTo, toCoachState, useCoachStore } from '../../shared/coach';
-import { getSecretStore } from '../../shared/secrets';
+import { getSecretStore, SecretStoreError } from '../../shared/secrets';
 import { strings } from './strings';
 import { useKeyScreenState } from './useKeyScreenState';
 
@@ -123,6 +123,16 @@ describe('useKeyScreenState', () => {
     const { result } = await typeAndSubmit('sk-ant-good');
     await waitFor(() => expect(result.current.status).toBe('save_failed'));
     expect(result.current.error).toBe(strings.saveFailed);
+    expect(getApiKey()).toBeNull();
+    set.mockRestore();
+  });
+
+  it('says the computer has no secret service when the store is unavailable', async () => {
+    check.mockResolvedValue(undefined);
+    const set = vi.spyOn(getSecretStore(), 'set').mockRejectedValue(new SecretStoreError('set', 'anthropicKey', true));
+    const { result } = await typeAndSubmit('sk-ant-good');
+    await waitFor(() => expect(result.current.status).toBe('no_secret_service'));
+    expect(result.current.error).toBe(strings.noSecretService);
     expect(getApiKey()).toBeNull();
     set.mockRestore();
   });

@@ -5,7 +5,7 @@ Nine workflows and one shared setup step.
 | File | Runs | What |
 |---|---|---|
 | `workflows/check.yml` | every PR, every push to `main`, manual | All checks below, each its own job, in parallel |
-| `workflows/tauri.yml` | PRs and pushes to `main` that touch `src-tauri/`, `package.json` or the lockfile | `cargo check` of the Rust shell for Android (aarch64); not required, since it doesn't run on every PR |
+| `workflows/tauri.yml` | PRs and pushes to `main` that touch `src-tauri/`, `package.json` or the lockfile | `cargo check` of the Rust shell for Android (aarch64) and, in `cargo-check-windows` on `windows-latest`, for Windows (x86_64 MSVC); not required, since it doesn't run on every PR |
 | `workflows/release.yml` | a `v*.*.*` tag, manual (dry run) | Lint, typecheck and unit tests, then builds the signed APK and publishes the GitHub Release; a manual run uploads the APK as an artifact and publishes nothing ([docs/releasing.md](releasing.md#cutting-a-release)) |
 | `workflows/auto-revert.yml` | when a `check` run on a push to `main` fails | Re-runs the failed jobs once; if they fail again, `scripts/auto-revert.ts` decides whether to revert and opens a PR that reverts that commit (see [When main goes red](#when-main-goes-red)) |
 | `workflows/agent-guard.yml` | every PR (runs main's copy of the script) | The `agent-guard` check: fails a PR labelled `automation/agent-pr` that changes a file only a human may change; for other PRs, passes and lists those files ([docs/factory.md](factory.md)) |
@@ -176,9 +176,11 @@ binds admins too. It:
 stands in for all of them. Don't require a job such as `e2e (group-1)` or `visual (phone)` directly: a PR that doesn't need one
 never reports it, so GitHub would wait for it forever.
 
-**Not gated:** the Android `cargo-check` in `tauri.yml` is a separate workflow, so `ci` doesn't wait for it, and a PR can
+**Not gated:** the Android `cargo-check` and `cargo-check-windows` in `tauri.yml` are a separate workflow, so `ci` doesn't wait for them, and a PR can
 merge with it red. It runs only on PRs that touch `src-tauri/`, `package.json` or the lockfile: check it by hand on
-those before merging.
+those before merging. `cargo-check-windows` has to be green on main for a week before anyone requires it. Locally,
+`rustup target add x86_64-pc-windows-msvc` then `cd src-tauri && cargo check --locked --target x86_64-pc-windows-msvc` runs the
+same check on any OS (a stand-in `dist/index.html` must exist).
 
 The repository settings (Settings > General > Pull Requests) allow squash merging only, titled with the PR title and
 described by its body, and delete head branches automatically.
