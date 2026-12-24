@@ -25,5 +25,16 @@ export function Button({ className, ...props }: ButtonProps) {
   const classes = useButtonStyles({ iconOnly, className });
   // A primary button is the screen's one main action: the AI coach's floating button yields while it is under it.
   const marker = props.appearance === 'primary' ? { [PRIMARY_ACTION_ATTRIBUTE]: '' } : undefined;
-  return <FluentButton {...(props as FluentButtonProps)} {...marker} className={classes.root} />;
+  // An icon-only link has no text, and the accessibility tree then falls back to its href as the node's text: the
+  // route fragment ("new-0") or an encoded name ("Barbell%20Back%20Squat"). Put the label in as text too.
+  const linkLabel = iconOnly && props.as === 'a' ? props['aria-label'] : undefined;
+  const name = linkLabel === undefined ? undefined : <span className={classes.hiddenName}>{linkLabel}</span>;
+  return (
+    <FluentButton
+      {...(props as FluentButtonProps)}
+      {...marker}
+      className={classes.root}
+      {...(name && { children: name })}
+    />
+  );
 }
