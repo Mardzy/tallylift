@@ -827,6 +827,8 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     expect(page.url()).toBe(url);
     await pick.click();
     await expect(sheet(page, 'Pick a day')).toBeVisible();
+    // Escape goes to the focused element: wait until the sheet has taken focus, or the key can land on the page behind it.
+    await expect(sheet(page, 'Pick a day').and(page.locator(':focus-within'))).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(sheet(page, 'Pick a day')).toBeHidden();
     await pick.click();
