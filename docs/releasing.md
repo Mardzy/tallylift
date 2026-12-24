@@ -307,5 +307,7 @@ The `linux` job (runner `ubuntu-22.04`, the oldest GitHub offers, so the AppImag
 Install: `chmod +x TallyLift-<version>-x86_64.AppImage && ./TallyLift-<version>-x86_64.AppImage`, `sudo apt install ./TallyLift-<version>-amd64.deb`, or
 `sudo dnf install ./TallyLift-<version>-x86_64.rpm`. The system needs WebKitGTK 4.1 (the packages declare it; the AppImage needs it on the host).
 
+Both desktop jobs end with a launch check (`scripts/desktop-launch-check.sh`): the built Windows program, and the Linux AppImage under `xvfb-run`, must still be running after 15 seconds. It catches a crash at startup only; the hand-run list for the rest is [`docs/native/desktop-smoke.md`](native/desktop-smoke.md), and what has been checked so far is in [`docs/native/desktop-audit.md`](native/desktop-audit.md).
+
 > **Status: written but never run.** (The install steps for users are in [Install on Linux](install.md#install-on-linux).) Expect to fix small things on the first dry run (file names, rpm version with a `-beta.N` suffix).
 
