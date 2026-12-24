@@ -147,7 +147,7 @@ Do it once the way a user will (Obtainium or tapping the APK), and once with adb
 - [ ] The AI coach key is still set (no need to enter it again)
 - [ ] A **downgrade** is refused by Android (`INSTALL_FAILED_VERSION_DOWNGRADE`): that is correct
 
-### 12b. Update inside the app *(when it ships, [#526](https://github.com/Mardzy/tallylift/issues/526), [#527](https://github.com/Mardzy/tallylift/issues/527), [#529](https://github.com/Mardzy/tallylift/issues/529))*
+### 12b. Update inside the app ([#526](https://github.com/Mardzy/tallylift/issues/526), [#527](https://github.com/Mardzy/tallylift/issues/527), [#529](https://github.com/Mardzy/tallylift/issues/529))
 
 Use a fresh install of N from the release APK, with sync connected (section 9) and N+1 published as a release. Do not
 mix with Obtainium on this install (one-updater rule, [install guide](../install.md)).
@@ -157,9 +157,11 @@ mix with Obtainium on this install (one-updater rule, [install guide](../install
       (when it opens, after you save, when you come back online); a second sync within a day does not check again *(check with a network inspector or by the row's timestamp)*
 - [ ] More > Settings: switch off **Check for updates when syncing**. After the next sync no check is made, and the
       manual **More > About > Check for updates** still works. Switch it back on
-- [ ] More > About: **Update now** with "Install unknown apps" off shows the permission screen first; **Continue** opens
-      Android's setting for TallyLift. Switch it on and come back
+- [ ] More > About: **Update now** with "Install unknown apps" off says Android needs your permission and shows **Open settings**,
+      which opens Android's setting for TallyLift. Switch it on, come back and tap **Update now** again
 - [ ] **Update now** shows progress, then Android's **Update** prompt. Android's prompt is the only extra tap
+- [ ] With sync on and one unsynced change, tap **Update now** online: the change reaches GitHub before the install prompt
+      (at most 15 seconds' wait). With sync off, or offline, the update goes ahead and nothing is lost
 - [ ] Offline, **Update now** is refused and says what to do; nothing is changed
 - [ ] After the update the app opens on Train, the set from before is still there and the version is N+1
 - [ ] The change that was unsynced before the update still pushes on **Sync now**
