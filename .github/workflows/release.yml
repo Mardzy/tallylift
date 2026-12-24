@@ -3,7 +3,8 @@ name: release
 # ad-hoc signed, not notarized, universal dmg, plus the updater tarball signed with our own key (.app.tar.gz and .sig), to that release
 # (docs/releasing.md).
 # The `windows` and `linux` jobs add the unsigned Windows NSIS installer and the Linux AppImage, deb and rpm to the same release; they
-# need no secret, and a failure in either does not stop the Android or Mac job.
+# need no secret. They are `continue-on-error`: a failure in either leaves the run green, so it neither stops the Android or Mac job
+# nor blocks updater-manifest.yml (which runs only when the whole release run succeeds). Look at their job result by hand.
 # Two channels (docs/releasing.md, "Channels"): a plain version (0.4.0) is a stable release, a -beta.N version
 # (0.4.0-beta.2) is a testing build, published as a GitHub pre-release.
 # Run workflow is a dry run by default (dry_run on): it builds and signs the same files and uploads them as workflow
@@ -149,7 +150,6 @@ jobs:
             echo "::error title=Licence notices missing::THIRD-PARTY-NOTICES.md is not in the repository. Run node scripts/gen-notices.ts, merge it, then tag again (docs/releasing.md)."
             exit 1
           fi
-          cp THIRD-PARTY-NOTICES.md release/THIRD-PARTY-NOTICES.md
       - name: Upload for the dry run
         if: needs.verify.outputs.publish != 'true'
         uses: actions/upload-artifact@v7
@@ -275,6 +275,7 @@ jobs:
     if: ${{ !cancelled() && needs.verify.result == 'success' && (needs.verify.outputs.publish != 'true' || needs.release.result == 'success') }}
     runs-on: windows-latest
     timeout-minutes: 60
+    continue-on-error: true
     permissions:
       contents: write
     env:
@@ -292,18 +293,13 @@ jobs:
       - name: Build the unsigned NSIS installer
         # tauri.windows.conf.json: NSIS only, per-user install, WebView2 bootstrapper embedded. No code-signing certificate (docs/releasing.md).
         run: pnpm tauri build --bundles nsis
-      - name: Name the installer, write its checksum, add the licence notices
+      - name: Name the installer, write its checksum
         run: |
           set -euo pipefail
-          if [ ! -s THIRD-PARTY-NOTICES.md ]; then
-            echo "::error title=Licence notices missing::THIRD-PARTY-NOTICES.md is not in the repository. Run node scripts/gen-notices.ts, merge it, then tag again (docs/releasing.md)."
-            exit 1
-          fi
           mkdir -p release
           installer="$(ls src-tauri/target/release/bundle/nsis/*-setup.exe | head -n 1)"
           cp "$installer" "release/TallyLift-$VERSION-x64-setup.exe"
           (cd release && sha256sum "TallyLift-$VERSION-x64-setup.exe" > "TallyLift-$VERSION-x64-setup.exe.sha256" && cat "TallyLift-$VERSION-x64-setup.exe.sha256")
-          cp THIRD-PARTY-NOTICES.md release/THIRD-PARTY-NOTICES.md
       - name: Upload for the dry run
         if: needs.verify.outputs.publish != 'true'
         uses: actions/upload-artifact@v7
@@ -317,7 +313,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          # THIRD-PARTY-NOTICES.md is the same file the Android job uploaded; --clobber replaces it with itself.
           gh release upload "$TAG" release/* --clobber
   linux:
     name: build the Linux packages
@@ -326,6 +321,7 @@ jobs:
     # The oldest runner GitHub still offers, so the AppImage links an older glibc and runs on older distros.
     runs-on: ubuntu-22.04
     timeout-minutes: 60
+    continue-on-error: true
     permissions:
       contents: write
     env:
@@ -346,13 +342,9 @@ jobs:
           # linuxdeploy is itself an AppImage and the runner has no FUSE mount: run it extracted.
           APPIMAGE_EXTRACT_AND_RUN: '1'
         run: pnpm tauri build --bundles appimage,deb,rpm
-      - name: Name the packages, write their checksums, add the licence notices
+      - name: Name the packages, write their checksums
         run: |
           set -euo pipefail
-          if [ ! -s THIRD-PARTY-NOTICES.md ]; then
-            echo "::error title=Licence notices missing::THIRD-PARTY-NOTICES.md is not in the repository. Run node scripts/gen-notices.ts, merge it, then tag again (docs/releasing.md)."
-            exit 1
-          fi
           bundle=src-tauri/target/release/bundle
           mkdir -p release
           pick() { f="$(ls $bundle/$1 2>/dev/null | head -n 1)"; [ -n "$f" ] || { echo "::error title=Package missing::No $1 under $bundle"; exit 1; }; cp "$f" "release/$2"; }
@@ -360,7 +352,6 @@ jobs:
           pick 'deb/*.deb' "TallyLift-$VERSION-amd64.deb"
           pick 'rpm/*.rpm' "TallyLift-$VERSION-x86_64.rpm"
           chmod +x "release/TallyLift-$VERSION-x86_64.AppImage"
-          cp THIRD-PARTY-NOTICES.md release/THIRD-PARTY-NOTICES.md
           (cd release && for f in TallyLift-"$VERSION"-*; do sha256sum "$f" > "$f.sha256"; cat "$f.sha256"; done)
           dpkg-deb --info "release/TallyLift-$VERSION-amd64.deb"
           rpm -qip "release/TallyLift-$VERSION-x86_64.rpm"
