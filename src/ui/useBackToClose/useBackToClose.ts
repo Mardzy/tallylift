@@ -124,10 +124,11 @@ function reconcile() {
  */
 export function leaveOverlay(go: () => void) {
   if (undoing) {
-    afterUndo.push(go);
+    // Looked at again once the undo landed: layers may still be held then, or have been pushed since.
+    afterUndo.push(() => leaveOverlay(go));
     return;
   }
-  if (depth === 0 || stack.length === 0 || !onOurEntry()) {
+  if (depth === 0 || !onOurEntry()) {
     go();
     return;
   }

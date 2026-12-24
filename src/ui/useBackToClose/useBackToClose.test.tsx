@@ -231,6 +231,35 @@ describe('useBackToClose', () => {
       await layersAre(0);
     });
 
+    it('leaves no layer behind when it is asked during the undo of another: the move waits and looks again', async () => {
+      location.hash = '#/a';
+      const spy = slowGo();
+      function Both({ dialog }: { dialog: boolean }) {
+        useBackToClose(true, vi.fn(), 1);
+        useBackToClose(dialog, vi.fn());
+        return null;
+      }
+      const { rerender, unmount } = render(<Both dialog />);
+      await layersAre(2);
+      rerender(<Both dialog={false} />);
+      await waitFor(() => expect(spy).toHaveBeenCalledTimes(1));
+      let heldWhenMoving = -1;
+      leaveOverlay(() => {
+        heldWhenMoving = layers();
+        location.hash = '#/b';
+      });
+      expect(location.hash).toBe('#/a');
+      await waitFor(() => expect(location.hash).toBe('#/b'));
+      // The step's layer was given up too before the move, not carried to the new page.
+      expect(heldWhenMoving).toBe(0);
+      await layersAre(0);
+      unmount();
+      await act(async () => history.back());
+      await waitFor(() => expect(location.hash).toBe('#/a'));
+      // Back from the new page is the old page itself, not the step's layer left behind.
+      expect(layers()).toBe(0);
+    });
+
     it('removes the layer of an overlay that closes during the undo of another', async () => {
       const spy = slowGo();
       const { rerender } = render(
