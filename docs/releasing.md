@@ -159,7 +159,7 @@ updater tarball `TallyLift-<version>-universal.app.tar.gz` plus its `.sig` (sign
 it adds them to the release the Android job made (so it starts only after that job succeeds). A dry run builds it on its
 own and uploads it as the artifact `TallyLift-<version>-mac-dry-run`, kept 1 day, and publishes nothing.
 
-> **Status: written but never run.** Expect to fix small things on the first dry run. The job needs no Apple secrets; it
+> **Status: written but never run.** (The install steps for users are in [Install on Linux](install.md#install-on-linux).) Expect to fix small things on the first dry run. The job needs no Apple secrets; it
 > stops at once when `TAURI_SIGNING_PRIVATE_KEY` is missing.
 
 **What users see.** An ad-hoc signature lets the app run on Apple silicon, but macOS Gatekeeper still blocks a downloaded
@@ -276,10 +276,26 @@ is easy to miss: check the run's job list after each tag, and re-run only the fa
 - **Per user.** `installMode` is `currentUser`: no administrator prompt, installs under the user's AppData.
 - **WebView2.** `webviewInstallMode` is `embedBootstrapper`: Windows 11 and current Windows 10 already have WebView2, and when it is missing the
   installer runs Microsoft's 1.8 MB bootstrapper, which needs internet once. The fully offline option (`offlineInstaller`) adds about 130 MB, so it was not chosen.
-- **No code signing.** SmartScreen shows "Windows protected your PC" on first run: choose **More info > Run anyway**. Check the download with
+- **No code signing.** (Why, and the options for later: [Code signing on Windows](#code-signing-on-windows).) SmartScreen shows "Windows protected your PC" on first run: choose **More info > Run anyway**. Check the download with
   `certutil -hashfile TallyLift-<version>-x64-setup.exe SHA256` against the `.sha256` file.
 - The window has a minimum size of 360x560 (`tauri.conf.json`), so it stays usable when resized on a desktop.
 - Arm64 Windows and an MSI are out of scope.
+
+### Code signing on Windows
+
+The installer is unsigned because a certificate costs money every year and this is a free project. Users see SmartScreen's
+"Windows protected your PC" and "Unknown publisher" (the user-facing steps are in [Install on Windows](install.md#install-on-windows)).
+These are the ways to change that later. **None is chosen**; this list only records them:
+
+- **SignPath Foundation**: free code signing for open-source projects, but you have to apply and be accepted, and signing
+  then runs through their service from the release workflow.
+- **Azure Trusted Signing**: a paid Microsoft service with a monthly fee.
+- **A normal certificate** from a certificate authority: paid every year. OV certificates still show SmartScreen warnings
+  at first until the app builds a reputation; EV certificates are the most expensive and are treated better.
+- **A package manager** (winget or Scoop): a manifest pointing at the release installer. Installing through them avoids the
+  browser download prompt. Planned as a follow-up, not built; winget's own review and Scoop's bucket rules would apply.
+
+Check each option's current price and rules before relying on this list; they change.
 
 ## The Linux packages
 
@@ -291,7 +307,7 @@ The `linux` job (runner `ubuntu-22.04`, the oldest GitHub offers, so the AppImag
 Install: `chmod +x TallyLift-<version>-x86_64.AppImage && ./TallyLift-<version>-x86_64.AppImage`, `sudo apt install ./TallyLift-<version>-amd64.deb`, or
 `sudo dnf install ./TallyLift-<version>-x86_64.rpm`. The system needs WebKitGTK 4.1 (the packages declare it; the AppImage needs it on the host).
 
-> **Status: written but never run.** Expect to fix small things on the first dry run (file names, rpm version with a `-beta.N` suffix).
+> **Status: written but never run.** (The install steps for users are in [Install on Linux](install.md#install-on-linux).) Expect to fix small things on the first dry run (file names, rpm version with a `-beta.N` suffix).
 
 Neither desktop build has a secret store yet (the keyring is compiled for Android and macOS only), so the AI coach key and the GitHub token
 cannot be saved on Windows or Linux until that is added.

@@ -85,6 +85,8 @@ The AI coach is separate from the coach plugin that writes your program and week
 
 ## 6. Keep a copy: GitHub sync and backup
 
+*On Windows and Linux* (see [the install guide](install.md#install-on-windows)): your files are in the app's own folder, `app.tallylift`, or in the folder you chose on the first screen. The window can be resized down to 360 by 560. Windows and Linux have no secret store yet, so GitHub sync and the AI coach cannot be connected there; Export still works.
+
 Your files are plain markdown, stored in the app's private space on the phone. **Uninstalling the app deletes them**, so
 set up a copy early.
 
