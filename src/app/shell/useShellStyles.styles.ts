@@ -1,5 +1,5 @@
 import { makeResetStyles, makeStaticStyles, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
-import { bottomBarHeight, contentMaxWidth, railWidth, tapTarget } from '../../ui';
+import { bottomBarSpace, contentMaxWidth, railWidth, tapTarget } from '../../ui';
 
 export const shellClassNames = { root: 'tl-Shell', content: 'tl-Shell__content' };
 
@@ -26,7 +26,7 @@ const useContentBaseClassName = makeResetStyles({
 const useStyles = makeStyles({
   mirrored: { flexDirection: 'row-reverse' },
   // Under 600 px the bar is fixed along the bottom, so the content stops above it.
-  withBar: { paddingBottom: `calc(${bottomBarHeight} + env(safe-area-inset-bottom))` },
+  withBar: { paddingBottom: bottomBarSpace },
   // The AI coach's button sits over the bottom of the screens: the last row scrolls clear of it (the button and a gap each side).
   lane: {
     paddingBottom: `calc(${tapTarget} + ${tokens.spacingVerticalXXL} + ${tokens.spacingVerticalXXL} + env(safe-area-inset-bottom))`,
@@ -35,7 +35,7 @@ const useStyles = makeStyles({
   railGap: { paddingInlineStart: railWidth },
   railGapMirrored: { paddingInlineEnd: railWidth },
   laneWithBar: {
-    paddingBottom: `calc(${bottomBarHeight} + env(safe-area-inset-bottom) + ${tapTarget} + ${tokens.spacingVerticalL} + ${tokens.spacingVerticalL})`,
+    paddingBottom: `calc(${bottomBarSpace} + ${tapTarget} + ${tokens.spacingVerticalL} + ${tokens.spacingVerticalL})`,
   },
   // From 600 px one column, centred.
   column: { maxWidth: contentMaxWidth, marginInline: 'auto', width: '100%' },

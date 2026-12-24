@@ -1,5 +1,5 @@
 import { makeResetStyles, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
-import { bottomBarHeight, floatingButtonLayer } from '../../ui';
+import { bottomBarSpace, floatingButtonLayer } from '../../ui';
 
 export const floatingButtonClassNames = { root: 'tl-FloatingButton' };
 
@@ -24,7 +24,7 @@ const useStyles = makeStyles({
   right: { right: tokens.spacingHorizontalXXL },
   left: { left: tokens.spacingHorizontalXXL },
   // Under 600 px: above the bottom bar, 16 px from the edge.
-  bar: { bottom: `calc(${bottomBarHeight} + env(safe-area-inset-bottom) + ${tokens.spacingVerticalL})` },
+  bar: { bottom: `calc(${bottomBarSpace} + ${tokens.spacingVerticalL})` },
   barRight: { right: tokens.spacingHorizontalL },
   barLeft: { left: tokens.spacingHorizontalL },
   // While yielded the button is also out of the tab order and not announced (see FloatingButton), and cannot be tapped.

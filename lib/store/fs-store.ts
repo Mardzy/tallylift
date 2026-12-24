@@ -68,7 +68,7 @@ export interface WritableStore extends TrainingStore {
   removeActivity(athlete: string, date: string, index: number): Promise<{ text: string; removed: string }>;
   /** Create a planned day's log unless that day already has one. Returns whether it was created. */
   createDay(athlete: string, date: string, text: string): Promise<boolean>;
-  /** Plan a session on a date: writes the day (`status: planned`, `## Plan`) unless that date already has a day. Returns whether it was written. */
+  /** Plan a session on a date: writes the day (`status: planned`, `## Plan`) unless that date already has a day. A day with only activities takes the plan and keeps them. Returns whether it was written. */
   planSession(athlete: string, date: string, text: string): Promise<boolean>;
   /**
    * Move a planned day to another date. Refused (nothing written) when `from` has no plan, has sets, cardio or notes (they belong to that date), or `to` has a day.
@@ -283,7 +283,13 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
       if (!DATE.test(date)) throw new Error(`bad date "${date}"`);
       const path = `${logDir(athlete)}/${date}.md`;
       return serial(path, async () => {
-        if (await fs.exists(path)) return false;
+        if (await fs.exists(path)) {
+          // A day with only activities takes the plan, keeping them (as Train's planNext does).
+          const over = planOverCardio(await fs.readText(path), text);
+          if (over === null) return false;
+          await write(path, over);
+          return true;
+        }
         await fs.mkdirp(logDir(athlete));
         await write(path, text);
         return true;

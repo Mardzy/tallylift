@@ -8,6 +8,13 @@ export const buttonHeight = '48px';
 /** The AI coach composer's corner: half a one-row pill (a 48 px button, 4 px padding and 1 px border each side). */
 export const composerRadius = '29px';
 export const bottomBarHeight = '56px';
+/** The CSS variable the bottom bar writes its real height to (its inset included), see `useBarHeight` in the shell. */
+export const barHeightVar = '--tl-bar-height';
+/**
+ * Room the bottom bar takes, for whatever sits above it: the bar's measured height, since a larger system font makes it
+ * taller than `bottomBarHeight`. Until it is measured: that height and the bottom inset.
+ */
+export const bottomBarSpace = `var(${barHeightVar}, calc(${bottomBarHeight} + env(safe-area-inset-bottom)))`;
 /**
  * How far the toast sits below its default top edge (16 px): a title bar is at least 64 px tall (a 48 px tap target and 8 px
  * above and below), so the toast starts under it with a gap. The status bar's inset is added in CSS (`useToasterStyles`).
