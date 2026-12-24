@@ -29,7 +29,7 @@ describe('SlotFormScreen', () => {
   it('is titled Add exercise, with Back and Cancel going to the session', async () => {
     show('new-0');
     expect(screen.getByRole('heading', { level: 1, name: 'Add exercise' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('#/splits/Pull%20A');
+    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('data-href')).toBe('#/splits/Pull%20A');
     expect((await screen.findByRole('link', { name: 'Cancel' })).getAttribute('href')).toBe('#/splits/Pull%20A');
   });
 

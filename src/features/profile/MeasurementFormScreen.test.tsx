@@ -40,7 +40,7 @@ describe('MeasurementFormScreen', () => {
   it('is titled Add measurements, with Back, Cancel, the note, ten fields and Add entry', async () => {
     show(null);
     expect(screen.getByRole('heading', { level: 1, name: 'Add measurements' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('#/profile');
+    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('data-href')).toBe('#/profile');
     expect((await screen.findByRole('link', { name: 'Cancel' })).getAttribute('href')).toBe('#/profile');
     expect(screen.getByText('All fields are optional. Enter only what you measured.')).toBeTruthy();
     expect(screen.getAllByRole('textbox')).toHaveLength(11);

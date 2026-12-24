@@ -50,7 +50,7 @@ describe('SyncScreen', () => {
   it('is titled GitHub sync, with Back to More, the repository and the status', () => {
     show();
     expect(screen.getByRole('heading', { level: 1, name: 'GitHub sync' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('#/more');
+    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('data-href')).toBe('#/more');
     const status = screen.getByRole('status', { name: 'Sync status' });
     expect(status.textContent).toContain('me/training · main');
     expect(status.textContent).toContain('Everything is synced.');

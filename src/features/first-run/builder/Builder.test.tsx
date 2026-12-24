@@ -43,7 +43,7 @@ describe('Builder', () => {
       </QueryClientProvider>,
     );
     const up = screen.getByRole('link', { name: 'Back to Splits' });
-    expect(up.getAttribute('href')).toBe('#/splits');
+    expect(up.getAttribute('data-href')).toBe('#/splits');
     expect(up.closest('main')).not.toBeNull();
   });
 

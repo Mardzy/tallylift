@@ -28,8 +28,8 @@ describe('LibraryScreen', () => {
   it('is titled Exercises with Back, an add link and a search box', async () => {
     renderScreen();
     expect(screen.getByRole('heading', { level: 1, name: 'Exercises' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('#/more');
-    expect(screen.getByRole('link', { name: 'Add exercise' }).getAttribute('href')).toBe('#/exercises/new');
+    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('data-href')).toBe('#/more');
+    expect(screen.getByRole('link', { name: 'Add exercise' }).getAttribute('data-href')).toBe('#/exercises/new');
     expect(screen.getByRole('searchbox', { name: 'Search exercises' })).toBeTruthy();
     await waitFor(() => expect(screen.getByRole('status').textContent).toMatch(/^\d+ of \d+ exercises$/));
   });

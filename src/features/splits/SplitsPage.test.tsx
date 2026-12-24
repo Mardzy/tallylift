@@ -39,7 +39,7 @@ describe('SplitsPage', () => {
     show('Pull A');
     expect(await screen.findByRole('heading', { level: 1, name: 'Pull A' })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Splits' })).toBeNull();
-    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('#/splits');
+    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('data-href')).toBe('#/splits');
   });
 
   it('at 1280 px shows the sessions and the picked session side by side, in one main, with no Back on the session', async () => {
@@ -50,7 +50,7 @@ describe('SplitsPage', () => {
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1); // one h1 per page
     expect(screen.getAllByRole('main')).toHaveLength(1);
     expect(screen.getAllByRole('link', { name: 'Back' })).toHaveLength(1); // the list's Back to More
-    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('#/more');
+    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('data-href')).toBe('#/more');
   });
 
   it('at 1280 px asks for a session when none is picked', async () => {

@@ -12,7 +12,7 @@ describe('CoachPage', () => {
       </CoachPage>,
     );
     expect(screen.getByRole('heading', { level: 1, name: 'AI coach' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('#/more');
+    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('data-href')).toBe('#/more');
     expect(screen.getByText('Body')).toBeTruthy();
   });
 

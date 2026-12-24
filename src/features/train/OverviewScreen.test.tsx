@@ -37,6 +37,6 @@ describe('OverviewScreen', () => {
     expect(screen.getByText('Cable Curl')).toBeTruthy();
     expect(screen.getByText('0/3')).toBeTruthy();
     expect(screen.getByText('Top set, max effort, 6–10 clean full-range reps.')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Back to Train' }).getAttribute('href')).toBe('#/today');
+    expect(screen.getByRole('link', { name: 'Back to Train' }).getAttribute('data-href')).toBe('#/today');
   });
 });

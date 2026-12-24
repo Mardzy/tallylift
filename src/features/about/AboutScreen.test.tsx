@@ -19,7 +19,7 @@ describe('AboutScreen', () => {
   it('has Back to its parent when it is given one', () => {
     render(<AboutScreen back="#/more" />);
     expect(screen.getByRole('heading', { level: 1, name: 'About' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('#/more');
+    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('data-href')).toBe('#/more');
   });
 
   it('has no Back when the shell shows none', () => {

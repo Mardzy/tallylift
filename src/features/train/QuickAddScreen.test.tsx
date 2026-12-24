@@ -29,7 +29,7 @@ describe('QuickAddScreen', () => {
   it('is titled Quick add, with Back, Cancel and Save set off until the set is typed', async () => {
     show('#/more');
     expect(screen.getByRole('heading', { level: 1, name: 'Quick add' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('#/more');
+    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('data-href')).toBe('#/more');
     expect((await screen.findByRole('link', { name: 'Cancel' })).getAttribute('href')).toBe('#/more');
     expect((screen.getByRole('button', { name: 'Save set' }) as HTMLButtonElement).disabled).toBe(true);
   });

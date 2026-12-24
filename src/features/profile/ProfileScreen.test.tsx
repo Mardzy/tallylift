@@ -43,8 +43,8 @@ describe('ProfileScreen', () => {
   it('is titled Profile, with Edit and a Back to More', async () => {
     show();
     expect(screen.getByRole('heading', { level: 1, name: 'Profile' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Edit profile' }).getAttribute('href')).toBe('#/profile/edit');
-    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('#/more');
+    expect(screen.getByRole('link', { name: 'Edit profile' }).getAttribute('data-href')).toBe('#/profile/edit');
+    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('data-href')).toBe('#/more');
     await screen.findByRole('region', { name: 'About you' });
   });
 
@@ -63,7 +63,7 @@ describe('ProfileScreen', () => {
     const weight = screen.getByRole('region', { name: 'Bodyweight' });
     expect(weight.textContent).toContain("Dec. 8 '26");
     expect(weight.textContent).toContain('79.5 kg');
-    expect(within(weight).getByRole('link', { name: "Edit Dec. 8 '26" }).getAttribute('href')).toBe(
+    expect(within(weight).getByRole('link', { name: "Edit Dec. 8 '26" }).getAttribute('data-href')).toBe(
       '#/profile/weight/2026-12-08',
     );
   });

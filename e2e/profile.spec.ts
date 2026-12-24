@@ -294,7 +294,7 @@ test.describe('Profile, settings and units', { tag: '@profile' }, () => {
 
     test('empty sections offer Add, and every button and row is at least 48 px tall', async ({ page }) => {
       await expect(page.getByRole('heading', { level: 1, name: 'Profile' })).toBeVisible();
-      await expect(page.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '#/more');
+      await expect(page.getByRole('link', { name: 'Back' })).toHaveAttribute('data-href', '#/more');
       const weight = page.getByRole('region', { name: 'Bodyweight' });
       await expect(weight).toContainText('No entries yet.');
       await page.getByRole('link', { name: 'Add bodyweight' }).click();
@@ -344,7 +344,7 @@ test.describe('Profile, settings and units', { tag: '@profile' }, () => {
         await page.getByRole('link', { name: 'Cancel' }).click();
         await expect(page.getByRole('heading', { level: 1, name: 'Profile' })).toBeVisible();
         await page.goto('/#/profile/edit');
-        await expect(page.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '#/profile');
+        await expect(page.getByRole('link', { name: 'Back' })).toHaveAttribute('data-href', '#/profile');
       });
     }
 
@@ -412,7 +412,7 @@ test.describe('Profile, settings and units', { tag: '@profile' }, () => {
         await page.getByRole('link', { name: 'Cancel' }).click();
         await expect(page.getByRole('heading', { level: 1, name: 'Profile' })).toBeVisible();
         await page.goto('/#/profile/weight/new');
-        await expect(page.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '#/profile');
+        await expect(page.getByRole('link', { name: 'Back' })).toHaveAttribute('data-href', '#/profile');
       });
     }
 
@@ -474,7 +474,7 @@ test.describe('Profile, settings and units', { tag: '@profile' }, () => {
         await page.getByRole('link', { name: 'Cancel' }).click();
         await expect(page.getByRole('heading', { level: 1, name: 'Profile' })).toBeVisible();
         await page.goto('/#/profile/measurements/new');
-        await expect(page.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '#/profile');
+        await expect(page.getByRole('link', { name: 'Back' })).toHaveAttribute('data-href', '#/profile');
       });
     }
 

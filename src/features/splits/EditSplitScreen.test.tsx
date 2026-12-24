@@ -29,7 +29,7 @@ describe('EditSplitScreen', () => {
   it('is titled Edit split, with Back and Cancel going up to Splits', async () => {
     show();
     expect(screen.getByRole('heading', { level: 1, name: 'Edit split' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('#/splits');
+    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('data-href')).toBe('#/splits');
     expect((await screen.findByRole('link', { name: 'Cancel' })).getAttribute('href')).toBe('#/splits');
   });
 

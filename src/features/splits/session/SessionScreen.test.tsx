@@ -42,8 +42,8 @@ describe('SessionScreen', () => {
   it('is titled by the session, with Back to Splits and an Add exercise action', async () => {
     show();
     await screen.findByRole('heading', { level: 1, name: 'Pull A' });
-    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('#/splits');
-    expect(screen.getByRole('link', { name: 'Add exercise' }).getAttribute('href')).toBe(
+    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('data-href')).toBe('#/splits');
+    expect(screen.getByRole('link', { name: 'Add exercise' }).getAttribute('data-href')).toBe(
       '#/splits/Pull%20A/slot/new-0',
     );
   });
@@ -52,7 +52,7 @@ describe('SessionScreen', () => {
     show();
     const row = (await screen.findByText('Cable Curl')).closest('li')!;
     expect(row.textContent).toContain('2 x 8-10 · RPE 10 · per side');
-    expect(within(row).getByRole('link', { name: 'Edit Cable Curl' }).getAttribute('href')).toBe(
+    expect(within(row).getByRole('link', { name: 'Edit Cable Curl' }).getAttribute('data-href')).toBe(
       '#/splits/Pull%20A/slot/0-0',
     );
     expect(within(row).getByRole('button', { name: 'Move Cable Curl up' }).getAttribute('aria-disabled')).toBe('true');

@@ -29,8 +29,8 @@ describe('SplitsScreen', () => {
   it('is titled Splits, with Add session and a Back to More', async () => {
     show();
     expect(screen.getByRole('heading', { level: 1, name: 'Splits' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Add session' }).getAttribute('href')).toBe('#/splits/new');
-    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('#/more');
+    expect(screen.getByRole('link', { name: 'Add session' }).getAttribute('data-href')).toBe('#/splits/new');
+    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('data-href')).toBe('#/more');
     await screen.findByRole('region', { name: 'Split' });
   });
 

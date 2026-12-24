@@ -37,7 +37,7 @@ describe('WeightFormScreen', () => {
   it('is titled Add bodyweight, with Back to Profile, Cancel and Add entry', async () => {
     show(null);
     expect(screen.getByRole('heading', { level: 1, name: 'Add bodyweight' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('#/profile');
+    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('data-href')).toBe('#/profile');
     expect((await screen.findByRole('link', { name: 'Cancel' })).getAttribute('href')).toBe('#/profile');
     expect(screen.getByRole('button', { name: 'Add entry' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Pick date' })).toBeTruthy();

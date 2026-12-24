@@ -48,10 +48,29 @@ describe('Button', () => {
     expect(link.className).toContain('extra');
   });
 
-  it('gives an icon-only link text of its own, so the accessibility tree does not read its href', () => {
+  it('draws an icon-only link as a button with role link and no href, so the accessibility tree reads no URL', () => {
     wrap(<Button as="a" href="#/exercises/Barbell%20Back%20Squat/edit" aria-label="Back" icon={<svg />} />);
     const link = screen.getByRole('link', { name: 'Back' });
-    expect(link.textContent).toBe('Back');
+    expect(link.tagName).toBe('BUTTON');
+    expect(link.hasAttribute('href')).toBe(false);
+    expect(link.textContent).toBe('');
+    expect(link.getAttribute('data-href')).toBe('#/exercises/Barbell%20Back%20Squat/edit');
+  });
+
+  it('goes to the route when an icon-only link is pressed, unless its own onClick prevents it', () => {
+    window.location.hash = '#/start';
+    const onClick = vi.fn((event: React.MouseEvent) => event.preventDefault());
+    wrap(
+      <>
+        <Button as="a" href="#/more" aria-label="Back" icon={<svg />} />
+        <Button as="a" href="#/blocked" aria-label="Blocked" icon={<svg />} onClick={onClick} />
+      </>,
+    );
+    fireEvent.click(screen.getByRole('link', { name: 'Blocked' }));
+    expect(onClick).toHaveBeenCalledOnce();
+    expect(window.location.hash).toBe('#/start');
+    fireEvent.click(screen.getByRole('link', { name: 'Back' }));
+    expect(window.location.hash).toBe('#/more');
   });
 
   it('leaves the text of a link with a label alone', () => {
