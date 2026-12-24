@@ -28,7 +28,7 @@ the **Branch** box later.
 
 ## 2. Create a fine-grained token
 
-The token is the password TallyLift uses for this one repository. Make it as narrow as GitHub allows.
+The token is the password TallyLift uses to read and write your repository. TallyLift needs a fine-grained token that can reach the repository and has **Contents: Read and write**. Limiting it to that one repository is recommended, not required. GitHub's own steps are in [Creating a fine-grained personal access token](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#creating-a-fine-grained-personal-access-token).
 
 1. On github.com, click your profile picture, then **Settings**.
 2. In the left sidebar, click **Developer settings**, then **Personal access tokens**, then **Fine-grained tokens**.
@@ -40,8 +40,9 @@ The token is the password TallyLift uses for this one repository. Make it as nar
    [When the token expires](#when-the-token-expires)). A token that never expires is a standing risk if the phone is
    ever lost.
 6. **Resource owner:** your own account (where you made the repository).
-7. **Repository access:** choose **Only select repositories**, then pick your repository in the **Selected
-   repositories** list. Don't choose **All repositories**.
+7. **Repository access:** recommended: **Only select repositories**, then pick your repository in the **Selected
+   repositories** list, so a lost token can't reach anything else. **All repositories** also works with TallyLift, but
+   then the token can change every repository you own. (TallyLift only touches the one you enter in step 3.)
 8. Under **Permissions**, open **Repository permissions** and set **Contents** to **Read and write**. Leave every other
    permission at **No access**. GitHub shows **Metadata: Read-only**; leave it as it is.
 9. Click **Generate token**, then copy the token. It starts with `github_pat_` and GitHub shows it only once. Keep the

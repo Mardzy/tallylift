@@ -68,8 +68,8 @@ the two, the write is based on the older text and GitHub's newer change to that 
 stays in the repo's history. The data silo's re-read before write (PR #17) keeps that window to one read.
 ## Token
 
-A fine-grained personal access token for the one repository, with **Contents: Read and write**
-(<https://github.com/settings/personal-access-tokens/new>). Classic tokens (`ghp_…`, which reach every repository the
+A fine-grained personal access token that can reach the repository, with **Contents: Read and write**
+(<https://github.com/settings/personal-access-tokens/new>; GitHub's [guide](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#creating-a-fine-grained-personal-access-token)). Limiting it to that one repository is recommended; "All repositories" works too. Classic tokens (`ghp_…`, which reach every repository the
 account owns) are refused. On connect, TallyLift checks the repository and branch exist and proves the token can write
 by creating an empty blob (`POST /git/blobs`; it needs Contents: write and isn't referenced by any commit), since the
 repo's `permissions` field describes the account, not the token. The token is kept in the secret store (Android Keystore, macOS Keychain, Windows Credential Manager, Linux Secret Service; see [Secret storage](native/secret-storage.md)), never in the data folder. An older token in localStorage is moved there on first launch and removed. In the browser build (dev and tests only) the store is localStorage, which any script on the page's origin can read.
