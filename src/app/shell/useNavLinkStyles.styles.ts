@@ -11,7 +11,6 @@ const useStyles = makeStyles({
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: tapTarget,
-    paddingBlock: tokens.spacingVerticalXS,
     color: tokens.colorNeutralForeground2,
     fontWeight: tokens.fontWeightSemibold,
     textDecorationLine: 'none',
@@ -28,6 +27,8 @@ const useStyles = makeStyles({
   // The bar and the rail: the icon over its label. The bar's tabs share its width.
   stacked: { flexDirection: 'column', rowGap: tokens.spacingVerticalXXS, fontSize: tokens.fontSizeBase200 },
   bar: {
+    // Fluent's Link resets padding in an atomic class, so the doubled class makes this win by specificity.
+    '&.tl-NavLink': { paddingBlock: tokens.spacingVerticalXS },
     flexGrow: '1',
     flexBasis: '0',
     borderTopWidth: tokens.strokeWidthThicker,
