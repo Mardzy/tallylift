@@ -52,7 +52,7 @@ the silo, and whoever triages adds the matching `area/*` label.
 
 ### Agent-ready
 
-Only Paul, or the project chat when Paul asks for it in the project, writes an `status/ready` issue or adds the label.
+Only Paul, or the project chat when Paul asks for it in the project, writes a `status/ready` issue or adds the label.
 The minimum the body needs (Goal, Scope, Acceptance criteria, How to verify, Decisions, Depends on) is in
 [.claude/loop/README.md](.claude/loop/README.md#writing-an-issue). An issue gets the label only when all of these hold.
 If one doesn't, fix the issue or label it `status/blocked`.
@@ -69,7 +69,7 @@ Epics are never `status/ready`; their task issues are.
 
 ### Agent loop
 
-When Paul says "start N", an `status/ready` issue is picked up by Claude threads in Paul's Claude project (nothing starts
+When Paul says "start N", a `status/ready` issue is picked up by Claude threads in Paul's Claude project (nothing starts
 on the label alone): an author thread claims it (label `status/in-progress`), opens a PR labelled `agent` and drives CI to
 green; a separate, read-only reviewer thread reviews it against the acceptance criteria and the Code rules, and the
 project chat publishes that review and labels the PR `review/approved` or `review/changes-needed`. A `pass` merges it. An issue that

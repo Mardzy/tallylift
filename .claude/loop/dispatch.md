@@ -105,7 +105,7 @@ Paul decided (2026-12-18) that a `pass` merges the PR without him. GitHub's auto
   PR" and mentions the label, whatever P's labels are, so ignore that wording. The reviewer's return must list no
   protected files either. If either finds any, tell Paul it's reviewed and his to merge.
 - **Not held.** P isn't a draft, has no `do-not-merge/hold` or `status/abandoned` label, has no comment, review or review comment
-  from anyone with a line that reads `do-not-merge/hold` or starts with `hold:` or `/hold` (case ignored), and Paul hasn't asked in the project to hold it. A stop is honoured whoever
+  from anyone with a line that reads `hold` or `do-not-merge/hold`, or starts with `hold:` or `/hold` (case ignored), and Paul hasn't asked in the project to hold it. A stop is honoured whoever
   wrote it; only Paul, in the project, lifts it.
 
 Then squash-merge with `PUT pulls/P/merge`, `merge_method=squash` and `sha` = the head you checked (GitHub refuses if
@@ -120,7 +120,7 @@ the merge.
 
 ## Recover an abandoned claim
 
-When "start N" hits an `status/in-progress` issue, or Paul asks for status:
+When "start N" hits a `status/in-progress` issue, or Paul asks for status:
 
 1. Find the owning thread from the winning claim comment (README, Marker comments) and read its state, the issue's
    open PR (if any) and their latest activity.
