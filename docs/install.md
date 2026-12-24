@@ -93,28 +93,34 @@ top of More if there is a newer version (tap it to open the release page). It ch
 timer of its own. Turn it off in **More > Settings > Check for updates when syncing**. When you disconnect sync, the
 Update available row goes away; Check for updates in About still works, and a newer release it finds shows the row too.
 
-## Update inside the app (planned, not in the app yet)
+## Update inside the app
 
-> **Not available yet.** This section describes the in-app update from
-> [#524](https://github.com/Mardzy/tallylift/issues/524). Until it ships ([#526](https://github.com/Mardzy/tallylift/issues/526),
-> [#527](https://github.com/Mardzy/tallylift/issues/527)), update by hand or with Obtainium. Remove this note when it does.
+On Android, **More > About > Check for updates** finds a newer release, and **Update now** installs it without leaving
+the app.
 
-- **Update now.** In **More > About**, tap **Update now**. TallyLift downloads `TallyLift-<version>.apk` from the
-  project's GitHub release (a github.com address), checks that it is the same app, newer than yours and signed with the same key, and hands it
-  to Android. Android shows its own **Update** prompt: after the first-time permission below, that tap is the only one.
-  Your data stays.
-- **Allow installs from TallyLift (first time only).** The first time, TallyLift sends you to Android's **Install unknown apps** setting
-  for TallyLift. Switch it on. TallyLift uses it only to install its own updates. Switch it off again any time.
+- **Update now.** Tap **Update now**. TallyLift downloads `TallyLift-<version>.apk` from this project's GitHub release
+  (github.com and GitHub's own file servers, nowhere else), checks that it is the same app, newer than yours and signed
+  with the same key, and hands it to Android. Android shows its own **Update** prompt; that tap is the only extra one.
+  Your data stays. If GitHub sync is on, TallyLift first tries to send your waiting changes to GitHub (it waits up to 15
+  seconds), so a copy exists off your phone. If that fails or is slow, the update goes ahead and the changes go out
+  after the restart.
+- **Allow installs from TallyLift (first time only).** If Android has not allowed it yet, Update now says so and shows
+  **Open settings**. That opens Android's **Install unknown apps** setting for TallyLift. Switch it on, come back and tap
+  **Update now** again. TallyLift uses the permission only to install its own updates and refuses to install anything
+  else. Switch it off again any time; you can still update by hand.
 - **One updater rule.** Use **either** Update now **or** Obtainium **or** update by hand, not a mix (see
   [Get updates with Obtainium](#get-updates-with-obtainium)). Android records who installed the app, and mixing makes
   Obtainium's background updates ask for a tap again.
-- **Nothing from your phone is sent.** No training data, keys or tokens. GitHub sees your IP address and device type, as
-  with any download.
+- **Nothing from your phone is sent.** The download carries no training data, keys or tokens. GitHub sees your IP
+  address and device type, as with any download. TallyLift only downloads when you tap **Update now**, never in the
+  background.
 - **Troubleshooting.** *Play Protect asks to scan the app:* that is Android's own feature, and it may send information
   about an app it does not know to Google. Choose to install anyway if you trust the release. *"App not installed":*
-  see [Troubleshooting](#troubleshooting). *Signature mismatch:* the installed build was signed with a different key
-  (for example a debug build); uninstall it first, after syncing or exporting your data. *Update now says it is not
-  allowed:* switch on Install unknown apps for TallyLift. *Android 7:* the setting is Android's global **Unknown sources** switch, not a per-app one.
+  see [Troubleshooting](#troubleshooting). *"Signed with a different key":* the installed build was signed with a
+  different key (for example a debug build), so Android won't install over it; uninstall it first, after syncing or
+  exporting your data. *"Android needs your permission first":* switch on Install unknown apps for TallyLift, as above.
+  *"The update file for this version is not published yet":* try again in a few minutes. *Android 7:* the setting is
+  Android's global **Unknown sources** switch, not a per-app one.
 
 ## What survives what
 
@@ -210,7 +216,7 @@ it with `brew upgrade`.
 
 ## What leaves your device
 
-Nothing, unless you turn on GitHub sync or the AI coach, or tap Check for updates. With GitHub sync on, a sync also asks GitHub for the release list, at most once a day (you can turn that off in Settings). The full list is in the app under
+Nothing, unless you turn on GitHub sync or the AI coach, or tap Check for updates or Update now. With GitHub sync on, a sync also asks GitHub for the release list, at most once a day (you can turn that off in Settings). Update now downloads the new APK from this project's GitHub releases, only when you tap it. The full list is in the app under
 **More > About > What leaves your device**, and in the [README's Privacy section](../README.md#privacy).
 
 ## Troubleshooting
