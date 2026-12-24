@@ -51,6 +51,14 @@ describe('useTrainProgressState', () => {
     expect(again.result.current.row?.id).toBe('b'); // restored and finished: the next one opens
   });
 
+  it('opens no exercise on return when every exercise is finished', () => {
+    const all = [row('a', ['50 × 8']), row('b', ['50 × 8'])];
+    const back = renderHook(() => useTrainProgressState('2026-12-01', all));
+    expect(back.result.current.openId).toBeNull();
+    act(() => back.result.current.open('b'));
+    expect(back.result.current.openId).toBe('b'); // tapped: opens
+  });
+
   it('marks done by hand and reopens', () => {
     const { result } = renderHook(() => useTrainProgressState('2026-12-01', rows));
     act(() => result.current.markDone());

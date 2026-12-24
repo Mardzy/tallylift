@@ -8,11 +8,11 @@ import { useTrainContext } from './TrainContext';
 export function ExerciseList() {
   const c = useTrainWorkoutStyles({});
   const rows = useTrainContext(s => s.train.rows);
-  const current = useTrainContext(s => s.train.row);
+  const openId = useTrainContext(s => s.train.openId);
   return (
     <ol className={c.list} aria-label={strings.exercises}>
       {rows.map(row =>
-        row.id === current?.id ? <CurrentExercise key={row.id} row={row} /> : <ExerciseRow key={row.id} row={row} />,
+        row.id === openId ? <CurrentExercise key={row.id} row={row} /> : <ExerciseRow key={row.id} row={row} />,
       )}
     </ol>
   );
