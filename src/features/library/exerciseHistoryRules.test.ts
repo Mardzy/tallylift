@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ExerciseDisplay, Logs } from '../../../lib/types';
-import { bestDay, chartPoints, daysOf, daysUsed, deleteRuleOf, historyView, loadOf } from './exerciseHistory';
+import { bestDay, chartPoints, daysOf, daysUsed, deleteRuleOf, historyView, loadOf } from './exerciseHistoryRules';
 
 const day = (actual: Logs[string]['actual'], plan: Logs[string]['plan'] = []) => ({
   session: 'A',

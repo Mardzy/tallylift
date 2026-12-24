@@ -12,7 +12,7 @@ import {
   type DeleteRule,
   type HistoryView,
   type LoggedDay,
-} from './exerciseHistory';
+} from './exerciseHistoryRules';
 import { useExerciseDetailActionsState } from './useExerciseDetailActionsState';
 
 export interface ExerciseDetailProps {
