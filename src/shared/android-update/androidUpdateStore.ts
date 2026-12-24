@@ -49,7 +49,14 @@ export function createAndroidUpdateStore(api: AndroidInstallApi): AndroidUpdateS
     if (mine !== run || !running()) return;
     set({
       ...snapshot,
-      step: p.phase === 'downloading' ? 'downloading' : p.phase === 'verifying' ? 'verifying' : p.phase === 'syncing' ? 'syncing' : 'installing',
+      step:
+        p.phase === 'downloading'
+          ? 'downloading'
+          : p.phase === 'verifying'
+            ? 'verifying'
+            : p.phase === 'syncing'
+              ? 'syncing'
+              : 'installing',
       progress: p.phase === 'ready' ? snapshot.progress : { received: p.received, total: p.total },
     });
   };

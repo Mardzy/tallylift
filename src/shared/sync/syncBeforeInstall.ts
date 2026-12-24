@@ -37,10 +37,7 @@ export async function syncBeforeInstall(
   const timeout = new Promise<void>(resolve => {
     timer = setTimeout(resolve, timeoutMs);
   });
-  await Promise.race([
-    push.then(undefined, () => undefined),
-    timeout,
-  ]);
+  await Promise.race([push.then(undefined, () => undefined), timeout]);
   clearTimeout(timer);
   onPushing?.(false);
 }
