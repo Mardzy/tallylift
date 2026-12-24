@@ -4,7 +4,7 @@
 #   -f sizes="tablet laptop" -f screens=@train`). With "screens", the matching baselines are always remade from
 #   scratch (a text-only change under the comparison tolerance is not kept). "fresh" also drops baselines of
 #   screens that no longer exist.
-# - Label: add the label "update-screenshots" to the PR: every screen at the phone size (the only size a PR is gated
+# - Label: add the label "automation/update-screenshots" (formerly "update-screenshots", still accepted) to the PR: every screen at the phone size (the only size a PR is gated
 #   on; the other sizes are refreshed together with sizes "rest", see docs/ci.md), rewriting only the images that
 #   differ (the label is removed again when the run ends).
 # Each size is made in its own job in the Playwright image (the same one the visual check uses) and checked once
@@ -34,7 +34,7 @@ on:
 concurrency:
   group: >-
     screenshots-${{ github.head_ref || github.ref_name }}-${{
-    (github.event_name == 'workflow_dispatch' || github.event.label.name == 'update-screenshots') && 'update' || github.event.label.name }}
+    (github.event_name == 'workflow_dispatch' || contains(fromJSON('["update-screenshots","automation/update-screenshots"]'), github.event.label.name)) && 'update' || github.event.label.name }}
   cancel-in-progress: true
 # Read-only by default: the jobs that install packages and run the branch's code get no write token. Only `commit`
 # can push and only `unlabel` can edit the PR.
@@ -45,7 +45,7 @@ jobs:
     # Never on main (baselines change only through a PR), and never from a fork (its branch can't be pushed).
     if: >-
       (github.event_name == 'workflow_dispatch' && github.ref_type == 'branch' && github.ref_name != 'main' && !startsWith(github.ref_name, 'screenshots/')) ||
-      (github.event.label.name == 'update-screenshots' && github.event.pull_request.head.repo.full_name == github.repository && !startsWith(github.event.pull_request.head.ref, 'screenshots/'))
+      (contains(fromJSON('["update-screenshots","automation/update-screenshots"]'), github.event.label.name) && github.event.pull_request.head.repo.full_name == github.repository && !startsWith(github.event.pull_request.head.ref, 'screenshots/'))
     runs-on: ubuntu-latest
     timeout-minutes: 3
     outputs:
@@ -254,7 +254,7 @@ jobs:
   # Runs whether the update passed, failed or was skipped, so the label never stays on the PR.
   unlabel:
     needs: [pick, update, commit]
-    if: always() && github.event.label.name == 'update-screenshots' && github.event.pull_request.head.repo.full_name == github.repository
+    if: always() && contains(fromJSON('["update-screenshots","automation/update-screenshots"]'), github.event.label.name) && github.event.pull_request.head.repo.full_name == github.repository
     permissions:
       pull-requests: write
     runs-on: ubuntu-latest
@@ -263,6 +263,9 @@ jobs:
       - name: Remove the label
         env:
           GH_TOKEN: ${{ github.token }}
+          LABEL: ${{ github.event.label.name }}
         run: |
           # A label already gone (a cancelled run, a person) is not a failure.
-          gh api -X DELETE "repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/labels/update-screenshots" --silent || true
+          # The label name has a slash (automation/update-screenshots), so it is URL-encoded in the path.
+          name=$(jq -rn --arg s "$LABEL" '$s|@uri')
+          gh api -X DELETE "repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/labels/$name" --silent || true
