@@ -3,6 +3,7 @@ import * as React from 'react';
 import { loadCoachKey } from '../shared/coach';
 import { AppChat } from './AppChat';
 import { AppToaster } from './AppToaster';
+import { StatusBarScrim } from './shell/StatusBarScrim';
 import { createQueryClient } from './queryClient';
 import { StoreProvider } from './StoreProvider';
 import { useTextFieldZoomStyles } from '../ui/useTextFieldZoomStyles.styles';
@@ -21,6 +22,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
         <AppChat>{children}</AppChat>
       </StoreProvider>
       <AppToaster />
+      <StatusBarScrim />
     </QueryClientProvider>
   );
 }

@@ -7,7 +7,10 @@ Every label is `family/value` (lowercase, hyphens inside values), with GitHub's 
 | `kind/` | `feature`, `bug`, `docs`, `chore`, `test`, `epic`, `revert` | What sort of change. Drives the [release notes](releasing.md#release-notes) (`.github/release.yml`). |
 | `area/` | `testing`, `data`, `plan`, `train`, `results`, `library`, `profile`, `shell`, `native`, `release` | Which part of the app owns the files (the "silo" in [CONTRIBUTING.md](../CONTRIBUTING.md)). Omit for work that is not an area (CI, docs). |
 | `priority/` | `must-have`, `should-have`, `backlog` | How much the first release needs it. |
-| `automation/` | `stale-branch-cleanup` | A closed draft PR opened only so its stale branch can be deleted. |
+| `status/` | `ready`, `in-progress`, `blocked`, `abandoned` | Where an issue is in the agent loop ([.claude/loop/README.md](../.claude/loop/README.md)). |
+| `review/` | `in-progress`, `approved`, `changes-needed` | Where a PR's agent review stands. |
+| `do-not-merge/` | `hold` | Paul's stop: nobody merges this PR while it is on. |
+| `automation/` | `agent-pr`, `stale-branch-cleanup`, `update-screenshots` | `agent-pr`: a PR opened by the agent loop (agent-guard limits apply; formerly `agent`). `stale-branch-cleanup`: a closed draft PR opened only so its stale branch can be deleted. `update-screenshots`: runs the screenshot workflow on the PR. |
 | `accessibility`, `dependencies`, `question`, `duplicate`, `invalid`, `wontfix`, `good first issue`, `help wanted` | | GitHub's defaults (and Dependabot's), unchanged. |
 
-The agent-loop workflow labels (`agent-ready`, `agent-working`, `agent-reviewing`, `agent-reviewed`, `agent-changes`, `agent-failed`, `agent`, `blocked`, `hold`, `update-screenshots`) keep their names for now; they are documented in [.claude/loop/README.md](../.claude/loop/README.md) and will move into `status/`, `review/`, `automation/` and `do-not-merge/` in later phases.
+The workflow and `release.yml` accept the old name `update-screenshots` as well, so an old reference keeps working.

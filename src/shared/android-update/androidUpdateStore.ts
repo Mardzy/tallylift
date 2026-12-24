@@ -7,7 +7,7 @@ import {
 } from '../../../lib/releases';
 
 /** `done`: Android accepted the install and the app is still running. */
-export type AndroidUpdateStep = 'idle' | 'downloading' | 'verifying' | 'installing' | 'done';
+export type AndroidUpdateStep = 'idle' | 'downloading' | 'verifying' | 'syncing' | 'installing' | 'done';
 
 export interface AndroidUpdateSnapshot {
   step: AndroidUpdateStep;
@@ -49,7 +49,14 @@ export function createAndroidUpdateStore(api: AndroidInstallApi): AndroidUpdateS
     if (mine !== run || !running()) return;
     set({
       ...snapshot,
-      step: p.phase === 'downloading' ? 'downloading' : p.phase === 'verifying' ? 'verifying' : 'installing',
+      step:
+        p.phase === 'downloading'
+          ? 'downloading'
+          : p.phase === 'verifying'
+            ? 'verifying'
+            : p.phase === 'syncing'
+              ? 'syncing'
+              : 'installing',
       progress: p.phase === 'ready' ? snapshot.progress : { received: p.received, total: p.total },
     });
   };

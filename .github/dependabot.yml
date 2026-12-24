@@ -1,4 +1,4 @@
-# Dependabot version updates. Dependabot PRs are not agent PRs: they never carry the `agent` label, touch package.json
+# Dependabot version updates. Dependabot PRs are not agent PRs: they never carry the `automation/agent-pr` label, touch package.json
 # and the lockfile (protected files), and so are Paul's to merge. How to steer them: docs/development.md#dependabot.
 version: 2
 updates:

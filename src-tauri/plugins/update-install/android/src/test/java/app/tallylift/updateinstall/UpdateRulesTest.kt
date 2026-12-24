@@ -185,6 +185,16 @@ class UpdateRulesTest {
         }
     }
 
+    // Zero-tap request
+
+    @Test
+    fun zeroTapIsRequestedOnAndroid12AndNewer() {
+        assertEquals(false, UpdateRules.requestsZeroTap(24))
+        assertEquals(false, UpdateRules.requestsZeroTap(30))
+        assertEquals(true, UpdateRules.requestsZeroTap(31))
+        assertEquals(true, UpdateRules.requestsZeroTap(37))
+    }
+
     // Codes
 
     @Test

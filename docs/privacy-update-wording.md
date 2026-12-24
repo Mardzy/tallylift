@@ -78,3 +78,11 @@ Shipped in #528: the host bullet in `SECURITY.md` now says this (kept here for t
 > download, and redirects must stay on HTTPS) from native code, outside that policy; it installs only an APK named
 > `TallyLift-<version>.apk` for `app.tallylift`, newer than the installed one, with the same signing certificate. The
 > app also gains Android's `REQUEST_INSTALL_PACKAGES` permission, used only for this.
+
+## C. Mac: Install and restart (#666)
+
+The in-app text and the README now name both buttons: "On Android, Update now downloads ... On a Mac, Install and restart
+downloads the new version from this project's releases on github.com and GitHub's own file servers, checks its signature against the key built into TallyLift, installs it
+and restarts the app. TallyLift only downloads when you tap Update now or Install and restart, never in the
+background." Waiting changes are sent to GitHub first on Android only; the Mac updater does not do that. The text in
+`strings.ts` is the authority, and `privacy-readme.test.ts` keeps the README word for word the same.

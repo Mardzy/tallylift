@@ -37,9 +37,9 @@ export const pluginApi: AndroidInstallApi = {
     channel.onmessage = onProgress;
     await invoke(`${PLUGIN}download_update`, { url, version, onProgress: channel });
   },
-  install: async () => {
+  install: async onSyncing => {
     // Android may close the app once it takes over: get waiting changes to GitHub first (best effort, #527).
-    await syncBeforeInstall();
+    await syncBeforeInstall(undefined, onSyncing);
     await invoke(`${PLUGIN}install_update`);
   },
   openSettings: async () => {

@@ -114,9 +114,9 @@ test.describe('First run and wizard', { tag: '@first-run' }, () => {
       const next = await box(page.getByRole('button', { name: 'Next' }));
       const back = await box(page.getByRole('button', { name: 'Back' }));
       for (const b of [exit, discard, next, back]) expect(b.height).toBeGreaterThanOrEqual(48);
-      expect(discard.y - (exit.y + exit.height)).toBeCloseTo(12, 0); // buttons of one row
-      expect(next.y - (discard.y + discard.height)).toBeCloseTo(20, 0); // before the next action row
-      expect(back.y - (next.y + next.height)).toBeCloseTo(12, 0);
+      expect(back.y - (next.y + next.height)).toBeCloseTo(12, 0); // buttons of one row
+      expect(exit.y - (back.y + back.height)).toBeCloseTo(20, 0); // before the next action row
+      expect(discard.y - (exit.y + exit.height)).toBeCloseTo(12, 0);
     });
 
     test('start empty opens the app with no program', async ({ page }) => {
@@ -141,13 +141,23 @@ test.describe('First run and wizard', { tag: '@first-run' }, () => {
         await page.getByRole('button', { name: 'Get started' }).click();
         await page.getByRole('button', { name: 'Build my split' }).click();
         await page.getByRole('radio', { name: /Build my own/ }).click();
-        for (let i = 0; i < 2; i++) {
-          expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
-          for (const b of await page.getByRole('button').all())
-            expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(48);
-          if (i === 0) await page.getByRole('button', { name: 'Next' }).click();
+        // Read every measurement in one page.evaluate, after the step has rendered: a locator list from
+        // `.all()` re-resolves each `.nth()` lazily, so a re-render in between left it waiting for a button
+        // that was gone.
+        const measure = () =>
+          page.evaluate(() => ({
+            width: document.documentElement.scrollWidth,
+            heights: [...document.querySelectorAll('button, [role="button"]')]
+              .filter(b => b.checkVisibility())
+              .map(b => b.getBoundingClientRect().height),
+          }));
+        for (const step of ['Step 2 of 4', 'Step 3 of 4']) {
+          await expect(page.getByText(step)).toBeVisible();
+          const { width, heights } = await measure();
+          expect(width).toBeLessThanOrEqual(360);
+          for (const h of heights) expect(h).toBeGreaterThanOrEqual(48);
+          if (step === 'Step 2 of 4') await page.getByRole('button', { name: 'Next' }).click();
         }
-        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
       });
     }
   });

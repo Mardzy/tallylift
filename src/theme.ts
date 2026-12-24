@@ -90,6 +90,9 @@ const DARK = {
   colorStrokeFocus2: '#4493f8',
 } satisfies Partial<Theme>;
 
+/** The dark page background, also painted on `<html>` (`useSettingsStore`, `public/theme-init.js`) so no strip differs from the screens. */
+export const DARK_PAGE_BACKGROUND = DARK.colorNeutralBackground1;
+
 /** The app's Fluent theme: Fluent's light or dark theme from a ramp on the accent, the token values above and Barlow. */
 export function appTheme(dark: boolean): Theme {
   const values = dark ? DARK : LIGHT;

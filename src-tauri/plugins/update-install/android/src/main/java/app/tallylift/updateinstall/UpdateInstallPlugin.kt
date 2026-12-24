@@ -225,9 +225,11 @@ class UpdateInstallPlugin(private val activity: Activity) : Plugin(activity) {
         val installer = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
         params.setAppPackageName(UpdateRules.PACKAGE_NAME)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            // The first self-update needs the tap; the zero-tap request is a later slice (#530).
-            params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_REQUIRED)
+        if (UpdateRules.requestsZeroTap(Build.VERSION.SDK_INT)) {
+            // Best effort (#530). Android skips its confirmation only when TallyLift is the installer of record of
+            // the installed version, so the first in-app update still asks. When it asks anyway, STATUS_PENDING_USER_ACTION
+            // arrives and the existing one-tap flow runs.
+            params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
         }
         val sessionId = try {
             installer.createSession(params)

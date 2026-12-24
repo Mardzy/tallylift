@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Write it so it can be worked without asking questions. Before adding `agent-ready`, check the
+        Write it so it can be worked without asking questions. Before adding `status/ready`, check the
         [agent-ready checklist](https://github.com/Mardzy/tallylift/blob/main/CONTRIBUTING.md#agent-ready).
   - type: textarea
     id: why

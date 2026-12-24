@@ -32,10 +32,12 @@ export function useReviewState({ store, id }: ReviewStateProps) {
     },
   });
   const mirrored = useSettingsStore(s => s.leftHanded);
+  const units = useSettingsStore(s => s.units);
   const review = query.data?.review ?? null;
   return {
     id,
     mirrored,
+    units,
     loading: query.isLoading,
     error: query.error ? query.error.message : null,
     missing: query.data !== undefined && review === null,

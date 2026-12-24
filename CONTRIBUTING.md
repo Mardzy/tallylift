@@ -52,10 +52,10 @@ the silo, and whoever triages adds the matching `area/*` label.
 
 ### Agent-ready
 
-Only Paul, or the project chat when Paul asks for it in the project, writes an `agent-ready` issue or adds the label.
+Only Paul, or the project chat when Paul asks for it in the project, writes a `status/ready` issue or adds the label.
 The minimum the body needs (Goal, Scope, Acceptance criteria, How to verify, Decisions, Depends on) is in
 [.claude/loop/README.md](.claude/loop/README.md#writing-an-issue). An issue gets the label only when all of these hold.
-If one doesn't, fix the issue or label it `blocked`.
+If one doesn't, fix the issue or label it `status/blocked`.
 
 - [ ] **Scope lists files**: the exact files or folders the work may touch, inside one silo.
 - [ ] **No open decisions**: nothing in it waits on a choice from Paul (design, naming, behaviour). Decisions already
@@ -65,15 +65,15 @@ If one doesn't, fix the issue or label it `blocked`.
 - [ ] **Dependencies are merged**: every issue or PR it depends on is closed or merged.
 - [ ] **Area label set**: one `area/*` label, or none for work that is not a silo.
 
-Epics are never `agent-ready`; their task issues are.
+Epics are never `status/ready`; their task issues are.
 
 ### Agent loop
 
-When Paul says "start N", an `agent-ready` issue is picked up by Claude threads in Paul's Claude project (nothing starts
-on the label alone): an author thread claims it (label `agent-working`), opens a PR labelled `agent` and drives CI to
+When Paul says "start N", a `status/ready` issue is picked up by Claude threads in Paul's Claude project (nothing starts
+on the label alone): an author thread claims it (label `status/in-progress`), opens a PR labelled `automation/agent-pr` and drives CI to
 green; a separate, read-only reviewer thread reviews it against the acceptance criteria and the Code rules, and the
-project chat publishes that review and labels the PR `agent-reviewed` or `agent-changes`. A `pass` merges it. An issue that
-turns out not ready goes to `blocked`; an agent that gives up closes its PR and labels the issue `agent-failed` with
+project chat publishes that review and labels the PR `review/approved` or `review/changes-needed`. A `pass` merges it. An issue that
+turns out not ready goes to `status/blocked`; an agent that gives up closes its PR and labels the issue `status/abandoned` with
 the reason. The steps, labels and each agent's instructions are in [.claude/loop/](.claude/loop/README.md).
 
 ## How to work an issue
@@ -87,7 +87,7 @@ the reason. The steps, labels and each agent's instructions are in [.claude/loop
   `cargo check`. Each runs locally with the command in [docs/ci.md](docs/ci.md).
 - A change to how a screen looks updates its screenshots: see
   [Visual regression](e2e/README.md#visual-regression). Baselines change only through the `update screenshots`
-  workflow (a manual run or the `update-screenshots` label, then `scripts/adopt-baselines.sh <branch>`; see
+  workflow (a manual run or the `automation/update-screenshots` label, then `scripts/adopt-baselines.sh <branch>`; see
   [Updating screenshots](docs/ci.md#updating-screenshots)), never by committing images made locally. A PR updates the phone baselines only; the other sizes are refreshed
   together after merges (see [Updating screenshots](docs/ci.md#updating-screenshots)).
 - The PR for a UI change embeds before and after phone-size screenshots, plus a side-by-side, committed under
