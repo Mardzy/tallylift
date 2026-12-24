@@ -28,7 +28,7 @@ export const strings = {
   exercisesChip: ({ count }: { count: number }) => `${count} ${count === 1 ? 'exercise' : 'exercises'}`,
   coachSaw: 'What the coach saw',
   perWeek: 'Sessions per week',
-  weekSessions: ({ week, sessions }: { week: string; sessions: number }) => `${week}: ${sessions} sessions`,
+  weekSessions: ({ week, sessions }: { week: string; sessions: number }) => `${week}: ${sessions} ${sessions === 1 ? 'session' : 'sessions'}`,
   lifts: 'Lifts',
   liftsFootnote:
     'Set 1, the first and the latest time in the period. The trend compares their estimated 1RM; under 2% either way is flat.',

@@ -5,6 +5,7 @@ import exercises from '../../../exercises.json';
 import { createFsStore } from '../../../lib/store/fs-store';
 import { memoryFs } from '../../../lib/store/memory-fs';
 import type { ExerciseNames } from '../../../lib/types';
+import { useSettingsStore } from '../../shared/settings';
 import { sampleFiles } from '../../data/sample';
 import { stubNoAnimation } from '../../ui/noAnimation';
 import { ReviewContainer } from './ReviewContainer';
@@ -34,6 +35,18 @@ describe('ReviewScreen', () => {
     expect(within(lifts).getAllByText('Up')).toHaveLength(2);
     expect(screen.getByText('applied 2026-12-10')).toBeTruthy();
     expect(screen.getByText('undecided')).toBeTruthy();
+  });
+
+  it('shows the lifts in pounds when the units are imperial', async () => {
+    useSettingsStore.setState({ units: 'imperial' });
+    try {
+      renderReview('2026-W50');
+      const lifts = await screen.findByRole('region', { name: 'Lifts' });
+      expect(lifts.textContent).toContain('First 132.3 × 9');
+      expect(lifts.textContent).not.toContain('First 60 × 9');
+    } finally {
+      useSettingsStore.setState({ units: 'metric' });
+    }
   });
 
   it('opens the full stats report on a tap', async () => {

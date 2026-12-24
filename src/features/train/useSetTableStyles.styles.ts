@@ -15,7 +15,7 @@ const useStyles = makeStyles({
     paddingBlock: tokens.spacingVerticalS,
     paddingInline: tokens.spacingHorizontalS,
     borderBottom: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
-    verticalAlign: 'top',
+    verticalAlign: 'middle',
   },
   current: { backgroundColor: tokens.colorNeutralBackground1Hover },
   number: { fontFamily: numberFont },

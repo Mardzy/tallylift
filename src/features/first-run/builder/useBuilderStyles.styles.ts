@@ -16,7 +16,7 @@ const useFooterBaseClassName = makeResetStyles({
   zIndex: tokens.zIndexContent,
   display: 'flex',
   flexDirection: 'column',
-  backgroundColor: tokens.colorNeutralBackground3,
+  backgroundColor: tokens.colorNeutralBackground1,
   paddingBottom: tokens.spacingVerticalM,
 });
 
