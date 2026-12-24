@@ -3,7 +3,7 @@ import { Menu, MenuItem, MenuItemLink, MenuList, MenuPopover, MenuTrigger } from
 import * as React from 'react';
 import { requestOpenCoach } from '../../shared/coach';
 import { Button } from '../../ui';
-import { leaveOverlay, useBackToClose } from '../../ui/useBackToClose';
+import { followFromOverlay, useBackToClose } from '../../ui/useBackToClose';
 import { MoreIcon } from './MoreIcon';
 import { strings } from './strings';
 import { useTrainScreenContext } from './TrainContext';
@@ -24,10 +24,7 @@ export function TrainMenu() {
   // Android's Back closes the menu instead of the app, like the sheets.
   useBackToClose(open, close);
   // Menu rows that lead to another screen give up the menu's layer first, so Back from there is one press.
-  const go = (hash: string) => (e: React.MouseEvent) => {
-    e.preventDefault();
-    leaveOverlay(() => void (location.hash = hash));
-  };
+  const go = (hash: string) => (e: React.MouseEvent) => followFromOverlay(e, () => void (location.hash = hash));
   return (
     <Menu open={open} onOpenChange={change}>
       <MenuTrigger disableButtonEnhancement>

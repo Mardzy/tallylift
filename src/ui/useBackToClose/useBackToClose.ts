@@ -117,8 +117,10 @@ function reconcile() {
 
 /**
  * Makes a move to another page from inside an overlay (a link in a menu, a screen that ends with a save) without
- * leaving the overlay's layer in history, which would cost one dead Back press on the page it leads to. The top layer is
- * given up, history steps back over it, and then `go` runs. Without a layer to give up, `go` runs at once.
+ * leaving the overlay's layer in history, which would cost one dead Back press on the page it leads to. The layers are
+ * given up, history steps back over them, and then `go` runs. Without a layer to give up, `go` runs at once. Every layer
+ * that is held goes (a dialog over a step holds two), and the overlays that owned them are not told: `go` must move on, or those overlays stay open without
+ * a layer. Moves queued while one is on its way run in order, so the last target wins.
  */
 export function leaveOverlay(go: () => void) {
   if (undoing) {
@@ -129,10 +131,22 @@ export function leaveOverlay(go: () => void) {
     go();
     return;
   }
-  stack.pop();
-  depth -= 1;
+  // Every layer goes, not only the top one: a dialog over a step holds two, and the page left must not keep either.
+  const held = depth;
+  stack.length = 0;
+  depth = 0;
   afterUndo.push(go);
-  undo(1);
+  undo(held);
+}
+
+/**
+ * For a link inside an overlay: a plain click follows it through `leaveOverlay`. A click with a modifier or a button
+ * other than the main one (new tab, new window) is left to the browser.
+ */
+export function followFromOverlay(e: React.MouseEvent, go: () => void) {
+  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  leaveOverlay(go);
 }
 
 function add(close: () => void): Entry {

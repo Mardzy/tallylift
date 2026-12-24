@@ -2,7 +2,7 @@ import * as React from 'react';
 import { clearDraft, freshDraft, loadDraft, saveDraft, stepNumber, type Draft } from '../../../shared/onboarding';
 import type { WritableStore } from '../../../../lib/store/fs-store';
 import type { ExerciseNames } from '../../../../lib/types';
-import { leaveOverlay, useBackToClose } from '../../../ui/useBackToClose';
+import { followFromOverlay, leaveOverlay, useBackToClose } from '../../../ui/useBackToClose';
 import { useSettingsStore } from '../../../shared/settings';
 import { canGoNext, choose, move, renameAt, resizeNames } from './builderSteps';
 import { useEditStepState } from './useEditStepState';
@@ -47,10 +47,7 @@ export function useBuilderState({ store, library, parent = null }: BuilderOption
     [],
   );
   // Save and exit is a link; it goes through the same way out as the rest, so no layer is left behind.
-  const exit = React.useCallback((e: React.MouseEvent) => {
-    e.preventDefault();
-    leaveOverlay(() => void (location.hash = HOME));
-  }, []);
+  const exit = React.useCallback((e: React.MouseEvent) => followFromOverlay(e, () => void (location.hash = HOME)), []);
   const askDiscard = React.useCallback(() => setDiscarding(true), []);
   const cancelDiscard = React.useCallback(() => setDiscarding(false), []);
   const discard = React.useCallback(() => {

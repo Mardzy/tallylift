@@ -2,7 +2,7 @@ import { act, cleanup, render, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { layers, layersAre } from './layers';
-import { leaveOverlay, useBackToClose } from './useBackToClose';
+import { followFromOverlay, leaveOverlay, useBackToClose } from './useBackToClose';
 
 function Overlay({ open, onClose }: { open: boolean; onClose: () => void }) {
   useBackToClose(open, onClose);
@@ -320,5 +320,51 @@ describe('leaveOverlay', () => {
     await layersAre(1);
     await act(async () => history.back());
     await waitFor(() => expect(onClose).toHaveBeenCalledWith(2));
+  });
+});
+
+describe('leaveOverlay with nested overlays', () => {
+  it('gives up every layer, so Back after the move is one press', async () => {
+    location.hash = '#/a';
+    function Both() {
+      useBackToClose(true, vi.fn(), 2);
+      useBackToClose(true, vi.fn());
+      return null;
+    }
+    const { unmount } = render(<Both />);
+    await layersAre(2);
+    leaveOverlay(() => void (location.hash = '#/b'));
+    await waitFor(() => expect(location.hash).toBe('#/b'));
+    await layersAre(0);
+    unmount();
+    await act(async () => history.back());
+    await waitFor(() => expect(location.hash).toBe('#/a'));
+  });
+});
+
+describe('followFromOverlay', () => {
+  const click = (init: Partial<React.MouseEvent>) =>
+    ({
+      button: 0,
+      metaKey: false,
+      ctrlKey: false,
+      shiftKey: false,
+      altKey: false,
+      preventDefault: vi.fn(),
+      ...init,
+    }) as unknown as React.MouseEvent;
+
+  it('follows a plain click and leaves modified or non-main clicks to the browser', () => {
+    const go = vi.fn();
+    const plain = click({});
+    followFromOverlay(plain, go);
+    expect(plain.preventDefault).toHaveBeenCalledOnce();
+    expect(go).toHaveBeenCalledOnce();
+    for (const init of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { altKey: true }, { button: 1 }]) {
+      const e = click(init);
+      followFromOverlay(e, go);
+      expect(e.preventDefault).not.toHaveBeenCalled();
+    }
+    expect(go).toHaveBeenCalledOnce();
   });
 });
