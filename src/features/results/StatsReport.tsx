@@ -9,7 +9,7 @@ export function StatsReport() {
   const classes = useReviewStyles();
   if (!report) return null;
   return (
-    <Accordion collapsible>
+    <Accordion collapsible className={classes.reportAccordion}>
       <AccordionItem value="report">
         <AccordionHeader button={{ className: classes.reportButton }}>{strings.report}</AccordionHeader>
         <AccordionPanel>

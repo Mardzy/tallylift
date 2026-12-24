@@ -40,7 +40,7 @@ thread with the note: "Work issue #N in Mardzy/tallylift as the author in the ag
 
 ## Dispatch a review
 
-For **every** PR into `main`, not only `agent` ones: when the thread that opened it asks, or Paul does. For PR P with head commit `<sha>` (`pulls/P` → `head.sha`):
+For **every** PR into `main`, not only `automation/agent-pr` ones: when the thread that opened it asks, or Paul does. For PR P with head commit `<sha>` (`pulls/P` → `head.sha`):
 
 1. Dispatch only if all hold:
    - P is open, targets `main`, and isn't labelled `review/in-progress` or `status/abandoned`;
@@ -74,7 +74,7 @@ posting:
    `agent-guard` run (it runs on `labeled` and `unlabeled`), so the Merge checks wait for it.
 5. `changes`: count P's `changes` verdicts in the record, this one included (README, Rework rounds). Up to two, swap
    `review/in-progress` for `review/changes-needed` and send the author thread named in the PR body the review link (or Paul, if
-   there is none). On the third, for an `agent` PR give up on the author's behalf as `author.md` describes (close the
+   there is none). On the third, for an `automation/agent-pr` PR give up on the author's behalf as `author.md` describes (close the
    PR, `status/abandoned` on issue and PR, the reason); for any other PR label it `status/abandoned`. Tell Paul and the author.
 
 A reviewer thread that ends without findings, or hasn't returned within a day: remove `review/in-progress`, say so in a
@@ -93,7 +93,7 @@ Paul decided (2026-12-18) that a `pass` merges the PR without him. GitHub's auto
   progress, wait for it to finish (GitHub refuses the merge until then) rather than merging or giving up.
   If P touches `src-tauri/`, `package.json` or `pnpm-lock.yaml`, the latest `cargo-check` run is green too. A missing
   `agent-guard` run counts as not green.
-- **No protected files** (README, Protected files). `agent-guard` passes every PR that never had the `agent` label,
+- **No protected files** (README, Protected files). `agent-guard` passes every PR that never had the `automation/agent-pr` label,
   and its summary isn't readable through the API, so run the guard yourself, always **`main`'s copy**, never the PR's
   (a PR could edit `PROTECTED` to pass its own check): `git fetch origin main && git show
   origin/main:scripts/agent-guard.ts > /tmp/agent-guard.ts && test -s /tmp/agent-guard.ts`, stopping if any step

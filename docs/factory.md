@@ -5,7 +5,7 @@ the weekly numbers that decide when to give them more room or less (#68, epic #5
 
 ## What only a human changes
 
-An **agent PR** is a PR with the `agent` label (the loop's author thread adds it). It may not change:
+An **agent PR** is a PR with the `automation/agent-pr` label (the loop's author thread adds it; it was called `agent` until 2026-12-24, and old label events keep that name, so the guard and metrics accept both). It may not change:
 
 | Files | Why |
 |---|---|
@@ -45,13 +45,13 @@ branch and runs main's copy of the script, whatever the PR changes. The workflow
 protected path, and the project chat's merge rule runs main's copy of the guard itself before merging
 ([dispatch.md](../.claude/loop/dispatch.md#merge)), so it still can't merge (but see the limit in step 1 below). It
 reads only the PR's file list from the API and never runs the PR's code. An agent PR that touches a protected file
-fails. An agent PR is one labelled `agent` now or at any time before (from the PR's label events), so removing the
+fails. An agent PR is one labelled `automation/agent-pr` now or at any time before (from the PR's label events), so removing the
 label doesn't turn a red run green; if GitHub can't answer, the check fails. Any other PR passes, and the check's
 summary lists the protected files it changes, so a human sees them before merging. The check re-runs when labels
-change, so adding `agent` checks a PR at once. A PR with more files than the API lists (3,000) fails.
+change, so adding `automation/agent-pr` checks a PR at once. A PR with more files than the API lists (3,000) fails.
 
 **Limit: one identity.** Agent threads act through Paul's GitHub account, so GitHub can't tell an agent's push from
-Paul's. The `agent` label is what marks agent work. Removing it doesn't lift the limits, but an agent PR that never
+Paul's. The `automation/agent-pr` label is what marks agent work. Removing it doesn't lift the limits, but an agent PR that never
 had it gets only the warning summary. Nothing checks that the author added it; a follow-up for the loop's guides
 (protected, so a human PR) can make dispatch refuse to review an author's PR that lacks it. This guards against an
 agent overstepping by mistake, not against a hostile one. Giving agents their own GitHub identity would let CODEOWNERS
@@ -63,7 +63,7 @@ None of this is applied by an agent. Each needs an admin token (`gh` signed in a
 
 1. **Require `agent-guard`** in the `Main` branch ruleset (id `29531007`). **Applied** (the ruleset now requires `ci` and `agent-guard`); the steps below are kept for reference only. The check
    is called `agent-guard` (the job in the `agent guard` workflow, reported by the GitHub Actions app, integration id
-   `15368`), and it has reported on PRs since PR 94. It passes for every PR that isn't labelled `agent`, so it never
+   `15368`), and it has reported on PRs since PR 94. It passes for every PR that isn't labelled `automation/agent-pr`, so it never
    blocks a human PR.
 
    **It isn't a hard gate for a PR that edits `.github/workflows/agent-guard.yml`.** The workflow runs on
@@ -134,10 +134,10 @@ and writes the table to the run's summary page.
 
 | Number | How it is counted |
 |---|---|
-| Agent PRs opened | `agent` PRs created in the window |
-| Merged | `agent` PRs merged in the window |
-| Closed unmerged | `agent` PRs closed without merging in the window (given up or replaced) |
-| Reverted | `agent` PRs named by a revert PR (`Reverts #N`, from `auto-revert.yml` or GitHub's revert button) merged in the window |
+| Agent PRs opened | `automation/agent-pr` PRs created in the window |
+| Merged | `automation/agent-pr` PRs merged in the window |
+| Closed unmerged | `automation/agent-pr` PRs closed without merging in the window (given up or replaced) |
+| Reverted | `automation/agent-pr` PRs named by a revert PR (`Reverts #N`, from `auto-revert.yml` or GitHub's revert button) merged in the window |
 | CI failures per PR | Commits on the PR with a failed `ci` run, re-runs included, averaged over PRs merged or closed in the window |
 | Rework rounds per PR | Published `<!-- agent-review <sha> changes -->` reviews on the PR ([Rework rounds](../.claude/loop/README.md#rework-rounds)), same average |
 | Median hours to merge | From PR opened to merged, for PRs merged in the window |
@@ -167,6 +167,6 @@ Start with docs-only and test-only PRs, then one silo at a time.
 
 ## Depends on the loop (#67)
 
-The rails key on the loop's `agent` PR label (guard and metrics) and its `<!-- agent-review <sha> changes -->` review
+The rails key on the loop's `automation/agent-pr` PR label (guard and metrics) and its `<!-- agent-review <sha> changes -->` review
 marker (rework rounds). If the loop renames them, change `.github/workflows/agent-guard.yml`,
 `scripts/factory-metrics.ts` and this page with it. Until the loop opens its first PR, the metrics read zero.

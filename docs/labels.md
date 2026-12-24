@@ -10,7 +10,7 @@ Every label is `family/value` (lowercase, hyphens inside values), with GitHub's 
 | `status/` | `ready`, `in-progress`, `blocked`, `abandoned` | Where an issue is in the agent loop ([.claude/loop/README.md](../.claude/loop/README.md)). |
 | `review/` | `in-progress`, `approved`, `changes-needed` | Where a PR's agent review stands. |
 | `do-not-merge/` | `hold` | Paul's stop: nobody merges this PR while it is on. |
-| `automation/` | `stale-branch-cleanup` | A closed draft PR opened only so its stale branch can be deleted. |
+| `automation/` | `agent-pr`, `stale-branch-cleanup`, `update-screenshots` | `agent-pr`: a PR opened by the agent loop (agent-guard limits apply; formerly `agent`). `stale-branch-cleanup`: a closed draft PR opened only so its stale branch can be deleted. `update-screenshots`: runs the screenshot workflow on the PR. |
 | `accessibility`, `dependencies`, `question`, `duplicate`, `invalid`, `wontfix`, `good first issue`, `help wanted` | | GitHub's defaults (and Dependabot's), unchanged. |
 
-Still on their old names until phase 4: `agent` (marks an agent's PR) and `update-screenshots` (runs the screenshot workflow); they become `automation/agent-pr` and `automation/update-screenshots`.
+The workflow and `release.yml` accept the old name `update-screenshots` as well, so an old reference keeps working.

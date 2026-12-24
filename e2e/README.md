@@ -88,7 +88,7 @@ CI job compares in. Fonts render slightly differently on a Mac, so don't commit 
 **Baselines change only through the `update screenshots` workflow.** In CI a missing baseline fails the test instead
 of being written. To accept an intended change on a PR:
 
-- add the **update-screenshots** label: every screen at the phone size; or
+- add the **automation/update-screenshots** label: every screen at the phone size; or
 - run **Actions > update screenshots > Run workflow** on the PR's branch, optionally narrowed to some `sizes`
   (`tablet laptop`, `rest` for all but phone, `all`; the default is `phone`) and `screens` (a `--grep`, such as `@train`). Tick `fresh` to remake a size's folder from
   scratch, which also drops the baselines of screens that no longer exist.

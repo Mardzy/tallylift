@@ -8,11 +8,11 @@ Nine workflows and one shared setup step.
 | `workflows/tauri.yml` | PRs and pushes to `main` that touch `src-tauri/`, `package.json` or the lockfile | `cargo check` of the Rust shell for Android (aarch64); not required, since it doesn't run on every PR |
 | `workflows/release.yml` | a `v*.*.*` tag, manual (dry run) | Lint, typecheck and unit tests, then builds the signed APK and publishes the GitHub Release; a manual run uploads the APK as an artifact and publishes nothing ([docs/releasing.md](releasing.md#cutting-a-release)) |
 | `workflows/auto-revert.yml` | when a `check` run on a push to `main` fails | Re-runs the failed jobs once; if they fail again, `scripts/auto-revert.ts` decides whether to revert and opens a PR that reverts that commit (see [When main goes red](#when-main-goes-red)) |
-| `workflows/agent-guard.yml` | every PR (runs main's copy of the script) | The `agent-guard` check: fails a PR labelled `agent` that changes a file only a human may change; for other PRs, passes and lists those files ([docs/factory.md](factory.md)) |
+| `workflows/agent-guard.yml` | every PR (runs main's copy of the script) | The `agent-guard` check: fails a PR labelled `automation/agent-pr` that changes a file only a human may change; for other PRs, passes and lists those files ([docs/factory.md](factory.md)) |
 | `workflows/scope.yml` | every PR (runs main's copy of the script) | The `scope` check: lists the files a PR changes outside the `## Scope` of the issue it closes; warns only, not required ([docs/conventions.md](conventions.md#guard-rails)) |
 | `workflows/storybook-pages.yml` | daily at 04:17 UTC, manual | Builds Storybook and publishes it to GitHub Pages when `main` moved since the last publish (`scripts/storybook-stale.ts`); a manual run always builds ([docs/development.md](development.md#docs-site)) |
 | `workflows/factory-metrics.yml` | Mondays, manual | Agent loop numbers for the last week on the summary page ([docs/factory.md](factory.md#metrics)) |
-| `workflows/screenshots.yml` | manual, or the `update-screenshots` PR label | Regenerates visual baselines (`scripts/screenshot-sizes.ts` picks the sizes and builds the summary table) and commits them to the scratch branch `screenshots/<branch>`; the PR's thread adopts them with `scripts/adopt-baselines.sh` ([Updating screenshots](#updating-screenshots)) |
+| `workflows/screenshots.yml` | manual, or the `automation/update-screenshots` PR label | Regenerates visual baselines (`scripts/screenshot-sizes.ts` picks the sizes and builds the summary table) and commits them to the scratch branch `screenshots/<branch>`; the PR's thread adopts them with `scripts/adopt-baselines.sh` ([Updating screenshots](#updating-screenshots)) |
 | `actions/setup/action.yml` | used by the jobs | Node from `.nvmrc`, pnpm from `package.json` via corepack, cached pnpm store, `pnpm install --frozen-lockfile` |
 
 A new push to a PR cancels that PR's run still in progress, so only the latest commit is checked. Runs on
@@ -118,7 +118,7 @@ finds the old server's PID in Vite's lock and refuses to start.
 Baselines must be made in the Playwright image the `visual` job uses; fonts render differently on a Mac. To accept
 an intended visual change on a PR:
 
-- add the label **update-screenshots** to the PR (every screen at the phone size, the only size a PR is gated on); or
+- add the label **automation/update-screenshots** to the PR (every screen at the phone size, the only size a PR is gated on); or
 - **Actions > update screenshots > Run workflow**, choose the PR's branch under "Use workflow from", and optionally
   narrow it to some `sizes` and `screens`, or `gh workflow run "update screenshots" --ref <branch> -f sizes="tablet
   laptop" -f screens=@train`. With `screens`, the matching baselines are deleted first, so they are always remade (a

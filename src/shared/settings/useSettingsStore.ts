@@ -2,6 +2,7 @@
 // (see the inline script in index.html), so there is no flash. Read them from any feature through this store.
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { DARK_PAGE_BACKGROUND } from '../../theme';
 import { legacyJsonStorage } from '../storage/legacyJsonStorage';
 
 export type ThemeSetting = 'system' | 'light' | 'dark';
@@ -45,9 +46,17 @@ function apply({ theme, leftHanded }: Settings): void {
   const root = document.documentElement;
   root.dataset.theme = theme;
   root.dataset.hand = leftHanded ? 'left' : 'right';
+  // Same as public/theme-init.js (jsdom tests stub matchMedia when the theme is 'system'), so a change while the app is open leaves no light strip behind the status bar.
+  const dark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+  root.style.colorScheme = dark ? 'dark' : 'light';
+  root.style.background = dark ? DARK_PAGE_BACKGROUND : '';
 }
 apply(useSettingsStore.getState());
 useSettingsStore.subscribe(apply);
+// "Follow system": the phone flipping its theme while the app is open repaints <html> too, not only React.
+if (typeof matchMedia === 'function') {
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => apply(useSettingsStore.getState()));
+}
 
 export function setSettings(patch: Partial<Settings>): void {
   useSettingsStore.setState(patch);

@@ -70,7 +70,7 @@ Epics are never `status/ready`; their task issues are.
 ### Agent loop
 
 When Paul says "start N", a `status/ready` issue is picked up by Claude threads in Paul's Claude project (nothing starts
-on the label alone): an author thread claims it (label `status/in-progress`), opens a PR labelled `agent` and drives CI to
+on the label alone): an author thread claims it (label `status/in-progress`), opens a PR labelled `automation/agent-pr` and drives CI to
 green; a separate, read-only reviewer thread reviews it against the acceptance criteria and the Code rules, and the
 project chat publishes that review and labels the PR `review/approved` or `review/changes-needed`. A `pass` merges it. An issue that
 turns out not ready goes to `status/blocked`; an agent that gives up closes its PR and labels the issue `status/abandoned` with
@@ -87,7 +87,7 @@ the reason. The steps, labels and each agent's instructions are in [.claude/loop
   `cargo check`. Each runs locally with the command in [docs/ci.md](docs/ci.md).
 - A change to how a screen looks updates its screenshots: see
   [Visual regression](e2e/README.md#visual-regression). Baselines change only through the `update screenshots`
-  workflow (a manual run or the `update-screenshots` label, then `scripts/adopt-baselines.sh <branch>`; see
+  workflow (a manual run or the `automation/update-screenshots` label, then `scripts/adopt-baselines.sh <branch>`; see
   [Updating screenshots](docs/ci.md#updating-screenshots)), never by committing images made locally. A PR updates the phone baselines only; the other sizes are refreshed
   together after merges (see [Updating screenshots](docs/ci.md#updating-screenshots)).
 - The PR for a UI change embeds before and after phone-size screenshots, plus a side-by-side, committed under
