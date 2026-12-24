@@ -2,7 +2,7 @@ name: updater manifest
 # After a v*.*.* release workflow succeeds, publishes latest.json for the desktop updater: Mac, Windows and Linux AppImage (docs/releasing.md, "Mac updates").
 # It lives on a rolling pre-release tagged `updater`: a fixed URL that never becomes the newest stable release.
 # It holds no secrets: the update bundles were signed by the release workflow's Mac, Windows and Linux jobs. A platform whose
-# job failed (they are continue-on-error) has no .sig on the release and is left out; the others still publish.
+# job failed (they are continue-on-error) has no .sig on the release and is left out; the others still publish. The Mac .sig is required.
 on:
   workflow_run:
     workflows: [release]
@@ -41,7 +41,7 @@ jobs:
       - name: Fetch the signatures of the update bundles
         run: |
           mkdir -p dl
-          # Each .sig is optional here; scripts/updater-manifest.ts refuses to publish when none exists.
+          # The Windows and Linux .sig files are optional; scripts/updater-manifest.ts refuses to publish without the Mac one.
           for sig in "TallyLift-$VERSION-universal.app.tar.gz.sig" "TallyLift-$VERSION-x64-setup.exe.sig" "TallyLift-$VERSION-x86_64.AppImage.sig"; do
             gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir dl --pattern "$sig" || echo "::warning title=No $sig::The release has no $sig, so that platform gets no update (docs/releasing.md)."
           done

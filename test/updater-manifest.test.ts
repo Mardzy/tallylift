@@ -32,22 +32,24 @@ describe('updater manifest', () => {
     expect(linuxAssetName('0.2.0')).toBe('TallyLift-0.2.0-x86_64.AppImage');
   });
 
-  it('leaves out a platform with no signature and keeps the others', () => {
+  it('leaves out a Windows or Linux platform with no signature and keeps the others', () => {
     expect(Object.keys(buildManifest('0.2.0', { mac: 'M', linux: ' ' }, '').platforms)).toEqual([
       'darwin-aarch64',
       'darwin-x86_64',
     ]);
-    expect(Object.keys(buildManifest('0.2.0', { windows: 'W', linux: 'L' }, '').platforms)).toEqual([
+    expect(Object.keys(buildManifest('0.2.0', { mac: 'M', windows: 'W' }, '').platforms)).toEqual([
+      'darwin-aarch64',
+      'darwin-x86_64',
       'windows-x86_64',
-      'linux-x86_64',
     ]);
   });
 
-  it('refuses a bad version or no signature at all', () => {
+  it('refuses a bad version or a missing Mac signature', () => {
     expect(() => buildManifest('v0.2.0', { mac: 'SIG' }, '')).toThrow();
     expect(() => buildManifest('0.2', { mac: 'SIG' }, '')).toThrow();
     expect(() => buildManifest('0.2.0', { mac: '  \n' }, '')).toThrow();
     expect(() => buildManifest('0.2.0', {}, '')).toThrow();
+    expect(() => buildManifest('0.2.0', { windows: 'W', linux: 'L' }, '')).toThrow(/Mac signature/);
   });
 
   it('wants the same public key in every desktop config', () => {

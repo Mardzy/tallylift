@@ -298,7 +298,14 @@ jobs:
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        run: pnpm tauri build --bundles nsis
+        run: |
+          # Without the updater key the installer still ships: only the self-update is skipped (no .sig, so latest.json leaves Windows out).
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            echo "::warning title=Updater key missing::TAURI_SIGNING_PRIVATE_KEY is not set, so the Windows installer is built without an update signature."
+            pnpm tauri build --bundles nsis --config '{"bundle":{"createUpdaterArtifacts":false}}'
+          else
+            pnpm tauri build --bundles nsis
+          fi
       - name: Name the installer, write its checksum
         run: |
           set -euo pipefail
@@ -306,8 +313,8 @@ jobs:
           installer="$(ls src-tauri/target/release/bundle/nsis/*-setup.exe | head -n 1)"
           cp "$installer" "release/TallyLift-$VERSION-x64-setup.exe"
           # The updater signature (tauri-plugin-updater verifies it against the public key in tauri.windows.conf.json).
-          [ -s "$installer.sig" ] || { echo "::error title=Updater signature missing::No $installer.sig (check TAURI_SIGNING_PRIVATE_KEY and its password)."; exit 1; }
-          cp "$installer.sig" "release/TallyLift-$VERSION-x64-setup.exe.sig"
+          if [ -s "$installer.sig" ]; then cp "$installer.sig" "release/TallyLift-$VERSION-x64-setup.exe.sig"
+          else echo "::warning title=Updater signature missing::No $installer.sig, so Windows will not self-update (check TAURI_SIGNING_PRIVATE_KEY and its password)."; fi
           (cd release && sha256sum "TallyLift-$VERSION-x64-setup.exe" > "TallyLift-$VERSION-x64-setup.exe.sha256" && cat "TallyLift-$VERSION-x64-setup.exe.sha256")
       - name: Upload for the dry run
         if: needs.verify.outputs.publish != 'true'
@@ -354,7 +361,14 @@ jobs:
           APPIMAGE_EXTRACT_AND_RUN: '1'
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        run: pnpm tauri build --bundles appimage,deb,rpm
+        run: |
+          # Without the updater key the packages still ship: only the AppImage self-update is skipped.
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            echo "::warning title=Updater key missing::TAURI_SIGNING_PRIVATE_KEY is not set, so the AppImage is built without an update signature."
+            pnpm tauri build --bundles appimage,deb,rpm --config '{"bundle":{"createUpdaterArtifacts":false}}'
+          else
+            pnpm tauri build --bundles appimage,deb,rpm
+          fi
       - name: Name the packages, write their checksums
         run: |
           set -euo pipefail
@@ -366,8 +380,8 @@ jobs:
           pick 'rpm/*.rpm' "TallyLift-$VERSION-x86_64.rpm"
           chmod +x "release/TallyLift-$VERSION-x86_64.AppImage"
           appimage="$(ls $bundle/appimage/*.AppImage | head -n 1)"
-          [ -s "$appimage.sig" ] || { echo "::error title=Updater signature missing::No $appimage.sig (check TAURI_SIGNING_PRIVATE_KEY and its password)."; exit 1; }
-          cp "$appimage.sig" "release/TallyLift-$VERSION-x86_64.AppImage.sig"
+          if [ -s "$appimage.sig" ]; then cp "$appimage.sig" "release/TallyLift-$VERSION-x86_64.AppImage.sig"
+          else echo "::warning title=Updater signature missing::No $appimage.sig, so the AppImage will not self-update (check TAURI_SIGNING_PRIVATE_KEY and its password)."; fi
           (cd release && for f in TallyLift-"$VERSION"-*; do case "$f" in *.sig) continue ;; esac; sha256sum "$f" > "$f.sha256"; cat "$f.sha256"; done)
           dpkg-deb --info "release/TallyLift-$VERSION-amd64.deb"
           rpm -qip "release/TallyLift-$VERSION-x86_64.rpm"

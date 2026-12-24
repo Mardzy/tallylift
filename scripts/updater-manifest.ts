@@ -1,7 +1,8 @@
 // Builds latest.json for the desktop updater (Mac, Windows, Linux AppImage; docs/releasing.md, "Mac updates"), and refuses to
-// when the setup is not safe. A platform whose signature file is missing is left out; the others still publish.
+// when the setup is not safe. The Mac signature is required (the Mac build is the one that must always ship); a Windows or
+// Linux platform whose signature file is missing is left out, and the others still publish.
 // CLI: node scripts/updater-manifest.ts <version> <out.json> [mac=<sig-file>] [windows=<sig-file>] [linux=<sig-file>]
-// (run from the repository root; at least one platform is needed)
+// (run from the repository root; mac is required)
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 export const PUBKEY_PLACEHOLDER = 'REPLACE_WITH_UPDATER_PUBLIC_KEY';
@@ -17,7 +18,7 @@ export const linuxAssetName = (version: string) => `TallyLift-${version}-x86_64.
 
 export type PlatformKey = 'mac' | 'windows' | 'linux';
 export const PLATFORM_KEYS: PlatformKey[] = ['mac', 'windows', 'linux'];
-/** Signature text per platform; leave a platform out (or empty) when its job produced no signed asset. */
+/** Signature text per platform; `mac` is required, `windows` and `linux` may be left out (or empty) when their job produced no signed asset. */
 export type Signatures = Partial<Record<PlatformKey, string>>;
 const CONFIG_FILES: Record<PlatformKey, string> = {
   mac: 'src-tauri/tauri.macos.conf.json',
@@ -50,10 +51,9 @@ export function buildManifest(version: string, signatures: Signatures, pubDate: 
     url: `${REPO_DOWNLOADS}/v${version}/${asset}`,
   });
   const mac = entry('mac', tarballName(version));
-  if (mac.signature) {
-    platforms['darwin-aarch64'] = mac;
-    platforms['darwin-x86_64'] = mac;
-  }
+  if (!mac.signature) throw new Error('The Mac signature is missing: latest.json is not published without it');
+  platforms['darwin-aarch64'] = mac;
+  platforms['darwin-x86_64'] = mac;
   const windows = entry('windows', windowsAssetName(version));
   if (windows.signature) platforms['windows-x86_64'] = windows;
   const linux = entry('linux', linuxAssetName(version));

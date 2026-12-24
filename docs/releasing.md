@@ -231,9 +231,8 @@ and `scripts/updater-manifest.ts` fail when they differ) and the same endpoint, 
 | Linux AppImage | `linux-x86_64` | `TallyLift-<version>-x86_64.AppImage` | swaps the AppImage file in place, restarts |
 | Linux `.deb` / `.rpm` | none | none | cannot self-update: the app (found by the `APPIMAGE` variable the AppImage runtime sets, `can_self_update` in `lib.rs`) shows **Open release page** instead |
 
-The `windows` and `linux` jobs now run in the `release` environment (they need the signing key) and fail, as the Mac job does, when
-the build writes no `.sig`. They stay `continue-on-error`: if one fails, `updater-manifest.yml` publishes `latest.json` without that platform
-(a warning names it) and the other platforms still update. It stops only when no platform has a signature. A `-beta.N` tag makes no
+The `windows` and `linux` jobs now run in the `release` environment (they need the signing key) but, unlike the Mac job, do not fail when the key or the `.sig` is missing: the installer and packages still ship (the build runs with `createUpdaterArtifacts` off and a warning), and that platform just gets no self-update. They also stay `continue-on-error`: if one fails, `updater-manifest.yml` publishes `latest.json` without that platform
+(a warning names it) and the other platforms still update. The Mac signature stays required: without it nothing is published. A `-beta.N` tag makes no
 manifest on any system (stable only, as on the Mac).
 
 **How it works.** On **About > Check for updates**, when a newer release exists the desktop app shows **Install and restart**
