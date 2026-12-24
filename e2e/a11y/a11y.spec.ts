@@ -25,6 +25,18 @@ const describe = (violations: Result['violations']) =>
     })
     .join('\n');
 
+/**
+ * Links whose text is empty or looks like part of a route. A link with no text of its own makes the accessibility tree
+ * (TalkBack, uiautomator) read its href instead, as "new-0" or "Barbell%20Back%20Squat" (issue 606).
+ */
+const badLinkText = (page: Parameters<Parameters<typeof test>[2]>[0]['page']) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('a[href]')]
+      .map(a => ({ href: a.getAttribute('href') ?? '', text: (a.textContent ?? '').trim() }))
+      .filter(l => l.text === '' || /%[0-9a-f]{2}/i.test(l.text) || l.href.endsWith(`/${l.text}`))
+      .map(l => `${l.href} has text "${l.text}"`),
+  );
+
 /** Scan the page and compare with the known list for this screen and mode. */
 const scan = async (page: Parameters<Parameters<typeof test>[2]>[0]['page'], screen: string, mode: string) => {
   // Sheets fade in and buttons change colour over a transition: scan only once nothing is animating, or the result
@@ -48,6 +60,7 @@ const scan = async (page: Parameters<Parameters<typeof test>[2]>[0]['page'], scr
   const gone = Object.keys(KNOWN).filter(k => k.endsWith(` ${screen} ${mode}`) && !fired.has(k));
   const problems = [
     unknown.length ? `New violations on ${screen} (${mode}):\n${describe(unknown)}` : '',
+    ...(await badLinkText(page)).map(l => `Link on ${screen} (${mode}): ${l}`),
     gone.length ? `No longer fires, remove from e2e/a11y/known.ts: ${gone.join(', ')}` : '',
   ].filter(Boolean);
   expect(problems, problems.join('\n')).toEqual([]);
