@@ -1,13 +1,19 @@
-# Install and update TallyLift on Android
+# Install and update TallyLift
 
-> **No signed release exists yet.** The first one comes with the `v0.1.0` tag. Until then the Releases page is empty and
+This guide covers [Android](#install-by-hand), [Windows](#install-on-windows), [Linux](#install-on-linux) and [Mac](#install-on-a-mac-with-homebrew).
+
+> **No release exists yet.** The first one comes with the `v0.1.0` tag. Until then the Releases page is empty and
 > this guide describes what you will do. (Remove this note when `v0.1.0` ships.)
+
+> **The Windows and Linux builds have never been run.** The release workflow can build them, but nobody has installed
+> one yet. The steps below follow what the installers are set up to do, not what anyone has seen. If a step does not
+> match what you see, trust your screen and [open an issue](https://github.com/Mardzy/tallylift/issues/new/choose).
+> (Remove this note after someone has followed the Windows and Linux sections on a real machine.)
 
 TallyLift for Android is not on Google Play. Each version is a signed APK on the
 [GitHub Releases page](https://github.com/Mardzy/tallylift/releases), built by the release workflow
 ([how releases are made](releasing.md)). You install it by hand once, and then either update by hand or let
-[Obtainium](https://obtainium.imranr.dev/) do it. There is no Mac download yet; the
-plan for Macs is in [Install on a Mac with Homebrew](#install-on-a-mac-with-homebrew).
+[Obtainium](https://obtainium.imranr.dev/) do it. The plan for Macs is in [Install on a Mac with Homebrew](#install-on-a-mac-with-homebrew); Windows and Linux are below.
 
 There are two channels. A plain version such as `0.4.0` is a **stable** release. A version such as `0.4.0-beta.2` is a
 **testing** build, marked **Pre-release** on GitHub, for people who want changes early and accept rough edges. Stable
@@ -166,6 +172,164 @@ Release builds are signed with the project's release key, and so is the release 
 Android settings > Apps > TallyLift > **Uninstall**, or press and hold the app icon. This deletes the data stored on
 the phone (see [What survives what](#what-survives-what)), not your repository, and not the token and key: those are in
 the phone's protected key storage (the Android Keystore) and go with the app.
+
+## Install on Windows
+
+TallyLift for Windows is an installer, `TallyLift-<version>-x64-setup.exe`, on the
+[Releases page](https://github.com/Mardzy/tallylift/releases). It is for 64-bit Windows (Windows 10 or 11 on an Intel or
+AMD processor). It installs for your user only, so it asks for no administrator rights.
+
+### Install
+
+1. Open the [Releases page](https://github.com/Mardzy/tallylift/releases), open the newest release, and under **Assets**
+   download `TallyLift-<version>-x64-setup.exe`. Also download `TallyLift-<version>-x64-setup.exe.sha256` if you want to
+   check the file (next section). Download only from this page.
+2. *Optional: check the download* (below).
+3. Double-click the installer. Windows will probably show a blue **Windows protected your PC** window (see
+   [The Windows warning](#the-windows-warning-is-expected)). Choose **More info**, then **Run anyway**.
+4. Follow the installer and open TallyLift from the Start menu.
+
+If WebView2 (Microsoft's web component, which the app draws itself with) is missing, which is rare on current Windows 10
+and 11, the installer downloads it once from Microsoft, so it needs an internet connection that one time.
+
+### Check the download
+
+The `.sha256` file holds the checksum the release workflow computed. Put both files in the same folder, open PowerShell
+there and run:
+
+```powershell
+Get-FileHash .\TallyLift-<version>-x64-setup.exe -Algorithm SHA256
+Get-Content .\TallyLift-<version>-x64-setup.exe.sha256
+```
+
+The long hexadecimal value after `Hash` in the first output must match the one at the start of the first line of the second command's output, letter
+for letter (capital or small letters make no difference). If they differ, delete the file and download it again from
+the Releases page. A match shows that the file is the one the release workflow made, not damaged on the way. It is no
+substitute for downloading from the right page: anyone who could replace the installer could replace the checksum next to it.
+
+### The Windows warning is expected
+
+TallyLift is **not signed** with a code-signing certificate. Those cost money every year, and this is a free project
+(the options for later are in [Releasing](releasing.md#code-signing-on-windows)). Windows trusts an installer
+for a program it has not seen many people run, or one with a known publisher. So:
+
+- **SmartScreen** shows "Windows protected your PC" and a note that Microsoft Defender SmartScreen prevented an
+  unrecognised app from starting. Choose **More info**, then **Run anyway**.
+- Windows may also show **Publisher: Unknown publisher**. That is the same cause: no certificate.
+
+This does not mean Windows found a problem in TallyLift. It means Windows cannot tell who made it. The checksum above and
+the Releases page are how you know the file is the real one. If you would rather not click through, wait for a
+package-manager install (winget or Scoop), which is planned but does not exist yet.
+
+### Where your data is
+
+- **In the app's own folder** if you start with sample data, an empty start or GitHub sync. That folder is called
+  `app.tallylift` and is normally under `%APPDATA%` (`C:\Users\<you>\AppData\Roaming\app.tallylift`). This is where
+  Tauri puts it by default and it has not been checked on a Windows machine yet.
+- **In a folder you pick** if you choose **Use an existing data folder** on the first screen. Your files are plain markdown in that
+  folder.
+
+### What survives what
+
+| | Your data |
+|---|---|
+| Install a newer version over the old one | Kept |
+| Uninstall | A folder you picked is **kept**. The app's own `app.tallylift` folder is **not** guaranteed to be kept: export or sync first. |
+| GitHub copy | Untouched by all of the above |
+
+Turn on [GitHub sync](sync-setup.md) before you rely on the app, or use **More > Settings > Data > Export my data** to
+save a zip.
+
+### Update and uninstall
+
+- **Update.** The Windows app does not update itself. **More > About > Check for updates** tells you when there is a
+  newer release and opens its page. Download the new `x64-setup.exe` and run it: it installs over the old version.
+- **Uninstall.** Settings > Apps > Installed apps > TallyLift > **Uninstall**.
+
+### Your GitHub token and AI coach key
+
+TallyLift keeps them in Windows Credential Manager, not in your files. Remove them in the app (**More > GitHub sync** and
+the AI coach settings) or in Credential Manager. This has not been tried on a real Windows machine yet.
+
+## Install on Linux
+
+TallyLift for Linux comes in three files on the [Releases page](https://github.com/Mardzy/tallylift/releases), all for
+64-bit x86 (x86_64 or amd64) computers:
+
+| File | For |
+|---|---|
+| `TallyLift-<version>-x86_64.AppImage` | Any distribution. One file you run; nothing is installed. |
+| `TallyLift-<version>-amd64.deb` | Debian, Ubuntu, Linux Mint and relatives. |
+| `TallyLift-<version>-x86_64.rpm` | Fedora, openSUSE, RHEL and relatives. |
+
+Each has a `.sha256` file next to it. There is no Arm build.
+
+TallyLift needs WebKitGTK 4.1 (the web component it draws with). The `.deb` and `.rpm` ask your package manager for it.
+The AppImage expects it on your system.
+
+### Check the download
+
+Put the file and its `.sha256` file in one folder and run, in a terminal there:
+
+```sh
+sha256sum -c TallyLift-<version>-x86_64.AppImage.sha256
+```
+
+It prints `OK`. Use the matching file name for the `.deb` or `.rpm`.
+
+### AppImage
+
+```sh
+chmod +x TallyLift-<version>-x86_64.AppImage
+./TallyLift-<version>-x86_64.AppImage
+```
+
+If it says it cannot run because of **FUSE** (or `libfuse.so.2`), your system lacks the library AppImages use to mount
+themselves. Either install it (`sudo apt install libfuse2`, on Ubuntu 24.04 `libfuse2t64`; on Fedora `sudo dnf install fuse-libs`),
+or run it without FUSE:
+
+```sh
+./TallyLift-<version>-x86_64.AppImage --appimage-extract-and-run
+```
+
+To update, download the new AppImage and replace the old file. To uninstall, delete the file.
+
+### Debian, Ubuntu and relatives (.deb)
+
+```sh
+sudo apt install ./TallyLift-<version>-amd64.deb
+```
+
+Keep the `./`: it tells `apt` this is a file. To update, install the new `.deb` the same way. To uninstall:
+`sudo apt remove tallylift`.
+
+### Fedora and relatives (.rpm)
+
+```sh
+sudo dnf install ./TallyLift-<version>-x86_64.rpm
+```
+
+To update, install the new `.rpm` the same way. To uninstall: `sudo dnf remove tallylift`. (The package name is the
+app's name in lower case; `rpm -qa | grep -i tallylift` shows the exact one.)
+
+### Updates on Linux
+
+None of these update themselves, and no repository offers them (so `apt upgrade` and `dnf upgrade` don't see
+TallyLift). **More > About > Check for updates** tells you when there is a newer release and opens its page.
+
+### Where your data is
+
+As on Windows, the app's own folder is `app.tallylift`, normally at `~/.local/share/app.tallylift` (not checked on a
+Linux machine yet), or the folder you pick. Removing the package or the AppImage does not touch a folder you picked.
+Turn on [GitHub sync](sync-setup.md) or **Export my data** for a copy.
+
+### Your GitHub token and AI coach key
+
+TallyLift keeps them in the Secret Service, the desktop keyring (GNOME Keyring or KWallet). **A Secret Service must be
+running**: most desktop sessions have one, but a minimal window manager or a bare server may not. If none is running,
+TallyLift says so and saves nothing, so GitHub sync and the AI coach cannot be connected until you start one (for example
+install `gnome-keyring` and log in again). Logging, plans and Export work either way. This has not been tried on a real
+Linux machine yet.
 
 ## Install on a Mac with Homebrew
 
