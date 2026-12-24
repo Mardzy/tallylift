@@ -24,8 +24,6 @@ cask "tallylift" do
     end
   end
 
-  depends_on macos: :big_sur # keep equal to bundle.macOS.minimumSystemVersion (11.0)
-
   app "TallyLift.app"
 
   # The Mac build is ad-hoc signed and not notarized (no Apple Developer ID, #515), so Gatekeeper would block the

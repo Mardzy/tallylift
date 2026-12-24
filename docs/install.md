@@ -229,7 +229,7 @@ first (**More > Settings > Data > Export my data**).
 
 Follow [Install a Mac dmg by hand](#install-a-mac-dmg-by-hand). To update, download the new dmg and replace the app, or
 use **About > Check for updates** in the app. Don't mix this with Homebrew: if Homebrew installed the app, update it
-with `brew upgrade --cask tallylift`.
+with `brew upgrade --cask tallylift`, not the in-app updater, or Homebrew will still think the old version is installed.
 
 ## What leaves your device
 
