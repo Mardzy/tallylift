@@ -1,4 +1,4 @@
-import exercises from '../../../exercises.json';
+import { exerciseNames as exercises } from '../../../lib/exercise-catalog';
 import type { ExerciseNames } from '../../../lib/types';
 import type { Route } from '../../routes';
 import { Builder } from './builder/Builder';

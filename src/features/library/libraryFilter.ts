@@ -1,4 +1,5 @@
 // Search and filter the exercise library: pure functions, no React.
+import { isHiddenOld } from '../../../lib/exercise-legacy';
 import type { ExerciseDisplay, ExerciseNames } from '../../../lib/types';
 
 export type Facet = 'equipment' | 'muscle' | 'type';
@@ -18,9 +19,10 @@ const valuesOf: Record<Facet, (e: ExerciseDisplay) => string[]> = {
   type: e => (e.mechanic ? [e.mechanic] : []),
 };
 
-/** Every exercise by name. */
+/** Every exercise by name, except the old names kept only so saved splits still open. */
 export const entriesOf = (names: ExerciseNames): Entry[] =>
   Object.entries(names)
+    .filter(([id, e]) => !isHiddenOld(id, e, names))
     .map(([id, e]) => ({ id, e }))
     .sort((a, b) => a.e.name.localeCompare(b.e.name));
 

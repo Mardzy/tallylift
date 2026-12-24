@@ -87,9 +87,12 @@ describe('SessionEditor', () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('combobox', { name: 'Add an exercise' })));
   });
 
-  it('adds the exercise chosen from the list', () => {
+  it('adds the exercise chosen from the list', async () => {
     render(<Host />);
-    fireEvent.change(screen.getByRole('combobox', { name: 'Add an exercise' }), { target: { value: 'Fly' } });
+    const box = screen.getByRole('combobox', { name: 'Add an exercise' });
+    fireEvent.click(box);
+    fireEvent.change(box, { target: { value: 'Fly' } });
+    fireEvent.click(await screen.findByRole('option', { name: 'Fly' }));
     expect(screen.getByRole('button', { name: 'Remove Fly' })).toBeTruthy();
   });
 

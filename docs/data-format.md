@@ -83,7 +83,11 @@ interview notes, injuries, gym) is never touched. Values are stored metric; only
 exercise. App-only fields (kit, side, cues, links, archived) go in `exercises.app.json` next to it.
 
 **Display names** for exercises come from the bundled [`exercises.json`](../exercises.json), keyed by the name used in
-the logs.
+the logs. Under it sits the generated [`exercises.catalog.json`](../exercises.catalog.json): all 897 exercises of
+[free-exercise-db](https://github.com/yuhonas/free-exercise-db) (name, primary muscles, equipment, level, mechanic,
+category; no images or instructions), which is public domain (Unlicense). Its names are the standard; hand-written
+entries are variations on top. Regenerate with `node scripts/gen-exercise-catalog.ts <free-exercise-db dist/exercises.json>`.
+Precedence by id: catalog, then `exercises.json`, then `exercises.app.json` (your own exercises and edits win).
 
 ## Older formats
 

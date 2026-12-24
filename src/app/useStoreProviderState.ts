@@ -1,7 +1,7 @@
 import { useEventCallback } from '@fluentui/react-components';
 import { useQueryClient } from '@tanstack/react-query';
 import * as React from 'react';
-import exercises from '../../exercises.json';
+import { exerciseNames as exercises } from '../../lib/exercise-catalog';
 import { exportZip } from '../../lib/export-zip';
 import { createFsStore } from '../../lib/store/fs-store';
 import type { ExerciseNames } from '../../lib/types';

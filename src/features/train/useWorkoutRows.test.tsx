@@ -5,10 +5,10 @@ import { useWorkoutRows } from './useWorkoutRows';
 describe('useWorkoutRows', () => {
   it('adds a row with 3 sets of 8-12, ignores the empty choice, and changes, moves and removes rows', () => {
     const { result } = renderHook(() => useWorkoutRows());
-    act(() => result.current.onAdd(null, { value: '' }));
+    act(() => result.current.onAdd(''));
     expect(result.current.rows).toEqual([]);
-    act(() => result.current.onAdd(null, { value: 'Row' }));
-    act(() => result.current.onAdd(null, { value: 'Curl' }));
+    act(() => result.current.onAdd('Row'));
+    act(() => result.current.onAdd('Curl'));
     expect(result.current.rows[0]).toEqual({ exercise: 'Row', sets: 3, reps: '8-12' });
     act(() => result.current.patchRow(1, { reps: '10' }));
     act(() => result.current.move(1, -1));

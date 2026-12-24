@@ -26,7 +26,9 @@ import {
   updateSetInLog,
   type SetChange,
 } from '../log-set.ts';
-import { applyAliases, parseAliases, parseLog } from '../parse-log.ts';
+import { withCoachName } from '../coach-table.ts';
+import { coachEntries, withLegacyNames } from '../exercise-legacy.ts';
+import { applyAliases, parseAliases, parseCoachRows, parseLog } from '../parse-log.ts';
 import { parseReview } from '../parse-review.ts';
 import { NEW_PROGRAM, parseProgram, setMetaLine, setSplitInfo, type SplitStatus } from '../program.ts';
 import { removeExerciseRow, upsertExerciseRow } from '../exercise-edit.ts';
@@ -241,7 +243,24 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
   };
   /** exercises.md's names and aliases, resolved the same way for reading logs and for editing sets. */
   const readAliases = async () =>
-    (await fs.exists('exercises.md')) ? parseAliases(await fs.readText('exercises.md')) : new Map<string, string>();
+    withLegacyNames(
+      (await fs.exists('exercises.md')) ? parseAliases(await fs.readText('exercises.md')) : new Map<string, string>(),
+      exercises,
+    );
+  /**
+   * A set logged under a catalog name makes sure the coach's exercises.md can resolve that name (an alias on the row
+   * that stands for it, or a row of its own), so the plugin never calls it unknown. Nothing is written when the folder
+   * has no exercises.md, the table already resolves it, or the name is not a bundled one (created exercises got
+   * their row when they were saved).
+   */
+  const nameInCoachTable = (exercise: string) =>
+    serial('exercises.md', async () => {
+      const entry = exercises[exercise];
+      if (!entry || !(await fs.exists('exercises.md'))) return;
+      const md = await fs.readText('exercises.md');
+      const next = withCoachName(md, exercise, entry);
+      if (next !== md) await fs.writeText('exercises.md', next);
+    });
   const readSidecar = async (): Promise<ExerciseNames> =>
     (await fs.exists(SIDECAR)) ? (JSON.parse(await fs.readText(SIDECAR)) as ExerciseNames) : {};
   return {
@@ -276,7 +295,9 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
     },
 
     async readExerciseNames() {
-      return { ...exercises, ...(await readSidecar()) };
+      const known = { ...exercises, ...(await readSidecar()) };
+      const table = (await fs.exists('exercises.md')) ? parseCoachRows(await fs.readText('exercises.md')) : [];
+      return { ...coachEntries(table, known), ...known };
     },
 
     async saveExercise(id, exercise) {
@@ -487,6 +508,7 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
         await fs.writeText(path, after);
         // Only the app's own change counts as seen: a change made elsewhere is still news to the page.
         if (before === null || seen.get(path) === before) seen.set(path, after);
+        await nameInCoachTable(exercise);
         return after;
       });
     },

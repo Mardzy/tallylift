@@ -316,6 +316,9 @@ jobs:
           if [ -s "$installer.sig" ]; then cp "$installer.sig" "release/TallyLift-$VERSION-x64-setup.exe.sig"
           else echo "::warning title=Updater signature missing::No $installer.sig, so Windows will not self-update (check TAURI_SIGNING_PRIVATE_KEY and its password)."; fi
           (cd release && sha256sum "TallyLift-$VERSION-x64-setup.exe" > "TallyLift-$VERSION-x64-setup.exe.sha256" && cat "TallyLift-$VERSION-x64-setup.exe.sha256")
+      - name: Launch check (the built program stays up for 15 seconds)
+        # Catches a crash at startup. A blank window or a broken screen is for docs/native/desktop-smoke.md.
+        run: scripts/desktop-launch-check.sh src-tauri/target/release/tallylift.exe 15
       - name: Upload for the dry run
         if: needs.verify.outputs.publish != 'true'
         uses: actions/upload-artifact@v7
@@ -385,6 +388,14 @@ jobs:
           (cd release && for f in TallyLift-"$VERSION"-*; do case "$f" in *.sig) continue ;; esac; sha256sum "$f" > "$f.sha256"; cat "$f.sha256"; done)
           dpkg-deb --info "release/TallyLift-$VERSION-amd64.deb"
           rpm -qip "release/TallyLift-$VERSION-x86_64.rpm"
+      - name: Launch check (the AppImage stays up for 15 seconds under Xvfb)
+        # The file that ships, not the bare binary. Catches a missing library or a crash at startup. A blank window or a
+        # broken screen is for docs/native/desktop-smoke.md.
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+        run: |
+          sudo apt-get install -y xvfb
+          xvfb-run -a scripts/desktop-launch-check.sh "release/TallyLift-$VERSION-x86_64.AppImage" 15
       - name: Upload for the dry run
         if: needs.verify.outputs.publish != 'true'
         uses: actions/upload-artifact@v7

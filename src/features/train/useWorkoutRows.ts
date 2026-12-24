@@ -5,8 +5,8 @@ import { DEFAULT_REPS, DEFAULT_SETS, moveRow, type WorkoutRow } from './logWorko
 
 export function useWorkoutRows() {
   const [rows, setRows] = React.useState<WorkoutRow[]>([]);
-  const onAdd = useEventCallback((_: unknown, d: { value: string }) => {
-    if (d.value) setRows(r => [...r, { exercise: d.value, sets: DEFAULT_SETS, reps: DEFAULT_REPS }]);
+  const onAdd = useEventCallback((exercise: string) => {
+    if (exercise) setRows(r => [...r, { exercise, sets: DEFAULT_SETS, reps: DEFAULT_REPS }]);
   });
   const patchRow = useEventCallback((index: number, patch: Partial<WorkoutRow>) =>
     setRows(r => r.map((x, i) => (i === index ? { ...x, ...patch } : x))),

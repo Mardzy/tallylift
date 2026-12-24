@@ -102,3 +102,21 @@ export const fitWindowToPage = async (page: Page) => {
   const height = await settledPageHeight(page);
   await page.setViewportSize({ width: viewport.width, height: Math.max(viewport.height, height) });
 };
+
+/**
+ * Pick an exercise from a searchable exercise picker (a combobox with this label): type part of the name, then take
+ * the option that is exactly `name`, or the first match when `name` is left out. `how` is click or tap.
+ */
+export const pickExercise = async (page: Page, label: string, name: string, how: 'click' | 'tap' = 'click') => {
+  const box = page.getByRole('combobox', { name: label });
+  await box[how]();
+  await box.pressSequentially(name);
+  await page.getByRole('option', { name, exact: true })[how]();
+};
+
+/** The first exercise a searchable picker offers. */
+export const pickFirstExercise = async (page: Page, label: string, index = 0) => {
+  const box = page.getByRole('combobox', { name: label }).nth(index);
+  await box.click();
+  await page.getByRole('listbox', { name: label }).getByRole('option').first().click();
+};

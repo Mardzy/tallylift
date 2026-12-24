@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { more, heading, sheet, appHooks } from './helpers';
+import { more, heading, sheet, appHooks, pickExercise, pickFirstExercise } from './helpers';
 
 // Silo: Splits and rotation. Run alone with `pnpm e2e --grep @splits`.
 appHooks();
@@ -51,8 +51,7 @@ test.describe('Splits and rotation', { tag: '@splits' }, () => {
       await more(page, /^Splits/);
       await page.getByRole('link', { name: /^Pull A/ }).click();
       await page.getByRole('link', { name: 'Add exercise' }).click();
-      await page.getByRole('combobox', { name: 'Exercise' }).click();
-      await page.getByRole('option', { name: /^Cable Curl/ }).click();
+      await pickExercise(page, 'Exercise', 'Cable Curl');
       await page.getByLabel('Sets x reps').fill('');
       await page.getByRole('button', { name: 'Add exercise' }).click();
       await expect(page.getByRole('alert')).toBeVisible();
@@ -182,9 +181,8 @@ test.describe('Splits and rotation', { tag: '@splits' }, () => {
       test('the exercise dropdown opens on a tap and picks an option', async ({ page }) => {
         await page.setViewportSize({ width: 360, height: 740 });
         await page.goto('/#/splits/Pull%20A/slot/new-0');
-        await page.getByRole('combobox', { name: 'Exercise' }).tap();
-        await page.getByRole('option', { name: /^Cable Curl/ }).tap();
-        await expect(page.getByRole('combobox', { name: 'Exercise' })).toContainText('Cable Curl');
+        await pickExercise(page, 'Exercise', 'Cable Curl', 'tap');
+        await expect(page.getByRole('combobox', { name: 'Exercise' })).toHaveValue('Cable Curl');
       });
     });
 
@@ -378,7 +376,7 @@ test.describe('Splits and rotation', { tag: '@splits' }, () => {
       await page.getByRole('menuitem', { name: 'Log a workout' }).click();
       await expect(page).toHaveURL(/#\/oneoff$/);
       await page.getByLabel('Workout name').fill('Legs with a friend');
-      await page.getByLabel('Add an exercise').selectOption({ index: 1 });
+      await pickFirstExercise(page, 'Add an exercise');
       await page.getByRole('button', { name: 'Exercise 1: fewer sets' }).click();
       await page.getByRole('button', { name: 'Start logging' }).click();
       await expect(page.locator('header')).toContainText('Legs with a friend');
@@ -408,7 +406,8 @@ test.describe('Splits and rotation', { tag: '@splits' }, () => {
       await expect(page.getByLabel('Session 1 name')).toBeVisible();
       await next(page);
       await page.getByLabel('Split name').fill('Hockey season');
-      for (const n of await page.getByLabel('Add an exercise').all()) await n.selectOption({ index: 1 });
+      const adders = await page.getByRole('combobox', { name: 'Add an exercise' }).count();
+      for (let i = 0; i < adders; i++) await pickFirstExercise(page, 'Add an exercise', i);
       await next(page);
       await page.getByRole('button', { name: 'Start this split' }).click();
       await page.getByRole('dialog').getByRole('button', { name: 'Start new split' }).click();

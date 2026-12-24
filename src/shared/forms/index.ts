@@ -11,3 +11,5 @@ export * from './useDirtyGuard';
 export * from './DirtyGuardDialog';
 export { trackHistory } from './historyGuard';
 export * from './useFieldError';
+export * from './SearchSelect';
+export * from './searchOptions';

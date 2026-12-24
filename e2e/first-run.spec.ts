@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { DISCLAIMER_VERSION } from '../src/shared/storage/disclaimerAck';
-import { startSample, appHooks, heading } from './helpers';
+import { startSample, appHooks, heading, pickExercise } from './helpers';
 
 // Silo: First run and wizard. Run alone with `pnpm e2e --grep @first-run`.
 appHooks();
@@ -68,9 +68,9 @@ test.describe('First run and wizard', { tag: '@first-run' }, () => {
       await page.getByRole('button', { name: `Remove ${names[1]}` }).click();
       await page.getByRole('dialog').getByRole('button', { name: 'Remove' }).click();
       await expect(picks).toHaveCount(7);
-      await page.getByLabel('Add an exercise').selectOption({ label: 'Barbell Bench Press' });
+      await pickExercise(page, 'Add an exercise', 'Barbell Bench Press - Medium Grip');
       await expect(picks).toHaveCount(8);
-      await expect(page.getByRole('group', { name: 'Barbell Bench Press' })).toBeVisible();
+      await expect(page.getByRole('group', { name: 'Barbell Bench Press - Medium Grip' })).toBeVisible();
       await page.getByRole('button', { name: 'Next' }).click();
       await expect(page.getByRole('region', { name: 'Sets per round' })).toContainText('chest');
       await expect(page.getByRole('region', { name: 'Notes' })).toBeVisible();

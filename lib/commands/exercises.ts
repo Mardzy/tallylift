@@ -10,6 +10,7 @@
 // more than one is `ambiguous`, both with candidates. Nothing is created on the side: only `save_exercise` without
 // `exercise` adds one.
 import { z } from 'zod';
+import { isHiddenOld } from '../exercise-legacy.ts';
 import {
   EQUIPMENT,
   formFrom,
@@ -28,7 +29,9 @@ import { resolveName, type NameOption } from './splits.ts';
 
 /** Every listed exercise (archived ones too, so they can be restored) by log name, display name and alias. */
 export const exerciseNameOptions = (names: ExerciseNames): NameOption[] =>
-  Object.entries(names).map(([id, e]) => ({ value: id, names: [id, e.name, ...(e.aliases ?? [])] }));
+  Object.entries(names)
+    .filter(([id, e]) => !isHiddenOld(id, e, names))
+    .map(([id, e]) => ({ value: id, names: [id, e.name, ...(e.aliases ?? [])] }));
 
 /**
  * The log name (id) of the listed exercise called `name`: an exact log name, display name or alias, in any case.

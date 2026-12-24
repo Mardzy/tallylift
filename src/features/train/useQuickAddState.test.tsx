@@ -67,7 +67,7 @@ describe('useQuickAddState', () => {
     await ready(r);
     act(() => {
       r.result.current.onDay(null, { value: '2026-12-01' });
-      r.result.current.onExercise(null, { value: 'Squat' });
+      r.result.current.onExercise('Squat');
     });
     fill(r, '62,5', '8');
     await act(async () => r.result.current.onSave());

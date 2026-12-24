@@ -47,7 +47,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       await expect(nav.getByRole('link', { name: 'More', exact: true })).toHaveAttribute('aria-current', 'page'); // More stays active on its child routes
       await expect(page.getByRole('link', { name: /^Pull A/ })).toContainText('Cable Curl');
       await more(page, /^Exercises/);
-      await expect(page.getByText('Underhand Lat Pulldown').first()).toBeVisible();
+      await expect(page.getByLabel('Search exercises')).toBeVisible();
       await nav.getByRole('link', { name: 'Results' }).click();
       const day = page.getByRole('main').locator('a[href="#/history/2026-12-08"]');
       await expect(day).toBeVisible();
@@ -814,6 +814,7 @@ test.describe('Dirty-state guard in a real browser', { tag: '@shell' }, () => {
     await expect(nav.getByRole('link', { name: 'Train' })).toHaveAttribute('aria-current', 'page');
     await expect(nav.getByRole('link', { name: 'More' })).not.toHaveAttribute('aria-current', 'page');
     await page.goto('/#/exercises');
+    await page.getByLabel('Search exercises').fill('Cable Curl');
     await page
       .getByRole('link', { name: /^Cable Curl/ })
       .first()
