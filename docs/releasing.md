@@ -113,7 +113,7 @@ Actions > release > Run workflow builds and signs the same APK and uploads it as
 download it during that day; delete the artifact from the run page when you have installed it. It publishes nothing and needs no tag. Do this before the first tag, and
 install the artifact on a phone.
 
-The first dry run of a `-beta.N` version (set it with `pnpm version:set 0.4.0-beta.1` on a branch) must also confirm on the Mac artifact that the notarized dmg still passes `spctl`/Gatekeeper: the app's `CFBundleShortVersionString` carries the `-beta.N` suffix, which Apple only formally allows as digits and dots.
+The first dry run of a `-beta.N` version (set it with `pnpm version:set 0.4.0-beta.1` on a branch) must also confirm on the Mac artifact that the app still builds, signs ad hoc and passes `codesign --verify`: the app's `CFBundleShortVersionString` carries the `-beta.N` suffix, which Apple only formally allows as digits and dots (it matters for notarization if that is ever added).
 
 ### Secrets and the `release` environment
 
@@ -142,62 +142,54 @@ those users have to uninstall first, which removes the app's data unless it is s
 
 ## The Mac dmg
 
-The `macos` job (runner `macos-15`) builds one universal (Apple silicon and Intel) app, signs it with a Developer ID
-Application certificate and the hardened runtime, has Apple notarize it, staples the ticket, wraps it in a dmg, signs,
-notarizes and staples the dmg too, and uploads `TallyLift-<version>-universal.dmg` plus its `.sha256`, and the updater
-tarball `TallyLift-<version>-universal.app.tar.gz` plus its `.sig`. On a tag run it adds them to the release the Android job made (so it starts only after that job succeeds). A dry run builds it on its own
-and uploads it as the artifact `TallyLift-<version>-mac-dry-run`, kept 1 day, and publishes nothing.
+The `macos` job (runner `macos-15`) builds one universal (Apple silicon and Intel) app and signs it **ad hoc**
+(`APPLE_SIGNING_IDENTITY=-`, see [Tauri's macOS signing page](https://v2.tauri.app/distribute/sign/macos/#ad-hoc-signing)).
+It is **not** signed with a Developer ID and **not** notarized: that needs the paid Apple Developer Program, and
+[#515](https://github.com/Mardzy/tallylift/issues/515) decided not to enrol while the Mac app is mostly for development with
+very few users. The job wraps the app in a dmg and uploads `TallyLift-<version>-universal.dmg` plus its `.sha256`, and the
+updater tarball `TallyLift-<version>-universal.app.tar.gz` plus its `.sig` (signed with our own updater key). On a tag run
+it adds them to the release the Android job made (so it starts only after that job succeeds). A dry run builds it on its
+own and uploads it as the artifact `TallyLift-<version>-mac-dry-run`, kept 1 day, and publishes nothing.
 
-> **Status: written but never run.** The Apple secrets (#515) did not exist when this was written, so nothing here has
-> been executed against Apple. Expect to fix small things on the first dry run (for example a signing flag or the
-> notarization wait). The job stops at once when a secret is empty or missing, and it never produces an unsigned dmg. A wrong value fails closed later, at the identity check or at Apple.
+> **Status: written but never run.** Expect to fix small things on the first dry run. The job needs no Apple secrets; it
+> stops at once when `TAURI_SIGNING_PRIVATE_KEY` is missing.
 
-### Secrets Paul supplies (environment `release`, #515)
+**What users see.** An ad-hoc signature lets the app run on Apple silicon, but macOS Gatekeeper still blocks a downloaded
+dmg or app ("cannot be opened because the developer cannot be verified"). On macOS 15 (Sequoia) and later, right-click > **Open**
+no longer gets past the block, so users open the app once, let it be blocked, then go to System Settings > Privacy &
+Security and choose **Open Anyway**; or they clear the flag in a terminal:
+`xattr -dr com.apple.quarantine /Applications/TallyLift.app`. [install.md](install.md#install-on-a-mac-with-homebrew) says the same.
+Copies installed through the in-app updater are not quarantined, so updates need none of this. An ad-hoc signature is
+different on every build, so macOS may ask once for Keychain access (the app keeps the GitHub token and Anthropic key
+there) after each update. Check that on the first dry run.
 
-| Secret | What it is |
-|---|---|
-| `APPLE_CERTIFICATE` | The Developer ID Application certificate with its private key, exported as `.p12`, base64: `base64 -i cert.p12 \| pbcopy` |
-| `APPLE_CERTIFICATE_PASSWORD` | The password chosen when exporting the `.p12` |
-| `APPLE_SIGNING_IDENTITY` | The identity's name, as `security find-identity -v -p codesigning` prints it: `Developer ID Application: Your Name (TEAMID)` |
-| `APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID` | Apple ID email, an **app-specific password** (appleid.apple.com), and the 10-character team ID |
+### Secrets (environment `release`)
 
-For the in-app updater (#516, #518) also set `TAURI_SIGNING_PRIVATE_KEY` (the key `tauri signer generate` made) and
-`TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (may be empty if the key has none). The job stops if the key is missing. After
-stapling it packs the stapled app as `TallyLift-<version>-universal.app.tar.gz`, signs it (`.sig`), and attaches both to
-the release next to the dmg. The tarball the Tauri build makes itself is not used: it holds the unstapled app.
+The Mac job reads only `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (may be empty if the key has
+none), for the in-app updater (#516, #518): they sign the tarball the updater downloads. The Android job and the verify
+job never see them. No Apple secret is read.
 
-Instead of the last three you may set the App Store Connect API key trio: `APPLE_API_KEY` (the `.p8` file, base64),
-`APPLE_API_KEY_ID`, `APPLE_API_ISSUER`. If both are set, the Apple ID trio is used.
+### If Mac users appear: Developer ID and notarization
 
-Only the `macos` job reads these; the Android job and the verify job never see them. The first step of the job lists every
-missing secret by name and stops. The certificate lives in a temporary keychain that the last step deletes, even when
-the build fails.
-
-### What Paul does once
-
-1. Create the Developer ID Application certificate (Apple Developer account, Certificates), export the `.p12`, keep two
-   backups, and add the six secrets above to the `release` environment.
-2. Make sure the environment's deployment rule allows the branch you dry-run from (and `v*` tags).
-3. Actions > release > Run workflow > download `TallyLift-<version>-mac-dry-run` from the run page.
-4. Fix anything the run reports (the job prints Apple's notarization log when it is not `Accepted`), then tag.
+To get a frictionless double-click install, enrol in the Apple Developer Program, create a Developer ID Application
+certificate and notarize. The previous version of this job did that (see the git history of `release.yml` before #515's
+decision): import a `.p12` from `APPLE_CERTIFICATE` and `APPLE_CERTIFICATE_PASSWORD` into a temporary keychain, sign with
+`APPLE_SIGNING_IDENTITY`, notarize with `xcrun notarytool` (`APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID` or the App
+Store Connect API key trio), staple, and re-make the updater tarball from the stapled app.
 
 ### How to verify a dmg
 
-The job runs these checks and fails if one does not pass; run them yourself on a Mac to confirm:
+The job checks the signature and that the binary holds both architectures; run the same on a Mac to confirm:
 
 ```sh
-xcrun stapler validate TallyLift-<version>-universal.dmg
-spctl -a -t open --context context:primary-signature -vv TallyLift-<version>-universal.dmg
-# expect: accepted, source=Notarized Developer ID
 hdiutil attach TallyLift-<version>-universal.dmg
-spctl -a -vv /Volumes/TallyLift/TallyLift.app
-xcrun stapler validate /Volumes/TallyLift/TallyLift.app
+codesign --verify --deep --strict -vv /Volumes/TallyLift/TallyLift.app
+codesign -dv /Volumes/TallyLift/TallyLift.app 2>&1 | grep Signature   # Signature=adhoc
 lipo -archs /Volumes/TallyLift/TallyLift.app/Contents/MacOS/*   # x86_64 arm64
 shasum -a 256 -c TallyLift-<version>-universal.dmg.sha256
 ```
 
-The real test is on a Mac that never built the app: download the dmg from the release, double click, drag to
-Applications, open it. No "developer cannot be verified" dialog should appear.
+`spctl` will say "rejected" for a downloaded dmg: that is expected without notarization (see What users see above).
 
 ### Approvals and re-runs
 
@@ -207,12 +199,12 @@ release exists, the release has an APK but no dmg: re-run only the failed job (t
 
 ### Not covered yet
 
-No entitlements file: the app is not sandboxed and the system web view needs none under the hardened runtime. If the
+No entitlements file: the app is not sandboxed and the system web view needs none. If the
 first run shows a crash or a blocked feature, add `src-tauri/entitlements.plist` and `bundle.macOS.entitlements`. The
 in-app updater (#518) reads the tarball and `.sig`; the job signs them with the updater key (#516) and, on a tag run,
 refuses to go on while `src-tauri/tauri.macos.conf.json` still holds the placeholder public key
-`REPLACE_WITH_UPDATER_PUBLIC_KEY`. A dry run does not check that. A Homebrew cask can point at the release dmg and its
-checksum once a signed release exists.
+`REPLACE_WITH_UPDATER_PUBLIC_KEY`. A dry run does not check that. A Homebrew cask ([#519](https://github.com/Mardzy/tallylift/issues/519)) can point at the release dmg and its
+checksum once a release has one, and, once it has a postflight step, strip the quarantine flag after install (see [install.md](install.md#install-on-a-mac-with-homebrew)).
 
 ## Mac updates
 
@@ -237,10 +229,9 @@ release (`--clobber`). To redo it by hand: Actions > updater manifest > Run work
 1. Build with `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` from the `release` environment.
    `createUpdaterArtifacts` is on in `tauri.macos.conf.json`, so a Mac build **fails without that key**. Merge order:
    #516 secrets first, then this PR (or the Mac job passes them in the same PR).
-2. Tauri writes `TallyLift.app.tar.gz` right after bundling, before notarization. Make the shipped bundle **after
-   notarize and staple**: re-tar the stapled app (`tar -czf TallyLift-<version>-universal.app.tar.gz -C <dir> TallyLift.app`)
+2. Tauri writes `TallyLift.app.tar.gz` right after bundling. The job makes its own tarball instead: re-tar the app (`tar -czf TallyLift-<version>-universal.app.tar.gz -C <dir> TallyLift.app`)
    and sign it with `pnpm tauri signer sign -f "$KEY_FILE" -p "$TAURI_SIGNING_PRIVATE_KEY_PASSWORD" <tarball>`, which writes
-   the `.sig` next to it. Otherwise the updated app is signed but not stapled.
+   the `.sig` next to it.
 3. Attach `TallyLift-<version>-universal.app.tar.gz` and `TallyLift-<version>-universal.app.tar.gz.sig` to the
    `v<version>` release, beside the dmg.
 
@@ -259,7 +250,7 @@ for the Android app; it has no APK, so Obtainium finds nothing to install from i
 3. The public key (the `.pub` file's text) in place of `REPLACE_WITH_UPDATER_PUBLIC_KEY` in `src-tauri/tauri.macos.conf.json` (protected: Paul merges).
 
 Until the key is in, the manifest workflow refuses to publish and the Mac app finds no update, so nothing unsigned can
-install. The signing key for the Mac app itself (Apple ID, [#515](https://github.com/Mardzy/tallylift/issues/515)) is separate.
+install. The Mac app itself is only ad-hoc signed ([#515](https://github.com/Mardzy/tallylift/issues/515)); that is separate from this key.
 
 **How to verify.** Install release N on a Mac, tag N+1, wait for both workflows, open About and tap **Check for
 updates**, then **Install and restart**. The app restarts on N+1 with the data folder untouched. Also check that the
