@@ -41,12 +41,17 @@ describe('UpcomingSheet', () => {
   it('lists each planned day with its session, in order', () => {
     show('upcoming');
     const items = screen.getAllByRole('listitem').map(li => li.textContent);
-    expect(items).toEqual(["Dec. 25 '26 · Push AChange dayRemove", "Dec. 30 '26 · Pull AChange dayRemove"]);
+    expect(items).toEqual([
+      "Dec. 25 '26 · Push AChange dayChange sessionRemove",
+      "Dec. 30 '26 · Pull AChange dayChange sessionRemove",
+    ]);
   });
 
   it('shows just the day when a plan has no session name', () => {
     show('upcoming', [{ date: '2026-12-25', session: '' }]);
-    expect(screen.getAllByRole('listitem').map(li => li.textContent)).toEqual(["Dec. 25 '26Change dayRemove"]);
+    expect(screen.getAllByRole('listitem').map(li => li.textContent)).toEqual([
+      "Dec. 25 '26Change dayChange sessionRemove",
+    ]);
   });
 
   it('opens the new-day form for the plan whose Change day was tapped, and Back returns to the list', () => {

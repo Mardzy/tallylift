@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { NAMES } from '../../test/store-helpers.ts';
 import { createFsStore } from '../store/fs-store.ts';
 import { memoryFs } from '../store/memory-fs.ts';
-import { movePlan, planSession, removePlan } from './plans.ts';
+import { changePlanSession, movePlan, planSession, removePlan } from './plans.ts';
 import { SAMPLE_CTX, runCommand, sampleFiles } from './test-helpers.ts';
 
 const DAY = 'athletes/sam/log/2026-12-11.md';
@@ -274,5 +274,97 @@ describe('store.takePlan', () => {
     const b = store({ [AHEAD]: planned });
     expect(await a.store.removePlan('sam', '2026-12-15')).toBe((await b.store.takePlan('sam', '2026-12-15')).change);
     expect(await a.fs.exists(AHEAD)).toBe(await b.fs.exists(AHEAD));
+  });
+});
+
+describe('change_plan_session', () => {
+  const planned = (extra = '') =>
+    `---\ndate: 2026-12-15\nsession: Push A\nstatus: planned\n---\n\n## Plan\n- Cable Curl: 20 x 10\n${extra}`;
+  const ahead = (extra = '') => ({ ...sampleFiles(), [AHEAD]: planned(extra) });
+
+  it('changes only session: and ## Plan; cardio, notes and other front matter stay byte for byte', async () => {
+    const seed = ahead('\n## Cardio\n- Spin 45min\n\n## Notes\nSlept badly.\n');
+    seed[AHEAD] = seed[AHEAD]!.replace('status: planned', 'status: planned\nfeel: good');
+    const { result, changed } = await runCommand(
+      changePlanSession,
+      { date: '2026-12-15', session: 'Pull A' },
+      SAMPLE_CTX,
+      seed,
+    );
+    expect(result).toMatchObject({ ok: true, value: { date: '2026-12-15', session: 'Pull A' } });
+    expect(Object.keys(changed)).toEqual([AHEAD]);
+    const next = changed[AHEAD]!;
+    expect(next).toContain('session: Pull A');
+    expect(next).toContain('feel: good');
+    expect(next).toContain('date: 2026-12-15');
+    expect(next).toContain('## Cardio\n- Spin 45min\n\n## Notes\nSlept badly.\n');
+    expect(next).not.toMatch(/Push A/);
+  });
+
+  it('refuses a day with sets, a day with no plan, an unknown session and a past date', async () => {
+    const sets = await runCommand(changePlanSession, { date: '2026-12-15', session: 'Pull A' }, SAMPLE_CTX, {
+      ...sampleFiles(),
+      [AHEAD]: withSets(planned()),
+    });
+    expect(sets.result).toMatchObject({ ok: false, code: 'already_exists', detail: { reason: 'has_sets' } });
+    expect(sets.changed).toEqual({});
+    const none = await runCommand(changePlanSession, { date: '2026-12-20', session: 'Pull A' });
+    expect(none.result).toMatchObject({ ok: false, code: 'not_found' });
+    const unknown = await runCommand(changePlanSession, { date: '2026-12-15', session: 'Legs' }, SAMPLE_CTX, ahead());
+    expect(unknown.result).toMatchObject({ ok: false, code: 'not_found' });
+    expect(unknown.changed).toEqual({});
+    const past = await runCommand(changePlanSession, { date: '2026-12-10', session: 'Pull A' });
+    expect(past.result).toMatchObject({ ok: false, code: 'invalid_input', detail: { reason: 'past' } });
+  });
+
+  it('refuses when sets were logged elsewhere after the app last read the day', async () => {
+    const { fs, store: s } = store(ahead());
+    await s.readLogs('sam');
+    fs.files[AHEAD] = withSets(fs.files[AHEAD]!);
+    const text = '---\nsession: Pull A\n---\n\n## Plan\n- X: 3x8\n';
+    expect(await s.changePlan('sam', '2026-12-15', text)).toEqual({ change: 'has_sets', previous: null });
+    expect(fs.files[AHEAD]).toContain('Cable Curl: 20x10');
+    expect(fs.files[AHEAD]).not.toContain('Pull A');
+  });
+
+  it('the same session writes nothing, so a plan the coach wrote stays', async () => {
+    const { result, changed } = await runCommand(
+      changePlanSession,
+      { date: '2026-12-15', session: 'Push A' },
+      SAMPLE_CTX,
+      ahead(),
+    );
+    expect(result).toMatchObject({ ok: true, value: { session: 'Push A' } });
+    expect(changed).toEqual({});
+  });
+
+  it('refuses as stale when the day has another session than the one expected, and writes nothing', async () => {
+    const r = await runCommand(
+      changePlanSession,
+      { date: '2026-12-15', session: 'Pull A', expected: 'Legs' },
+      SAMPLE_CTX,
+      ahead(),
+    );
+    expect(r.result).toMatchObject({ ok: false, code: 'stale', detail: { path: AHEAD } });
+    expect(r.changed).toEqual({});
+    const fine = await runCommand(
+      changePlanSession,
+      { date: '2026-12-15', session: 'Pull A', expected: 'Push A' },
+      SAMPLE_CTX,
+      ahead(),
+    );
+    expect(fine.result).toMatchObject({ ok: true });
+  });
+
+  it('hands back the previous text, and writing it back with the new session expected restores the bytes', async () => {
+    const { fs, store: s } = store(ahead('\n## Notes\nSlept badly.\n'));
+    const before = fs.files[AHEAD]!;
+    const text = '---\ndate: 2026-12-15\nsession: Pull A\nstatus: planned\n---\n\n## Plan\n- Cable Curl: 25 x 10\n';
+    const done = await s.changePlan('sam', '2026-12-15', text, 'Push A');
+    expect(done).toEqual({ change: 'done', previous: before });
+    expect(fs.files[AHEAD]).toContain('session: Pull A');
+    expect((await s.changePlan('sam', '2026-12-15', done.previous!, 'Legs')).change).toBe('stale');
+    expect((await s.changePlan('sam', '2026-12-15', done.previous!, 'Pull A')).change).toBe('done');
+    expect(fs.files[AHEAD]).toBe(before);
   });
 });

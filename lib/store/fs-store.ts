@@ -98,6 +98,20 @@ export interface WritableStore extends TrainingStore {
    * the file stayed (cardio or notes are in it) or the plan was refused, so there is nothing to put back that way.
    */
   takePlan(athlete: string, date: string): Promise<{ change: PlanChange; restore: string | null }>;
+  /**
+   * Put another session's plan on a planned day. Only `session:` and `## Plan` change; cardio, notes and other front
+   * matter stay, and `date:` too. Refused (nothing written) when the day has no plan or has sets, and `stale` when
+   * `expected` is given and the day's `session:` is no longer it (changed elsewhere since the page was read). A text
+   * for the session the day already has writes nothing. `previous` is the day's whole text before the change, exactly
+   * as written: `changePlan(athlete, date, previous, <the new session>)` is the exact Undo, and refuses (`stale`) when
+   * the day was changed again meanwhile.
+   */
+  changePlan(
+    athlete: string,
+    date: string,
+    text: string,
+    expected?: string,
+  ): Promise<{ change: PlanChange | 'stale'; previous: string | null }>;
   /** Put another session on a day, as long as no set has been logged on it. Only `session:` and `## Plan` change; cardio, notes and other front matter are kept. Returns whether it was done. */
   replaceDay(athlete: string, date: string, text: string): Promise<boolean>;
   /** Create or replace an exercise (id = the name used in logs). Writes exercises.app.json and the coach exercises.md row. */
@@ -331,6 +345,22 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
           return 'done';
         }),
       );
+    },
+
+    async changePlan(athlete, date, text, expected) {
+      if (!DATE.test(date)) throw new Error(`bad date "${date}"`);
+      const path = `${logDir(athlete)}/${date}.md`;
+      return serial(path, async () => {
+        const found = await readPlan(path);
+        if ('refused' in found) return { change: found.refused, previous: null };
+        const current = parseLog(found.text).session?.trim();
+        if (expected !== undefined && current !== expected.trim()) return { change: 'stale' as const, previous: null };
+        // The same session again: nothing to write (a plan the coach wrote is not regenerated).
+        if (parseLog(text).session?.trim() === current) return { change: 'done' as const, previous: found.text };
+        const next = swapPlan(found.text, text);
+        if (next !== found.text) await write(path, next);
+        return { change: 'done' as const, previous: found.text };
+      });
     },
 
     takePlan,
