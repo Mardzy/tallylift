@@ -55,6 +55,9 @@ export function appHooks() {
     errors = [];
     page.on('pageerror', e => errors.push(e.message));
     page.on('console', m => m.type() === 'error' && errors.push(m.text()));
+    // The sample data's planned day is 2026-12-11. On the real clock that day is long past, and Train moves a missed plan
+    // to today (#577); freeze the clock on it so every spec starts on the day the sample is about.
+    await page.clock.setFixedTime(new Date('2026-12-11T09:00:00'));
     await page.goto('/');
     await startSample(page);
     await expect(heading(page)).toContainText('Underhand Lat Pulldown');

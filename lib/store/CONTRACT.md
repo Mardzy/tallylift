@@ -75,6 +75,24 @@ today out, so a plan ahead never replaces the day in progress or hides Next up. 
 newest-day check ignore days after today too. A day after today that already has sets is real data (a wrong date, a
 coach log): it stays a planned day and shows as the day in progress. The format does not change.
 
+**Missed plans move along ("bump, don't skip", #577).** A dated plan is *missed* when its date is before today, it is
+`status: planned` with a `## Plan`, and it has no set, no `## Cardio` and no `## Notes` (those belong to their date, so
+such a day is left alone). When Train opens, `bumpMissed(logs, today)` (`lib/plans.ts`, pure) lists the moves and
+`applyBumpMissed` (`lib/commands/plans.ts`) runs them through `move_plan`, last plan first. The missed plans and every
+upcoming plan shift forward by as many places as were missed, each onto the next planned date, so no session is
+skipped and the gaps between plans stay; the last ones take the next days with no file after the final plan (from
+today when nothing is planned ahead; a day with a file is never used). No plan missed: nothing is read twice and
+nothing is written, and it asks nothing. A refusal (a set logged meanwhile, a file that appeared) stops the run: what
+moved is a valid set of plans and the rest is worked out again from the files next time. Only `date:` and the file name
+change, as with any `movePlan`. "Cardio or notes written on it" is the store's own test (any non-blank line under
+`## Cardio` or `## Notes`), the same one `bumpMissed` uses (`ParsedLog.held`), so a plan counted as missed is never
+refused for that reason. A past plan that cannot move for that reason is not Train's day in progress either:
+`plannedDates` leaves it out (#599) and Train goes on to the next session; it stays in Results as Not done. Known
+residue: `movePlan` writes the new file before it removes the old one, so a kill between the two leaves the plan on
+both days; the next open then treats both as plans and shifts them like any other, so that session can show twice.
+The person removes the extra copy. A missed plan goes onto the next *planned* date, so with a
+plan ahead and today free it takes that plan's date, not today.
+
 What was checked and what was not:
 
 - Read: the training repo's `coach-ui` builds the date it is given (`node coach-ui/render.mjs <date>`), so a file with

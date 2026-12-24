@@ -46,3 +46,9 @@ export function formatDate(iso: string): string {
   if (!m) return iso;
   return `${MONTHS[Number(m[2]) - 1] ?? m[2]} ${Number(m[3])} '${m[1]!.slice(2)}`;
 }
+
+/** The ISO date `days` after `iso` (negative for before), in calendar days, clock and time zone free. */
+export function addDays(iso: string, days: number): string {
+  const [y, m, d] = iso.split('-').map(Number) as [number, number, number];
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+}

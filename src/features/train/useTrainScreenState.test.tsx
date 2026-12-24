@@ -12,6 +12,9 @@ import { storeSource } from '../../data/source';
 import { useSettingsStore } from '../../shared/settings';
 import { useTrainScreenState } from './useTrainScreenState';
 
+// These tests keep the sample's old planned day in place to follow a day finished in the past; bumping it has its own tests.
+vi.mock('./useBumpMissedState', () => ({ useBumpMissedState: () => undefined }));
+
 let store: WritableStore;
 beforeEach(() => {
   useSettingsStore.setState({ units: 'metric', leftHanded: false });
