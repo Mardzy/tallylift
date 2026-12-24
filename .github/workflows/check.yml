@@ -161,7 +161,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.visual == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     container:
       image: mcr.microsoft.com/playwright:v1.66.0-noble
       options: --init
