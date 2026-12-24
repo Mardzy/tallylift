@@ -1,22 +1,25 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import {
   buildNotices,
   FALLBACK_TEXTS,
+  fenceFor,
   FILE,
   licenceText,
   linkedCrates,
   normaliseLicence,
+  renderNoticesMarkdown,
   lockfileHash,
-} from '../../../../scripts/gen-notices.ts';
-import { notices } from './notices';
+} from '../scripts/gen-notices.ts';
+import data from '../scripts/notices/notices.json';
+import type { Notices } from '../scripts/notices/types.ts';
 
-const pkg = JSON.parse(readFileSync(resolve(import.meta.dirname, '../../../../package.json'), 'utf8')) as {
+const notices: Notices = data;
+
+const pkg = JSON.parse(readFileSync(resolve(import.meta.dirname, '../package.json'), 'utf8')) as {
   dependencies: Record<string, string>;
 };
 
@@ -36,7 +39,7 @@ describe('generated notices', () => {
 
 describe('buildNotices', () => {
   it('groups packages by licence text and lists packages with no licence file apart', () => {
-    const dir = resolve(import.meta.dirname, '../../../..');
+    const dir = resolve(import.meta.dirname, '..');
     const some = (name: string, licence: string, path: string) => ({
       name,
       versions: ['1.0.0'],
@@ -53,7 +56,7 @@ describe('buildNotices', () => {
   });
 
   it('lists a package installed in two versions once for each', () => {
-    const dir = resolve(import.meta.dirname, '../../../..');
+    const dir = resolve(import.meta.dirname, '..');
     const result = buildNotices({
       MIT: [{ name: 'twice', versions: ['1.0.0', '2.0.0'], paths: [dir, dir], license: 'MIT' }],
     });
@@ -64,7 +67,7 @@ describe('buildNotices', () => {
   });
 });
 
-const root = resolve(import.meta.dirname, '../../../..');
+const root = resolve(import.meta.dirname, '..');
 const everyPackage = [...notices.notices.flatMap(n => n.packages), ...notices.withoutFile].map(
   p => `${p.name}@${p.version}`,
 );
@@ -182,5 +185,42 @@ describe('licence file names', () => {
     writeFileSync(join(dir, 'LICENSE-APACHE'), 'Apache License\n');
     writeFileSync(join(dir, 'LICENSE.spdx'), 'SPDXVersion: SPDX-2.3\n');
     expect(licenceText(dir)).toBe('Apache License\n\nMIT License\n\nCopyright (c) Example');
+  });
+});
+
+describe('THIRD-PARTY-NOTICES.md', () => {
+  it('is the generated file, up to date with notices.json (run node scripts/gen-notices.ts)', () => {
+    expect(readFileSync(resolve(root, 'THIRD-PARTY-NOTICES.md'), 'utf8')).toBe(renderNoticesMarkdown(notices));
+  });
+
+  it('keeps every licence text verbatim and lists every package', () => {
+    const md = renderNoticesMarkdown(notices);
+    expect(notices.notices.every(n => md.includes(n.text))).toBe(true);
+    expect(everyPackage.every(id => md.includes(id.replace(/@(?=[^@]*$)/, ' ')))).toBe(true);
+  });
+
+  it('lists a package with no licence file with its home page', () => {
+    const md = renderNoticesMarkdown({
+      notices: [],
+      withoutFile: [{ name: 'gamma', version: '3.0.0', licence: 'MIT', homepage: 'https://example.com/gamma' }],
+    });
+    expect(md).toContain('- gamma 3.0.0, MIT: https://example.com/gamma');
+  });
+});
+
+describe('fenceFor', () => {
+  it('is four tildes, or one more than the longest run in the text', () => {
+    expect(fenceFor('plain')).toBe('~~~~');
+    expect(fenceFor('a ~~~ b')).toBe('~~~~');
+    expect(fenceFor('a ~~~~ b ~~~~~~ c')).toBe('~~~~~~~');
+  });
+
+  it('keeps a text that contains a tilde fence inside its own, longer one', () => {
+    const text = 'before\n~~~~\nafter';
+    const md = renderNoticesMarkdown({
+      notices: [{ licence: 'MIT', text, packages: [{ name: 'a', version: '1' }] }],
+      withoutFile: [],
+    });
+    expect(md).toContain(`~~~~~text\n${text}\n~~~~~\n`);
   });
 });

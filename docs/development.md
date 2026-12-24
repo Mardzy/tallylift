@@ -101,10 +101,10 @@ Gym profiles.
 
 ## Open-source notices
 
-More > About > Open-source licences shows `src/features/about/licences/notices.json`, generated from the production
+`THIRD-PARTY-NOTICES.md` (repository root) is generated with `scripts/notices/notices.json` from the production
 dependencies' own licence files (never hand-written). After a dependency changes (`package.json`, `pnpm-lock.yaml` or
 `src-tauri/Cargo.lock`), run `pnpm install`, then `node scripts/gen-notices.ts` (needs `cargo` and network for the
-first crate download), and commit the file. The Rust crates are those linked into the Android and macOS builds (normal
+first crate download), and commit both files. More > About > Open-source licences shows the app's own MIT licence and links to the file on `main`; it does not list the packages. The Rust crates are those linked into the Android and macOS builds (normal
 dependencies of the app, not build or dev ones; targets in `CRATE_TARGETS`). A unit test fails if a package is
 missing or the lockfile fingerprint in the file is out of date. Packages that ship no licence file get their text from
 `scripts/licence-texts/` (copied from the upstream repository, source in `FALLBACK_TEXTS`); a package with neither is
