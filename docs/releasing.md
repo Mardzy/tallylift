@@ -159,6 +159,8 @@ updater tarball `TallyLift-<version>-universal.app.tar.gz` plus its `.sig` (sign
 it adds them to the release the Android job made (so it starts only after that job succeeds). A dry run builds it on its
 own and uploads it as the artifact `TallyLift-<version>-mac-dry-run`, kept 1 day, and publishes nothing.
 
+Both desktop jobs end with a launch check (`scripts/desktop-launch-check.sh`): the built Windows program, and the Linux AppImage under `xvfb-run`, must still be running after 15 seconds. It catches a crash at startup only; the hand-run list for the rest is [`docs/native/desktop-smoke.md`](native/desktop-smoke.md), and what has been checked so far is in [`docs/native/desktop-audit.md`](native/desktop-audit.md).
+
 > **Status: written but never run.** Expect to fix small things on the first dry run. The job needs no Apple secrets; it
 > stops at once when `TAURI_SIGNING_PRIVATE_KEY` is missing.
 
@@ -290,6 +292,8 @@ The `linux` job (runner `ubuntu-22.04`, the oldest GitHub offers, so the AppImag
 
 Install: `chmod +x TallyLift-<version>-x86_64.AppImage && ./TallyLift-<version>-x86_64.AppImage`, `sudo apt install ./TallyLift-<version>-amd64.deb`, or
 `sudo dnf install ./TallyLift-<version>-x86_64.rpm`. The system needs WebKitGTK 4.1 (the packages declare it; the AppImage needs it on the host).
+
+Both desktop jobs end with a launch check (`scripts/desktop-launch-check.sh`): the built Windows program, and the Linux AppImage under `xvfb-run`, must still be running after 15 seconds. It catches a crash at startup only; the hand-run list for the rest is [`docs/native/desktop-smoke.md`](native/desktop-smoke.md), and what has been checked so far is in [`docs/native/desktop-audit.md`](native/desktop-audit.md).
 
 > **Status: written but never run.** Expect to fix small things on the first dry run (file names, rpm version with a `-beta.N` suffix).
 
