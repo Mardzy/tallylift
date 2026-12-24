@@ -695,10 +695,10 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     await change.getByRole('radio', { name: 'Pull A' }).check();
     await change.getByRole('button', { name: 'Change it' }).click();
     await expect(change).toBeHidden();
-    await expect(page.locator('.fui-ToastTitle', { hasText: /^Pull A planned for/ })).toBeVisible();
+    await expect(page.locator('.fui-ToastTitle', { hasText: /^Changed to Pull A on/ })).toBeVisible();
     expect(await file()).toContain('session: Pull A');
     await page
-      .locator('.fui-Toast', { hasText: /^Pull A planned for/ })
+      .locator('.fui-Toast', { hasText: /^Changed to Pull A on/ })
       .getByText('Undo')
       .click();
     await expect(page.locator('.fui-ToastTitle', { hasText: /^Push A is back on/ })).toBeVisible();

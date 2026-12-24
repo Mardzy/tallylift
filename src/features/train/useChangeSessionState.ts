@@ -93,7 +93,7 @@ export function useChangeSessionState({ open, store, info, units, onClose, onDon
           // Writes back the plan exactly as it was, and only if the day still has the session this change wrote.
           const back = await store.changePlan(info.athlete, plan.date, previous ?? '', session);
           onDone();
-          const failure = back.change === 'stale' ? strings.sessionErrors.stale : strings.sessionErrors.undo;
+          const failure = back.change === 'stale' ? strings.sessionErrors.undoStale : strings.sessionErrors.undo;
           showToast(back.change === 'done' ? strings.sessionUndone({ ...label, session: before }) : failure);
         } catch {
           showToast(strings.sessionErrors.undo);

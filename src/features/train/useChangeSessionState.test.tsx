@@ -59,7 +59,7 @@ describe('useChangeSessionState', () => {
     expect(result.current.plan).toBeNull();
     expect(onClose).toHaveBeenCalledTimes(1);
     const [message, action] = vi.mocked(showToast).mock.calls[0]!;
-    expect(message).toBe(`Pull A planned for ${formatDate(iso(3))}`);
+    expect(message).toBe(`Changed to Pull A on ${formatDate(iso(3))}`);
     await act(async () => action?.run());
     logs = await store.readLogs('sam');
     expect(logs[iso(3)]?.session).toBe('Push A');
@@ -113,7 +113,7 @@ describe('useChangeSessionState', () => {
     files[path] = elsewhere; // the coach moved it on meanwhile
     await act(async () => action?.run());
     expect(files[path]).toBe(elsewhere);
-    expect(showToast).toHaveBeenLastCalledWith('That day changed elsewhere. Close this and try again');
+    expect(showToast).toHaveBeenLastCalledWith('That day changed again, so it stays');
   });
 
   it('refuses a change when the day no longer has the session the page showed', async () => {
