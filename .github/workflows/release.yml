@@ -1,5 +1,5 @@
 name: release
-# A v*.*.* tag builds the signed universal APK and publishes it as a GitHub Release, then the `macos` job adds the
+# A v*.*.* tag builds the signed arm64 APK and publishes it as a GitHub Release, then the `macos` job adds the
 # ad-hoc signed, not notarized, universal dmg, plus the updater tarball signed with our own key (.app.tar.gz and .sig), to that release
 # (docs/releasing.md).
 # Two channels (docs/releasing.md, "Channels"): a plain version (0.4.0) is a stable release, a -beta.N version
@@ -93,7 +93,7 @@ jobs:
           java-version: '21'
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+          targets: aarch64-linux-android
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
@@ -124,14 +124,15 @@ jobs:
         run: |
           export NDK_HOME="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}"
           # The versionCode comes from scripts/release-version.ts, not from Tauri's own formula: betas rise, and the stable outranks them.
-          pnpm android:build --config "{\"bundle\":{\"android\":{\"versionCode\":${VERSIONCODE}}}}"
+          # arm64 only (docs/releasing.md, "App size"): one APK, one asset name, the one the in-app updater downloads.
+          pnpm android:build --target aarch64 --config "{\"bundle\":{\"android\":{\"versionCode\":${VERSIONCODE}}}}"
       - name: Name the APK, check its signature, write its checksum
         env:
           # The release certificate's SHA-256 (public, not a secret). A repository or environment variable of the same name overrides it.
           EXPECTED_CERT_SHA256: ${{ vars.ANDROID_CERT_SHA256 || 'D7:01:81:1E:6E:4F:19:76:EA:A7:1E:C1:81:F9:A0:67:B0:30:27:4E:02:93:D6:10:40:35:5C:26:06:66:8D:49' }}
         run: |
           mkdir -p release
-          cp src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release.apk "release/TallyLift-$VERSION.apk"
+          cp src-tauri/gen/android/app/build/outputs/apk/arm64/release/app-arm64-release.apk "release/TallyLift-$VERSION.apk"
           apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)"
           "$apksigner" verify --print-certs "release/TallyLift-$VERSION.apk" > "$RUNNER_TEMP/certs.txt"
           cat "$RUNNER_TEMP/certs.txt"

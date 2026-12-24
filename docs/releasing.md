@@ -56,6 +56,14 @@ have a leading zero. `pnpm version:set` rejects what the script cannot place.
 2. `git diff` shows four files, one line each.
 3. Commit, and open the PR. `package.json` is protected, so Paul merges it.
 
+## App size
+
+Release builds are small on purpose. Settings that do it: the web bundle is minified by Vite; Rust builds with `[profile.release]` in
+`src-tauri/Cargo.toml` (`opt-level = "s"`, `lto`, `codegen-units = 1`, `panic = "abort"`, `strip`, the [Tauri size guide](https://v2.tauri.app/concept/size/)'s
+stable-toolchain list); Android has R8 on. The Android release is **arm64 only** (`--target aarch64`): one APK named `TallyLift-<version>.apk`, the
+asset the in-app updater downloads, so it must stay one file. Almost every phone since 2017 is arm64; a 32-bit-only phone or an x86 emulator cannot install it (use
+`pnpm android:build:debug` for an x86 emulator). The Mac build stays universal, because Intel Macs still exist and the updater serves one tarball.
+
 ## Cutting a release
 
 1. Bump: `pnpm version:set <x.y.z>` or `<x.y.z-beta.N>`, open the PR, Paul merges it (see above).
@@ -66,7 +74,7 @@ have a leading zero. `pnpm version:set` rejects what the script cannot place.
    ```
 
 3. `.github/workflows/release.yml` runs. It checks the tagged commit is on `main` and the tag equals `version` in `tauri.conf.json` (it fails with the
-   two values if not), runs lint, typecheck and unit tests, builds a release-signed universal APK, and creates the
+   two values if not), runs lint, typecheck and unit tests, builds a release-signed arm64 APK, and creates the
    GitHub Release with generated notes. A `-beta.N` version is marked **pre-release**; a plain version is not.
 4. When the Android build has published the release, the `macos` job adds `TallyLift-<version>-universal.dmg`,
    `.app.tar.gz` and their signature and checksum files (see "The Mac dmg" below).
