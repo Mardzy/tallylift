@@ -1,7 +1,7 @@
 name: updater manifest
 # After a v*.*.* release workflow succeeds, publishes latest.json for the Mac updater (docs/releasing.md, "Mac updates").
-# It lives on a rolling pre-release tagged `updater`, because GitHub's /releases/latest/ ignores pre-releases and every
-# release below 1.0.0 is one. It holds no secrets: the update bundle was signed by the release workflow's Mac job.
+# It lives on a rolling pre-release tagged `updater`: a fixed URL that never becomes the newest stable release.
+# It holds no secrets: the update bundle was signed by the release workflow's Mac job.
 on:
   workflow_run:
     workflows: [release]
@@ -20,7 +20,10 @@ concurrency:
 jobs:
   manifest:
     name: publish latest.json
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    # latest.json is for the stable channel: a -beta.N tag publishes no manifest (the Mac updater for betas is a follow-up).
+    if: >-
+      (github.event_name == 'workflow_dispatch' && !contains(inputs.tag, '-')) ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && !contains(github.event.workflow_run.head_branch, '-'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
