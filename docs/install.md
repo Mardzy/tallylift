@@ -162,9 +162,10 @@ the phone's protected key storage (the Android Keystore) and go with the app.
 
 ## Install on a Mac with Homebrew
 
-> **Not available yet.** None of this works until the release has a dmg and the Homebrew tap `Mardzy/homebrew-tallylift` exists ([#519](https://github.com/Mardzy/tallylift/issues/519)). Until then
-> `brew` will answer that it can't find the tap or the cask. Remove this note when the tap is live and its install has
-> been checked on a Mac.
+> **Not available yet.** None of this works until the release has a dmg and the Homebrew tap `Mardzy/homebrew-tallylift`
+> exists ([#519](https://github.com/Mardzy/tallylift/issues/519); its files are in
+> [`packaging/homebrew-tap`](../packaging/homebrew-tap/SETUP.md)). Until then `brew` will answer that it can't find the
+> tap or the cask. Remove this note when the tap is live and its install has been checked on a Mac.
 
 [Homebrew](https://brew.sh/) is a package manager for macOS. It installs TallyLift from a *tap*, which is a GitHub
 repository of install recipes. Ours is `Mardzy/homebrew-tallylift`, and its recipe for TallyLift is a *cask* that
@@ -178,7 +179,13 @@ brew install --cask mardzy/tallylift/tallylift
 ```
 
 The long name tells Homebrew which tap to use, so you don't need `brew tap` first. Then open TallyLift from
-Applications or Spotlight. TallyLift needs macOS 11 (Big Sur) or newer. The Mac build is only ad-hoc signed, not notarized (it needs Apple's paid developer program, which TallyLift does not use, [#515](https://github.com/Mardzy/tallylift/issues/515)), so macOS Gatekeeper would normally block it. Once the cask has a post-install step that removes the quarantine flag ([#519](https://github.com/Mardzy/tallylift/issues/519)), `brew install` will open without a warning; until it does, use the steps below. If you download the dmg yourself, see [Install a Mac dmg by hand](#install-a-mac-dmg-by-hand).
+Applications or Spotlight. TallyLift needs macOS 11 (Big Sur) or newer.
+
+The Mac build is only ad-hoc signed, not notarized (it needs Apple's paid developer program, which TallyLift does not
+use, [#515](https://github.com/Mardzy/tallylift/issues/515)). macOS would normally block an app like that. The cask
+therefore runs `xattr -dr com.apple.quarantine` on `TallyLift.app` right after Homebrew copies it to Applications, which
+removes the flag Gatekeeper checks, so the app opens without a warning. It touches only that one app. If macOS still
+blocks it, see [Install a Mac dmg by hand](#install-a-mac-dmg-by-hand) for the manual steps.
 
 The shorter `brew install tallylift` only works once TallyLift is in Homebrew's official cask list
 ([#522](https://github.com/Mardzy/tallylift/issues/522)). That is a separate request to the Homebrew project, and it
@@ -224,9 +231,9 @@ first (**More > Settings > Data > Export my data**).
 
 ### Without Homebrew
 
-Download the signed `TallyLift-<version>-universal.dmg` from the Releases page, open it, and drag TallyLift to Applications. To
-update, download the new dmg and replace the app. Don't mix this with Homebrew: if Homebrew installed the app, update
-it with `brew upgrade`.
+Follow [Install a Mac dmg by hand](#install-a-mac-dmg-by-hand). To update, download the new dmg and replace the app, or
+use **About > Check for updates** in the app. Don't mix this with Homebrew: if Homebrew installed the app, update it
+with `brew upgrade --cask tallylift`, not the in-app updater, or Homebrew will still think the old version is installed.
 
 ## What leaves your device
 
