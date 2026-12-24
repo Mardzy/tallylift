@@ -3,6 +3,8 @@ import { makeResetStyles, tokens } from '@fluentui/react-components';
 /** Above every screen, sheet and drawer, so nothing scrolls under the clock and icons. */
 const statusBarLayer = 1000000;
 
+const useProviderBaseClassName = makeResetStyles({ display: 'contents' });
+
 const useScrimBaseClassName = makeResetStyles({
   position: 'fixed',
   top: tokens.spacingVerticalNone,
@@ -13,8 +15,6 @@ const useScrimBaseClassName = makeResetStyles({
   pointerEvents: 'none',
 });
 
-export const statusBarScrimClassName = 'tl-Shell__statusScrim';
-
-export function useStatusBarScrimStyles(): string {
-  return `${statusBarScrimClassName} ${useScrimBaseClassName()}`;
+export function useStatusBarScrimStyles(): { provider: string; scrim: string } {
+  return { provider: useProviderBaseClassName(), scrim: `tl-Shell__statusScrim ${useScrimBaseClassName()}` };
 }

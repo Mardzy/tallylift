@@ -8,7 +8,8 @@ try {
   r.dataset.theme = s.theme || 'light';
   r.dataset.hand = s.leftHanded ? 'left' : 'right';
   r.style.colorScheme = d ? 'dark' : 'light';
-  if (d) r.style.background = '#1f1f1f';
+  // Keep in step with DARK_PAGE_BACKGROUND in src/theme.ts (a test checks it).
+  if (d) r.style.background = '#0d1117';
 } catch {
   // Unreadable settings: keep the defaults.
 }

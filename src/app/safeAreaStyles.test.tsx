@@ -40,7 +40,7 @@ function Probe({ onClasses }: { onClasses: (c: Record<string, string>) => void }
   const navMirrored = useNavStyles({ mirrored: true });
   const shell = useShellStyles({ layout: 'rail', mirrored: false, coachButton: true });
   const button = useFloatingButtonStyles({ bar: false, mirrored: false, yielded: false });
-  const scrim = useStatusBarScrimStyles();
+  const scrim = useStatusBarScrimStyles().scrim;
   onClasses({
     scrim,
     toaster: toaster.root,
