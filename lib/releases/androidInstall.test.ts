@@ -77,6 +77,17 @@ describe('installAndroidUpdate', () => {
     await installAndroidUpdate(a, '1.2.3', p => order.push(p.phase));
     expect(order).toEqual(['verifying', 'downloaded', 'ready', 'install']);
   });
+  it('reports syncing while waiting changes go to GitHub, then ready', async () => {
+    const order: string[] = [];
+    const a = api({
+      install: vi.fn(async (onSyncing: (s: boolean) => void) => {
+        onSyncing(true);
+        onSyncing(false);
+      }),
+    });
+    await installAndroidUpdate(a, '1.2.3', p => order.push(p.phase));
+    expect(order).toEqual(['ready', 'syncing', 'ready']);
+  });
   it('stops with permission before downloading anything', async () => {
     const a = api({ canInstallUnknownApps: vi.fn().mockResolvedValue(false) });
     await expect(installAndroidUpdate(a, '1.2.3', vi.fn())).rejects.toMatchObject({ code: 'permission' });

@@ -22,6 +22,16 @@ describe('syncBeforeInstall', () => {
     expect(order).toEqual(['pushed', 'after']);
   });
 
+  it('reports when the push starts and ends, and not when nothing waits', async () => {
+    const calls: boolean[] = [];
+    setSyncBeforeInstall(async () => undefined);
+    await syncBeforeInstall(undefined, p => calls.push(p));
+    expect(calls).toEqual([true, false]);
+    setSyncBeforeInstall(() => undefined);
+    await syncBeforeInstall(undefined, p => calls.push(p));
+    expect(calls).toEqual([true, false]);
+  });
+
   it('carries on when the push fails', async () => {
     setSyncBeforeInstall(() => Promise.reject(new Error('offline')));
     await expect(syncBeforeInstall()).resolves.toBeUndefined();
