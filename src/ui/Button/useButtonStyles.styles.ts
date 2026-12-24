@@ -6,8 +6,12 @@ export const buttonClassNames = { root: 'tl-Button' };
 const useStyles = makeStyles({
   root: { minHeight: buttonHeight },
   iconOnly: { minWidth: buttonHeight, maxWidth: buttonHeight },
-  // Text inside makes Fluent pad the button like a text button; an icon-only one is padded less, so the icon stays centred.
-  namedIcon: { padding: `${tokens.spacingVerticalSNudge} ${tokens.spacingHorizontalSNudge}` },
+  // Text inside makes Fluent treat the button as a text button: padded wider, with a gap after the icon. Undo both so
+  // the icon stays centred where an icon-only button has it.
+  namedIcon: {
+    paddingInline: tokens.spacingHorizontalXS,
+    '& .fui-Button__icon': { marginInlineEnd: 0 },
+  },
   hiddenName: {
     position: 'absolute',
     width: visuallyHiddenSize,
