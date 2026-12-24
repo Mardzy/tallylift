@@ -137,7 +137,13 @@ export const strings = {
   back: 'Back',
   addActivity: {
     title: 'Add activity',
-    intro: 'A run, a ride, a spin class or a game, for today. It does not change your rotation.',
+    intro: 'A run, a ride, a spin class or a game, for today or a day ahead. It does not change your rotation.',
+    dateLabel: 'Day',
+    problemDate: 'Pick today or a day ahead',
+    willMove: ({ session, date }: { session: string; date: string }) =>
+      `${session} is planned for ${date}. Saving moves it and every later plan to the next planned day.`,
+    savedMoved: ({ name, session }: { name: string; session: string }) => `${name} added. ${session} moved along.`,
+    roomRefused: 'A planned session could not be moved, so nothing was saved. Look at your plans and try again.',
     chipsLabel: 'Used before',
     chip: ({ name, minutes }: { name: string; minutes: number }) =>
       `${name}, ${minutes} ${minutes === 1 ? 'minute' : 'minutes'} last time`,

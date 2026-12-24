@@ -1,6 +1,6 @@
 // #577: plans whose date passed without being started move along by the bump rule. "Today" is always an argument.
 import { describe, expect, test } from 'vitest';
-import { bumpMissed, missedPlans } from '../lib/plans.ts';
+import { bumpForActivity, bumpMissed, missedPlans } from '../lib/plans.ts';
 import { parseLog } from '../lib/parse-log.ts';
 import type { Logs } from '../lib/types.ts';
 import { day } from './plan-helpers.ts';
@@ -135,5 +135,35 @@ describe('bumpMissed', () => {
     expect([...files.keys()].sort()).toEqual(['2026-12-11', '2026-12-12', '2026-12-13', '2026-12-14']);
     expect([...files.entries()].sort().map(([, l]) => l.session)).toEqual(['Push', 'Pull', 'Legs', 'Push']);
     expect(bumpMissed(Object.fromEntries(files), TODAY)).toEqual([]);
+  });
+});
+
+describe('bumpForActivity (#572)', () => {
+  const cardio = parseLog('---\nsession: Cardio\nstatus: done\n---\n\n## Cardio\n- Run 30min\n');
+
+  test('the planned session on the day and every later plan move one planned date along, last first', () => {
+    const logs: Logs = { '2026-12-12': planned('Push'), '2026-12-14': planned('Pull'), '2026-12-15': planned('Legs') };
+    expect(bumpForActivity(logs, '2026-12-12', TODAY)).toEqual([
+      { from: '2026-12-15', to: '2026-12-16' },
+      { from: '2026-12-14', to: '2026-12-15' },
+      { from: '2026-12-12', to: '2026-12-14' },
+    ]);
+  });
+
+  test('plans before the day stay; a day with a file is never the last target', () => {
+    const logs: Logs = { '2026-12-11': planned('Push'), '2026-12-13': planned('Pull'), '2026-12-14': cardio };
+    expect(bumpForActivity(logs, '2026-12-13', TODAY)).toEqual([{ from: '2026-12-13', to: '2026-12-15' }]);
+  });
+
+  test('nothing moves for a day with no plan, today, a past day, or a day that already holds cardio or notes', () => {
+    const logs: Logs = {
+      [TODAY]: planned('Legs'),
+      '2026-12-12': planned('Push'),
+      '2026-12-13': withExtra('## Cardio\n- Run 30min'),
+      '2026-12-14': withExtra('## Notes\nAway.'),
+    };
+    for (const date of ['2026-12-11', TODAY, '2026-12-08', '2026-12-13', '2026-12-14'])
+      expect(bumpForActivity(logs, date, TODAY)).toEqual([]);
+    expect(bumpForActivity({}, '2026-12-12', TODAY)).toEqual([]);
   });
 });

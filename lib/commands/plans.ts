@@ -4,7 +4,7 @@
 // commands write nothing new (lib/store/CONTRACT.md, "Upcoming plans"). All three refuse a day that has sets.
 import { z } from 'zod';
 import { planText } from '../active.ts';
-import { bumpMissed, type PlanMove } from '../plans.ts';
+import { bumpForActivity, bumpMissed, type PlanMove } from '../plans.ts';
 import { parseProgram } from '../program.ts';
 import type { PlanChange, WritableStore } from '../store/fs-store.ts';
 import { defineCommand, fail, ok, type CommandContext, type CommandFailure, type CommandOutcome } from './define.ts';
@@ -122,6 +122,26 @@ export async function applyBumpMissed(store: WritableStore, ctx: CommandContext)
     done.push(move);
   }
   return done;
+}
+
+/**
+ * Clear the day an activity is planned on (#572): a planned session on `date` and every later plan move along by the
+ * bump rule (`bumpForActivity`), one `move_plan` at a time, last plan first. Returns the moves done, or the failure
+ * that stopped it (what moved so far is a valid set of plans). The caller writes the activity only when it succeeds.
+ */
+export async function makeRoomForActivity(
+  store: WritableStore,
+  ctx: CommandContext,
+  date: string,
+): Promise<{ ok: true; moves: PlanMove[] } | { ok: false; moves: PlanMove[]; failure: CommandFailure }> {
+  const moves = bumpForActivity(await store.readLogs(ctx.athlete), date, ctx.today);
+  const done: PlanMove[] = [];
+  for (const move of moves) {
+    const result = await movePlan.run(store, ctx, move);
+    if (!result.ok) return { ok: false, moves: done, failure: result };
+    done.push(move);
+  }
+  return { ok: true, moves: done };
 }
 
 export const PLAN_COMMANDS = [planSession, movePlan, changePlanSession, removePlan];

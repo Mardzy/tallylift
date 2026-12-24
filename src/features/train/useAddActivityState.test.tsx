@@ -3,7 +3,7 @@ import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import type * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { activitiesOf } from '../../../lib/cardio';
-import { todayIso } from '../../../lib/dates';
+import { addDays, todayIso } from '../../../lib/dates';
 import { createFsStore } from '../../../lib/store/fs-store';
 import { memoryFs } from '../../../lib/store/memory-fs';
 import { setSettings } from '../../shared/settings';
@@ -126,6 +126,73 @@ describe('useAddActivityState', () => {
       act(() => result.current.onCalories(null, { value: '999' }));
       act(() => result.current.onPick(result.current.remembered[1]!));
       expect(result.current.form).toMatchObject({ name: 'Spin', minutes: '45', calories: '' });
+    });
+  });
+
+  describe('a day ahead (#572)', () => {
+    const plan = (date: string, session: string) =>
+      `---\ndate: ${date}\nsession: ${session}\nstatus: planned\n---\n\n## Plan\n- Cable Curl: 20 x 10\n`;
+    const d1 = addDays(todayIso(), 1);
+    const d2 = addDays(todayIso(), 2);
+    const file = (d: string) => `athletes/paul/log/${d}.md`;
+
+    it('a day with nothing planned just gets the activity', async () => {
+      const { fs, result } = setup();
+      type(result, 'Run', '30');
+      act(() => result.current.onDate(null, { value: d1 }));
+      act(() => result.current.onSave());
+      await waitFor(() => expect(location.hash).toBe('#/today'));
+      expect(activitiesOf(fs.files[file(d1)] ?? '')).toHaveLength(1);
+      expect(toast.showToast).toHaveBeenCalledWith('Run added');
+    });
+
+    it('says which session it will move, then moves it and every later plan before writing the activity', async () => {
+      const files = { [file(d1)]: plan(d1, 'Push A'), [file(d2)]: plan(d2, 'Pull A') };
+      const { fs, result } = setup(null, files);
+      act(() => result.current.onDate(null, { value: d1 }));
+      await waitFor(() => expect(result.current.planned).toBe('Push A'));
+      type(result, 'Spin', '45');
+      act(() => result.current.onSave());
+      await waitFor(() => expect(location.hash).toBe('#/today'));
+      expect(activitiesOf(fs.files[file(d1)] ?? '')).toMatchObject([{ name: 'Spin' }]);
+      expect(fs.files[file(d1)]).not.toContain('## Plan');
+      expect(fs.files[file(d2)]).toContain('session: Push A');
+      expect(fs.files[file(addDays(todayIso(), 3))]).toContain('session: Pull A');
+      expect(toast.showToast).toHaveBeenCalledWith('Spin added. Push A moved along.');
+    });
+
+    it("today's own plan is not moved by today's activity", async () => {
+      const today = todayIso();
+      const { fs, result } = setup(null, { [file(today)]: plan(today, 'Legs A') });
+      type(result, 'Run', '20');
+      act(() => result.current.onSave());
+      await waitFor(() => expect(location.hash).toBe('#/today'));
+      expect(fs.files[file(today)]).toContain('## Plan');
+      expect(result.current.planned).toBeNull();
+    });
+
+    it('refuses a past or empty day, writing nothing', () => {
+      const { fs, result } = setup();
+      type(result, 'Run', '20');
+      act(() => result.current.onDate(null, { value: addDays(todayIso(), -1) }));
+      act(() => result.current.onSave());
+      expect(result.current.problems).toEqual(['date']);
+      act(() => result.current.onDate(null, { value: '' }));
+      expect(result.current.problems).toEqual([]);
+      act(() => result.current.onSave());
+      expect(result.current.problems).toEqual(['date']);
+      expect(Object.keys(fs.files).some(f => f.includes('/log/'))).toBe(false);
+    });
+
+    it('writes no activity when a plan cannot move', async () => {
+      const { fs, result, store } = setup(null, { [file(d1)]: plan(d1, 'Push A') });
+      vi.spyOn(store, 'movePlan').mockResolvedValue('has_sets');
+      act(() => result.current.onDate(null, { value: d1 }));
+      await waitFor(() => expect(result.current.planned).toBe('Push A'));
+      type(result, 'Run', '30');
+      act(() => result.current.onSave());
+      await waitFor(() => expect(result.current.error).toContain('nothing was saved'));
+      expect(activitiesOf(fs.files[file(d1)] ?? '')).toHaveLength(0);
     });
   });
 });

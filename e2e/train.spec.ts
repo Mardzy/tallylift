@@ -42,6 +42,7 @@ import { chip, more, openEx, heading, setRow, sheet, appHooks } from './helpers'
 //  T32 A day's activities are listed on its Results page; a cardio-only day opens with activities only
 //  T33 An activity can be deleted from its day, with Undo bringing it back
 //  T34 A plan whose day passed moves to the next free day when Train opens (bump, don't skip, #577)
+//  T35 An activity planned on a day with a planned session moves that session to the next day (#572)
 appHooks();
 
 /**
@@ -630,6 +631,34 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
       later,
     );
     expect(planned).toContain('status: planned');
+  });
+
+  test('T35 an activity on a day with a planned session moves that session along, and today stays as it was (#572)', async ({
+    page,
+  }) => {
+    const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await page.getByRole('menuitem', { name: 'Plan a session' }).click();
+    const plan = sheet(page, 'Plan a session');
+    await plan.getByLabel('Day').fill(day(5));
+    await plan.getByRole('radio', { name: 'Push A' }).check();
+    await plan.getByRole('button', { name: 'Plan it' }).click();
+    await expect(plan).toBeHidden();
+    await page.goto('/#/activity');
+    await page.getByLabel('Day', { exact: true }).fill(day(5));
+    await expect(page.getByText(/Push A is planned for .* moves it and every later plan/)).toBeVisible();
+    await page.getByRole('textbox', { name: 'Activity' }).fill('Spin');
+    await page.getByRole('textbox', { name: 'Minutes' }).fill('45');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page).toHaveURL(/#\/today$/);
+    await expect(page.getByText('Spin added. Push A moved along.').first()).toBeVisible();
+    const files = () =>
+      page.evaluate(() => JSON.parse(localStorage.getItem('tallylift.demoFiles') ?? '{}') as Record<string, string>);
+    const byDay = async (d: string) => Object.entries(await files()).find(([k]) => k.endsWith(`/log/${d}.md`))?.[1];
+    const activityDay = (await byDay(day(5)))!;
+    expect(activityDay).toContain('- Spin 45min');
+    expect(activityDay).not.toContain('## Plan');
+    expect(await byDay(day(6))).toContain('session: Push A');
   });
 
   test('T30b Upcoming plans lists a planned day, and the row is not in the menu with nothing planned (#576)', async ({
