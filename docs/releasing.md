@@ -128,7 +128,7 @@ those users have to uninstall first, which removes the app's data unless it is s
 
 ## The Mac dmg
 
-The `macos` job (runner `macos-14`) builds one universal (Apple silicon and Intel) app and signs it **ad hoc**
+The `macos` job (runner `macos-15`) builds one universal (Apple silicon and Intel) app and signs it **ad hoc**
 (`APPLE_SIGNING_IDENTITY=-`, see [Tauri's macOS signing page](https://v2.tauri.app/distribute/sign/macos/#ad-hoc-signing)).
 It is **not** signed with a Developer ID and **not** notarized: that needs the paid Apple Developer Program, and
 [#515](https://github.com/Mardzy/tallylift/issues/515) decided not to enrol while the Mac app is mostly for development with

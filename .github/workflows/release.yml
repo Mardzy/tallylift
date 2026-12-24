@@ -147,7 +147,7 @@ jobs:
     # A dry run builds the dmg even when the Android job fails (for example before its keystore exists).
     # A tag run adds the dmg to the release that the `release` job made, so that job has to have succeeded.
     if: ${{ !cancelled() && needs.verify.result == 'success' && (github.event_name == 'workflow_dispatch' || needs.release.result == 'success') }}
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 90
     environment: release
     permissions:
