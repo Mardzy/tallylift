@@ -4,6 +4,15 @@ import type { DropdownOption } from './DropdownField';
 import { searchOptions } from './searchOptions';
 import { formStrings } from './strings';
 
+/** The chevron only decorates the box (typing and the arrow keys open it): no role, no tab stop, hidden from assistive tech and not a 20 px tap target. */
+const HIDDEN_ICON = {
+  'aria-hidden': true,
+  'aria-label': undefined,
+  'aria-expanded': undefined,
+  role: undefined,
+  tabIndex: -1,
+} as const;
+
 export interface SearchSelectProps {
   options: readonly DropdownOption[];
   /** The chosen option's value, or "" for none. */
@@ -39,7 +48,7 @@ export function SearchSelect({ options, value, onSelect, placeholder, className,
       {...(placeholder ? { placeholder } : {})}
       value={query ?? selected?.label ?? ''}
       selectedOptions={selected ? [selected.value] : []}
-      expandIcon={{ role: 'presentation' }}
+      expandIcon={HIDDEN_ICON}
       onChange={change}
       onOptionSelect={select}
       onBlur={leave}
