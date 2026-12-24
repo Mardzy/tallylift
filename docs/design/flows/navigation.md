@@ -53,6 +53,7 @@ on width (`#/more` to `#/profile` from 1024 px) lives in the shell and replaces 
   `ListDetail` from 1024 px. Train's restyle builds and exports it; Results' restyle takes it as a slot.
 - **Train in phone landscape** is the one exception to one column under 1024 px: the screen is too short for the set
   table and the entry stacked, so the entry sits beside the table, with a compact title bar.
+- **One item is current.** An exercise opened from Train keeps Train highlighted on the bar and rail. The sidebar lists Exercises itself, so from 1024 px only Exercises is current (one `aria-current="page"`). Reason: the page you are on beats the route you took (WCAG 2.4.8, 3.2.3).
 - **Sheets become centred dialogs from 600 px.** Reason: a bottom sheet on a wide screen puts the action far from the
   content.
 - **Left-handed mode mirrors** the bar, rail, sidebar, panes, steppers and button rows. Reason: the reach problem it
