@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { parseInput } from '../../../lib/commands';
 import { movePlan } from '../../../lib/commands/plans';
-import { isoToDmy, todayIso } from '../../../lib/dates';
+import { formatDate, todayIso } from '../../../lib/dates';
 import { StaleLogError, type WritableStore } from '../../../lib/store/fs-store';
 import type { Units } from '../../../lib/units';
 import { showToast } from '../../toast';
@@ -61,6 +61,7 @@ export function useMovePlanState({ open, store, info, units, onDone }: Options) 
   const save = async () => {
     if (!info || !plan || saving.current) return;
     if (!date) return setError('dateMissing');
+    if (date === plan.date) return setError('sameDay');
     const parsed = parseInput(movePlan, { from: plan.date, to: date });
     if (!parsed.ok) return setError('other');
     saving.current = true;
@@ -72,7 +73,7 @@ export function useMovePlanState({ open, store, info, units, onDone }: Options) 
       setPlan(null);
       setDate('');
       onDone();
-      showToast(strings.moveDone({ session: plan.session, date: isoToDmy(date) }));
+      showToast(strings.moveDone({ session: plan.session || strings.movePlanFallback, date: formatDate(date) }));
     } catch (thrown) {
       setError(thrown instanceof StaleLogError ? 'stale' : 'other');
     } finally {

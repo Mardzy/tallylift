@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import exercises from '../../../exercises.json';
+import { formatDate } from '../../../lib/dates';
 import { createFsStore, StaleLogError, type WritableStore } from '../../../lib/store/fs-store';
 import { memoryFs } from '../../../lib/store/memory-fs';
 import type { ExerciseNames } from '../../../lib/types';
@@ -50,7 +51,7 @@ describe('useMovePlanState', () => {
     const logs = await store.readLogs('sam');
     expect(logs[iso(6)]?.status).toBe('planned');
     expect(logs[iso(3)]).toBeUndefined();
-    expect(showToast).toHaveBeenCalled();
+    expect(showToast).toHaveBeenCalledWith(`Push A moved to ${formatDate(iso(6))}`);
     expect(result.current.plan).toBeNull();
   });
 
@@ -67,6 +68,30 @@ describe('useMovePlanState', () => {
     act(() => result.current.save());
     await waitFor(() => expect(result.current.error).toBe('taken'));
     expect(onDone).not.toHaveBeenCalled();
+  });
+
+  it('says the plan is already on that day instead of "moving" it there', async () => {
+    const { result, onDone } = setup();
+    await waitFor(() => expect(result.current.save).toBeDefined());
+    act(() => result.current.start(plan()));
+    act(() => result.current.changeDate(iso(3)));
+    act(() => result.current.save());
+    await waitFor(() => expect(result.current.error).toBe('sameDay'));
+    expect(onDone).not.toHaveBeenCalled();
+    expect(showToast).not.toHaveBeenCalled();
+  });
+
+  it('says a plan with sets logged stays on its day', async () => {
+    const { result } = setup();
+    await waitFor(() => expect(result.current.save).toBeDefined());
+    act(() => result.current.start(plan()));
+    act(() => result.current.changeDate(iso(6)));
+    vi.spyOn(store, 'movePlan').mockResolvedValueOnce('has_sets');
+    act(() => result.current.save());
+    await waitFor(() => expect(result.current.error).toBe('started'));
+    vi.spyOn(store, 'movePlan').mockResolvedValueOnce('has_other');
+    act(() => result.current.save());
+    await waitFor(() => expect(result.current.error).toBe('started'));
   });
 
   it('says so when the plan is gone, and clears the error on a new day', async () => {

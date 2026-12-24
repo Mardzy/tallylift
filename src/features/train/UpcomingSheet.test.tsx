@@ -59,6 +59,12 @@ describe('UpcomingSheet', () => {
     expect(screen.getByRole('dialog', { name: 'Upcoming plans' })).toBeTruthy();
   });
 
+  it('names a plan with no session by its day only', () => {
+    show('upcoming', [{ date: '2026-12-25', session: '' }]);
+    fireEvent.click(screen.getByRole('button', { name: "Change day, Dec. 25 '26" }));
+    expect(screen.getByText("Move the plan from Dec. 25 '26 to another day.")).toBeTruthy();
+  });
+
   it('closes with Close', () => {
     show('upcoming');
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
