@@ -67,6 +67,8 @@ const useStyles = makeStyles({
   why: { color: tokens.colorNeutralForeground2 },
   pre: {
     overflowX: 'auto',
+    // A long report line scrolls inside the block and does not widen the page.
+    maxWidth: '100%',
     margin: tokens.spacingVerticalNone,
     padding: tokens.spacingHorizontalM,
     fontFamily: tokens.fontFamilyMonospace,
@@ -77,6 +79,8 @@ const useStyles = makeStyles({
     borderRadius: tokens.borderRadiusMedium,
     color: tokens.colorNeutralForeground1,
   },
+  // The accordion is a flex item: without this it grows to the report's longest line and widens the page.
+  reportAccordion: { minWidth: tokens.spacingHorizontalNone },
   reportButton: { minHeight: tapTarget },
   footnote: { color: tokens.colorNeutralForeground3 },
 });
@@ -101,6 +105,7 @@ export function useReviewStyles() {
     why: classes.why,
     pre: mergeClasses(reviewClassNames.pre, classes.pre),
     reportButton: classes.reportButton,
+    reportAccordion: classes.reportAccordion,
     footnote: mergeClasses(reviewClassNames.footnote, classes.footnote),
   };
 }
