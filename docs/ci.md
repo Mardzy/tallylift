@@ -236,7 +236,7 @@ Revert first, fix later. `workflows/auto-revert.yml` watches every `check` run o
 
 1. **First failure:** it re-runs only the failed jobs, to rule out a flake. If they pass, nothing else happens.
 2. **Second failure on the same commit:** it pushes a branch `revert/<short sha>` with `git revert` of that one commit
-   (a merge commit is reverted against its first parent), opens a PR labelled `revert` that links the original PR and
+   (a merge commit is reverted against its first parent), opens a PR labelled `kind/revert` that links the original PR and
    mentions its author, and comments on the original PR.
 3. The revert PR goes through CI like any other and a human merges it. A PR opened with the workflow's own token
    doesn't start workflows, so the job starts `check` on the branch by dispatch; its results land on the PR's head

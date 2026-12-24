@@ -5,7 +5,7 @@ How the app version is set, and how a tag becomes a signed APK on a GitHub Relea
 
 ## One version
 
-The version is one number, `x.y.z`, and it is written in four places: `package.json`, `src-tauri/tauri.conf.json`,
+The version is one number, `x.y.z` (or `x.y.z-beta.N` for a testing build, see "Channels"), and it is written in four places: `package.json`, `src-tauri/tauri.conf.json`,
 `src-tauri/Cargo.toml`, and the `tallylift` entry in `src-tauri/Cargo.lock` (CI builds with `cargo --locked`, which
 fails if the lock file disagrees with `Cargo.toml`). Never edit them by hand. Run:
 
@@ -15,39 +15,50 @@ pnpm version:set 0.1.1
 
 It rewrites those four lines and nothing else. `pnpm test` fails (`test/version.test.ts`) if they ever differ.
 
-## The version rule
+## Channels: stable and testing builds
 
-Alpha and beta releases are plain, always-rising versions: `0.1.0`, `0.1.1`, `0.1.2`, and so on. There is **no
-`-alpha` or `-beta` suffix** in the app version. A build is marked **pre-release** on its GitHub release instead, and
-that mark is the only thing that says it isn't final.
+There are two channels, and the version number says which one a build is:
 
-The reason is Android. Tauri derives the APK's `versionCode` from the version, and a suffix would break the rise: an
-installed app only updates to a build whose `versionCode` is higher.
+| Channel | Version and tag | GitHub release | Who gets it |
+|---|---|---|---|
+| Stable | `0.4.0` / `v0.4.0` | normal release | everyone |
+| Testing (beta) | `0.4.0-beta.2` / `v0.4.0-beta.2` | marked **pre-release** | testers who opt in |
+
+Cut `0.4.0-beta.1`, `-beta.2`, and so on from `main` while you test; when a beta is good, bump to the plain `0.4.0` and
+tag that. The only suffix is `-beta.N` with N from 1 to 98. A stable release is never marked pre-release, also not
+below 1.0.0. The notes of a stable release run from the previous stable release, so they include the changes of every beta in between.
+
+The reason for the numbers is Android. An installed app only updates to a build whose `versionCode` is higher, so the
+beta number has to count in `versionCode` too.
 
 ## How `versionCode` is derived
 
-Tauri computes it as `major * 1,000,000 + minor * 1,000 + patch`:
+`scripts/release-version.ts` computes it, and `release.yml` passes it to the Android build (Tauri's own formula would
+give a beta and its stable the same number): `(major * 1,000,000 + minor * 1,000 + patch) * 100 + slot`, where the slot
+is the beta number, or 99 for a stable release.
 
 | Version | `versionCode` |
 |---|---|
-| `0.1.0` | 1000 |
-| `0.1.1` | 1001 |
-| `0.2.0` | 2000 |
-| `1.0.0` | 1000000 |
+| `0.1.0` | 100099 |
+| `0.4.0-beta.1` | 400001 |
+| `0.4.0-beta.2` | 400002 |
+| `0.4.0` | 400099 |
+| `0.4.1-beta.1` | 400101 |
+| `1.0.0` | 100000099 |
 
-Because it is derived, there is no second number to keep in step. It only rises if the version does, so every release
-needs a higher `x.y.z` than the last. `minor` and `patch` must stay below 1000 (a larger one would spill into the next
-place and break the order), and no part may have a leading zero. `pnpm version:set` rejects both.
+Every beta of `0.4.0` is below `0.4.0`, which is below every beta of `0.4.1`. Android allows at most 2,100,000,000, so
+the major version stays at 20 or below (`pnpm version:set` rejects a larger one). `minor` and `patch` must stay below 1000, and no part may
+have a leading zero. `pnpm version:set` rejects what the script cannot place.
 
 ## Bumping
 
-1. `pnpm version:set <x.y.z>` with a version higher than the last release.
+1. `pnpm version:set <x.y.z>` (or `<x.y.z-beta.N>`) with a version higher than the last release.
 2. `git diff` shows four files, one line each.
 3. Commit, and open the PR. `package.json` is protected, so Paul merges it.
 
 ## Cutting a release
 
-1. Bump: `pnpm version:set <x.y.z>`, open the PR, Paul merges it (see above).
+1. Bump: `pnpm version:set <x.y.z>` or `<x.y.z-beta.N>`, open the PR, Paul merges it (see above).
 2. On `main`, tag the merge commit and push the tag:
 
    ```sh
@@ -56,7 +67,7 @@ place and break the order), and no part may have a leading zero. `pnpm version:s
 
 3. `.github/workflows/release.yml` runs. It checks the tagged commit is on `main` and the tag equals `version` in `tauri.conf.json` (it fails with the
    two values if not), runs lint, typecheck and unit tests, builds a release-signed universal APK, and creates the
-   GitHub Release with generated notes. Below `1.0.0` the release is marked **pre-release**.
+   GitHub Release with generated notes. A `-beta.N` version is marked **pre-release**; a plain version is not.
 4. When the Android build has published the release, the `macos` job adds `TallyLift-<version>-universal.dmg`,
    `.app.tar.gz` and their signature and checksum files (see "The Mac dmg" below).
 5. The release carries `TallyLift-<version>.apk` and `TallyLift-<version>.apk.sha256`, plus `THIRD-PARTY-NOTICES.md` from the tagged commit. Obtainium and the in-app update
@@ -65,7 +76,8 @@ place and break the order), and no part may have a leading zero. `pnpm version:s
    `.sha256` asset next to it. Never rename or replace an asset on a published release. Check the download with `sha256sum -c TallyLift-<version>.apk.sha256`.
 
 If the `release` environment has a required reviewer, the build job waits for their approval in the Actions run
-(a dry run waits too). Approve it there.
+(a dry run waits too). Approve it there. The reviewer is optional: the environment's branch and tag rules (`main`, `v*`)
+and the `Release tags` ruleset are the guards that matter.
 
 A wrong tag is fixed by deleting the release and the tag (`gh release delete v0.1.1 --cleanup-tag`), fixing, and
 tagging again. Never reuse a version number that someone may have installed: `versionCode` has to rise.
@@ -97,9 +109,11 @@ gh api repos/Mardzy/tallylift/releases/generate-notes -f tag_name=v0.1.1 -f targ
 ### Dry run
 
 Actions > release > Run workflow builds and signs the same APK and uploads it as a workflow artifact
-(`TallyLift-<version>-dry-run`, kept 1 day). It is a real signed APK, so anyone who can read the repository can
+(`TallyLift-<version>-dry-run`, kept 1 day). The **Dry run** box is ticked by default; a branch can only ever be a dry run. To publish by hand, choose the `v*` tag in *Use workflow from* and untick it (a tag push already does this). A manual publish does not make `latest.json`: run the *updater manifest* workflow with the tag afterwards (see "Mac updates"). It is a real signed APK, so anyone who can read the repository can
 download it during that day; delete the artifact from the run page when you have installed it. It publishes nothing and needs no tag. Do this before the first tag, and
 install the artifact on a phone.
+
+The first dry run of a `-beta.N` version (set it with `pnpm version:set 0.4.0-beta.1` on a branch) must also confirm on the Mac artifact that the app still builds, signs ad hoc and passes `codesign --verify`: the app's `CFBundleShortVersionString` carries the `-beta.N` suffix, which Apple only formally allows as digits and dots (it matters for notarization if that is ever added).
 
 ### Secrets and the `release` environment
 
@@ -205,9 +219,9 @@ the `.app.tar.gz`, verifies its signature against the public key in `tauri.macos
 It checks only when you tap; it never runs in the background. An update that fails verification is not installed.
 
 **Where `latest.json` lives.** On a rolling pre-release tagged `updater`
-(`https://github.com/Mardzy/tallylift/releases/download/updater/latest.json`), not `/releases/latest/`: GitHub's
-"latest" ignores pre-releases, and every release below 1.0.0 is one. `.github/workflows/updater-manifest.yml` runs after
-a `v*.*.*` release workflow succeeds, builds `latest.json` with `scripts/updater-manifest.ts` and uploads it to that
+(`https://github.com/Mardzy/tallylift/releases/download/updater/latest.json`), not `/releases/latest/`, so the
+manifest is never the newest stable release. `.github/workflows/updater-manifest.yml` runs after
+a stable `v*.*.*` release workflow succeeds (a `-beta.N` tag makes no manifest yet: Mac testing builds are installed by hand), builds `latest.json` with `scripts/updater-manifest.ts` and uploads it to that
 release (`--clobber`). To redo it by hand: Actions > updater manifest > Run workflow, with the tag.
 
 **What the Mac job does** (the signed Mac build, [#517](https://github.com/Mardzy/tallylift/issues/517), the `macos` job in `release.yml`):

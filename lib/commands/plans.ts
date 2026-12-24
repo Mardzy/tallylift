@@ -4,6 +4,7 @@
 // commands write nothing new (lib/store/CONTRACT.md, "Upcoming plans"). All three refuse a day that has sets.
 import { z } from 'zod';
 import { planText } from '../active.ts';
+import { bumpMissed, type PlanMove } from '../plans.ts';
 import { parseProgram } from '../program.ts';
 import type { PlanChange, WritableStore } from '../store/fs-store.ts';
 import { defineCommand, fail, ok, type CommandContext, type CommandFailure, type CommandOutcome } from './define.ts';
@@ -105,5 +106,22 @@ export const removePlan = defineCommand({
     return change === 'done' ? ok({ date: input.date }) : refused(change, ctx.athlete, input.date);
   },
 });
+
+/**
+ * Move every missed plan along by the bump rule (`bumpMissed`), one `move_plan` at a time, last plan first. Run when
+ * Train opens; asks nothing, and does nothing when no plan was missed. A refusal (the coach logged a set, a file
+ * appeared, a sync moved things) stops the run: what moved so far is a valid set of plans, and the rest is worked out
+ * again from the files next time. Returns the moves done.
+ */
+export async function applyBumpMissed(store: WritableStore, ctx: CommandContext): Promise<PlanMove[]> {
+  const moves = bumpMissed(await store.readLogs(ctx.athlete), ctx.today);
+  const done: PlanMove[] = [];
+  for (const move of moves) {
+    const result = await movePlan.run(store, ctx, move);
+    if (!result.ok) break;
+    done.push(move);
+  }
+  return done;
+}
 
 export const PLAN_COMMANDS = [planSession, movePlan, changePlanSession, removePlan];
