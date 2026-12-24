@@ -70,7 +70,7 @@ Epics are never `status/ready`; their task issues are.
 ### Agent loop
 
 When Paul says "start N", a `status/ready` issue is picked up by Claude threads in Paul's Claude project (nothing starts
-on the label alone): an author thread claims it (label `status/in-progress`), opens a PR labelled `agent` and drives CI to
+on the label alone): an author thread claims it (label `status/in-progress`), opens a PR labelled `automation/agent-pr` and drives CI to
 green; a separate, read-only reviewer thread reviews it against the acceptance criteria and the Code rules, and the
 project chat publishes that review and labels the PR `review/approved` or `review/changes-needed`. A `pass` merges it. An issue that
 turns out not ready goes to `status/blocked`; an agent that gives up closes its PR and labels the issue `status/abandoned` with

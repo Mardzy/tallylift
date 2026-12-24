@@ -7,7 +7,7 @@ mid-loop: decide, or give up.
 ## 1. Claim
 
 1. Read the issue. If it isn't labelled `status/ready` or is labelled `status/in-progress`, stop and tell the project chat:
-   another thread may own it. Look for an open PR labelled `agent` and not `status/abandoned` that closes it: one left by
+   another thread may own it. Look for an open PR labelled `automation/agent-pr` and not `status/abandoned` that closes it: one left by
    a released claim is yours to adopt (its branch and PR, instead of a new one); say so in your claim comment. Closed
    PRs and `status/abandoned` ones don't count.
 2. Remove `status/ready`, add `status/in-progress`, and post the claim comment
@@ -41,7 +41,7 @@ checks CI will run for your files: `git diff --name-only origin/main... | node s
 
 Push, then open the PR (`gh api repos/Mardzy/tallylift/pulls`), title = the issue title, body following
 `.github/pull_request_template.md`: `Closes #N`, what and why, the checklist ticked honestly, each acceptance criterion
-with how you checked it, and a line `Author thread: <link>`. Add the label `agent`, assign Paul, and comment the PR
+with how you checked it, and a line `Author thread: <link>`. Add the label `automation/agent-pr`, assign Paul, and comment the PR
 link on the issue. Don't request Paul's review: you post as him, so GitHub refuses (422) a review request for the PR's
 own author. The assignment notifies him (README, Rules for every agent).
 
