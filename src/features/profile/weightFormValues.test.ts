@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { todayIso, isoToDmy } from '../../../lib/dates';
-import { valuesFromWeight, weightEntryFrom } from './weightForm';
+import { valuesFromWeight, weightEntryFrom } from './weightFormValues';
 
-describe('weightForm', () => {
+describe('weightFormValues', () => {
   it('starts a new entry on today with the weight blank', () => {
     expect(valuesFromWeight(undefined, 'metric')).toEqual({ date: isoToDmy(todayIso()), weight: '' });
   });

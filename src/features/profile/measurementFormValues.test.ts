@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { isoToDmy, todayIso } from '../../../lib/dates';
-import { measurementFrom, noMeasurements, valuesFromMeasurement } from './measurementForm';
+import { measurementFrom, noMeasurements, valuesFromMeasurement } from './measurementFormValues';
 
-describe('measurementForm', () => {
+describe('measurementFormValues', () => {
   it('starts a new entry on today with every field blank', () => {
     const values = valuesFromMeasurement(undefined, 'metric');
     expect(values.date).toBe(isoToDmy(todayIso()));

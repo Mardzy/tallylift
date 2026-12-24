@@ -4,7 +4,7 @@ import * as React from 'react';
 import type { WritableStore } from '../../../lib/store/fs-store';
 import type { ExerciseDisplay } from '../../../lib/types';
 import { showToast } from '../../toast';
-import type { DeleteRule } from './exerciseHistory';
+import type { DeleteRule } from './exerciseHistoryRules';
 import { strings } from './strings';
 
 /** Where Delete goes: the list. */

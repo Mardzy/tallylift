@@ -13,8 +13,8 @@ A change to `connect-src` or the manifest permissions needs this file reviewed i
 | Slice | Issue | Status | Wording |
 |---|---|---|---|
 | Manual check (More > About) | #304, #525 | **Shipping now** | In the app today; no change |
-| Check once after a GitHub sync | #529 | Planned | Section A |
-| Update now (native download and install) | #526, #527 | Planned | Section B |
+| Check once after a GitHub sync | #529 | **In the app** | Section A |
+| Update now (native download and install) | #526, #527, #528 | **In the app** (Android) | Section B, as shipped in `strings.ts` |
 
 ## A. Ships with #529 (check after a sync)
 
@@ -33,6 +33,10 @@ The settings switch label (decided in #529): "Check for updates when syncing". I
 The default is on (Paul's call on #529 is still open; change "on by default" if it changes).
 
 ## B. Ships with #526 and #527 (Update now)
+
+**Shipped in #528.** The text in `src/features/about/strings.ts` is the authority; it adds that redirects are pinned to GitHub's
+own hosts (so "github.com and GitHub's own file servers" is now true) and, from #527 slice 2, that waiting changes are
+sent first. The permission screen below became a message with an Open settings button.
 
 Replace the row above with this (it keeps everything in section A):
 
@@ -66,7 +70,7 @@ Notes for the PR that ships this:
 
 ## SECURITY.md
 
-Now: unchanged except a sentence naming the planned check (below). When #526 ships, change the host bullet to:
+Shipped in #528: the host bullet in `SECURITY.md` now says this (kept here for the record):
 
 > The app's web code talks only to `api.github.com` (sync and update check) and `api.anthropic.com` (AI coach, only
 > with your own key), and its content security policy allows no other hosts. The in-app update (Update now) downloads

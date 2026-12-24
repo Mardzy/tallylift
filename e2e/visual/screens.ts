@@ -206,6 +206,23 @@ export const SHOTS: Shot[] = [
     },
   },
   {
+    name: 'train-upcoming-change-session',
+    tag: '@train',
+    open: async page => {
+      await goto(page, 'today');
+      await page.getByRole('button', { name: 'More actions' }).click();
+      await page.getByRole('menuitem', { name: 'Plan a session' }).click();
+      const plan = page.getByRole('dialog', { name: 'Plan a session' });
+      await plan.getByLabel('Day').fill(new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10));
+      await plan.getByRole('button', { name: 'Plan it' }).click();
+      await expect(plan).toBeHidden();
+      await page.getByRole('button', { name: 'More actions' }).click();
+      await page.getByRole('menuitem', { name: 'Upcoming plans' }).click();
+      await page.getByRole('button', { name: /^Change session of/ }).click();
+      await expect(page.getByRole('dialog', { name: 'Change session' })).toBeVisible();
+    },
+  },
+  {
     // The planned day is gone and the last one is finished: Train offers the next session and writes nothing yet.
     name: 'train-up-next',
     tag: '@train',

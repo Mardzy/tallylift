@@ -11,7 +11,12 @@ import { useSettings } from '../../shared/settings';
 import { showToast } from '../../toast';
 import { strings } from './strings';
 import { profileKey, useProfileQuery } from './useProfileState';
-import { measurementFrom, noMeasurements, valuesFromMeasurement, type MeasurementFormValues } from './measurementForm';
+import {
+  measurementFrom,
+  noMeasurements,
+  valuesFromMeasurement,
+  type MeasurementFormValues,
+} from './measurementFormValues';
 import { measurementRange, measurementSchema } from './measurementSchema';
 
 export interface MeasurementFormOptions {

@@ -11,7 +11,7 @@ import { useSettings } from '../../shared/settings';
 import { showToast } from '../../toast';
 import { strings } from './strings';
 import { profileKey, useProfileQuery } from './useProfileState';
-import { valuesFromWeight, weightEntryFrom, type WeightFormValues } from './weightForm';
+import { valuesFromWeight, weightEntryFrom, type WeightFormValues } from './weightFormValues';
 import { weightRange, weightSchema } from './weightSchema';
 
 export interface WeightFormOptions {

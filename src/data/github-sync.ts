@@ -12,7 +12,7 @@ import { githubApi, type RepoRef } from '../../lib/store/github-api';
 import { memoryFs } from '../../lib/store/memory-fs';
 import { syncedFs, type Sync, type SyncState } from '../../lib/store/synced-fs';
 import { getSecretStore, type SecretStore } from '../shared/secrets';
-import { setSyncState, useSyncStore } from '../shared/sync';
+import { setSyncBeforeInstall, setSyncState, useSyncStore } from '../shared/sync';
 import { checkAfterSync, setUpdateState } from '../shared/updates';
 import { tauriFs } from './tauri-fs';
 
@@ -265,9 +265,12 @@ export function githubFs(onPulled: () => void): (DataFs & Sync) | null {
       document.removeEventListener('visibilitychange', hidden);
       removeEventListener('online', online);
       removeEventListener('pagehide', hidden);
+      setSyncBeforeInstall(null);
     },
   };
   setSyncState(fs.state());
+  // The raw run, not `fs.sync`: no release check is needed in the seconds before an install.
+  setSyncBeforeInstall(() => (Object.keys(fs.state().pending).length ? runSync() : Promise.resolve()));
   run();
   return fs;
 }

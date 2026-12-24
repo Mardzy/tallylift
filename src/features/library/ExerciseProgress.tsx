@@ -1,7 +1,7 @@
 import { Body1 } from '@fluentui/react-components';
 import { fromKg, weightUnit } from '../../../lib/units';
 import { SectionHeader } from '../../ui';
-import { chartPoints, loadOf } from './exerciseHistory';
+import { chartPoints, loadOf } from './exerciseHistoryRules';
 import { useExerciseDetailContext } from './exerciseDetailContext';
 import { strings } from './strings';
 import { useExerciseDetailStyles } from './useExerciseDetailStyles.styles';
