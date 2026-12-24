@@ -4,6 +4,9 @@
     <!-- Lets the in-app update hand TallyLift's own new APK to Android's installer. The update-install plugin refuses
          every package name except app.tallylift. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Lets the in-app update ask Android to skip its confirmation on Android 12 and newer. A normal permission with
+         no prompt; Android may still ask for a tap, and the update then works as before. -->
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
     <!-- AndroidTV support -->
     <uses-feature android:name="android.software.leanback" android:required="false" />

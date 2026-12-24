@@ -101,10 +101,14 @@ the app.
 
 - **Update now.** Tap **Update now**. TallyLift downloads `TallyLift-<version>.apk` from this project's GitHub release
   (github.com and GitHub's own file servers, nowhere else), checks that it is the same app, newer than yours and signed
-  with the same key, and hands it to Android. Android shows its own **Update** prompt; that tap is the only extra one.
-  Your data stays. If GitHub sync is on, TallyLift first tries to send your waiting changes to GitHub (it waits up to 15
-  seconds), so a copy exists off your phone. If that fails or is slow, the update goes ahead and the changes go out
-  after the restart.
+  with the same key, and hands it to Android. Android may show its own **Update** prompt; tap it, and that is the only
+  extra tap. Your data stays. If GitHub sync is on, TallyLift first tries to send your waiting changes to GitHub (it
+  waits up to 15 seconds), so a copy exists off your phone. If that fails or is slow, the update goes ahead and the
+  changes go out after the restart.
+- **Updates without the prompt (Android 12 and newer, best effort).** TallyLift asks Android to skip the prompt. Android
+  decides: it only agrees when TallyLift installed the version you have now, so the first update through the app still
+  asks, and it may ask at other times. When it skips the prompt, the app simply closes while it is replaced: open it
+  again. That is the update, not a crash.
 - **Allow installs from TallyLift (first time only).** If Android has not allowed it yet, Update now says so and shows
   **Open settings**. That opens Android's **Install unknown apps** setting for TallyLift. Switch it on, come back and tap
   **Update now** again. TallyLift uses the permission only to install its own updates and refuses to install anything
