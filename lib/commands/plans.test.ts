@@ -35,6 +35,49 @@ describe('plan_session', () => {
   });
 });
 
+describe('plan_session on a day with only activities', () => {
+  const cardio =
+    '---\ndate: 2026-12-12\nsession: Cardio\nstatus: done\nweight: 80\n---\n\n## Cardio\n- Run 30min\n\n## Notes\nFelt good.\n';
+
+  it('plans it and keeps the cardio, notes and other front matter', async () => {
+    const files = { ...sampleFiles(), [TODAY]: cardio };
+    const { result, changed } = await runCommand(
+      planSession,
+      { date: '2026-12-12', session: 'Push A' },
+      SAMPLE_CTX,
+      files,
+    );
+    expect(result).toMatchObject({ ok: true, value: { date: '2026-12-12', session: 'Push A' } });
+    expect(changed[TODAY]).toMatch(/^---\ndate: 2026-12-12\nsession: Push A\nstatus: planned\nweight: 80\n---\n/);
+    expect(changed[TODAY]).toContain('## Plan\n- ');
+    expect(changed[TODAY]).toContain('## Cardio\n- Run 30min\n');
+    expect(changed[TODAY]).toContain('## Notes\nFelt good.');
+  });
+
+  it.each(['\n', '\r\n'])('plan then remove gives the day back as it was, line ending %j', async eol => {
+    const original = cardio.replace(/\n/g, eol);
+    const { fs, store: s } = store({ ...sampleFiles(), [TODAY]: original });
+    await s.readLogs('sam');
+    expect(
+      await s.planSession(
+        'sam',
+        '2026-12-12',
+        '---\ndate: 2026-12-12\nsession: Push A\nstatus: planned\n---\n\n## Plan\n- Bench: 3x8\n',
+      ),
+    ).toBe(true);
+    expect(fs.files[TODAY]).toContain('## Plan');
+    expect(await s.removePlan('sam', '2026-12-12')).toBe('done');
+    expect(fs.files[TODAY]).toBe(original);
+  });
+
+  it('still refuses a day with sets', async () => {
+    const files = { ...sampleFiles(), [TODAY]: `${cardio}\n## Actual\n- Cable Curl: 20x10\n` };
+    const r = await runCommand(planSession, { date: '2026-12-12', session: 'Push A' }, SAMPLE_CTX, files);
+    expect(r.result).toMatchObject({ ok: false, code: 'already_exists', detail: { reason: 'taken' } });
+    expect(r.changed).toEqual({});
+  });
+});
+
 describe('plan_session rules', () => {
   it('refuses a date before today, allows today', async () => {
     const before = await runCommand(planSession, { date: '2026-12-11', session: 'Push A' });
@@ -181,7 +224,7 @@ describe('remove_plan', () => {
       [DAY]: day,
     });
     expect(changed[DAY]).toBe(
-      '---\r\ndate: 2026-12-11\r\nsession: Pull A\r\nstatus: done\r\n---\r\n\r\n## Cardio\r\n- Spin 45min\r\n',
+      '---\r\ndate: 2026-12-11\r\nsession: Cardio\r\nstatus: done\r\n---\r\n\r\n## Cardio\r\n- Spin 45min\r\n',
     );
   });
 
