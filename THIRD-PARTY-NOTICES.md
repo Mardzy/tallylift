@@ -9155,7 +9155,7 @@ DEALINGS IN THE SOFTWARE.
 
 ## MIT
 
-- @hookform/resolvers 7.0.20
+- @hookform/resolvers 7.0.22
 - react-hook-form 7.93.0
 
 ~~~~text
@@ -14233,7 +14233,7 @@ Permission is granted to anyone to use this software for any purpose, including 
 
 ## Apache-2.0
 
-- @anthropic-ai/sdk 1.21.0
+- @anthropic-ai/sdk 1.22.0
 
 ~~~~text
 Apache License
