@@ -59,6 +59,29 @@ describe('plugin secret store', () => {
     expect(text).not.toContain('sk-secret999');
   });
 
+  it('marks a store that could not start as unavailable, and an ordinary failure as not', async () => {
+    plugin.setPasswords.mockRejectedValueOnce('plugin initialization failed: dbus secret service init failed: x');
+    plugin.setPasswords.mockRejectedValueOnce(new Error('locked'));
+    const store = createPluginSecretStore();
+    const first = await store.set('githubToken', 'ghp_one').catch((e: unknown) => e);
+    const second = await store.set('githubToken', 'ghp_one').catch((e: unknown) => e);
+    expect((first as SecretStoreError).unavailable).toBe(true);
+    expect((second as SecretStoreError).unavailable).toBe(false);
+    expect(JSON.stringify({ ...(first as object), m: (first as Error).message })).not.toContain('dbus');
+  });
+
+  it.each([
+    'android keystore init failed: x',
+    'keyring error: no storage access',
+    'windows credential store init failed: x',
+  ])('does not call "%s" a missing secret service', async message => {
+    plugin.setPasswords.mockRejectedValueOnce(message);
+    const error = await createPluginSecretStore()
+      .set('githubToken', 'ghp_one')
+      .catch((e: unknown) => e);
+    expect((error as SecretStoreError).unavailable).toBe(false);
+  });
+
   it('writes nothing to the console', async () => {
     const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map(m => vi.spyOn(console, m));
     plugin.getPasswords.mockResolvedValue(['ghp_one']);

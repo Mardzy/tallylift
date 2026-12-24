@@ -101,9 +101,9 @@ layout that works on a phone, tablet and a Mac window.
 
 ## Get TallyLift
 
-TallyLift installs on Android from a file on the GitHub Releases page. The first release is coming soon, so that page is empty for now. There is no Mac download yet; a Homebrew install for Macs is planned. The Mac app is not notarized by Apple (no paid developer account), so macOS asks you to approve it once: [how](docs/install.md#install-a-mac-dmg-by-hand).
+TallyLift installs from files on the [GitHub Releases page](https://github.com/Mardzy/tallylift/releases): an APK for Android, an installer for Windows, an AppImage, `.deb` or `.rpm` for Linux, and a dmg for Macs. The first release is coming soon, so that page is empty for now. The Windows and Linux builds have not been run on a real machine yet. The Mac app is not notarized by Apple (no paid developer account), so macOS asks you to approve it once: [how](docs/install.md#install-a-mac-dmg-by-hand). The Windows installer is unsigned too, so Windows shows a warning that is expected: [what to click](docs/install.md#the-windows-warning-is-expected).
 
-- [How to install and update TallyLift](docs/install.md): install it once, then update by hand or let Obtainium do it. Mac users: [the planned Homebrew install](docs/install.md#install-on-a-mac-with-homebrew).
+- [How to install and update TallyLift](docs/install.md): [Android](docs/install.md#install-by-hand) (update by hand or let Obtainium do it), [Windows](docs/install.md#install-on-windows), [Linux](docs/install.md#install-on-linux) and [the planned Homebrew install for Macs](docs/install.md#install-on-a-mac-with-homebrew).
 - [Your first week with TallyLift](docs/using.md): from the first screen to a logged workout.
 - [Set up GitHub sync with a private repository](docs/sync-setup.md): a backup that outlives the phone.
 
