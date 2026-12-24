@@ -22,11 +22,16 @@ const useStyles = makeStyles({
   muted: { color: tokens.colorNeutralForeground3 },
   note: { display: 'block', color: tokens.colorNeutralForeground3 },
   logged: {
+    flexWrap: 'wrap',
+    whiteSpace: 'normal',
+    textAlign: 'start',
     columnGap: tokens.spacingHorizontalS,
     paddingInline: tokens.spacingHorizontalNone,
     color: tokens.colorStatusSuccessForeground1,
     fontFamily: numberFont,
   },
+  // A value never breaks mid-way at the largest system font: the hint wraps below it as a unit.
+  value: { whiteSpace: 'nowrap' },
   edit: { color: tokens.colorNeutralForeground3, fontFamily: 'inherit' },
 });
 
