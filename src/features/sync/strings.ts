@@ -75,7 +75,7 @@ export const strings = {
       title: 'This repository is public',
       text: 'Anyone can read your workouts, bodyweight and measurements, and every earlier version. Make the repository private in its GitHub settings and connect again, or connect anyway.',
     },
-    /** PROPOSED wording (#716), Linux without a Secret Service; Paul approves before merge. */
+    /** Linux without a Secret Service (#716). */
     noSecretService:
       'This computer has no secret service running (such as GNOME Keyring or KWallet), so TallyLift has nowhere safe to keep the token. Nothing was saved. Start one and try again.',
     connecting: 'Connecting…',

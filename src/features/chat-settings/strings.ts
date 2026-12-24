@@ -43,7 +43,7 @@ export const strings = {
   removedToast: 'Key removed from this device',
   removeFailedToast: 'Could not remove the key from this device. Try again.',
   saveFailed: 'The key is good but could not be saved on this device. Try again.',
-  /** PROPOSED wording (#716), Linux without a Secret Service; Paul approves before merge. */
+  /** Linux without a Secret Service (#716). */
   noSecretService:
     'This computer has no secret service running (such as GNOME Keyring or KWallet), so TallyLift has nowhere safe to keep the key. Nothing was saved. Start one and try again.',
 
