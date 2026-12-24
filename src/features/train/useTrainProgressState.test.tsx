@@ -43,6 +43,14 @@ describe('useTrainProgressState', () => {
     expect(other.result.current.row?.id).toBe('b');
   });
 
+  it('does not reopen a finished exercise saved as open when coming back', () => {
+    const first = renderHook(() => useTrainProgressState('2026-12-01', rows));
+    act(() => first.result.current.open('a'));
+    expect(first.result.current.row?.id).toBe('a'); // tapped this visit: stays open
+    const again = renderHook(() => useTrainProgressState('2026-12-01', rows));
+    expect(again.result.current.row?.id).toBe('b'); // restored and finished: the next one opens
+  });
+
   it('marks done by hand and reopens', () => {
     const { result } = renderHook(() => useTrainProgressState('2026-12-01', rows));
     act(() => result.current.markDone());
