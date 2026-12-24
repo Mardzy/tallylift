@@ -201,7 +201,7 @@ jobs:
             echo "### visual (phone) differs from its baselines"
             echo
             echo "The \`visual-report-phone\` artifact has the expected, actual and diff image of each screen."
-            echo "If the change is intended, add the \`update-screenshots\` label to the PR, or run **Actions > update screenshots**"
+            echo "If the change is intended, add the \`automation/update-screenshots\` label to the PR, or run **Actions > update screenshots**"
             echo "on the branch (the default size is phone), then run \`scripts/adopt-baselines.sh <branch>\`."
           } >> "$GITHUB_STEP_SUMMARY"
       # The HTML report shows expected, actual and diff for each failed screenshot.
