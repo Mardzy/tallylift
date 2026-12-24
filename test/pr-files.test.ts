@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { everLabelled, githubRequest, listPrFiles, run, type Request } from '../scripts/pr-files.ts';
+import { everLabelled, everLabelledAny, githubRequest, listPrFiles, run, type Request } from '../scripts/pr-files.ts';
 
 /** A fake API: `pages[path]` lists each page's body, by page number from 1. Missing pages are empty lists. */
 function fakeApi(pages: Record<string, unknown[][]>, status = 200) {
@@ -63,6 +63,18 @@ describe('listPrFiles', () => {
   it('throws when the body is not a list', async () => {
     const request: Request = () => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({}) });
     await expect(listPrFiles('o/r', 7, request)).rejects.toThrow(/no list/);
+  });
+});
+
+describe('everLabelledAny', () => {
+  it('is true when any of the names was labelled, so a renamed label still counts', async () => {
+    const api = fakeApi({ [EVENTS]: [[labelled('automation/agent-pr')]] });
+    expect(await everLabelledAny('o/r', 7, ['agent', 'automation/agent-pr'], api.request)).toBe(true);
+  });
+
+  it('is false when none of the names was labelled', async () => {
+    const api = fakeApi({ [EVENTS]: [[labelled('hold')]] });
+    expect(await everLabelledAny('o/r', 7, ['agent', 'automation/agent-pr'], api.request)).toBe(false);
   });
 });
 

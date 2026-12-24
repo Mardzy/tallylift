@@ -2,7 +2,7 @@
 // them, how many review rounds they took and how long they took to merge. The thresholds that loosen or tighten the
 // loop are in docs/factory.md.
 //
-// An agent PR is a PR with the `agent` label (.claude/loop/README.md). Run with `node scripts/factory-metrics.ts`
+// An agent PR is a PR with the `agent` (now `automation/agent-pr`) label (.claude/loop/README.md). Run with `node scripts/factory-metrics.ts`
 // (last 7 days) or `--days 14`; it reads GitHub through `gh api`, so `gh` must be signed in. The weekly
 // `factory metrics` workflow writes the same report to its summary page.
 import { execFileSync } from 'node:child_process';
@@ -138,7 +138,8 @@ function reworkRounds(repo: string, pr: number): number {
   return changesReviews(reviews.map(r => r.body ?? ''));
 }
 
-const isAgent = (p: { labels: { name: string }[] }) => p.labels.some(l => l.name === 'agent');
+const isAgent = (p: { labels: { name: string }[] }) =>
+  p.labels.some(l => l.name === 'agent' || l.name === 'automation/agent-pr');
 
 function collect(repo: string, since: Date, until: Date): Metrics {
   const pulls = recentPulls(repo, since);
