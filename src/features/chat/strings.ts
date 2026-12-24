@@ -70,7 +70,7 @@ export const errorStrings = {
 export const noKeyStrings = {
   heading: 'Set up the AI coach',
   pitch:
-    'Log and change things by typing. It uses your own Anthropic API key, billed to you, and your key never leaves this device.',
+    'Log and change things by typing. It uses your own Anthropic API key, billed to you, and your key stays on this device and is sent only to Anthropic, to use the AI coach.',
   setUp: 'Set up the AI coach',
   notNow: 'Not now',
 };
