@@ -42,8 +42,10 @@ export class SecretStoreError extends Error {
   }
 }
 
-// What the keyring plugin says when its store could not start or reach the Secret Service. Read here, never shown.
-const UNAVAILABLE = /init(ialization)? failed|no storage access|secret ?service|dbus|org\.freedesktop/i;
+// What the keyring plugin says when the Linux Secret Service could not be reached at start (backend.rs in
+// tauri-plugin-keyring-store: "dbus secret service init failed"). Only that, so an Android Keystore or macOS failure,
+// or "no storage access", is not called a missing service. Read here, never shown.
+const UNAVAILABLE = /dbus secret service init failed/i;
 
 /** True when a plugin failure means the device has no secret store at all, not that one write failed. */
 export function isStoreUnavailable(error: unknown): boolean {

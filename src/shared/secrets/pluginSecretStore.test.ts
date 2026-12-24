@@ -70,6 +70,18 @@ describe('plugin secret store', () => {
     expect(JSON.stringify({ ...(first as object), m: (first as Error).message })).not.toContain('dbus');
   });
 
+  it.each([
+    'android keystore init failed: x',
+    'keyring error: no storage access',
+    'windows credential store init failed: x',
+  ])('does not call "%s" a missing secret service', async message => {
+    plugin.setPasswords.mockRejectedValueOnce(message);
+    const error = await createPluginSecretStore()
+      .set('githubToken', 'ghp_one')
+      .catch((e: unknown) => e);
+    expect((error as SecretStoreError).unavailable).toBe(false);
+  });
+
   it('writes nothing to the console', async () => {
     const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map(m => vi.spyOn(console, m));
     plugin.getPasswords.mockResolvedValue(['ghp_one']);
