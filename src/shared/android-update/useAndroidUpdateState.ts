@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { Channel, invoke } from '@tauri-apps/api/core';
 import type { AndroidInstallApi, AndroidInstallErrorCode, DownloadProgress } from '../../../lib/releases';
+import { syncBeforeInstall } from '../sync';
 import { createAndroidUpdateStore, type AndroidUpdateStep, type AndroidUpdateStore } from './androidUpdateStore';
 
 export type { AndroidUpdateStep };
@@ -37,6 +38,8 @@ export const pluginApi: AndroidInstallApi = {
     await invoke(`${PLUGIN}download_update`, { url, version, onProgress: channel });
   },
   install: async () => {
+    // Android may close the app once it takes over: get waiting changes to GitHub first (best effort, #527).
+    await syncBeforeInstall();
     await invoke(`${PLUGIN}install_update`);
   },
   openSettings: async () => {
