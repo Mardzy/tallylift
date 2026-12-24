@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { releasesBody } from '../../../lib/releases/fixtures';
 import { stubNoAnimation } from '../../ui/noAnimation';
+import { setSyncBeforeInstall } from '../../shared/sync';
 import { appAndroidUpdateStore } from '../../shared/android-update/useAndroidUpdateState';
 import { AboutScreen } from './AboutScreen';
 import { androidUpdateStrings as t } from './strings';
@@ -90,6 +91,19 @@ describe('Update now on Android', () => {
       }),
     );
     expect(await screen.findByRole('button', { name: t.done })).toHaveProperty('disabled', true);
+  });
+
+  it('says so while waiting changes go to GitHub first, then waits for Android', async () => {
+    let finishPush!: () => void;
+    setSyncBeforeInstall(() => new Promise<void>(r => (finishPush = r)));
+    plugin();
+    await findNewer();
+    fireEvent.click(screen.getByRole('button', { name: t.update }));
+    expect(await screen.findByRole('button', { name: t.syncing })).toHaveProperty('disabled', true);
+    expect(core.invoke).not.toHaveBeenCalledWith('plugin:update-install|install_update');
+    await act(async () => finishPush());
+    expect(await screen.findByRole('button', { name: t.done })).toBeTruthy();
+    setSyncBeforeInstall(null);
   });
 
   it('shows the download progress, and an indeterminate bar when the length is unknown', async () => {

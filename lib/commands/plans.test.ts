@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { NAMES } from '../../test/store-helpers.ts';
 import { createFsStore } from '../store/fs-store.ts';
 import { memoryFs } from '../store/memory-fs.ts';
-import { applyBumpMissed, changePlanSession, movePlan, planSession, removePlan } from './plans.ts';
+import { applyBumpMissed, makeRoomForActivity, changePlanSession, movePlan, planSession, removePlan } from './plans.ts';
 import { SAMPLE_CTX, runCommand, sampleFiles } from './test-helpers.ts';
 
 const DAY = 'athletes/sam/log/2026-12-11.md';
@@ -419,5 +419,53 @@ describe('applyBumpMissed', () => {
     const s = createFsStore(fs, NAMES);
     vi.spyOn(s, 'movePlan').mockResolvedValueOnce('done').mockResolvedValueOnce('has_sets');
     expect(await applyBumpMissed(s, CTX)).toEqual([{ from: '2026-12-14', to: '2026-12-15' }]);
+  });
+});
+
+describe('makeRoomForActivity (#572)', () => {
+  const plan = (date: string, session: string) =>
+    `---\ndate: ${date}\nsession: ${session}\nstatus: planned\n---\n\n## Plan\n- Cable Curl: 20 x 10\n`;
+  const CTX = { ...SAMPLE_CTX, today: '2026-12-11' };
+  const path = (date: string) => `athletes/sam/log/${date}.md`;
+
+  it('moves the plan on the day and every later one along, and frees the day', async () => {
+    const fs = memoryFs({
+      ...sampleFiles(),
+      [path('2026-12-13')]: plan('2026-12-13', 'Push A'),
+      [path('2026-12-14')]: plan('2026-12-14', 'Pull A'),
+    });
+    const room = await makeRoomForActivity(createFsStore(fs, NAMES), CTX, '2026-12-13');
+    expect(room).toEqual({
+      ok: true,
+      moves: [
+        { from: '2026-12-14', to: '2026-12-15' },
+        { from: '2026-12-13', to: '2026-12-14' },
+      ],
+    });
+    expect(fs.files[path('2026-12-13')]).toBeUndefined();
+    expect(fs.files[path('2026-12-14')]).toBe(plan('2026-12-14', 'Push A'));
+    expect(fs.files[path('2026-12-15')]).toBe(plan('2026-12-15', 'Pull A'));
+  });
+
+  it('does nothing for a day without a plan', async () => {
+    const fs = memoryFs({ ...sampleFiles(), [path('2026-12-14')]: plan('2026-12-14', 'Pull A') });
+    const before = { ...fs.files };
+    expect(await makeRoomForActivity(createFsStore(fs, NAMES), CTX, '2026-12-13')).toEqual({ ok: true, moves: [] });
+    expect(fs.files).toEqual(before);
+  });
+
+  it('stops at a refusal and reports it, with what moved so far', async () => {
+    const withSetsLater = `${plan('2026-12-14', 'Pull A')}\n## Actual\n- Cable Curl: 20x10\n`;
+    const fs = memoryFs({
+      ...sampleFiles(),
+      [path('2026-12-13')]: plan('2026-12-13', 'Push A'),
+      [path('2026-12-15')]: plan('2026-12-15', 'Legs A'),
+    });
+    const s = createFsStore(fs, NAMES);
+    const spy = vi.spyOn(s, 'movePlan').mockResolvedValueOnce('done').mockResolvedValueOnce('has_sets');
+    fs.files[path('2026-12-14')] = withSetsLater;
+    const room = await makeRoomForActivity(s, CTX, '2026-12-13');
+    expect(room).toMatchObject({ ok: false, moves: [{ from: '2026-12-15' }] });
+    expect(spy).toHaveBeenCalledTimes(2);
   });
 });

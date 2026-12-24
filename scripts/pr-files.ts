@@ -4,7 +4,7 @@
 //
 // Node built-ins only: the jobs that run it don't `pnpm install`. Locally:
 // `GH_TOKEN=$(gh auth token) GITHUB_REPOSITORY=Mardzy/tallylift PR=100 node scripts/pr-files.ts files`
-// `GH_TOKEN=$(gh auth token) GITHUB_REPOSITORY=Mardzy/tallylift PR=100 node scripts/pr-files.ts ever-labelled agent`
+// `GH_TOKEN=$(gh auth token) GITHUB_REPOSITORY=Mardzy/tallylift PR=100 node scripts/pr-files.ts ever-labelled agent automation/agent-pr`
 import { pathToFileURL } from 'node:url';
 
 /** The part of a `fetch` response this script reads. */
@@ -52,6 +52,12 @@ export async function everLabelled(repo: string, pr: number, label: string, requ
   return false;
 }
 
+/** Whether the PR was ever labelled any of `labels` (a label that is being renamed answers to both names). */
+export async function everLabelledAny(repo: string, pr: number, labels: string[], request: Request): Promise<boolean> {
+  for (const label of labels) if (await everLabelled(repo, pr, label, request)) return true;
+  return false;
+}
+
 /** A `Request` that calls api.github.com with `token`. */
 export function githubRequest(token: string, fetchFn: typeof fetch = fetch): Request {
   return path =>
@@ -71,10 +77,11 @@ export async function run(args: string[], env: Record<string, string | undefined
   const pr = Number(env.PR);
   if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) throw new Error('GITHUB_REPOSITORY must be owner/name');
   if (!Number.isInteger(pr) || pr <= 0) throw new Error('PR must be a pull request number');
-  const [command, label] = args;
+  const [command, ...labels] = args;
+  const label = labels[0];
   if (command === 'files') return (await listPrFiles(repo, pr, request)).join('\n');
-  if (command === 'ever-labelled' && label) return String(await everLabelled(repo, pr, label, request));
-  throw new Error('usage: node scripts/pr-files.ts files | ever-labelled <label>');
+  if (command === 'ever-labelled' && label) return String(await everLabelledAny(repo, pr, labels, request));
+  throw new Error('usage: node scripts/pr-files.ts files | ever-labelled <label> [<label>...]');
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {

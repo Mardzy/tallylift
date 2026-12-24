@@ -34,6 +34,15 @@ class UpdateException(val error: UpdateError) : Exception(error.code)
  * asks these rules.
  */
 object UpdateRules {
+    /** Android 12 (API 31): first release with `setRequireUserAction`, and so with the zero-tap request (#530). */
+    const val ZERO_TAP_MIN_SDK = 31
+
+    /**
+     * Whether to ask Android to skip its confirmation. Best effort: Android decides (installer of record, a recent
+     * target API, the permission), and when it still asks, the plugin shows the confirmation as before.
+     */
+    fun requestsZeroTap(sdkInt: Int): Boolean = sdkInt >= ZERO_TAP_MIN_SDK
+
     const val PACKAGE_NAME = "app.tallylift"
     const val RELEASE_PATH_PREFIX = "/Mardzy/tallylift/releases/download/"
     const val RELEASE_HOST = "github.com"

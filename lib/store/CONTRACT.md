@@ -61,7 +61,8 @@ counted days oldest first:
   is emptied. If every other session is in the set (a whole cycle), *due* moves to the session right after the one
   just done, so Next up is never the session just done;
 - another session in the rotation done: it joins the set, and the due session stays next;
-- a session outside the rotation (a one-off or an activity): nothing.
+- a session outside the rotation (a one-off or an activity): nothing. An activity never moves the rotation (decision
+  2026-12-23, #572); the only thing an activity moves is a dated plan sitting on the day it is planned for (below).
 
 Names compare case-insensitively. Out-of-turn sessions count only until the due one is done, so old repeats can't
 change today's Next up. The coach plugin picks its next session by its own rule, which TallyLift does not change.
@@ -92,6 +93,16 @@ residue: `movePlan` writes the new file before it removes the old one, so a kill
 both days; the next open then treats both as plans and shifts them like any other, so that session can show twice.
 The person removes the extra copy. A missed plan goes onto the next *planned* date, so with a
 plan ahead and today free it takes that plan's date, not today.
+
+**An activity on a day with a planned session (#572).** Add activity takes a day, today or later. For a day *after
+today* that holds an unstarted plan (`status: planned`, a `## Plan`, no set, no cardio or notes), `bumpForActivity`
+(`lib/plans.ts`, pure) lists the moves and `makeRoomForActivity` (`lib/commands/plans.ts`) runs them through
+`move_plan`, last plan first: that plan and every later one go to the next planned date, the last onto the next day
+with no file after the final plan. Only then is the activity written, so the day becomes a cardio-only day
+(`session: Cardio`, `status: done`) and no session is skipped. A refusal stops the run and writes no activity (what
+moved is a valid set of plans). A later plan with cardio or notes written on it cannot move, so it stays and the others go around it. Today's own plan, a day with no plan, and a day that already has cardio or notes (a plan day with an activity already on it keeps its plan too) move
+nothing: the activity is just added, as before. The moved plans have no Undo; the person moves them back with Change day. The form says which session it will move before saving, and the
+toast says it moved. The format does not change.
 
 What was checked and what was not:
 

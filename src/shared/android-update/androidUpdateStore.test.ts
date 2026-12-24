@@ -57,6 +57,23 @@ describe('createAndroidUpdateStore', () => {
     expect(listener).toHaveBeenCalled();
   });
 
+  it('shows syncing while the push runs, then installing', async () => {
+    const seen: string[] = [];
+    const store = createAndroidUpdateStore(
+      api({
+        install: vi.fn(async (onSyncing: (s: boolean) => void) => {
+          onSyncing(true);
+          seen.push(store.getSnapshot().step);
+          onSyncing(false);
+          seen.push(store.getSnapshot().step);
+        }),
+      }),
+    );
+    store.start('1.2.3');
+    await settle();
+    expect(seen).toEqual(['syncing', 'installing']);
+  });
+
   it('says installing once the download is over, even if the last message was verifying', async () => {
     let seenDuringInstall = '';
     const store = createAndroidUpdateStore(

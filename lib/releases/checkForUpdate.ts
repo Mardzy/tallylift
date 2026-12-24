@@ -2,7 +2,8 @@ import { z } from 'zod';
 import { compareVersions, parseVersion } from './compareVersions';
 
 /** The one place the release lookup is spelled. `/releases/latest` is not used: it ignores pre-releases. */
-export const RELEASES_URL = 'https://api.github.com/repos/Mardzy/tallylift/releases?per_page=5';
+// 20, not a handful: betas are created between stable releases, and the list is ordered by creation, not by version.
+export const RELEASES_URL = 'https://api.github.com/repos/Mardzy/tallylift/releases?per_page=20';
 
 const RELEASES_PAGE = 'https://github.com/Mardzy/tallylift/releases/';
 

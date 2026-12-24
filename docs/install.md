@@ -96,15 +96,24 @@ Update available row goes away; Check for updates in About still works, and a ne
 
 ## Update inside the app
 
+On a Mac, **More > About > Check for updates** shows **Install and restart** when a newer release exists. It downloads the
+update from this project's GitHub releases (github.com and GitHub's own file servers), checks its signature against the
+key built into TallyLift, installs it and restarts the app. It only downloads when you tap it. No training data, keys or tokens are
+sent. The rest of this section is about Android.
+
 On Android, **More > About > Check for updates** finds a newer release, and **Update now** installs it without leaving
 the app.
 
 - **Update now.** Tap **Update now**. TallyLift downloads `TallyLift-<version>.apk` from this project's GitHub release
   (github.com and GitHub's own file servers, nowhere else), checks that it is the same app, newer than yours and signed
-  with the same key, and hands it to Android. Android shows its own **Update** prompt; that tap is the only extra one.
-  Your data stays. If GitHub sync is on, TallyLift first tries to send your waiting changes to GitHub (it waits up to 15
-  seconds), so a copy exists off your phone. If that fails or is slow, the update goes ahead and the changes go out
-  after the restart.
+  with the same key, and hands it to Android. Android may show its own **Update** prompt; tap it, and that is the only
+  extra tap. Your data stays. If GitHub sync is on, TallyLift first tries to send your waiting changes to GitHub (it
+  waits up to 15 seconds), so a copy exists off your phone. If that fails or is slow, the update goes ahead and the
+  changes go out after the restart.
+- **Updates without the prompt (Android 12 and newer, best effort).** TallyLift asks Android to skip the prompt. Android
+  decides: it only agrees when TallyLift installed the version you have now, so the first update through the app still
+  asks, and it may ask at other times. When it skips the prompt, the app simply closes while it is replaced: open it
+  again. That is the update, not a crash.
 - **Allow installs from TallyLift (first time only).** If Android has not allowed it yet, Update now says so and shows
   **Open settings**. That opens Android's **Install unknown apps** setting for TallyLift. Switch it on, come back and tap
   **Update now** again. TallyLift uses the permission only to install its own updates and refuses to install anything
@@ -158,9 +167,10 @@ the phone's protected key storage (the Android Keystore) and go with the app.
 
 ## Install on a Mac with Homebrew
 
-> **Not available yet.** None of this works until the release has a dmg and the Homebrew tap `Mardzy/homebrew-tallylift` exists ([#519](https://github.com/Mardzy/tallylift/issues/519)). Until then
-> `brew` will answer that it can't find the tap or the cask. Remove this note when the tap is live and its install has
-> been checked on a Mac.
+> **Not available yet.** None of this works until the release has a dmg and the Homebrew tap `Mardzy/homebrew-tallylift`
+> exists ([#519](https://github.com/Mardzy/tallylift/issues/519); its files are in
+> [`packaging/homebrew-tap`](../packaging/homebrew-tap/SETUP.md)). Until then `brew` will answer that it can't find the
+> tap or the cask. Remove this note when the tap is live and its install has been checked on a Mac.
 
 [Homebrew](https://brew.sh/) is a package manager for macOS. It installs TallyLift from a *tap*, which is a GitHub
 repository of install recipes. Ours is `Mardzy/homebrew-tallylift`, and its recipe for TallyLift is a *cask* that
@@ -174,7 +184,13 @@ brew install --cask mardzy/tallylift/tallylift
 ```
 
 The long name tells Homebrew which tap to use, so you don't need `brew tap` first. Then open TallyLift from
-Applications or Spotlight. TallyLift needs macOS 11 (Big Sur) or newer. The Mac build is only ad-hoc signed, not notarized (it needs Apple's paid developer program, which TallyLift does not use, [#515](https://github.com/Mardzy/tallylift/issues/515)), so macOS Gatekeeper would normally block it. Once the cask has a post-install step that removes the quarantine flag ([#519](https://github.com/Mardzy/tallylift/issues/519)), `brew install` will open without a warning; until it does, use the steps below. If you download the dmg yourself, see [Install a Mac dmg by hand](#install-a-mac-dmg-by-hand).
+Applications or Spotlight. TallyLift needs macOS 11 (Big Sur) or newer.
+
+The Mac build is only ad-hoc signed, not notarized (it needs Apple's paid developer program, which TallyLift does not
+use, [#515](https://github.com/Mardzy/tallylift/issues/515)). macOS would normally block an app like that. The cask
+therefore runs `xattr -dr com.apple.quarantine` on `TallyLift.app` right after Homebrew copies it to Applications, which
+removes the flag Gatekeeper checks, so the app opens without a warning. It touches only that one app. If macOS still
+blocks it, see [Install a Mac dmg by hand](#install-a-mac-dmg-by-hand) for the manual steps.
 
 The shorter `brew install tallylift` only works once TallyLift is in Homebrew's official cask list
 ([#522](https://github.com/Mardzy/tallylift/issues/522)). That is a separate request to the Homebrew project, and it
@@ -220,13 +236,13 @@ first (**More > Settings > Data > Export my data**).
 
 ### Without Homebrew
 
-Download the signed `TallyLift-<version>-universal.dmg` from the Releases page, open it, and drag TallyLift to Applications. To
-update, download the new dmg and replace the app. Don't mix this with Homebrew: if Homebrew installed the app, update
-it with `brew upgrade`.
+Follow [Install a Mac dmg by hand](#install-a-mac-dmg-by-hand). To update, download the new dmg and replace the app, or
+use **About > Check for updates** in the app. Don't mix this with Homebrew: if Homebrew installed the app, update it
+with `brew upgrade --cask tallylift`, not the in-app updater, or Homebrew will still think the old version is installed.
 
 ## What leaves your device
 
-Nothing, unless you turn on GitHub sync or the AI coach, or tap Check for updates or Update now. With GitHub sync on, a sync also asks GitHub for the release list, at most once a day (you can turn that off in Settings). Update now downloads the new APK from this project's GitHub releases, only when you tap it. The full list is in the app under
+Nothing, unless you turn on GitHub sync or the AI coach, or tap Check for updates, Update now or Install and restart. With GitHub sync on, a sync also asks GitHub for the release list, at most once a day (you can turn that off in Settings). Update now (Android) and Install and restart (Mac) download the new version from this project's GitHub releases, only when you tap them. The full list is in the app under
 **More > About > What leaves your device**, and in the [README's Privacy section](../README.md#privacy).
 
 ## Troubleshooting

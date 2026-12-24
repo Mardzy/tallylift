@@ -252,7 +252,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
         'href',
         'https://github.com/Mardzy/tallylift/releases/tag/v99.0.0',
       );
-      expect(requests).toEqual(['https://api.github.com/repos/Mardzy/tallylift/releases?per_page=5']);
+      expect(requests).toEqual(['https://api.github.com/repos/Mardzy/tallylift/releases?per_page=20']);
       mode = 'same';
       await row.click();
       await expect(page.getByText('You have the latest version (0.1.0)')).toBeVisible();

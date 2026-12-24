@@ -9,6 +9,7 @@ const label = {
   idle: t.update,
   downloading: t.downloading,
   verifying: t.verifying,
+  syncing: t.syncing,
   installing: t.installing,
   done: t.done,
 } as const;

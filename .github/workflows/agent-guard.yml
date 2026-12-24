@@ -37,16 +37,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
-          AGENT: ${{ contains(github.event.pull_request.labels.*.name, 'agent') }}
+          AGENT: ${{ contains(github.event.pull_request.labels.*.name, 'agent') || contains(github.event.pull_request.labels.*.name, 'automation/agent-pr') }}
         run: |
           # Each pr-files call exits non-zero on an API error or a list past 3,000 files, so the step fails (bash -e),
           # never passes.
           if [ "$AGENT" != true ]; then
             # Its own statement, so a failed call aborts the step instead of reading as "not labelled".
-            ever=$(node scripts/pr-files.ts ever-labelled agent)
+            ever=$(node scripts/pr-files.ts ever-labelled agent automation/agent-pr)
             if [ "$ever" = true ]; then
               AGENT=true
-              echo "The \`agent\` label was removed, but this was an agent PR, so the limits still apply." >> "$GITHUB_STEP_SUMMARY"
+              echo "The agent label (\`agent\` or \`automation/agent-pr\`) was removed, but this was an agent PR, so the limits still apply." >> "$GITHUB_STEP_SUMMARY"
             fi
           fi
           node scripts/pr-files.ts files > "$RUNNER_TEMP/files.txt"
