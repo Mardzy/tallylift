@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { appHooks, clearErrors, forceCrash, more, heading } from './helpers';
+import { appHooks, clearErrors, forceCrash, more, heading, openEx } from './helpers';
 
 type BoundingBox = NonNullable<Awaited<ReturnType<Locator['boundingBox']>>>;
 /** A visible element's box. `boundingBox()` alone is null while the layout is still settling after a resize or reload. */
@@ -488,9 +488,15 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       await page.setViewportSize({ width: 360, height: 640 });
       await page.addStyleTag({ content: 'nav[aria-label="Main"] { min-height: 96px !important; }' });
       const nav = page.getByRole('navigation', { name: 'Main' });
-      for (const route of ['#/today', '#/more', '#/exercises']) {
+      // Each screen's last content: waited for, so the measurement never runs on a screen that has not rendered.
+      const screens: [string, Locator][] = [
+        ['#/today', page.getByRole('heading', { name: 'Rules' })],
+        ['#/more', page.getByRole('main').getByRole('link', { name: 'About' })],
+        ['#/exercises', page.getByRole('main').getByRole('heading').first()],
+      ];
+      for (const [route, ready] of screens) {
         await page.evaluate(h => (location.hash = h), route);
-        await expect(nav).toBeVisible();
+        await expect(ready.first(), route).toBeVisible();
         await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
         const bar = await box(nav);
         const ai = await box(page.locator('.tl-FloatingButton'));
@@ -501,8 +507,21 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
           main.querySelectorAll('*').forEach(e => (last = Math.max(last, e.getBoundingClientRect().bottom)));
           return last;
         });
+        expect(lastBottom, route).toBeGreaterThan(0);
         expect(lastBottom, route).toBeLessThanOrEqual(ai.y);
       }
+    });
+
+    test('opening another exercise brings its card above a taller bottom bar (#590)', async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 640 });
+      await page.addStyleTag({ content: 'nav[aria-label="Main"] { min-height: 96px !important; }' });
+      await openEx(page, 2);
+      const card = page.locator('[aria-current="step"]');
+      await expect(card).toContainText('Cable Curl');
+      const bar = await box(page.getByRole('navigation', { name: 'Main' }));
+      await expect
+        .poll(async () => (await card.boundingBox())!.y + (await card.boundingBox())!.height)
+        .toBeLessThanOrEqual(bar.y);
     });
 
     test('AI coach has the shell Back to More on a phone and none at 1280 x 800; its About still goes up to it', async ({
