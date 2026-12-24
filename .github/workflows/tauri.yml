@@ -1,5 +1,5 @@
 name: tauri
-# Compile-checks the native shell (src-tauri) for Android (aarch64). The desktop Linux check is the `cargo check`
+# Compile-checks the native shell (src-tauri) for Android (aarch64) and Windows (x86_64 MSVC). The desktop Linux check is the `cargo check`
 # job in check.yml, which runs on every PR so it can be required.
 # The Android check needs no SDK or NDK: it type-checks the Rust side, including the mobile entry point.
 # Only aarch64 is checked; `pnpm android:build` also targets armv7, i686 and x86_64, which this does not cover.
@@ -62,6 +62,25 @@ jobs:
       - name: cargo check (Android, aarch64)
         working-directory: src-tauri
         run: cargo check --locked --target aarch64-linux-android
+  # A Windows-only compile error would otherwise first show up in a release dry run (#717). Not required until it has
+  # been green on main for a week.
+  cargo-check-windows:
+    name: cargo-check-windows
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      # generate_context! embeds frontendDist (../dist), so it has to exist; the real UI is built and tested in check.yml.
+      - name: Stand-in frontend
+        shell: bash
+        run: mkdir -p dist && echo '<!doctype html><title>TallyLift</title>' > dist/index.html
+      - name: cargo check (Windows, x86_64)
+        working-directory: src-tauri
+        run: cargo check --locked --target x86_64-pc-windows-msvc
   android-apk:
     name: android-apk
     runs-on: ubuntu-latest

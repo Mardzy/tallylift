@@ -1,11 +1,12 @@
 import * as React from 'react';
 import { checkApiKey, mapError } from '../../../lib/agent/client';
 import { requestOpenCoach, saveKey, setReturnTo, useCoachStore } from '../../shared/coach';
+import { SecretStoreError } from '../../shared/secrets';
 import { useSettings } from '../../shared/settings';
 import { showToast } from '../../toast';
 import { strings } from './strings';
 
-export type KeyStatus = 'idle' | 'checking' | 'bad_key' | 'offline' | 'other' | 'save_failed';
+export type KeyStatus = 'idle' | 'checking' | 'bad_key' | 'offline' | 'other' | 'save_failed' | 'no_secret_service';
 
 export interface KeyScreenState {
   /** A key is already saved, so this is Replace and a good check says "Key replaced". */
@@ -25,6 +26,7 @@ const ERRORS: Partial<Record<KeyStatus, string>> = {
   offline: strings.offline,
   other: strings.otherError,
   save_failed: strings.saveFailed,
+  no_secret_service: strings.noSecretService,
 };
 
 /** One cheap call checks the key; only a key Anthropic accepted is saved. */
@@ -62,7 +64,8 @@ export function useKeyScreenState(): KeyScreenState {
             location.hash = returnTo ?? '#/more/coach';
             if (reopenChat) requestOpenCoach(null);
           },
-          () => setStatus('save_failed'),
+          (e: unknown) =>
+            setStatus(e instanceof SecretStoreError && e.unavailable ? 'no_secret_service' : 'save_failed'),
         );
       },
       (error: unknown) => {
