@@ -7,6 +7,7 @@ import { planToLog, planToProgram, type Plan } from '../../../../lib/templates';
 import type { ExerciseNames } from '../../../../lib/types';
 import { clearDraft } from '../../../shared/onboarding';
 import { showToast } from '../../../toast';
+import { leaveOverlay } from '../../../ui/useBackToClose';
 import { checkSummary } from './checkSummary';
 import { builderStrings as strings } from './strings';
 
@@ -43,7 +44,7 @@ export function useFinishState({ store, library, plan }: FinishOptions) {
       await store.replaceDay(athlete, todayIso(), planToLog(plan, todayIso()));
       clearDraft();
       showToast(strings.started);
-      location.hash = '#/today';
+      leaveOverlay(() => void (location.hash = '#/today'));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       setBusy(false);

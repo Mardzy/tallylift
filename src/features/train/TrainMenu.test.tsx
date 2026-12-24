@@ -57,6 +57,24 @@ describe('TrainMenu', () => {
     await layersAre(0);
   });
 
+  it('a row that leads to another screen leaves no layer behind, so Back from there is one press', async () => {
+    location.hash = '#/today';
+    render(
+      <FluentProvider theme={webLightTheme}>
+        <TrainProvider value={state}>
+          <TrainMenu />
+        </TrainProvider>
+      </FluentProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    await layersAre(1);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Overview' }));
+    await waitFor(() => expect(location.hash).toBe('#/today/overview'));
+    await layersAre(0);
+    await act(async () => history.back());
+    await waitFor(() => expect(location.hash).toBe('#/today'));
+  });
+
   it('shows Upcoming plans only when something is planned ahead', () => {
     const open = (value: TrainScreenState) => {
       cleanup();

@@ -8,6 +8,7 @@ import { tauriFs } from '../../data/tauri-fs';
 import type { GitHubConfig } from '../../data/github-sync';
 import { COACH, type FirstRunProps, type StartKind } from '../../features/first-run';
 import { setFirstRun } from '../../shared/onboarding';
+import { leaveOverlay } from '../../ui/useBackToClose';
 import { BROWSER_DIR, clearDemoFiles, saveDemoFiles } from '../dataFolder';
 import { useStoreContext } from '../storeContext';
 
@@ -26,7 +27,7 @@ export function useFirstRunState(): FirstRunState {
       saveDemoFiles(files);
       setDir(BROWSER_DIR);
       if (kind === 'wizard') {
-        location.hash = '#/build';
+        leaveOverlay(() => void (location.hash = '#/build'));
       }
       return;
     }
@@ -41,7 +42,7 @@ export function useFirstRunState(): FirstRunState {
     }
     setDir(target);
     if (kind === 'wizard') {
-      location.hash = '#/build';
+      leaveOverlay(() => void (location.hash = '#/build'));
     }
   });
 

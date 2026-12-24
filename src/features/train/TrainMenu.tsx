@@ -3,7 +3,7 @@ import { Menu, MenuItem, MenuItemLink, MenuList, MenuPopover, MenuTrigger } from
 import * as React from 'react';
 import { requestOpenCoach } from '../../shared/coach';
 import { Button } from '../../ui';
-import { useBackToClose } from '../../ui/useBackToClose';
+import { leaveOverlay, useBackToClose } from '../../ui/useBackToClose';
 import { MoreIcon } from './MoreIcon';
 import { strings } from './strings';
 import { useTrainScreenContext } from './TrainContext';
@@ -23,6 +23,11 @@ export function TrainMenu() {
   const close = React.useCallback(() => setOpen(false), []);
   // Android's Back closes the menu instead of the app, like the sheets.
   useBackToClose(open, close);
+  // Menu rows that lead to another screen give up the menu's layer first, so Back from there is one press.
+  const go = (hash: string) => (e: React.MouseEvent) => {
+    e.preventDefault();
+    leaveOverlay(() => void (location.hash = hash));
+  };
   return (
     <Menu open={open} onOpenChange={change}>
       <MenuTrigger disableButtonEnhancement>
@@ -35,9 +40,15 @@ export function TrainMenu() {
           </MenuItem>
           <MenuItem onClick={openPlan}>{strings.menuPlan}</MenuItem>
           {hasUpcoming && <MenuItem onClick={openUpcoming}>{strings.menuUpcoming}</MenuItem>}
-          <MenuItemLink href="#/oneoff">{strings.menuLogWorkout}</MenuItemLink>
-          <MenuItemLink href="#/activity">{strings.menuAddActivity}</MenuItemLink>
-          <MenuItemLink href="#/today/overview">{strings.menuOverview}</MenuItemLink>
+          <MenuItemLink href="#/oneoff" onClick={go('#/oneoff')}>
+            {strings.menuLogWorkout}
+          </MenuItemLink>
+          <MenuItemLink href="#/activity" onClick={go('#/activity')}>
+            {strings.menuAddActivity}
+          </MenuItemLink>
+          <MenuItemLink href="#/today/overview" onClick={go('#/today/overview')}>
+            {strings.menuOverview}
+          </MenuItemLink>
           <MenuItem onClick={openCoach}>{strings.menuAiCoach}</MenuItem>
         </MenuList>
       </MenuPopover>

@@ -2,7 +2,7 @@ import { act, cleanup, render, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { layers, layersAre } from './layers';
-import { useBackToClose } from './useBackToClose';
+import { leaveOverlay, useBackToClose } from './useBackToClose';
 
 function Overlay({ open, onClose }: { open: boolean; onClose: () => void }) {
   useBackToClose(open, onClose);
@@ -277,5 +277,48 @@ describe('useBackToClose with a layer', () => {
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(2));
     rerender(<Steps step={0} />);
     await layersAre(0);
+  });
+});
+
+describe('leaveOverlay', () => {
+  it('runs the move at once when no overlay is open', () => {
+    const go = vi.fn();
+    leaveOverlay(go);
+    expect(go).toHaveBeenCalledOnce();
+  });
+
+  it('gives up the layer before the move, so the page it leads to is one Back from the old one', async () => {
+    location.hash = '#/a';
+    const onClose = vi.fn();
+    const { rerender } = render(<Overlay open onClose={onClose} />);
+    await layersAre(1);
+    rerender(<Overlay open={false} onClose={onClose} />);
+    leaveOverlay(() => void (location.hash = '#/b'));
+    await waitFor(() => expect(location.hash).toBe('#/b'));
+    await layersAre(0);
+    await act(async () => history.back());
+    await waitFor(() => expect(location.hash).toBe('#/a'));
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('keeps a layer held across StrictMode when the layer changes', async () => {
+    const onClose = vi.fn();
+    function Steps({ step }: { step: number }) {
+      useBackToClose(step > 0, () => onClose(step), step);
+      return null;
+    }
+    const { rerender } = render(
+      <React.StrictMode>
+        <Steps step={1} />
+      </React.StrictMode>,
+    );
+    rerender(
+      <React.StrictMode>
+        <Steps step={2} />
+      </React.StrictMode>,
+    );
+    await layersAre(1);
+    await act(async () => history.back());
+    await waitFor(() => expect(onClose).toHaveBeenCalledWith(2));
   });
 });

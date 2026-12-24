@@ -23,6 +23,8 @@ let depth = 0;
 let baseHref = '';
 /** Set while a `history.go` of ours is in flight, so its popstate is not taken for a Back. */
 let undoing = false;
+/** Moves waiting for the undo in flight to land: they must not be pushed onto a layer that is about to go. */
+let afterUndo: (() => void)[] = [];
 let undoTimer: ReturnType<typeof setTimeout> | null = null;
 let reconcileTimer: ReturnType<typeof setTimeout> | null = null;
 let listening = false;
@@ -70,6 +72,9 @@ function finishUndo() {
   undoTimer = null;
   pushMissing();
   if (depth > stack.length) scheduleReconcile();
+  const waiting = afterUndo;
+  afterUndo = [];
+  for (const go of waiting) go();
 }
 
 function onPopState() {
@@ -110,6 +115,26 @@ function reconcile() {
   undo(extra);
 }
 
+/**
+ * Makes a move to another page from inside an overlay (a link in a menu, a screen that ends with a save) without
+ * leaving the overlay's layer in history, which would cost one dead Back press on the page it leads to. The top layer is
+ * given up, history steps back over it, and then `go` runs. Without a layer to give up, `go` runs at once.
+ */
+export function leaveOverlay(go: () => void) {
+  if (undoing) {
+    afterUndo.push(go);
+    return;
+  }
+  if (depth === 0 || stack.length === 0 || !onOurEntry()) {
+    go();
+    return;
+  }
+  stack.pop();
+  depth -= 1;
+  afterUndo.push(go);
+  undo(1);
+}
+
 function add(close: () => void): Entry {
   if (depth > 0 && !undoing && !onOurEntry()) abandon();
   const entry = { close };
@@ -135,7 +160,8 @@ function release(entry: Entry) {
  * overlay that is on top. Closing an overlay another way removes a layer again, so overlays that close together or
  * hand over to each other leave nothing behind. A link followed from inside an overlay leaves its layer in history, so
  * Back from the new page returns to the old one first (one extra press, on purpose: see `onPopState`).
- * A step-by-step screen passes the step as `layer`: each step takes a fresh layer, so Back goes one step at a time.
+ * A step-by-step screen passes the step as `layer`: the overlay holds one layer at a time, replaced on each step, so Back
+ * goes one step at a time. Use `leaveOverlay` to move to another page from inside an overlay.
  */
 export function useBackToClose(active: boolean, onClose: () => void, layer: string | number = 0) {
   const closeRef = React.useRef(onClose);
