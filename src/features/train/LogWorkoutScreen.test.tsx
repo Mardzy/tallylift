@@ -36,7 +36,8 @@ describe('LogWorkoutScreen', () => {
   it('adds an exercise as a group with sets, reps, and Up, Down and Remove', async () => {
     show();
     const add = await screen.findByRole('combobox', { name: 'Add an exercise' });
-    fireEvent.change(add, { target: { value: 'Bench' } });
+    fireEvent.click(add);
+    fireEvent.click(await screen.findByRole('option', { name: 'Bench' }));
     const group = await screen.findByRole('group', { name: 'Exercise 1' });
     expect(group.querySelectorAll('button').length).toBeGreaterThanOrEqual(5);
     expect(screen.getByRole('button', { name: 'Remove exercise 1' })).toBeTruthy();

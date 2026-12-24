@@ -45,7 +45,7 @@ function setup(initial = files(), back: string | null = null) {
   return renderHook(() => useLogWorkoutState({ store, back }), { wrapper });
 }
 const ready = (r: ReturnType<typeof setup>) => waitFor(() => expect(r.result.current.status).toBe('ready'));
-const add = (r: ReturnType<typeof setup>, id: string) => act(() => r.result.current.onAdd(null, { value: id }));
+const add = (r: ReturnType<typeof setup>, id: string) => act(() => r.result.current.onAdd(id));
 
 beforeEach(() => {
   history.replaceState(null, '', '#/oneoff');

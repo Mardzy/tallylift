@@ -118,5 +118,5 @@ export const pickExercise = async (page: Page, label: string, name: string, how:
 export const pickFirstExercise = async (page: Page, label: string, index = 0) => {
   const box = page.getByRole('combobox', { name: label }).nth(index);
   await box.click();
-  await page.getByRole('option').first().click();
+  await page.getByRole('listbox', { name: label }).getByRole('option').first().click();
 };
