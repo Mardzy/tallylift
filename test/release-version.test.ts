@@ -32,8 +32,17 @@ describe('releaseVersion', () => {
 
   it('stays under Android limit and rejects what it cannot place', () => {
     expect(releaseVersion('20.999.999').versionCode).toBeLessThanOrEqual(2_100_000_000);
-    expect(() => releaseVersion('21.0.0')).toThrow(/limit/);
-    for (const bad of ['1.2', '1.2.3-alpha', '1.2.3-beta', '1.2.3-beta.0', '1.2.3-beta.99', '1.2.3-beta.01', 'v1.2.3'])
+    expect(() => releaseVersion('21.0.0')).toThrow();
+    for (const bad of [
+      '21.0.0',
+      '1.2',
+      '1.2.3-alpha',
+      '1.2.3-beta',
+      '1.2.3-beta.0',
+      '1.2.3-beta.99',
+      '1.2.3-beta.01',
+      'v1.2.3',
+    ])
       expect(() => releaseVersion(bad)).toThrow();
   });
 

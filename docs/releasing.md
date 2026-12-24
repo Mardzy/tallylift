@@ -26,7 +26,7 @@ There are two channels, and the version number says which one a build is:
 
 Cut `0.4.0-beta.1`, `-beta.2`, and so on from `main` while you test; when a beta is good, bump to the plain `0.4.0` and
 tag that. The only suffix is `-beta.N` with N from 1 to 98. A stable release is never marked pre-release, also not
-below 1.0.0.
+below 1.0.0. The notes of a stable release run from the previous stable release, so they include the changes of every beta in between.
 
 The reason for the numbers is Android. An installed app only updates to a build whose `versionCode` is higher, so the
 beta number has to count in `versionCode` too.
@@ -47,7 +47,7 @@ is the beta number, or 99 for a stable release.
 | `1.0.0` | 100000099 |
 
 Every beta of `0.4.0` is below `0.4.0`, which is below every beta of `0.4.1`. Android allows at most 2,100,000,000, so
-the major version stays below 21 (the script fails above that). `minor` and `patch` must stay below 1000, and no part may
+the major version stays at 20 or below (`pnpm version:set` rejects a larger one). `minor` and `patch` must stay below 1000, and no part may
 have a leading zero. `pnpm version:set` rejects what the script cannot place.
 
 ## Bumping
@@ -109,9 +109,11 @@ gh api repos/Mardzy/tallylift/releases/generate-notes -f tag_name=v0.1.1 -f targ
 ### Dry run
 
 Actions > release > Run workflow builds and signs the same APK and uploads it as a workflow artifact
-(`TallyLift-<version>-dry-run`, kept 1 day). The **Dry run** box is ticked by default; a branch can only ever be a dry run. To publish by hand, choose the `v*` tag in *Use workflow from* and untick it (a tag push already does this). It is a real signed APK, so anyone who can read the repository can
+(`TallyLift-<version>-dry-run`, kept 1 day). The **Dry run** box is ticked by default; a branch can only ever be a dry run. To publish by hand, choose the `v*` tag in *Use workflow from* and untick it (a tag push already does this). A manual publish does not make `latest.json`: run the *updater manifest* workflow with the tag afterwards (see "Mac updates"). It is a real signed APK, so anyone who can read the repository can
 download it during that day; delete the artifact from the run page when you have installed it. It publishes nothing and needs no tag. Do this before the first tag, and
 install the artifact on a phone.
+
+The first dry run of a `-beta.N` version (set it with `pnpm version:set 0.4.0-beta.1` on a branch) must also confirm on the Mac artifact that the notarized dmg still passes `spctl`/Gatekeeper: the app's `CFBundleShortVersionString` carries the `-beta.N` suffix, which Apple only formally allows as digits and dots.
 
 ### Secrets and the `release` environment
 

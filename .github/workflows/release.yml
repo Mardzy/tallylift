@@ -162,7 +162,13 @@ jobs:
           PRERELEASE: ${{ needs.verify.outputs.prerelease }}
         run: |
           flags=""
-          [ "$PRERELEASE" = true ] && flags="--prerelease"
+          if [ "$PRERELEASE" = true ]; then
+            flags="--prerelease"
+          else
+            # A stable release's notes run from the previous stable release, not from the last beta tag.
+            previous="$(gh release list --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // empty')"
+            [ -z "$previous" ] || flags="--notes-start-tag $previous"
+          fi
           gh release create "$TAG" release/* --verify-tag --title "TallyLift $VERSION" --generate-notes $flags
   macos:
     name: build the Mac dmg

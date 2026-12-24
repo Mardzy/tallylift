@@ -18,8 +18,8 @@ export const VERSION_FILES: Record<string, RegExp> = {
 };
 
 // No leading zeros, and minor and patch stay below 1000 so the numbers keep their order in Android's versionCode
-// (scripts/release-version.ts). A testing build adds `-beta.N` (N from 1 to 98): `0.4.0-beta.2`. Nothing else is a suffix.
-export const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})(?:-beta\.([1-9]|[1-8]\d|9[0-8]))?$/;
+// (scripts/release-version.ts), and the major stays 20 or below (Android's versionCode limit, 2,100,000,000). A testing build adds `-beta.N` (N from 1 to 98): `0.4.0-beta.2`. Nothing else is a suffix.
+export const SEMVER = /^(0|[1-9]|1\d|20)\.(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})(?:-beta\.([1-9]|[1-8]\d|9[0-8]))?$/;
 
 export function versionIn(text: string, pattern: RegExp): string | undefined {
   return pattern.exec(text)?.[2];
@@ -38,7 +38,7 @@ export function readVersions(): Record<string, string | undefined> {
 export function setVersion(version: string): void {
   if (!SEMVER.test(version))
     throw new Error(
-      `Version must look like 1.2.3 or 1.2.3-beta.1 (no leading zeros, minor and patch below 1000, beta 1 to 98), got "${version}"`,
+      `Version must look like 1.2.3 or 1.2.3-beta.1 (no leading zeros, major up to 20, minor and patch below 1000, beta 1 to 98), got "${version}"`,
     );
   const edits = Object.entries(VERSION_FILES).map(([file, re]) => {
     const text = readFileSync(path(file), 'utf8');
