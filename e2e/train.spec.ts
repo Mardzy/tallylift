@@ -75,6 +75,7 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
 
   test('T2 no empty Last column when there is no history; Done tag instead of Now once finished', async ({ page }) => {
     await page.goto('/#/history/2026-12-04'); // oldest day: nothing before it
+    await page.locator('ol[aria-label=Exercises] button').first().click(); // fully logged: none starts open
     await expect(page.locator('table thead th')).toHaveCount(2);
     await expect(page.getByRole('columnheader', { name: /Last/ })).toHaveCount(0);
     await expect(page.getByText('✓ Done')).toBeVisible(); // 12-04 was fully logged
@@ -574,6 +575,7 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     const past = page.getByRole('region', { name: 'Past workout' });
     await expect(past).toContainText("Dec. 8 '26");
     await expect(page.getByRole('link', { name: "Back to today's workout" })).toHaveCount(0);
+    await past.locator('ol[aria-label=Exercises] button').first().click(); // fully logged: none starts open
     await expect(past.getByRole('button', { name: /^Log set/ })).toBeVisible();
     await page.getByRole('link', { name: 'Back', exact: true }).click();
     await expect(page).toHaveURL(/#\/history$/);
@@ -1102,7 +1104,7 @@ test.describe('Performance with two years of data', { tag: ['@train', '@perf'] }
   test('cold start to Train', async ({ page }) => {
     const ms = await time(
       () => page.goto('/'),
-      () => expect(heading(page)).toBeVisible(),
+      () => expect(page.getByRole('list', { name: 'Exercises' })).toBeVisible(),
     );
     report('cold start to Train', ms);
     expect(ms).toBeLessThan(BUDGET_MS.coldStart);
@@ -1110,7 +1112,7 @@ test.describe('Performance with two years of data', { tag: ['@train', '@perf'] }
 
   test('Results with the whole history', async ({ page }) => {
     await page.goto('/');
-    await expect(heading(page)).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Exercises' })).toBeVisible();
     const ms = await time(
       () => nav(page).getByRole('link', { name: 'Results' }).click(),
       () => expect(page.getByRole('main').locator(`a[href="#/history/${newest}"]`).first()).toBeVisible(),
@@ -1121,7 +1123,7 @@ test.describe('Performance with two years of data', { tag: ['@train', '@perf'] }
 
   test('a day from two years ago', async ({ page }) => {
     await page.goto('/');
-    await expect(heading(page)).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Exercises' })).toBeVisible();
     const ms = await time(
       () => page.evaluate(day => (location.hash = `#/history/${day}`), oldest),
       () => expect(page.getByRole('region', { name: 'Past workout' })).toBeVisible(),
@@ -1132,7 +1134,7 @@ test.describe('Performance with two years of data', { tag: ['@train', '@perf'] }
 
   test('the exercise library', async ({ page }) => {
     await page.goto('/');
-    await expect(heading(page)).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Exercises' })).toBeVisible();
     const ms = await time(
       () => more(page, /^Exercises/),
       () => expect(page.getByRole('status').filter({ hasText: 'exercises' })).toContainText(/\d+ of \d+ exercises/),
