@@ -9,7 +9,16 @@ import useDarkMode from '../../useDarkMode';
 import { useSampleData } from '../useSampleData';
 import { useStore, useStoreContext } from '../storeContext';
 import type { SessionSource } from '../../data/source';
-import { backFor, currentTab, layoutFor, leavesMore, MORE_REDIRECT, showsCoachButton, tabFor, type NavLayout } from './navModel';
+import {
+  backFor,
+  currentTab,
+  layoutFor,
+  leavesMore,
+  MORE_REDIRECT,
+  showsCoachButton,
+  tabFor,
+  type NavLayout,
+} from './navModel';
 import { useRoute, type ResolvedRoute } from './useRoute';
 
 export interface ShellState {
