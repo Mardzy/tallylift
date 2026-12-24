@@ -32,6 +32,7 @@ export function settleNames(names: ExerciseNames): ExerciseNames {
   const live = Object.entries(names).filter(([id, e]) => !isHiddenOld(id, e, names));
   const claims = new Map<string, number>();
   const claim = (n: string) => claims.set(lower(n), (claims.get(lower(n)) ?? 0) + 1);
+  const titles = new Set(live.flatMap(([id, e]) => [lower(id), lower(e.name)]));
   const old = new Map<string, string[]>();
   for (const [from, to] of Object.entries(LEGACY_NAMES)) {
     if (!(to in names)) continue;
@@ -44,7 +45,8 @@ export function settleNames(names: ExerciseNames): ExerciseNames {
   for (const [id, e] of live) {
     const own = new Set([lower(id), lower(e.name)]);
     const kept = (e.aliases ?? []).filter(a => !own.has(lower(a)) && claims.get(lower(a)) === 1);
-    const added = (old.get(id) ?? []).filter(a => !own.has(lower(a)) && (claims.get(lower(a)) ?? 0) <= 1);
+    // An old name wins over a hand-written alias, but never over another exercise's own name.
+    const added = (old.get(id) ?? []).filter(a => !own.has(lower(a)) && !titles.has(lower(a)));
     const aliases = [...new Set([...kept, ...added])];
     out[id] = { ...e, ...(aliases.length ? { aliases } : {}) };
     if (!aliases.length) delete out[id].aliases;

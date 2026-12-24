@@ -39,6 +39,7 @@ export function SearchSelect({ options, value, onSelect, placeholder, className,
       {...(placeholder ? { placeholder } : {})}
       value={query ?? selected?.label ?? ''}
       selectedOptions={selected ? [selected.value] : []}
+      expandIcon={{ role: 'presentation' }}
       onChange={change}
       onOptionSelect={select}
       onBlur={leave}

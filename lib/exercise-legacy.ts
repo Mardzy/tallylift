@@ -23,7 +23,7 @@ export const LEGACY_NAMES: Readonly<Record<string, string>> = {
   'incline dumbbell fly': 'Incline Dumbbell Flyes',
   'cable fly': 'Cable Crossover',
   'pec deck': 'Butterfly',
-  'reverse pec deck': 'Reverse Flyes',
+  'reverse pec deck': 'Reverse Machine Flyes',
   'machine chest press': 'Machine Bench Press',
   'overhead press': 'Standing Military Press',
   'arnold press': 'Arnold Dumbbell Press',
@@ -51,6 +51,8 @@ export const LEGACY_NAMES: Readonly<Record<string, string>> = {
   'standing calf raise (barbell)': 'Standing Barbell Calf Raise',
   'standing calf raise (machine)': 'Standing Calf Raises',
   'leg press calf raise': 'Calf Press On The Leg Press Machine',
+  // free-exercise-db has only the one-arm swing (no two-hand Kettlebell Swing), the nearest movement; a coach row
+  // for the two-hand swing stays an alias of it so old sets still count.
   'kettlebell swing': 'One-Arm Kettlebell Swings',
 };
 

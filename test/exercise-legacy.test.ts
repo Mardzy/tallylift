@@ -6,6 +6,7 @@ import { parseCoachRows } from '../lib/parse-log.ts';
 import { createFsStore } from '../lib/store/fs-store.ts';
 import { memoryFs } from '../lib/store/memory-fs.ts';
 import type { ExerciseNames } from '../lib/types.ts';
+import { parseExerciseTable, resolveExercise } from './fixtures/coach-plugin/exercises.mjs';
 
 const TABLE = `| Exercise | Aliases | Equipment | Muscles | Main |
 |---|---|---|---|---|
@@ -74,5 +75,39 @@ describe('coachEntries', () => {
       'Back Squat',
       'Leg Extension',
     ]);
+  });
+});
+
+describe('the coach table after a set is logged under a catalog name', () => {
+  const table = (extra = '') => `${TABLE}${extra}`;
+  const logSet = async (md: string | null, exercise: string) => {
+    const mem = memoryFs({
+      '.coach.json': '{"default_athlete":"paul"}',
+      ...(md === null ? {} : { 'exercises.md': md }),
+    });
+    await createFsStore(mem, exerciseNames).appendSet('paul', '2026-12-24', exercise, '100', '5');
+    return (await mem.exists('exercises.md')) ? await mem.readText('exercises.md') : null;
+  };
+  const plugin = async (md: string, name: string) =>
+    (resolveExercise(name, parseExerciseTable(md)) as { canonical: string } | null)?.canonical;
+
+  it('adds the catalog name as an alias on the row that stands for it, so the plugin finds it', async () => {
+    const md = (await logSet(table(), 'Barbell Squat'))!;
+    expect(md).toContain('| Back Squat | squat; присед; Barbell Squat |');
+    expect(await plugin(md, 'Barbell Squat')).toBe('Back Squat');
+    expect(await plugin(md, 'Back Squat')).toBe('Back Squat');
+    expect(md.match(/Back Squat/g)).toHaveLength(1);
+  });
+
+  it('adds a row of its own when no row stands for it, in the coach words, and only once', async () => {
+    const md = (await logSet(table(), 'Ab Roller'))!;
+    expect(await plugin(md, 'Ab Roller')).toBe('Ab Roller');
+    expect(md.split('\n').filter(l => l.startsWith('| Ab Roller'))).toHaveLength(1);
+    expect(await logSet(md, 'Ab Roller')).toBe(md);
+  });
+
+  it('leaves a name the plugin already resolves, and a folder with no exercises.md, alone', async () => {
+    expect(await logSet(table(), 'Pause Squat')).toBe(table());
+    expect(await logSet(null, 'Barbell Squat')).toBeNull();
   });
 });
