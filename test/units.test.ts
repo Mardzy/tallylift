@@ -6,6 +6,7 @@ import {
   fromCm,
   fromKg,
   oneDecimal,
+  showKgText,
   parseImperialHeight,
   precisionError,
   showLoad,
@@ -208,5 +209,36 @@ describe('one decimal place at most', () => {
 
   test('a value with two decimals would not show again as typed, which is why the forms refuse it', () => {
     expect(fromKg(toKg(80.25, 'metric'), 'metric')).not.toBe(80.25);
+  });
+});
+
+describe('showKgText', () => {
+  test('converts each number followed by kg, singles and ranges, when imperial', () => {
+    expect(showKgText('Add 2.5 kg to squat, 60-80 kg range, 100kg top set', 'imperial')).toBe(
+      'Add 5.5 lb to squat, 132.3-176.4 lb range, 220.5lb top set',
+    );
+  });
+
+  test('leaves numbers without kg, other words and metric text alone', () => {
+    expect(showKgText('3 sets of 8, week 12, kgs, 5 kgf', 'imperial')).toBe('3 sets of 8, week 12, kgs, 5 kgf');
+    expect(showKgText('Add 2.5 kg', 'metric')).toBe('Add 2.5 kg');
+  });
+
+  test.each([
+    ['60 to 80 kg', '132.3 to 176.4 lb'],
+    ['60/80 kg', '132.3/176.4 lb'],
+    ['Week 3, 80 kg', 'Week 3, 176.4 lb'],
+    ['2026-11-21, 80 kg', '2026-11-21, 176.4 lb'],
+    ['3 sets, 100 kg', '3 sets, 220.5 lb'],
+    ['60-70-80 kg', '132.3-154.3-176.4 lb'],
+    ['60 or 80 kg', '132.3 or 176.4 lb'],
+    ['add 2,5 kg', 'add 5.5 lb'],
+    ['1,000 kg', '2204.6 lb'],
+    ['1,000.5 kg', '2205.7 lb'],
+    ['5x100 kg', '5x220.5 lb'],
+    ['5×100 kg', '5×220.5 lb'],
+    ['week 3: 100 kg, 5 sets', 'week 3: 220.5 lb, 5 sets'],
+  ])('%j', (text, shown) => {
+    expect(showKgText(text, 'imperial')).toBe(shown);
   });
 });

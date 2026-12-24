@@ -1,4 +1,5 @@
 import { Badge, Body1, Card, Subtitle2 } from '@fluentui/react-components';
+import { showKgText } from '../../../lib/units';
 import { SectionHeader } from '../../ui';
 import { useReviewContext } from './reviewContext';
 import { decisionTone } from './reviewModel';
@@ -8,6 +9,7 @@ import { useReviewStyles } from './useReviewStyles.styles';
 /** The numbered programme changes: point or structural, why, and what was decided. Nothing here changes the programme. */
 export function ProposalList() {
   const proposals = useReviewContext(s => s.review?.proposals ?? []);
+  const units = useReviewContext(s => s.units);
   const classes = useReviewStyles();
   return (
     <section className={classes.section}>
@@ -25,8 +27,8 @@ export function ProposalList() {
                 {p.decision}
               </Badge>
             </div>
-            <Subtitle2 as="h3">{p.change}</Subtitle2>
-            {p.why && <Body1 className={classes.why}>{p.why}</Body1>}
+            <Subtitle2 as="h3">{showKgText(p.change, units)}</Subtitle2>
+            {p.why && <Body1 className={classes.why}>{showKgText(p.why, units)}</Body1>}
           </Card>
         ))}
       </div>
