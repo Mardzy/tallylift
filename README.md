@@ -38,7 +38,7 @@ it), **Log a workout** records a one-off without touching your split (and can sa
   splits** and bring one back with **Use this split**.
 - **Plan ahead.** Put a session of your split on a day coming up, move it, swap its session or remove it. A week view
   shows which days are logged. Miss a planned day and the plans move along rather than piling up.
-- **Activities.** Add a run, a swim or a walk with minutes, calories and a note, on any day, next to your lifting.
+- **Activities.** Add a run, a ride or a walk with minutes, calories and a note, on today or a day ahead, next to your lifting.
 
 ### An AI coach that does the logging for you
 
@@ -69,7 +69,7 @@ Everything else in TallyLift works without it, and offline. [How the AI coach wo
 
 - **Every day, one view.** Results lists all logged days by month, and a past day opens in the same view as today.
 - **Weekly reviews.** If you use the [coach plugin](https://github.com/Mardzy/training), its `/coach:review` files show
-  up under Results: sessions per week, each lift's first and latest top set with an up / flat / down trend (from
+  up under Results: sessions per week, each lift's first and latest Set 1 with an up / flat / down trend (from
   estimated 1RM), and the changes it proposes, split into point and structural ones.
 - **Exercise history.** Every exercise has its own page with a chart of your top set over time and every day you did it.
 - **Your body.** Bodyweight and measurements over time, a profile (date of birth, height, goals), metric or imperial
