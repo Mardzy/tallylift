@@ -140,7 +140,7 @@ those users have to uninstall first, which removes the app's data unless it is s
 
 ## The Mac dmg
 
-The `macos` job (runner `macos-14`) builds one universal (Apple silicon and Intel) app, signs it with a Developer ID
+The `macos` job (runner `macos-15`) builds one universal (Apple silicon and Intel) app, signs it with a Developer ID
 Application certificate and the hardened runtime, has Apple notarize it, staples the ticket, wraps it in a dmg, signs,
 notarizes and staples the dmg too, and uploads `TallyLift-<version>-universal.dmg` plus its `.sha256`, and the updater
 tarball `TallyLift-<version>-universal.app.tar.gz` plus its `.sig`. On a tag run it adds them to the release the Android job made (so it starts only after that job succeeds). A dry run builds it on its own

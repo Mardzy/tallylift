@@ -37,7 +37,9 @@ export function readVersions(): Record<string, string | undefined> {
 
 export function setVersion(version: string): void {
   if (!SEMVER.test(version))
-    throw new Error(`Version must look like 1.2.3 or 1.2.3-beta.1 (no leading zeros, minor and patch below 1000, beta 1 to 98), got "${version}"`);
+    throw new Error(
+      `Version must look like 1.2.3 or 1.2.3-beta.1 (no leading zeros, minor and patch below 1000, beta 1 to 98), got "${version}"`,
+    );
   const edits = Object.entries(VERSION_FILES).map(([file, re]) => {
     const text = readFileSync(path(file), 'utf8');
     if (versionIn(text, re) === undefined) throw new Error(`No version found in ${file}`);

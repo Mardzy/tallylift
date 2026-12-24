@@ -11,7 +11,18 @@ describe('app version', () => {
 
   it('accepts only versions that give Android a rising versionCode', () => {
     for (const ok of ['0.1.0', '1.20.300', '0.999.999', '0.4.0-beta.1', '0.4.0-beta.98']) expect(ok).toMatch(SEMVER);
-    for (const bad of ['01.2.3', '1.02.3', '1.2.03', '0.1000.0', '0.1.1000', '1.2', '1.2.3-alpha', '1.2.3-beta', '1.2.3-beta.0', '1.2.3-beta.99'])
+    for (const bad of [
+      '01.2.3',
+      '1.02.3',
+      '1.2.03',
+      '0.1000.0',
+      '0.1.1000',
+      '1.2',
+      '1.2.3-alpha',
+      '1.2.3-beta',
+      '1.2.3-beta.0',
+      '1.2.3-beta.99',
+    ])
       expect(bad).not.toMatch(SEMVER);
   });
 

@@ -170,7 +170,8 @@ jobs:
     # A dry run builds the dmg even when the Android job fails (for example before its keystore exists).
     # A published run adds the dmg to the release that the `release` job made, so that job has to have succeeded.
     if: ${{ !cancelled() && needs.verify.result == 'success' && (needs.verify.outputs.publish != 'true' || needs.release.result == 'success') }}
-    runs-on: macos-14
+    # macos-14 was retired by GitHub (the job failed: "configuration macos-14-arm64-us-default is not supported").
+    runs-on: macos-15
     timeout-minutes: 90
     environment: release
     permissions:
