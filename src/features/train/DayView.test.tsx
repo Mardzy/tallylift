@@ -10,6 +10,7 @@ import { DataProvider } from '../../data/hooks';
 import { sampleFiles } from '../../data/sample';
 import { storeSource } from '../../data/source';
 import { useSettingsStore } from '../../shared/settings';
+import { showToast } from '../../toast';
 import { stubNoAnimation } from '../../ui/noAnimation';
 import { DayView } from './DayView';
 import { useTrainProgressStore } from '../../shared/storage/useTrainProgressStore';
@@ -98,5 +99,17 @@ describe('DayView', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Delete Spin' }));
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Delete Spin' })).toBeNull());
     expect(screen.getByRole('button', { name: 'Delete Run' })).toBeTruthy();
+  });
+
+  it('a failed Undo on a day that just emptied still shows its error', async () => {
+    showWith({ [`athletes/sam/log/${CARDIO_DAY}.md`]: cardioFile() }, CARDIO_DAY);
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete Spin' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Delete Spin' })).toBeNull());
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Run' }));
+    await screen.findByRole('heading', { name: 'No workout logged' });
+    vi.spyOn(store, 'appendActivity').mockRejectedValueOnce(new Error('disk full'));
+    const [, action] = vi.mocked(showToast).mock.calls.at(-1)!;
+    await action!.run();
+    expect((await screen.findByRole('alert')).textContent).toBe('Not restored: disk full');
   });
 });

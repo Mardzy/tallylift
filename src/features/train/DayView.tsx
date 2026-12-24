@@ -1,6 +1,7 @@
 import { MessageBar, MessageBarBody } from '@fluentui/react-components';
 import { formatDate } from '../../../lib/dates';
 import { Button, EmptyState, SkeletonRows } from '../../ui';
+import { ActivityErrorBar } from './ActivityErrorBar';
 import { DayActivities } from './DayActivities';
 import { DayWorkout } from './DayWorkout';
 import { strings } from './strings';
@@ -23,15 +24,18 @@ export function DayView({ className, ...options }: DayViewOptions & { className?
   }
   if (mode === 'none') {
     return (
-      <EmptyState
-        title={strings.dayNoneTitle}
-        text={strings.dayNoneText(formatDate(day))}
-        action={
-          <Button as="a" href="#/history">
-            {strings.dayBack}
-          </Button>
-        }
-      />
+      <>
+        {activityError ? <ActivityErrorBar message={activityError} /> : null}
+        <EmptyState
+          title={strings.dayNoneTitle}
+          text={strings.dayNoneText(formatDate(day))}
+          action={
+            <Button as="a" href="#/history">
+              {strings.dayBack}
+            </Button>
+          }
+        />
+      </>
     );
   }
   return (

@@ -168,6 +168,7 @@ export const strings = {
   dayActivityDelete: 'Delete',
   dayActivityDeleteFor: (name: string) => `Delete ${name}`,
   dayActivityDeleted: (name: string) => `${name} deleted`,
+  dayActivityChanged: 'This day changed since you opened it, so nothing was deleted. It is shown as it is now.',
   dayActivityNotDeleted: (message: string) => `Not deleted: ${message}`,
   dayActivityNotRestored: (message: string) => `Not restored: ${message}`,
   dayActivityKcal: ({ calories }: { calories: number }) => `${calories} kcal`,

@@ -67,7 +67,9 @@ and keeps the day's cardio, notes and other front matter.
 
 **Activities** (run, ride, spin, hockey) are lines under `## Cardio` in the same day log, in the coach's own format:
 `- Spin 45min — 520 kcal, hard class` (name, minutes, then an optional note; the app writes calories first in the
-note). A day with only activities has `session: Cardio`, `status: done` and no `## Actual`.
+note). A day with only activities has `session: Cardio`, `status: done` and no `## Actual`. Deleting the last
+activity of such a day removes its file; the app deletes only the activity it showed, and refuses when that line changed
+meanwhile.
 
 **`program.md`**: `# Program: <split name>`, a description, `## Meta` (methodology, rotation), progression and deload
 rules, and `## Sessions` with one `### <session>` table per session (Exercise, Sets x Reps, Target RPE, Notes). See

@@ -107,8 +107,45 @@ describe('useDayViewState', () => {
     cardioStore();
     const { result } = setup('2026-12-20');
     await waitFor(() => expect(result.current.mode).toBe('activities'));
-    await act(() => result.current.onDeleteActivity(9));
-    await waitFor(() => expect(result.current.activityError).toMatch(/^Not deleted: /));
+    vi.spyOn(store, 'removeActivity').mockRejectedValueOnce(new Error('read-only folder'));
+    await act(() => result.current.onDeleteActivity(0));
+    await waitFor(() => expect(result.current.activityError).toBe('Not deleted: read-only folder'));
     expect(result.current.activities).toHaveLength(2);
+  });
+
+  it('refuses to delete when the file changed under the page: nothing written, the day shown again as it is', async () => {
+    const fs = cardioStore();
+    const { result } = setup('2026-12-20');
+    await waitFor(() => expect(result.current.activities.map(a => a.name)).toEqual(['Run', 'Spin']));
+    // Another device took the Run line off: place 0 is now the Spin.
+    await fs.writeText(CARDIO_PATH, CARDIO_TEXT.replace('- Run 30min Z2, 5km — easy\n', ''));
+    await act(() => result.current.onDeleteActivity(0));
+    await waitFor(() => expect(result.current.activityError).toMatch(/^This day changed/));
+    expect(await fs.readText(CARDIO_PATH)).toContain('- Spin 45min — 520 kcal');
+    await waitFor(() => expect(result.current.activities.map(a => a.name)).toEqual(['Spin']));
+  });
+
+  it('a failed Undo says so on the page and in a toast, and a second tap on Undo writes the line once', async () => {
+    const fs = cardioStore();
+    const { result } = setup('2026-12-20');
+    await waitFor(() => expect(result.current.mode).toBe('activities'));
+    await act(() => result.current.onDeleteActivity(0));
+    await act(() => result.current.onDeleteActivity(0));
+    await waitFor(() => expect(result.current.mode).toBe('none'));
+    const [, action] = vi.mocked(showToast).mock.calls.at(-1)!;
+    const append = vi.spyOn(store, 'appendActivity').mockRejectedValueOnce(new Error('disk full'));
+    await act(async () => {
+      await action!.run();
+    });
+    expect(result.current.activityError).toBe('Not restored: disk full');
+    expect(vi.mocked(showToast).mock.calls.at(-1)![0]).toBe('Not restored: disk full');
+    expect(await fs.exists(CARDIO_PATH)).toBe(false);
+    // Tapped twice at once: one write.
+    await act(async () => {
+      await Promise.all([action!.run(), action!.run()]);
+    });
+    expect(append).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(result.current.activityError).toBeNull());
+    await waitFor(() => expect(result.current.activities.map(a => a.name)).toEqual(['Spin']));
   });
 });

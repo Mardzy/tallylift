@@ -2,7 +2,7 @@
 import { useEventCallback } from '@fluentui/react-components';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as React from 'react';
-import type { Activity } from '../../../lib/cardio';
+import { StaleActivityError, type Activity } from '../../../lib/cardio';
 import type { WritableStore } from '../../../lib/store/fs-store';
 import { useSettingsStore } from '../../shared/settings';
 import { showToast } from '../../toast';
@@ -32,28 +32,42 @@ export function useDayViewState({ store, day }: DayViewOptions) {
   const client = useQueryClient();
   const [activityError, setActivityError] = React.useState<string | null>(null);
   const deleting = React.useRef(false);
+  const restoring = React.useRef(false);
   const read = (e: unknown) => (e instanceof Error ? e.message : String(e));
-  // Delete the Nth activity; the toast's Undo writes the removed line back (zone, distance and time kept), at the end.
+  const refresh = () => client.invalidateQueries({ queryKey: ['data'] });
+  // Delete the Nth activity, as the page showed it (a changed file refuses, nothing is written). The toast's Undo writes the
+  // removed line back (zone, distance and time kept), at the end.
   const onDeleteActivity = useEventCallback(async (index: number) => {
-    const name = activities[index]?.name ?? '';
-    if (deleting.current) return;
+    const shown = activities[index];
+    if (!shown || deleting.current) return;
     deleting.current = true;
     setActivityError(null);
     try {
       const athlete = await store.defaultAthlete();
-      const { removed } = await store.removeActivity(athlete, day, index);
-      await client.invalidateQueries({ queryKey: ['data'] });
+      const { removed } = await store.removeActivity(athlete, day, index, shown);
+      await refresh();
       const takeBack = async () => {
+        if (restoring.current) return;
+        restoring.current = true;
+        setActivityError(null);
         try {
           await store.appendActivity(athlete, day, removed);
-          await client.invalidateQueries({ queryKey: ['data'] });
+          await refresh();
         } catch (e) {
-          setActivityError(strings.dayActivityNotRestored(read(e)));
+          // The page may be gone by now, so the toast says it too.
+          const failed = strings.dayActivityNotRestored(read(e));
+          setActivityError(failed);
+          showToast(failed);
+        } finally {
+          restoring.current = false;
         }
       };
-      showToast(strings.dayActivityDeleted(name), { label: strings.undo, run: takeBack });
+      showToast(strings.dayActivityDeleted(shown.name), { label: strings.undo, run: takeBack });
     } catch (e) {
-      setActivityError(strings.dayActivityNotDeleted(read(e)));
+      if (e instanceof StaleActivityError) {
+        setActivityError(strings.dayActivityChanged);
+        await refresh(); // the day as it is now
+      } else setActivityError(strings.dayActivityNotDeleted(read(e)));
     } finally {
       deleting.current = false;
     }
