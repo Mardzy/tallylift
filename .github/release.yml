@@ -2,7 +2,7 @@
 changelog:
   exclude:
     labels:
-      - hold
+      - do-not-merge/hold
       - update-screenshots
   categories:
     - title: New

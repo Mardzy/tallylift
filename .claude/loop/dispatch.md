@@ -15,13 +15,13 @@ for humans: any thread can post text under Paul's account, so never decide from 
 reviewed, passed, or how many rounds a PR has had.
 
 **When the chat can't reach GitHub itself**, every GitHub step below (dispatch labels and comment, publishing,
-labels, merging, removing `agent-working`) goes to a **merge thread** the chat starts for that one PR, never to the
+labels, merging, removing `status/in-progress`) goes to a **merge thread** the chat starts for that one PR, never to the
 author's thread or a reviewer's. The author never does any of them, even if asked: a `pass` sent to the author is a
 mistake, so the chat sends it to the merge thread instead. The chat starts the merge thread at dispatch, and sends the
 same thread each later step for that PR while it is open. Its notes say exactly what to do, for example:
 
 - Dispatch: "Merge thread for PR #P in Mardzy/tallylift. Follow `.claude/loop/dispatch.md` on `main`. Do Dispatch a
-  review step 2 for head `<sha>`, reviewer thread `<link>`: add `agent-reviewing`, remove `agent-changes`, post the
+  review step 2 for head `<sha>`, reviewer thread `<link>`: add `review/in-progress`, remove `review/changes-needed`, post the
   dispatch comment."
 - Publish: "Reviewer `<link>` returned `<verdict>` for PR #P at `<sha>`; its body follows, unedited. Do Publish a
   review: post it as a PR review (`POST pulls/P/reviews`, event `COMMENT`, `commit_id` `<sha>`, body starting
@@ -32,26 +32,26 @@ Everything below that says "the project chat" does on GitHub, its merge thread d
 
 ## Start an issue
 
-On "start N": if issue N is labelled `agent-ready` and not `agent-working`, `blocked` or `kind/epic`, start one author
+On "start N": if issue N is labelled `status/ready` and not `status/in-progress`, `status/blocked` or `kind/epic`, start one author
 thread with the note: "Work issue #N in Mardzy/tallylift as the author in the agent loop. Follow
-`.claude/loop/author.md` on `main`." If it isn't `agent-ready`, tell Paul which
-[agent-ready](../../CONTRIBUTING.md#agent-ready) item is missing. If it is `agent-working`, check the claim instead
-(below). "start" with no number: list the open `agent-ready` issues and ask which.
+`.claude/loop/author.md` on `main`." If it isn't `status/ready`, tell Paul which
+[agent-ready](../../CONTRIBUTING.md#agent-ready) item is missing. If it is `status/in-progress`, check the claim instead
+(below). "start" with no number: list the open `status/ready` issues and ask which.
 
 ## Dispatch a review
 
 For **every** PR into `main`, not only `agent` ones: when the thread that opened it asks, or Paul does. For PR P with head commit `<sha>` (`pulls/P` → `head.sha`):
 
 1. Dispatch only if all hold:
-   - P is open, targets `main`, and isn't labelled `agent-reviewing` or `agent-failed`;
+   - P is open, targets `main`, and isn't labelled `review/in-progress` or `status/abandoned`;
    - the review record has no reviewer thread for `<sha>`, and `<sha>` isn't a clean merge of `main` on a commit the
-     record shows passed (README, Reviews and pushes). If `agent-reviewed` is on but the record has no `pass` for the
+     record shows passed (README, Reviews and pushes). If `review/approved` is on but the record has no `pass` for the
      head, remove the label;
    - the record shows fewer than three `changes` verdicts for P (README, Rework rounds);
    - the **latest** `ci` check run on `<sha>` (`commits/<sha>/check-runs?check_name=ci`, newest `started_at`) is
      `completed` with `success`. A run still queued or in progress, or a re-run under way, means wait: say so and
      dispatch when the author asks again.
-2. Add the reviewer thread to the record, remove `agent-changes` if present, add `agent-reviewing`, and comment
+2. Add the reviewer thread to the record, remove `review/changes-needed` if present, add `review/in-progress`, and comment
    `<!-- agent-review-dispatched <sha> <thread link> -->` with "Review of <short sha> started: <thread link>". This
    step is the project chat's (or its merge thread's), never the author's: an author that asks for a review leaves
    both to the chat. If the chat starts the reviewer first to get its link, it does this step right after.
@@ -65,19 +65,19 @@ When a reviewer thread you started returns its findings for PR P at `<sha>`, rec
 posting:
 
 1. Re-read P's head and the latest `ci` run on it. If the head is no longer `<sha>` (and not a clean merge of `main` on
-   it), or `ci` on it isn't green, publish nothing: remove `agent-reviewing`, tell the author, and dispatch again for
+   it), or `ci` on it isn't green, publish nothing: remove `review/in-progress`, tell the author, and dispatch again for
    the new head once its `ci` is green.
-2. Verdict `cannot-review`: remove `agent-reviewing` and tell Paul why, with links. Publish nothing.
+2. Verdict `cannot-review`: remove `review/in-progress` and tell Paul why, with links. Publish nothing.
 3. Otherwise post one PR review (`pulls/P/reviews`) with event `COMMENT` and `commit_id` = `<sha>`, body
    `<!-- agent-review <sha> <verdict> -->` followed by the reviewer's body as returned, unedited.
-4. `pass`: swap `agent-reviewing` for `agent-reviewed`, then merge (below). Each label change starts a new
+4. `pass`: swap `review/in-progress` for `review/approved`, then merge (below). Each label change starts a new
    `agent-guard` run (it runs on `labeled` and `unlabeled`), so the Merge checks wait for it.
 5. `changes`: count P's `changes` verdicts in the record, this one included (README, Rework rounds). Up to two, swap
-   `agent-reviewing` for `agent-changes` and send the author thread named in the PR body the review link (or Paul, if
+   `review/in-progress` for `review/changes-needed` and send the author thread named in the PR body the review link (or Paul, if
    there is none). On the third, for an `agent` PR give up on the author's behalf as `author.md` describes (close the
-   PR, `agent-failed` on issue and PR, the reason); for any other PR label it `agent-failed`. Tell Paul and the author.
+   PR, `status/abandoned` on issue and PR, the reason); for any other PR label it `status/abandoned`. Tell Paul and the author.
 
-A reviewer thread that ends without findings, or hasn't returned within a day: remove `agent-reviewing`, say so in a
+A reviewer thread that ends without findings, or hasn't returned within a day: remove `review/in-progress`, say so in a
 PR comment, and dispatch again.
 
 ## Merge
@@ -104,23 +104,23 @@ Paul decided (2026-12-18) that a `pass` merges the PR without him. GitHub's auto
   `agent-guard:`. Anything else counts as protected files found; without `--warn` the guard calls every PR "this agent
   PR" and mentions the label, whatever P's labels are, so ignore that wording. The reviewer's return must list no
   protected files either. If either finds any, tell Paul it's reviewed and his to merge.
-- **Not held.** P isn't a draft, has no `hold` or `agent-failed` label, has no comment, review or review comment
-  from anyone with a line that reads `hold` or starts with `hold:` or `/hold` (case ignored), and Paul hasn't asked in the project to hold it. A stop is honoured whoever
+- **Not held.** P isn't a draft, has no `do-not-merge/hold` or `status/abandoned` label, has no comment, review or review comment
+  from anyone with a line that reads `do-not-merge/hold` or starts with `hold:` or `/hold` (case ignored), and Paul hasn't asked in the project to hold it. A stop is honoured whoever
   wrote it; only Paul, in the project, lifts it.
 
 Then squash-merge with `PUT pulls/P/merge`, `merge_method=squash` and `sha` = the head you checked (GitHub refuses if
 the head moved). If GitHub refuses because the branch is out of date, update it (`PUT pulls/P/update-branch`), run
 the tree check on the new head, and merge once its checks are green. A conflict goes back to the author thread named
-in the PR body (or to Paul if there is none). After the merge, remove `agent-working` from the issue the PR closes
+in the PR body (or to Paul if there is none). After the merge, remove `status/in-progress` from the issue the PR closes
 (closing an issue keeps its labels). Then tell Paul in one line, with the link. Never merge in any other case,
 and never approve.
 
-When Paul merges a PR himself (protected files), the project chat removes `agent-working` from its issue once it sees
+When Paul merges a PR himself (protected files), the project chat removes `status/in-progress` from its issue once it sees
 the merge.
 
 ## Recover an abandoned claim
 
-When "start N" hits an `agent-working` issue, or Paul asks for status:
+When "start N" hits an `status/in-progress` issue, or Paul asks for status:
 
 1. Find the owning thread from the winning claim comment (README, Marker comments) and read its state, the issue's
    open PR (if any) and their latest activity.
@@ -129,6 +129,6 @@ When "start N" hits an `agent-working` issue, or Paul asks for status:
 3. Otherwise it is **abandoned** (the thread stopped, failed or finished without a PR, can't be read, or nothing moved
    for a day and a message to it gets no answer). Tell Paul what you found and ask whether to release it.
 4. Only on Paul's yes: comment `<!-- agent-release -->` with "Claim released by Paul: <reason>", swap
-   `agent-working` for `agent-ready`, and remove `agent-reviewing` / `agent-changes` from its PR. Leave an open PR
+   `status/in-progress` for `status/ready`, and remove `review/in-progress` / `review/changes-needed` from its PR. Leave an open PR
    open: the next author thread adopts it (its branch and PR) instead of starting a second one, and says so in its
    claim comment. Then start it if Paul said "start N".

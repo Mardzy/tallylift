@@ -203,7 +203,7 @@ export async function stepOpenPr(ctx: Context, text: { subject: string } & Origi
   const title = revertPrTitle(text.subject);
   const body = revertPrBody({ ...text, sha, runUrl });
   if (ctx.dryRun) {
-    ctx.log(`would open PR ${branch} -> main, labelled revert: ${title}\n${body}`);
+    ctx.log(`would open PR ${branch} -> main, labelled kind/revert: ${title}\n${body}`);
     ctx.log(`would start check.yml on ${branch}`);
     if (text.pr) ctx.log(`would comment on #${text.pr}: ${originalPrComment({ ...text, runUrl, url: '<revert PR>' })}`);
     return;
