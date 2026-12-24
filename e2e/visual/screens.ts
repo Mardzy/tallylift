@@ -132,6 +132,27 @@ export const SHOTS: Shot[] = [
     },
   },
   {
+    // A day with only activities, opened from Results' day link.
+    name: 'day-activities',
+    tag: '@train',
+    open: async page => {
+      await goto(page, 'activity');
+      await page.getByRole('textbox', { name: 'Activity' }).fill('Spin');
+      await page.getByRole('textbox', { name: 'Minutes' }).fill('45');
+      await page.getByRole('textbox', { name: 'Calories (optional)' }).fill('520');
+      await page.getByRole('textbox', { name: 'Notes (optional)' }).fill('hard class');
+      await page.getByRole('button', { name: 'Save' }).click();
+      await expect(page).toHaveURL(/#\/today$/);
+      await expect(page.getByText('Spin added')).toHaveCount(0, { timeout: 15000 }); // the toast stays about 7 s
+      const today = await page.evaluate(() => {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      });
+      await goto(page, `history/${today}`);
+      await expect(page.getByRole('region', { name: 'Activities' })).toBeVisible();
+    },
+  },
+  {
     name: 'log-workout-copied',
     tag: '@train',
     full: true,

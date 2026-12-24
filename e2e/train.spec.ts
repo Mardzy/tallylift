@@ -37,8 +37,9 @@ import { chip, more, openEx, heading, setRow, sheet, appHooks } from './helpers'
 //  T27 Phone landscape: a compact title bar, and the entry beside the set table
 //  T28 Doing a different session leaves the one that was due as Next up (bump, don't skip)
 //  T29 Log a workout: Back and Cancel go to Train, a copy fills the rows, every button is 48 px tall
-//  T31 A name used before is one tap in Add activity: it fills minutes and calories from the last time
 //  T30 Add activity: name, minutes, calories and notes are saved under the day's Cardio; a bad entry is refused
+//  T31 A name used before is one tap in Add activity: it fills minutes and calories from the last time
+//  T32 A day's activities are listed on its Results page; a cardio-only day opens with activities only
 appHooks();
 
 /** The `## Actual` section of the sample session's day (2026-12-11), as written to the browser demo's files. */
@@ -289,6 +290,25 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     await expect(page.getByRole('textbox', { name: 'Activity' })).toHaveValue('Hockey');
     await expect(page.getByRole('textbox', { name: 'Minutes' })).toHaveValue('60');
     await expect(page.getByRole('textbox', { name: 'Calories (optional)' })).toHaveValue('700');
+  });
+
+  test('T32 Results: a day with only activities opens as its list of activities', async ({ page }) => {
+    await page.goto('/#/activity');
+    await page.getByRole('textbox', { name: 'Activity' }).fill('Spin');
+    await page.getByRole('textbox', { name: 'Minutes' }).fill('45');
+    await page.getByRole('textbox', { name: 'Calories (optional)' }).fill('520');
+    await page.getByRole('textbox', { name: 'Notes (optional)' }).fill('hard class');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page).toHaveURL(/#\/today$/);
+    const today = await page.evaluate(() => {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    });
+    await page.goto(`/#/history/${today}`);
+    const region = page.getByRole('region', { name: 'Activities' });
+    await expect(region).toBeVisible();
+    await expect(region.getByRole('listitem')).toHaveText(/Spin\s*45 min · 520 kcal\s*hard class/);
+    await expect(page.getByText('No workout logged')).toHaveCount(0);
   });
 
   test("T20 a double tap on Quick add's Save logs one set", async ({ page }) => {

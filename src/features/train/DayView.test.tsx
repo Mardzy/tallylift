@@ -28,6 +28,15 @@ afterEach(() => {
   useTrainProgressStore.setState({ days: {} });
 });
 
+const CARDIO_DAY = '2026-12-20';
+const cardioFile = (extra = '') =>
+  `---\ndate: ${CARDIO_DAY}\nsession: Cardio\nstatus: done\n---\n${extra}\n## Cardio\n- Spin 45min — 520 kcal, hard class\n- Run 30min\n`;
+
+function showWith(files: Record<string, string>, day: string) {
+  store = createFsStore(memoryFs({ ...sampleFiles, ...files }), exercises as ExerciseNames);
+  show(day);
+}
+
 function show(day: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
@@ -59,5 +68,28 @@ describe('DayView', () => {
     await waitFor(() => expect(screen.getByRole('heading', { name: 'No workout logged' })).toBeTruthy());
     expect(screen.getByText("There is no workout logged on Jan. 1 '20.")).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Back to Results' }).getAttribute('href')).toBe('#/history');
+  });
+
+  it('opens a day with only activities as its list: name, minutes, calories and note', async () => {
+    showWith({ [`athletes/sam/log/${CARDIO_DAY}.md`]: cardioFile() }, CARDIO_DAY);
+    const region = await screen.findByRole('region', { name: 'Activities' });
+    expect(region.textContent).toContain("Activities · Dec. 20 '26");
+    const rows = screen.getAllByRole('listitem');
+    expect(rows).toHaveLength(2);
+    expect(rows[0]!.textContent).toBe('Spin45 min · 520 kcalhard class');
+    expect(rows[1]!.textContent).toBe('Run30 min');
+    expect(screen.queryByRole('region', { name: 'Past workout' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'No workout logged' })).toBeNull();
+  });
+
+  it('shows the activities under the lifting on a day with both', async () => {
+    const lifted = sampleFiles['athletes/sam/log/2026-12-08.md'] ?? '';
+    showWith(
+      { 'athletes/sam/log/2026-12-08.md': `${lifted.trimEnd()}\n\n## Cardio\n- Hockey 60min — 700 kcal\n` },
+      '2026-12-08',
+    );
+    await screen.findByRole('region', { name: 'Past workout' });
+    const region = await screen.findByRole('region', { name: 'Activities' });
+    expect(region.textContent).toContain('Hockey60 min · 700 kcal');
   });
 });
