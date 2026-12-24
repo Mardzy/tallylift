@@ -27,6 +27,13 @@ describe('syncBeforeInstall', () => {
     await expect(syncBeforeInstall()).resolves.toBeUndefined();
   });
 
+  it('carries on when the runner throws before it returns a promise', async () => {
+    setSyncBeforeInstall(() => {
+      throw new Error('boom');
+    });
+    await expect(syncBeforeInstall()).resolves.toBeUndefined();
+  });
+
   it('carries on when the push is too slow', async () => {
     vi.useFakeTimers();
     setSyncBeforeInstall(() => new Promise<void>(() => undefined));

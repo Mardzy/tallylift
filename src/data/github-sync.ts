@@ -269,7 +269,8 @@ export function githubFs(onPulled: () => void): (DataFs & Sync) | null {
     },
   };
   setSyncState(fs.state());
-  setSyncBeforeInstall(() => (Object.keys(fs.state().pending).length ? fs.sync() : Promise.resolve()));
+  // The raw run, not `fs.sync`: no release check is needed in the seconds before an install.
+  setSyncBeforeInstall(() => (Object.keys(fs.state().pending).length ? runSync() : Promise.resolve()));
   run();
   return fs;
 }
