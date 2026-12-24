@@ -70,3 +70,11 @@ const EXERCISE_PATHS = ['exercises/:id', 'exercises/:id/edit'];
 export function tabFor(entry: Pick<Route, 'path' | 'tab'>, from: Tab | null): Tab {
   return from === 'today' && EXERCISE_PATHS.includes(entry.path) ? 'today' : entry.tab;
 }
+
+/**
+ * The tab the navigation marks current. The sidebar lists Exercises itself, so there only that row is current
+ * (one `aria-current`); the bar and rail keep `tabFor`'s rule.
+ */
+export function currentTab(entry: Pick<Route, 'tab'>, tab: Tab, layout: NavLayout): Tab {
+  return layout === 'sidebar' ? entry.tab : tab;
+}
