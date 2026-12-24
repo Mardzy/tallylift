@@ -38,7 +38,7 @@ export const privacy = {
   sections: {
     files: {
       heading: 'Your data stays in files',
-      text: 'Your workouts, splits and measurements are plain files on your device, or in the folder you pick. Nothing is sent anywhere unless you turn on one of the two features below, or use Check for updates or Update now (see App updates below). Like any web request, those services can see your IP address and device type.',
+      text: 'Your workouts, splits and measurements are plain files on your device, or in the folder you pick. Nothing is sent anywhere unless you turn on one of the two features below, or use Check for updates, Update now or Install and restart (see App updates below). Like any web request, those services can see your IP address and device type.',
     },
     github: {
       heading: 'GitHub sync',
@@ -50,7 +50,7 @@ export const privacy = {
     },
     updates: {
       heading: 'App updates',
-      text: "Check for updates asks GitHub for the list of this project's releases. It is a public list: TallyLift sends no login and nothing from your phone, no training data, keys or tokens. If GitHub sync is on, TallyLift also asks as part of a sync, at most once a day, at the same GitHub address that sync uses, and shows \"Update available\" in More if there is a newer version. It never checks on a timer of its own, and without sync it never checks by itself. This is on by default; you can turn it off in More > Settings. On Android, Update now downloads the new version of TallyLift from this project's releases on github.com and GitHub's own file servers, checks that it is the same app, newer than yours and signed with the same key, and hands it to Android to install. Android asks you to confirm. TallyLift only downloads when you tap Update now, never in the background. If GitHub sync is on, TallyLift first tries to send your waiting changes to your sync repository, for up to 15 seconds, so a copy exists off your phone. No training data, keys or tokens are sent to download an update. TallyLift has no analytics. GitHub can see your IP address and device type, as with any web request or download.",
+      text: "Check for updates asks GitHub for the list of this project's releases. It is a public list: TallyLift sends no login and nothing from your phone, no training data, keys or tokens. If GitHub sync is on, TallyLift also asks as part of a sync, at most once a day, at the same GitHub address that sync uses, and shows \"Update available\" in More if there is a newer version. It never checks on a timer of its own, and without sync it never checks by itself. This is on by default; you can turn it off in More > Settings. On Android, Update now downloads the new version of TallyLift from this project's releases on github.com and GitHub's own file servers, checks that it is the same app, newer than yours and signed with the same key, and hands it to Android to install. Android asks you to confirm. If GitHub sync is on, TallyLift first tries to send your waiting changes to your sync repository, for up to 15 seconds, so a copy exists off your phone. On a Mac, Install and restart downloads the new version from the same places, checks its signature against the key built into TallyLift, installs it and restarts the app. TallyLift only downloads when you tap Update now or Install and restart, never in the background. No training data, keys or tokens are sent to download an update. TallyLift has no analytics. GitHub can see your IP address and device type, as with any web request or download.",
     },
     secrets: {
       heading: 'Your token and key',
@@ -69,6 +69,7 @@ export const androidUpdateStrings = {
   downloading: 'Downloading…',
   downloadingOf: ({ received, total }: { received: string; total: string }) => `Downloading ${received} of ${total} MB`,
   verifying: 'Checking the file…',
+  syncing: 'Sending your latest changes to GitHub first…',
   installing: 'Waiting for Android…',
   progressLabel: 'Download progress',
   done: 'Update installed',

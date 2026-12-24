@@ -52,12 +52,28 @@ describe('pluginApi.install', () => {
     const order: string[] = [];
     setSyncBeforeInstall(async () => void order.push('sync'));
     invoke.mockImplementationOnce(async () => void order.push('install'));
-    await pluginApi.install();
+    await pluginApi.install(vi.fn());
     expect(order).toEqual(['sync', 'install']);
   });
 
+  it('tells the caller while the push runs, and when it ends', async () => {
+    const calls: string[] = [];
+    setSyncBeforeInstall(async () => void calls.push('sync'));
+    await pluginApi.install(s => calls.push(s ? 'on' : 'off'));
+    expect(calls).toEqual(['sync', 'on', 'off']); // the push starts, the label goes on in the same tick, then off
+  });
+
+  it('says nothing about syncing when nothing waits to go out', async () => {
+    setSyncBeforeInstall(() => undefined);
+    const onSyncing = vi.fn();
+    await pluginApi.install(onSyncing);
+    expect(onSyncing).not.toHaveBeenCalled();
+  });
+
   it('installs without sync when GitHub sync is off', async () => {
-    await pluginApi.install();
+    const onSyncing = vi.fn();
+    await pluginApi.install(onSyncing);
+    expect(onSyncing).not.toHaveBeenCalled();
     expect(invoke).toHaveBeenCalledWith('plugin:update-install|install_update');
   });
 });

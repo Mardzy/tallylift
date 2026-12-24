@@ -96,6 +96,11 @@ Update available row goes away; Check for updates in About still works, and a ne
 
 ## Update inside the app
 
+On a Mac, **More > About > Check for updates** shows **Install and restart** when a newer release exists. It downloads the
+update from this project's GitHub releases (github.com and GitHub's own file servers), checks its signature against the
+key built into TallyLift, installs it and restarts the app. It only downloads when you tap it. Nothing from your Mac is
+sent. The rest of this section is about Android.
+
 On Android, **More > About > Check for updates** finds a newer release, and **Update now** installs it without leaving
 the app.
 
@@ -217,7 +222,7 @@ it with `brew upgrade`.
 
 ## What leaves your device
 
-Nothing, unless you turn on GitHub sync or the AI coach, or tap Check for updates or Update now. With GitHub sync on, a sync also asks GitHub for the release list, at most once a day (you can turn that off in Settings). Update now downloads the new APK from this project's GitHub releases, only when you tap it. The full list is in the app under
+Nothing, unless you turn on GitHub sync or the AI coach, or tap Check for updates, Update now or Install and restart. With GitHub sync on, a sync also asks GitHub for the release list, at most once a day (you can turn that off in Settings). Update now (Android) and Install and restart (Mac) download the new version from this project's GitHub releases, only when you tap them. The full list is in the app under
 **More > About > What leaves your device**, and in the [README's Privacy section](../README.md#privacy).
 
 ## Troubleshooting

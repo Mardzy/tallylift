@@ -50,7 +50,7 @@ export function androidApkUrl(version: string): string {
 }
 
 export interface DownloadProgress {
-  phase: 'downloading' | 'verifying' | 'ready';
+  phase: 'downloading' | 'verifying' | 'ready' | 'syncing';
   received: number;
   total: number;
 }
@@ -59,7 +59,8 @@ export interface DownloadProgress {
 export interface AndroidInstallApi {
   canInstallUnknownApps: () => Promise<boolean>;
   download: (url: string, version: string, onProgress: (p: DownloadProgress) => void) => Promise<void>;
-  install: () => Promise<void>;
+  /** `onSyncing(true)` while waiting changes are pushed to GitHub first, `onSyncing(false)` when that ends. */
+  install: (onSyncing: (syncing: boolean) => void) => Promise<void>;
   openSettings: () => Promise<void>;
 }
 
@@ -77,7 +78,7 @@ export async function installAndroidUpdate(
     await api.download(androidApkUrl(version), version, onProgress);
     // Android's prompt comes next: say so even if the plugin's last message was `verifying`.
     onProgress({ phase: 'ready', received: 0, total: 0 });
-    await api.install();
+    await api.install(syncing => onProgress({ phase: syncing ? 'syncing' : 'ready', received: 0, total: 0 }));
   } catch (error) {
     throw error instanceof AndroidInstallError ? error : new AndroidInstallError(androidErrorCode(error));
   }
