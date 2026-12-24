@@ -494,8 +494,8 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
         await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
         const bar = await box(nav);
         const ai = await box(page.locator('.tl-FloatingButton'));
-        expect(bar.height, hash).toBeGreaterThanOrEqual(96);
-        expect(ai.y + ai.height, hash).toBeLessThanOrEqual(bar.y);
+        expect(bar.height, route).toBeGreaterThanOrEqual(96);
+        expect(ai.y + ai.height, route).toBeLessThanOrEqual(bar.y);
         const lastBottom = await page.getByRole('main').evaluate(main => {
           let last = 0;
           main.querySelectorAll('*').forEach(e => (last = Math.max(last, e.getBoundingClientRect().bottom)));
