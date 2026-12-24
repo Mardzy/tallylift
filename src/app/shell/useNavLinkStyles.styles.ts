@@ -11,6 +11,7 @@ const useStyles = makeStyles({
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: tapTarget,
+    paddingBlock: tokens.spacingVerticalXS,
     color: tokens.colorNeutralForeground2,
     fontWeight: tokens.fontWeightSemibold,
     textDecorationLine: 'none',
@@ -49,7 +50,7 @@ const useStyles = makeStyles({
     // order, which any unrelated component's styles can flip. Doubling the class makes the padding win by specificity.
     '&.tl-NavLink': { paddingInline: tokens.spacingHorizontalM },
   },
-  glyph: { display: 'inline-flex', fontSize: tokens.fontSizeBase500 },
+  glyph: { display: 'inline-flex', flexShrink: '0', fontSize: tokens.fontSizeBase500 },
   badge: { marginInlineStart: 'auto', display: 'inline-flex' },
   current: { color: tokens.colorNeutralForeground1, backgroundColor: tokens.colorSubtleBackgroundSelected },
   barCurrent: { borderTopColor: tokens.colorBrandBackground },

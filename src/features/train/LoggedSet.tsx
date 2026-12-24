@@ -14,7 +14,7 @@ export function LoggedSet({ index, text, onEdit }: { index: number; text: string
       className={c.logged}
       onClick={edit}
     >
-      <span aria-hidden>{strings.tick}</span> {text}{' '}
+      <span aria-hidden>{strings.tick}</span> <span className={c.value}>{text}</span>{' '}
       <span aria-hidden className={c.edit}>
         {strings.editHint}
       </span>

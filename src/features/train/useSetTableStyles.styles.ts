@@ -27,7 +27,9 @@ const useStyles = makeStyles({
     color: tokens.colorStatusSuccessForeground1,
     fontFamily: numberFont,
   },
-  edit: { color: tokens.colorNeutralForeground3, fontFamily: 'inherit' },
+  // A value never breaks mid-way at the largest system font: the hint wraps below it as a unit.
+  value: { whiteSpace: 'nowrap' },
+  edit: { whiteSpace: 'nowrap', color: tokens.colorNeutralForeground3, fontFamily: 'inherit' },
 });
 
 export function useSetTableStyles(props: { className?: string | undefined }) {
