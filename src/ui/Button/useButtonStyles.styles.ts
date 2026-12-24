@@ -10,7 +10,7 @@ const useStyles = makeStyles({
   // the icon stays centred where an icon-only button has it.
   namedIcon: {
     paddingInline: tokens.spacingHorizontalXS,
-    '& .fui-Button__icon': { marginInlineEnd: 0 },
+    '& .fui-Button__icon': { marginInlineEnd: tokens.spacingHorizontalNone },
   },
   hiddenName: {
     position: 'absolute',
