@@ -210,7 +210,7 @@ export async function stepOpenPr(ctx: Context, text: { subject: string } & Origi
   }
   // 422 means the label exists already; any other failure stops here rather than open an unlabelled PR.
   const label = await ctx.request('POST', `repos/${repo}/labels`, {
-    name: 'revert',
+    name: 'kind/revert',
     color: 'B60205',
     description: 'Automatic revert of a commit that broke main',
   });
@@ -221,7 +221,7 @@ export async function stepOpenPr(ctx: Context, text: { subject: string } & Origi
     base: 'main',
     body,
   });
-  await api(ctx, 'POST', `repos/${repo}/issues/${pull.number}/labels`, { labels: ['revert'] });
+  await api(ctx, 'POST', `repos/${repo}/issues/${pull.number}/labels`, { labels: ['kind/revert'] });
   // A PR opened with GITHUB_TOKEN doesn't start workflows; a dispatch does, and its checks land on the PR's head
   // commit, which is what the ruleset looks at. The dispatch answers 204 with no body.
   const dispatch = await ctx.request('POST', `repos/${repo}/actions/workflows/check.yml/dispatches`, { ref: branch });

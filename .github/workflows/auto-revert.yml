@@ -47,7 +47,7 @@ jobs:
     permissions:
       contents: write # push the revert branch (never main, never tags)
       pull-requests: write # open the revert PR, comment on the original
-      issues: write # create and add the `revert` label
+      issues: write # create and add the `kind/revert` label
       actions: write # start `check` on the revert branch (a GITHUB_TOKEN PR doesn't start it)
     env:
       GH_TOKEN: ${{ github.token }}
