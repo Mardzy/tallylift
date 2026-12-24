@@ -113,7 +113,7 @@ Actions > release > Run workflow builds and signs the same APK and uploads it as
 download it during that day; delete the artifact from the run page when you have installed it. It publishes nothing and needs no tag. Do this before the first tag, and
 install the artifact on a phone.
 
-The first dry run of a `-beta.N` version (set it with `pnpm version:set 0.4.0-beta.1` on a branch) must also confirm on the Mac artifact that the notarized dmg still passes `spctl`/Gatekeeper: the app's `CFBundleShortVersionString` carries the `-beta.N` suffix, which Apple only formally allows as digits and dots.
+The first dry run of a `-beta.N` version (set it with `pnpm version:set 0.4.0-beta.1` on a branch) must also confirm on the Mac artifact that the app still builds, signs ad hoc and passes `codesign --verify`: the app's `CFBundleShortVersionString` carries the `-beta.N` suffix, which Apple only formally allows as digits and dots (it matters for notarization if that is ever added).
 
 ### Secrets and the `release` environment
 
