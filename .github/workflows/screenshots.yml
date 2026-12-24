@@ -114,12 +114,15 @@ jobs:
           # differs less than the tolerance, so a text-only change would silently keep the old picture (#644).
           # A title "about dark-left" is the file "about-dark-left.png" (the name is the last part of the list line).
           if [ -n "$SCREENS" ]; then
-            pnpm exec playwright test --list --project="visual-$SIZE" --grep "$SCREENS" \
-              | sed -n 's/^.* › //p' | tr ' ' '-' \
-              | while read -r name; do
-                  echo "Remaking $name.png"
-                  rm -f "e2e/visual/__screenshots__/$SIZE/$name.png"
-                done
+            # Listed into a variable first: a crashed --list stops the step here (a pipe would hide its exit code
+            # and silently skip the deletes), and a filter that matches nothing is an error, not a quiet no-op.
+            listed=$(pnpm exec playwright test --list --project="visual-$SIZE" --grep "$SCREENS")
+            names=$(printf '%s\n' "$listed" | sed -n 's/^.* › //p' | tr ' ' '-')
+            if [ -z "$names" ]; then echo "::error::No screens match '$SCREENS' at $SIZE."; exit 1; fi
+            for name in $names; do
+              echo "Remaking $name.png"
+              rm -f "e2e/visual/__screenshots__/$SIZE/$name.png"
+            done
           fi
           pnpm exec playwright test --project="visual-$SIZE" --update-snapshots=changed ${SCREENS:+--grep "$SCREENS"}
       # A push made with GITHUB_TOKEN doesn't start check.yml, so prove the new baselines are stable here.
