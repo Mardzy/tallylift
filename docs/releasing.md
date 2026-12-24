@@ -309,5 +309,3 @@ Install: `chmod +x TallyLift-<version>-x86_64.AppImage && ./TallyLift-<version>-
 
 > **Status: written but never run.** (The install steps for users are in [Install on Linux](install.md#install-on-linux).) Expect to fix small things on the first dry run (file names, rpm version with a `-beta.N` suffix).
 
-Neither desktop build has a secret store yet (the keyring is compiled for Android and macOS only), so the AI coach key and the GitHub token
-cannot be saved on Windows or Linux until that is added.

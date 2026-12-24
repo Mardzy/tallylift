@@ -1,4 +1,4 @@
-# Secret storage (Android Keystore)
+# Secret storage (OS credential store)
 
 Decided by Paul (#295): the GitHub token and the Anthropic key live in the Android Keystore, through a Tauri plugin.
 Issue #313 picked and installed the plugin; `src/shared/secrets` wraps it, and the GitHub token (#370) and the Anthropic
@@ -19,11 +19,17 @@ Rust crate `tauri-plugin-keyring-store`, JS package `tauri-plugin-keyring-store-
 - **Android:** the `android-native-keyring-store` crate (keyring-core family, MIT OR Apache-2.0) keeps each value in
   `SharedPreferences`, encrypted with a key held in the Android Keystore. Works from API 24 (our `minSdk`). Reads
   need no user prompt, so a background sync can read the token.
-- **macOS:** Keychain (for the later Mac build). Windows and Linux are supported by the plugin but we don't compile it
-  there (`Cargo.toml` target table), so CI's Linux check needs no D-Bus libraries.
+- **macOS:** Keychain.
+- **Windows:** Credential Manager (DPAPI, tied to the signed-in Windows user), through `windows-native-keyring-store`.
+- **Linux:** the Secret Service over D-Bus (GNOME Keyring, KWallet, KeePassXC), through
+  `dbus-secret-service-keyring-store`. Building needs `libdbus-1-dev` (`check.yml` installs it). With no Secret
+  Service running the plugin fails to start; `src/shared/secrets` turns that into a `SecretStoreError` with
+  `unavailable: true`, the key and GitHub screens say so in plain words, and nothing is written to disk, a log or the
+  data folder. There is no fallback store.
+- **Registered everywhere:** the plugin is a plain dependency and `lib.rs` registers it on every platform.
 - **API we use:** `setPasswords`, `getPasswords`, `deletePasswords` from the JS package, keyed by account name. Reads of
   a missing key return nothing, not an error.
-- **Capability** (`src-tauri/capabilities/secrets.json`, Android and macOS only): only `allow-get-passwords`,
+- **Capability** (`src-tauri/capabilities/secrets.json`, every platform): only `allow-get-passwords`,
   `allow-set-passwords`, `allow-delete-passwords`. The plugin's default set also exposes plain-text export, vault and
   Stronghold-style commands; we don't enable them. The plugin has no per-key scope, so the web code could read any key
   in the app's own service; our keys are fixed names in one module (`src/shared/secrets`).

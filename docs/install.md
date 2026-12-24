@@ -200,7 +200,7 @@ Get-FileHash .\TallyLift-<version>-x64-setup.exe -Algorithm SHA256
 Get-Content .\TallyLift-<version>-x64-setup.exe.sha256
 ```
 
-The long hexadecimal value after `Hash` in the first output must match the one at the start of the second line, letter
+The long hexadecimal value after `Hash` in the first output must match the one at the start of the first line of the second command's output, letter
 for letter (capital or small letters make no difference). If they differ, delete the file and download it again from
 the Releases page. A match shows that the file is the one the release workflow made, not damaged on the way. It is no
 substitute for downloading from the right page: anyone who could replace the installer could replace the checksum next to it.
@@ -244,11 +244,10 @@ save a zip.
   newer release and opens its page. Download the new `x64-setup.exe` and run it: it installs over the old version.
 - **Uninstall.** Settings > Apps > Installed apps > TallyLift > **Uninstall**.
 
-### Not working yet on Windows
+### Your GitHub token and AI coach key
 
-The GitHub token and the AI coach key need a secret store, and there is none on Windows yet. Until that is added you
-cannot save a token or key on Windows, so GitHub sync and the AI coach cannot be connected there. Logging, plans and
-Export work.
+TallyLift keeps them in Windows Credential Manager, not in your files. Remove them in the app (**More > GitHub sync** and
+the AI coach settings) or in Credential Manager. This has not been tried on a real Windows machine yet.
 
 ## Install on Linux
 
@@ -322,10 +321,13 @@ As on Windows, the app's own folder is `app.tallylift`, normally at `~/.local/sh
 Linux machine yet), or the folder you pick. Removing the package or the AppImage does not touch a folder you picked.
 Turn on [GitHub sync](sync-setup.md) or **Export my data** for a copy.
 
-### Not working yet on Linux
+### Your GitHub token and AI coach key
 
-As on Windows, there is no secret store on Linux yet, so the GitHub token and the AI coach key cannot be saved:
-GitHub sync and the AI coach cannot be connected. Logging, plans and Export work.
+TallyLift keeps them in the Secret Service, the desktop keyring (GNOME Keyring or KWallet). **A Secret Service must be
+running**: most desktop sessions have one, but a minimal window manager or a bare server may not. If none is running,
+TallyLift says so and saves nothing, so GitHub sync and the AI coach cannot be connected until you start one (for example
+install `gnome-keyring` and log in again). Logging, plans and Export work either way. This has not been tried on a real
+Linux machine yet.
 
 ## Install on a Mac with Homebrew
 

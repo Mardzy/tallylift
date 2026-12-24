@@ -54,7 +54,7 @@ export const privacy = {
     },
     secrets: {
       heading: 'Your token and key',
-      text: "Your GitHub token and Anthropic key are kept in Android's protected key storage (the Android Keystore), or the macOS Keychain on a Mac. They are not put in your training files, your export, or your sync repository. The key is sent to Anthropic, and the token to GitHub, only to use those services. Remove them any time in More. No storage is perfectly safe: if you think a key has leaked, delete it at Anthropic or GitHub as well.",
+      text: "Your GitHub token and Anthropic key are kept in your device's protected key storage: the Android Keystore on Android, the Keychain on a Mac, Credential Manager on Windows, or the Secret Service (GNOME Keyring or KWallet) on Linux. If a Linux computer has none running, TallyLift says so and saves nothing. They are not put in your training files, your export, or your sync repository. The key is sent to Anthropic, and the token to GitHub, only to use those services. Remove them any time in More. No storage is perfectly safe: if you think a key has leaked, delete it at Anthropic or GitHub as well.",
     },
     tracking: {
       heading: 'No analytics, no account',
