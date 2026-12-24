@@ -2,12 +2,12 @@
 
 Part of [#528](https://github.com/Mardzy/tallylift/issues/528), tracker [#524](https://github.com/Mardzy/tallylift/issues/524).
 
-The app's privacy text (`src/features/about/strings.ts`, repeated in the README and checked by `privacy-readme.test.ts`)
+The app's privacy text (`src/features/about/strings.ts`, repeated in docs/privacy.md and checked by `privacy-readme.test.ts`)
 must be true on every build. The update features ship in slices, so the wording for each slice is kept here, approved
 once, and the slice's PR pastes it in. Until a slice ships, the app and README text does not change.
 
-**Rule:** the PR that ships a slice below changes the app text, the README Privacy section, `docs/install.md` and
-`SECURITY.md` in that same PR, and its test (`privacy-readme.test.ts`) keeps README and app word for word.
+**Rule:** the PR that ships a slice below changes the app text, docs/privacy.md, `docs/install.md` and
+`SECURITY.md` in that same PR, and its test (`privacy-readme.test.ts`) keeps docs/privacy.md and app word for word.
 A change to `connect-src` or the manifest permissions needs this file reviewed in the same PR.
 
 | Slice | Issue | Status | Wording |
@@ -85,4 +85,4 @@ The in-app text and the README now name both buttons: "On Android, Update now do
 downloads the new version from this project's releases on github.com and GitHub's own file servers, checks its signature against the key built into TallyLift, installs it
 and restarts the app. TallyLift only downloads when you tap Update now or Install and restart, never in the
 background." Waiting changes are sent to GitHub first on Android only; the Mac updater does not do that. The text in
-`strings.ts` is the authority, and `privacy-readme.test.ts` keeps the README word for word the same.
+`strings.ts` is the authority, and `privacy-readme.test.ts` keeps docs/privacy.md word for word the same.
