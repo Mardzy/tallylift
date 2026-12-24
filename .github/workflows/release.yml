@@ -115,6 +115,15 @@ jobs:
           # Fail unless the APK is signed by exactly one key and it is the expected one (wrong keystore secret, debug key).
           node scripts/apk-signer.ts "$RUNNER_TEMP/certs.txt" "$EXPECTED_CERT_SHA256"
           (cd release && sha256sum "TallyLift-$VERSION.apk" > "TallyLift-$VERSION.apk.sha256" && cat "TallyLift-$VERSION.apk.sha256")
+      - name: Add the licence notices
+        run: |
+          # THIRD-PARTY-NOTICES.md is committed (node scripts/gen-notices.ts) and is read at the tagged commit, so it lists
+          # what this build contains. The Mac job's upload does not carry it again.
+          if [ ! -s THIRD-PARTY-NOTICES.md ]; then
+            echo "::error title=Licence notices missing::THIRD-PARTY-NOTICES.md is not in the repository. Run node scripts/gen-notices.ts, merge it, then tag again (docs/releasing.md)."
+            exit 1
+          fi
+          cp THIRD-PARTY-NOTICES.md release/THIRD-PARTY-NOTICES.md
       - name: Upload for the dry run
         if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v7
