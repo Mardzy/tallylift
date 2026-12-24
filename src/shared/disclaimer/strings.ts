@@ -1,5 +1,5 @@
 export const strings = {
-  /** The About group header and the README heading. */
+  /** The About group header and the docs/disclaimer.md heading. */
   title: 'Health and safety',
   /** The notice on the welcome screen, above Get started. */
   noticeTitle: 'Before you start',
