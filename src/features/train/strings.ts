@@ -48,6 +48,17 @@ export const strings = {
   upcomingChange: ({ session, date }: { session: string; date: string }) =>
     session ? `Change day of ${session}, ${date}` : `Change day, ${date}`,
   upcomingChangeLabel: 'Change day',
+  upcomingRemoveLabel: 'Remove',
+  upcomingRemove: ({ session, date }: { session: string; date: string }) =>
+    session ? `Remove ${session}, ${date}` : `Remove plan, ${date}`,
+  removed: ({ session, date }: { session: string; date: string }) => `${session} removed from ${date}`,
+  removeUndone: ({ session, date }: { session: string; date: string }) => `${session} is back on ${date}`,
+  removeErrors: {
+    started: 'That plan already has sets logged, so it stays',
+    gone: 'That plan is not there any more',
+    undo: "Couldn't put the plan back. Plan it again from Plan a session",
+    other: "Couldn't remove the plan",
+  },
   moveTitle: 'Change day',
   moveText: ({ session, date }: { session: string; date: string }) =>
     `Move ${session || 'the plan'} from ${date} to another day.`,

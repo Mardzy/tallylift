@@ -5,6 +5,7 @@ import { useTrainScreenContext } from './TrainContext';
 import { UpcomingMoveForm } from './UpcomingMoveForm';
 import { UpcomingRow } from './UpcomingRow';
 import { useMovePlanState } from './useMovePlanState';
+import { useRemovePlanState } from './useRemovePlanState';
 import { useTrainHomeStyles } from './useTrainHomeStyles.styles';
 
 /** The plans ahead, oldest first, each with Change day (#576). */
@@ -13,6 +14,7 @@ export function UpcomingSheet() {
   const open = useTrainScreenContext(s => s.sheet === 'upcoming');
   const { upcoming, store, split, units, closeSheet, onSheetChange, reset, mirrored } = useTrainScreenContext(s => s);
   const move = useMovePlanState({ open, store, info: split, units, onDone: reset });
+  const { remove } = useRemovePlanState({ store, info: split, units, onClose: closeSheet, onDone: reset });
   const { plan, start, cancel, save } = move;
   return (
     <Sheet
@@ -40,7 +42,7 @@ export function UpcomingSheet() {
           <Body1 className={c.muted}>{strings.upcomingText}</Body1>
           <ul className={c.upcomingList} aria-label={strings.upcomingTitle}>
             {upcoming.map(p => (
-              <UpcomingRow key={p.date} plan={p} onChange={start} />
+              <UpcomingRow key={p.date} plan={p} onChange={start} onRemove={remove} />
             ))}
           </ul>
         </>

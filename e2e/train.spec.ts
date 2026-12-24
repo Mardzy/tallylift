@@ -650,6 +650,33 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     expect(has(day(5))).toBe(false);
   });
 
+  test('T30d Upcoming plans: Remove takes the plan off its day and Undo puts it back (#576)', async ({ page }) => {
+    const later = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);
+    const files = () =>
+      page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('tallylift.demoFiles') ?? '{}')) as string[]);
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await page.getByRole('menuitem', { name: 'Plan a session' }).click();
+    const plan = sheet(page, 'Plan a session');
+    await plan.getByLabel('Day').fill(later);
+    await plan.getByRole('radio', { name: 'Push A' }).check();
+    await plan.getByRole('button', { name: 'Plan it' }).click();
+    await expect(plan).toBeHidden();
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await page.getByRole('menuitem', { name: 'Upcoming plans' }).click();
+    await sheet(page, 'Upcoming plans')
+      .getByRole('button', { name: /^Remove Push A/ })
+      .click();
+    await expect(page.locator('.fui-ToastTitle', { hasText: /^Push A removed from/ })).toBeVisible();
+    expect((await files()).some(k => k.endsWith(`/log/${later}.md`))).toBe(false);
+    // The sheet closes on Remove (its backdrop would sit on the toast), so Undo can be tapped.
+    await page
+      .locator('.fui-Toast', { hasText: /^Push A removed from/ })
+      .getByText('Undo')
+      .click();
+    await expect(page.locator('.fui-ToastTitle', { hasText: /^Push A is back on/ })).toBeVisible();
+    expect((await files()).some(k => k.endsWith(`/log/${later}.md`))).toBe(true);
+  });
+
   test('an open sheet covers the fixed rail at 820 px: the rail is not drawn above it (#589)', async ({ page }) => {
     await page.setViewportSize({ width: 820, height: 1180 });
     await page.getByRole('button', { name: 'Pick a day' }).click();

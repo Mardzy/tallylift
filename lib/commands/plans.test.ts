@@ -198,3 +198,22 @@ describe('remove_plan', () => {
     expect(fs.files[DAY]).toContain('Cable Curl: 20x10');
   });
 });
+
+describe('store.readPlanText', () => {
+  it('gives the plan day exactly as written, so removing it can be undone', async () => {
+    const { store: st } = store({
+      [AHEAD]: sampleFiles()[DAY]!.replace('2026-12-11', '2026-12-15').replace('status: done', 'status: planned'),
+    });
+    const text = await st.readPlanText('sam', '2026-12-15');
+    expect(text).toContain('status: planned');
+    expect(await st.removePlan('sam', '2026-12-15')).toBe('done');
+    expect(await st.planSession('sam', '2026-12-15', text!)).toBe(true);
+    expect(await st.readPlanText('sam', '2026-12-15')).toBe(text);
+  });
+
+  it('is null for no day, no plan, and a day with sets', async () => {
+    const { store: st } = store({ [DAY]: withSets(sampleFiles()[DAY]!) });
+    expect(await st.readPlanText('sam', '2026-12-20')).toBeNull();
+    expect(await st.readPlanText('sam', '2026-12-11')).toBeNull();
+  });
+});
