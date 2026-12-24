@@ -223,4 +223,20 @@ describe('showKgText', () => {
     expect(showKgText('3 sets of 8, week 12, kgs, 5 kgf', 'imperial')).toBe('3 sets of 8, week 12, kgs, 5 kgf');
     expect(showKgText('Add 2.5 kg', 'metric')).toBe('Add 2.5 kg');
   });
+
+  test.each([
+    ['60 to 80 kg', '132.3 to 176.4 lb'],
+    ['60/80 kg', '132.3/176.4 lb'],
+    ['60, 80 kg', '132.3, 176.4 lb'],
+    ['60-70-80 kg', '132.3-154.3-176.4 lb'],
+    ['60 or 80 kg', '132.3 or 176.4 lb'],
+    ['add 2,5 kg', 'add 5.5 lb'],
+    ['1,000 kg', '2204.6 lb'],
+    ['1,000.5 kg', '2205.7 lb'],
+    ['5x100 kg', '5x220.5 lb'],
+    ['5×100 kg', '5×220.5 lb'],
+    ['week 3: 100 kg, 5 sets', 'week 3: 220.5 lb, 5 sets'],
+  ])('%j', (text, shown) => {
+    expect(showKgText(text, 'imperial')).toBe(shown);
+  });
 });
