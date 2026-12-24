@@ -28,7 +28,7 @@ describe('LogWorkoutScreen', () => {
   it('is titled Log a workout, with Back and Cancel to Train and Start logging', async () => {
     show('#/today');
     expect(screen.getByRole('heading', { level: 1, name: 'Log a workout' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('#/today');
+    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('data-href')).toBe('#/today');
     expect((await screen.findByRole('link', { name: 'Cancel' })).getAttribute('href')).toBe('#/today');
     expect(screen.getByRole('button', { name: 'Start logging' })).toBeTruthy();
   });

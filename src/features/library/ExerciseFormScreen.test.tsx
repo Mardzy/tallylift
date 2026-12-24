@@ -37,7 +37,7 @@ describe('ExerciseFormScreen', () => {
     show(null);
     expect(await screen.findByRole('button', { name: 'Add exercise' })).toBeTruthy();
     expect(screen.getByRole('heading', { level: 1, name: 'Add exercise' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('#/exercises');
+    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('data-href')).toBe('#/exercises');
     expect(screen.getByRole('link', { name: 'Cancel' }).getAttribute('href')).toBe('#/exercises');
   });
 

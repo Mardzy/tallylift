@@ -41,7 +41,7 @@ describe('EditProfileScreen', () => {
   it('is titled Edit profile, with Back to Profile and Cancel', async () => {
     show();
     expect(screen.getByRole('heading', { level: 1, name: 'Edit profile' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('#/profile');
+    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('data-href')).toBe('#/profile');
     expect((await screen.findByRole('link', { name: 'Cancel' })).getAttribute('href')).toBe('#/profile');
   });
 

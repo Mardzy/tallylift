@@ -23,7 +23,7 @@ test.describe('Results and past days', { tag: '@results' }, () => {
       await expect(nav(page).getByRole('link', { name: 'Results' })).toHaveAttribute('aria-current', 'page');
       await expect(nav(page).getByRole('link', { name: 'Train' })).not.toHaveAttribute('aria-current', 'page');
       await expect(page.locator('header').first()).toContainText("Dec. 8 '26"); // the title bar, with Back to Results
-      await expect(page.getByRole('link', { name: 'Back', exact: true })).toHaveAttribute('href', '#/history');
+      await expect(page.getByRole('link', { name: 'Back', exact: true })).toHaveAttribute('data-href', '#/history');
       await expect(page.getByRole('region', { name: 'Past workout' })).toContainText("Dec. 8 '26");
       await expect(page.getByLabel('Day')).toHaveCount(0);
       await expect(page.getByRole('link', { name: "Back to today's workout" })).toHaveCount(0);

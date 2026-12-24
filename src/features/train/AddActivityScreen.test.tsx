@@ -34,7 +34,7 @@ describe('AddActivityScreen', () => {
   it('is titled Add activity, with Back and Cancel to Train', () => {
     show();
     expect(screen.getByRole('heading', { level: 1, name: 'Add activity' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('#/today');
+    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('data-href')).toBe('#/today');
     expect(screen.getByRole('link', { name: 'Cancel' }).getAttribute('href')).toBe('#/today');
   });
 

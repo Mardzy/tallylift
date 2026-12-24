@@ -18,7 +18,7 @@ describe('LicencesScreen', () => {
   it('has a title and Back to About', () => {
     render(<LicencesScreen back="#/more/about" />);
     expect(screen.getByRole('heading', { level: 1, name: 'Open-source licences' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('#/more/about');
+    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('data-href')).toBe('#/more/about');
   });
 
   it('says the app is MIT and has no Back when the shell shows one', () => {

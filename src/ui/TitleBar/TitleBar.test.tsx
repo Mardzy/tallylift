@@ -26,7 +26,7 @@ describe('TitleBar', () => {
 
   it('shows Back as a link named by its label', () => {
     bar({ title: 'Splits', backHref: '#/more', backLabel: 'Back to More' });
-    expect(screen.getByRole('link', { name: 'Back to More' }).getAttribute('href')).toBe('#/more');
+    expect(screen.getByRole('link', { name: 'Back to More' }).getAttribute('data-href')).toBe('#/more');
   });
 
   it('shows up to two actions', () => {

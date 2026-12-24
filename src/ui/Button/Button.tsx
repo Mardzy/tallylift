@@ -22,19 +22,37 @@ export type ButtonProps = (WithLabel | IconOnly) & { ref?: React.Ref<HTMLButtonE
  */
 export function Button({ className, ...props }: ButtonProps) {
   const iconOnly = props.children === undefined || props.children === null;
-  // An icon-only link has no text, and the accessibility tree then falls back to its href as the node's text: the
-  // route fragment ("new-0") or an encoded name ("Barbell%20Back%20Squat"). Put the label in as text too.
-  const linkLabel = iconOnly && props.as === 'a' ? props['aria-label'] : undefined;
-  const classes = useButtonStyles({ iconOnly, namedIcon: linkLabel !== undefined, className });
+  const classes = useButtonStyles({ iconOnly, className });
   // A primary button is the screen's one main action: the AI coach's floating button yields while it is under it.
   const marker = props.appearance === 'primary' ? { [PRIMARY_ACTION_ATTRIBUTE]: '' } : undefined;
-  const name = linkLabel === undefined ? undefined : <span className={classes.hiddenName}>{linkLabel}</span>;
-  return (
-    <FluentButton
-      {...(props as FluentButtonProps)}
-      {...marker}
-      className={classes.root}
-      {...(name && { children: name })}
-    />
-  );
+  const link = iconOnly && props.as === 'a' ? iconLinkProps(props) : undefined;
+  return <FluentButton {...(link ?? (props as FluentButtonProps))} {...marker} className={classes.root} />;
+}
+
+/**
+ * An icon-only link has no text, so Android's accessibility tree falls back to the last part of its `href` as the
+ * node's text: "more", "new", "Barbell%20Back%20Squat". It stays a link to a screen reader (`role="link"`) but is a
+ * `<button>` that sets the hash, so no URL sits on the node. `data-href` keeps where it goes, for tests and tools.
+ */
+function iconLinkProps(props: ButtonProps): FluentButtonProps {
+  const { as: _as, href, onClick, ...rest } = props as FluentButtonProps & { as: 'a'; href?: string };
+  return {
+    ...rest,
+    role: 'link',
+    'data-href': href,
+    onClick: (event: React.MouseEvent<HTMLButtonElement>) => {
+      (onClick as React.MouseEventHandler<HTMLButtonElement> | undefined)?.(event);
+      if (href !== undefined && !event.defaultPrevented) {
+        goTo(href);
+      }
+    },
+  } as FluentButtonProps;
+}
+
+function goTo(href: string) {
+  if (href.startsWith('#')) {
+    window.location.hash = href;
+  } else {
+    window.location.assign(href);
+  }
 }

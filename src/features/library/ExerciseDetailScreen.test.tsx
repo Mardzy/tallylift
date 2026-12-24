@@ -32,8 +32,8 @@ describe('ExerciseDetailScreen', () => {
   it('is titled with the exercise, with Back and Edit', async () => {
     show('Cable Curl');
     expect(await screen.findByRole('heading', { level: 1, name: 'Cable Curl' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('#/exercises');
-    expect(screen.getByRole('link', { name: 'Edit exercise' }).getAttribute('href')).toBe(
+    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('data-href')).toBe('#/exercises');
+    expect(screen.getByRole('link', { name: 'Edit exercise' }).getAttribute('data-href')).toBe(
       '#/exercises/Cable%20Curl/edit',
     );
   });

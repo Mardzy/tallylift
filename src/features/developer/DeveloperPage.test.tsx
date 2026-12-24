@@ -12,7 +12,7 @@ describe('DeveloperPage', () => {
       </DeveloperPage>,
     );
     expect(screen.getByRole('heading', { level: 1, name: 'Feature flags' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('#/more/settings');
+    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('data-href')).toBe('#/more/settings');
     expect(screen.getByText('Body')).toBeTruthy();
   });
 

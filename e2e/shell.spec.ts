@@ -613,10 +613,9 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       const b = await box(add);
       expect(b.width).toBeGreaterThanOrEqual(48);
       expect(b.height).toBeGreaterThanOrEqual(48);
-      // An icon, no visible words: its label is text for the accessibility tree only, in a clipped 1 px box.
-      const label = await add.locator('span').last().boundingBox();
-      expect(label?.width).toBeLessThanOrEqual(1);
-      expect(label?.height).toBeLessThanOrEqual(1);
+      // An icon, no words, and no href for the accessibility tree to read as the node's text (issue 606).
+      await expect(add).toHaveText('');
+      await expect(add).not.toHaveAttribute('href', /.*/);
       if (side === 'right') expect(b.x + b.width).toBeGreaterThan(300);
       else expect(b.x).toBeLessThan(60);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);

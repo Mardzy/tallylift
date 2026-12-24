@@ -29,14 +29,14 @@ describe('SessionFormScreen', () => {
   it('is titled Add session, with Back and Cancel going to Splits', async () => {
     show(null);
     expect(screen.getByRole('heading', { level: 1, name: 'Add session' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('#/splits');
+    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('data-href')).toBe('#/splits');
     expect((await screen.findByRole('link', { name: 'Cancel' })).getAttribute('href')).toBe('#/splits');
   });
 
   it('is titled Edit session, with Back and Cancel going to the session, and fills the form', async () => {
     show('Pull A');
     expect(screen.getByRole('heading', { level: 1, name: 'Edit session' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('#/splits/Pull%20A');
+    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('data-href')).toBe('#/splits/Pull%20A');
     expect(((await nameField()) as HTMLInputElement).value).toBe('Pull A');
   });
 
