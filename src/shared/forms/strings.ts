@@ -60,4 +60,5 @@ export const formStrings = {
   discardText: 'You changed this form and have not saved it. Leaving now loses the changes.',
   keepEditing: 'Keep editing',
   discard: 'Discard changes',
+  searchMore: 'More match: keep typing to narrow the list',
 } as const;

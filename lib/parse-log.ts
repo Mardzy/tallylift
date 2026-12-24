@@ -132,6 +132,31 @@ export function parseAliases(markdown: string): Map<string, string> {
   return aliases;
 }
 
+/** One row of the coach plugin's exercises.md. */
+export interface CoachRow {
+  name: string;
+  aliases: string[];
+  /** Equipment tokens as written ("barbell", "machine:leg-press"). */
+  equipment: string[];
+  muscles: string[];
+}
+
+/** The rows of exercises.md (`| Exercise | Aliases | Equipment | Muscles | Main |`), in file order. */
+export function parseCoachRows(markdown: string): CoachRow[] {
+  const split = (c = '') =>
+    c
+      .split(';')
+      .map(x => x.trim())
+      .filter(Boolean);
+  const rows: CoachRow[] = [];
+  for (const line of markdown.replace(/\r\n?/g, '\n').split('\n')) {
+    const [, name = '', aliases = '', equipment = '', muscles = ''] = line.split('|').map(c => c.trim());
+    if (!line.startsWith('|') || !name || name === 'Exercise' || /^-+$/.test(name)) continue;
+    rows.push({ name, aliases: split(aliases), equipment: split(equipment), muscles: split(muscles) });
+  }
+  return rows;
+}
+
 /** The log with every exercise renamed to its canonical name. */
 export function applyAliases(log: ParsedLog, aliases: Map<string, string>): ParsedLog {
   const rename = (lines: ExerciseLine[]) =>

@@ -26,7 +26,8 @@ import {
   updateSetInLog,
   type SetChange,
 } from '../log-set.ts';
-import { applyAliases, parseAliases, parseLog } from '../parse-log.ts';
+import { coachEntries, withLegacyNames } from '../exercise-legacy.ts';
+import { applyAliases, parseAliases, parseCoachRows, parseLog } from '../parse-log.ts';
 import { parseReview } from '../parse-review.ts';
 import { NEW_PROGRAM, parseProgram, setMetaLine, setSplitInfo, type SplitStatus } from '../program.ts';
 import { removeExerciseRow, upsertExerciseRow } from '../exercise-edit.ts';
@@ -241,7 +242,10 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
   };
   /** exercises.md's names and aliases, resolved the same way for reading logs and for editing sets. */
   const readAliases = async () =>
-    (await fs.exists('exercises.md')) ? parseAliases(await fs.readText('exercises.md')) : new Map<string, string>();
+    withLegacyNames(
+      (await fs.exists('exercises.md')) ? parseAliases(await fs.readText('exercises.md')) : new Map<string, string>(),
+      exercises,
+    );
   const readSidecar = async (): Promise<ExerciseNames> =>
     (await fs.exists(SIDECAR)) ? (JSON.parse(await fs.readText(SIDECAR)) as ExerciseNames) : {};
   return {
@@ -276,7 +280,9 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
     },
 
     async readExerciseNames() {
-      return { ...exercises, ...(await readSidecar()) };
+      const known = { ...exercises, ...(await readSidecar()) };
+      const table = (await fs.exists('exercises.md')) ? parseCoachRows(await fs.readText('exercises.md')) : [];
+      return { ...coachEntries(table, known), ...known };
     },
 
     async saveExercise(id, exercise) {

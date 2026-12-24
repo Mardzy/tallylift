@@ -1,5 +1,6 @@
-import { Field, Input, Select } from '@fluentui/react-components';
+import { Field, Input } from '@fluentui/react-components';
 import * as React from 'react';
+import { SearchSelect } from '../../shared/forms';
 import { Button, Stepper } from '../../ui';
 import { MAX_SETS, MIN_SETS } from './logWorkout';
 import { useLogWorkoutContext } from './LogWorkoutContext';
@@ -21,10 +22,8 @@ export function PlannedRow({ index }: { index: number }) {
   const move = useLogWorkoutContext(s => s.move);
   const remove = useLogWorkoutContext(s => s.remove);
   const classes = useLogWorkoutStyles({ mirrored });
-  const onExercise = React.useCallback(
-    (_: unknown, d: { value: string }) => patchRow(index, { exercise: d.value }),
-    [patchRow, index],
-  );
+  const onExercise = React.useCallback((exercise: string) => patchRow(index, { exercise }), [patchRow, index]);
+  const items = React.useMemo(() => options.map(o => ({ value: o.id, label: o.name })), [options]);
   const onSets = React.useCallback((sets: number) => patchRow(index, { sets }), [patchRow, index]);
   const onReps = React.useCallback(
     (_: unknown, d: { value: string }) => patchRow(index, { reps: d.value }),
@@ -37,13 +36,7 @@ export function PlannedRow({ index }: { index: number }) {
   return (
     <div role="group" aria-label={text.exercise(n)} className={classes.row}>
       <Field label={text.exerciseName}>
-        <Select value={row.exercise} onChange={onExercise}>
-          {options.map(o => (
-            <option key={o.id} value={o.id}>
-              {o.name}
-            </option>
-          ))}
-        </Select>
+        <SearchSelect options={items} value={row.exercise} onSelect={onExercise} />
       </Field>
       <Stepper
         label={text.sets}
