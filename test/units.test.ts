@@ -6,6 +6,7 @@ import {
   fromCm,
   fromKg,
   oneDecimal,
+  showKgText,
   parseImperialHeight,
   precisionError,
   showLoad,
@@ -208,5 +209,18 @@ describe('one decimal place at most', () => {
 
   test('a value with two decimals would not show again as typed, which is why the forms refuse it', () => {
     expect(fromKg(toKg(80.25, 'metric'), 'metric')).not.toBe(80.25);
+  });
+});
+
+describe('showKgText', () => {
+  test('converts each number followed by kg, singles and ranges, when imperial', () => {
+    expect(showKgText('Add 2.5 kg to squat, 60-80 kg range, 100kg top set', 'imperial')).toBe(
+      'Add 5.5 lb to squat, 132.3-176.4 lb range, 220.5lb top set',
+    );
+  });
+
+  test('leaves numbers without kg, other words and metric text alone', () => {
+    expect(showKgText('3 sets of 8, week 12, kgs, 5 kgf', 'imperial')).toBe('3 sets of 8, week 12, kgs, 5 kgf');
+    expect(showKgText('Add 2.5 kg', 'metric')).toBe('Add 2.5 kg');
   });
 });

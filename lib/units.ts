@@ -42,6 +42,19 @@ export const storeLoad = (load: string, u: Units): string =>
 export const showSet = (set: string, u: Units): string =>
   u === 'metric' ? set : set.replace(/^([^×]*)/, l => showLoad(l, u));
 
+const KG_TEXT = /(?<![\w.])(\d+(?:\.\d+)?)(?:(\s?[-–]\s?)(\d+(?:\.\d+)?))?(\s?)kg\b/gi;
+/**
+ * Coach text written in kg ("add 2.5 kg", "60-80 kg") for the screen: each number directly followed by "kg" (a single
+ * number or a range) becomes lb when imperial. Numbers without "kg" are left alone. The stored text stays kg.
+ */
+export const showKgText = (text: string, u: Units): string =>
+  u === 'metric'
+    ? text
+    : text.replace(KG_TEXT, (_m, a: string, sep: string | undefined, b: string | undefined, gap: string) => {
+        const lb = (n: string) => trim(Number(n) / KG_PER_LB, 1);
+        return `${lb(a)}${b === undefined ? '' : `${sep}${lb(b)}`}${gap}lb`;
+      });
+
 /** Height for people: "180 cm", or 5'11" when imperial (never inches alone). */
 export function formatHeight(cm: number, u: Units): string {
   if (u === 'metric') return `${fromCm(cm, u)} cm`;

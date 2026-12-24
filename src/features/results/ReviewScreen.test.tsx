@@ -55,6 +55,17 @@ describe('ReviewScreen', () => {
     expect(await screen.findByText(/e1RM 80\.0 kg/)).toBeTruthy();
   });
 
+  it('shows the stats report in pounds when the units are imperial', async () => {
+    useSettingsStore.setState({ units: 'imperial' });
+    try {
+      renderReview('2026-W50');
+      fireEvent.click(await screen.findByRole('button', { name: 'Full stats report' }));
+      expect(await screen.findByText(/e1RM 176\.4 lb/)).toBeTruthy();
+    } finally {
+      useSettingsStore.setState({ units: 'metric' });
+    }
+  });
+
   it('shows loading rows first', () => {
     renderReview('2026-W50');
     expect(screen.getByLabelText('Loading the review')).toBeTruthy();
