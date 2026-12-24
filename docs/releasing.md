@@ -159,7 +159,7 @@ updater tarball `TallyLift-<version>-universal.app.tar.gz` plus its `.sig` (sign
 it adds them to the release the Android job made (so it starts only after that job succeeds). A dry run builds it on its
 own and uploads it as the artifact `TallyLift-<version>-mac-dry-run`, kept 1 day, and publishes nothing.
 
-> **Status: written but never run.** Expect to fix small things on the first dry run. The job needs no Apple secrets; it
+> **Status: written but never run** (the updater signing and the AppImage and Windows update path included, [#718](https://github.com/Mardzy/tallylift/issues/718)). Expect to fix small things on the first dry run. The job needs no Apple secrets; it
 > stops at once when `TAURI_SIGNING_PRIVATE_KEY` is missing.
 
 **What users see.** An ad-hoc signature lets the app run on Apple silicon, but macOS Gatekeeper still blocks a downloaded
@@ -217,11 +217,26 @@ checksum once a release has one, and, once it has a postflight step, strip the q
 ## Mac updates
 
 The Mac app updates itself with Tauri's updater ([#518](https://github.com/Mardzy/tallylift/issues/518)). Android keeps
-updating through Obtainium; the updater plugin is compiled in for macOS only (`src-tauri/Cargo.toml`, `lib.rs`) and its
-config lives in `src-tauri/tauri.macos.conf.json`, which Tauri merges on a Mac build only, so Android and web builds
-never see it.
+updating through Obtainium; the updater plugin is compiled in for the three desktop systems only (`src-tauri/Cargo.toml`, `lib.rs`)
+and its config lives in `src-tauri/tauri.macos.conf.json`, `tauri.windows.conf.json` and `tauri.linux.conf.json`, which Tauri merges
+on a build for that system only, so Android and web builds never see it. All three hold the same public key (`test/updater-manifest.test.ts`
+and `scripts/updater-manifest.ts` fail when they differ) and the same endpoint, and one `latest.json` serves them all.
 
-**How it works.** On **About > Check for updates**, when a newer release exists the Mac app shows **Install and restart**
+**Windows and Linux ([#718](https://github.com/Mardzy/tallylift/issues/718)).** The same key signs the update files:
+
+| System | `latest.json` key | Update file (with a `.sig` beside it) | How it installs |
+|---|---|---|---|
+| macOS | `darwin-aarch64`, `darwin-x86_64` | `TallyLift-<version>-universal.app.tar.gz` | replaces the app, restarts |
+| Windows | `windows-x86_64` | `TallyLift-<version>-x64-setup.exe` | runs the installer in **passive** mode (a progress bar, no questions; per-user, so no administrator prompt), restarts |
+| Linux AppImage | `linux-x86_64` | `TallyLift-<version>-x86_64.AppImage` | swaps the AppImage file in place, restarts |
+| Linux `.deb` / `.rpm` | none | none | cannot self-update: the app (found by the `APPIMAGE` variable the AppImage runtime sets, `can_self_update` in `lib.rs`) shows **Open release page** instead |
+
+The `windows` and `linux` jobs now run in the `release` environment (they need the signing key) and fail, as the Mac job does, when
+the build writes no `.sig`. They stay `continue-on-error`: if one fails, `updater-manifest.yml` publishes `latest.json` without that platform
+(a warning names it) and the other platforms still update. It stops only when no platform has a signature. A `-beta.N` tag makes no
+manifest on any system (stable only, as on the Mac).
+
+**How it works.** On **About > Check for updates**, when a newer release exists the desktop app shows **Install and restart**
 instead of the release link. The updater (Rust, not the webview, so the CSP is unchanged) reads `latest.json`, downloads
 the `.app.tar.gz`, verifies its signature against the public key in `tauri.macos.conf.json`, installs it and restarts.
 It checks only when you tap; it never runs in the background. An update that fails verification is not installed.
@@ -263,7 +278,7 @@ install. The Mac app itself is only ad-hoc signed ([#515](https://github.com/Mar
 **How to verify.** Install release N on a Mac, tag N+1, wait for both workflows, open About and tap **Check for
 updates**, then **Install and restart**. The app restarts on N+1 with the data folder untouched. Also check that the
 `updater` release shows `latest.json` with `darwin-aarch64` and `darwin-x86_64` entries whose `url` ends in
-`TallyLift-<version>-universal.app.tar.gz`.
+`TallyLift-<version>-universal.app.tar.gz`, plus `windows-x86_64` (`-x64-setup.exe`) and `linux-x86_64` (`-x86_64.AppImage`) when those jobs succeeded. On Windows and on a Linux AppImage, install release N, tag N+1 and do the same: Windows shows a passive installer and restarts, the AppImage restarts on N+1. A `.deb` install shows **Open release page**.
 
 ## The Windows installer
 
@@ -291,7 +306,7 @@ The `linux` job (runner `ubuntu-22.04`, the oldest GitHub offers, so the AppImag
 Install: `chmod +x TallyLift-<version>-x86_64.AppImage && ./TallyLift-<version>-x86_64.AppImage`, `sudo apt install ./TallyLift-<version>-amd64.deb`, or
 `sudo dnf install ./TallyLift-<version>-x86_64.rpm`. The system needs WebKitGTK 4.1 (the packages declare it; the AppImage needs it on the host).
 
-> **Status: written but never run.** Expect to fix small things on the first dry run (file names, rpm version with a `-beta.N` suffix).
+> **Status: written but never run** (the updater signing and the AppImage and Windows update path included, [#718](https://github.com/Mardzy/tallylift/issues/718)). Expect to fix small things on the first dry run (file names, rpm version with a `-beta.N` suffix).
 
 Neither desktop build has a secret store yet (the keyring is compiled for Android and macOS only), so the AI coach key and the GitHub token
 cannot be saved on Windows or Linux until that is added.

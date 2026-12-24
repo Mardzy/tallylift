@@ -96,10 +96,12 @@ Update available row goes away; Check for updates in About still works, and a ne
 
 ## Update inside the app
 
-On a Mac, **More > About > Check for updates** shows **Install and restart** when a newer release exists. It downloads the
+On a Mac, on Windows and in the Linux AppImage, **More > About > Check for updates** shows **Install and restart** when a newer release exists. It downloads the
 update from this project's GitHub releases (github.com and GitHub's own file servers), checks its signature against the
 key built into TallyLift, installs it and restarts the app. It only downloads when you tap it. No training data, keys or tokens are
-sent. The rest of this section is about Android.
+sent. On Windows the installer runs in passive mode (a progress bar, no questions), then the app restarts. A Linux `.deb` or `.rpm`
+install cannot replace itself: the same screen shows **Open release page**, and you update with `sudo apt install ./TallyLift-<version>-amd64.deb` (or `sudo dnf install`
+for the rpm). The rest of this section is about Android.
 
 On Android, **More > About > Check for updates** finds a newer release, and **Update now** installs it without leaving
 the app.

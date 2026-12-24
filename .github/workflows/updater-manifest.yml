@@ -1,7 +1,8 @@
 name: updater manifest
-# After a v*.*.* release workflow succeeds, publishes latest.json for the Mac updater (docs/releasing.md, "Mac updates").
+# After a v*.*.* release workflow succeeds, publishes latest.json for the desktop updater: Mac, Windows and Linux AppImage (docs/releasing.md, "Mac updates").
 # It lives on a rolling pre-release tagged `updater`: a fixed URL that never becomes the newest stable release.
-# It holds no secrets: the update bundle was signed by the release workflow's Mac job.
+# It holds no secrets: the update bundles were signed by the release workflow's Mac, Windows and Linux jobs. A platform whose
+# job failed (they are continue-on-error) has no .sig on the release and is left out; the others still publish.
 on:
   workflow_run:
     workflows: [release]
@@ -37,15 +38,19 @@ jobs:
       # The default branch's copy of the script runs, not the tag's: this job holds a write token.
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
-      - name: Fetch the signature of the Mac bundle
+      - name: Fetch the signatures of the update bundles
         run: |
           mkdir -p dl
-          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir dl --pattern "TallyLift-$VERSION-universal.app.tar.gz.sig" || {
-            echo "::error title=No Mac update bundle::The release has no TallyLift-$VERSION-universal.app.tar.gz.sig. The Mac job must attach the .app.tar.gz and its .sig (docs/releasing.md)."
-            exit 1
-          }
+          # Each .sig is optional here; scripts/updater-manifest.ts refuses to publish when none exists.
+          for sig in "TallyLift-$VERSION-universal.app.tar.gz.sig" "TallyLift-$VERSION-x64-setup.exe.sig" "TallyLift-$VERSION-x86_64.AppImage.sig"; do
+            gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir dl --pattern "$sig" || echo "::warning title=No $sig::The release has no $sig, so that platform gets no update (docs/releasing.md)."
+          done
       - name: Write latest.json
-        run: node scripts/updater-manifest.ts "$VERSION" "dl/TallyLift-$VERSION-universal.app.tar.gz.sig" latest.json
+        run: |
+          node scripts/updater-manifest.ts "$VERSION" latest.json \
+            "mac=dl/TallyLift-$VERSION-universal.app.tar.gz.sig" \
+            "windows=dl/TallyLift-$VERSION-x64-setup.exe.sig" \
+            "linux=dl/TallyLift-$VERSION-x86_64.AppImage.sig"
       - name: Never move the manifest backwards
         run: |
           if gh release download updater --repo "$GITHUB_REPOSITORY" --dir cur --pattern latest.json 2>/dev/null; then
@@ -60,7 +65,7 @@ jobs:
         if: env.SKIP != 'true'
         run: |
           if ! gh release view updater --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release create updater --repo "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" --title "Updater manifest" --notes "Rolling release that holds latest.json for the Mac updater. Not an app version: do not install from here." \
+            gh release create updater --repo "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" --title "Updater manifest" --notes "Rolling release that holds latest.json for the desktop updater. Not an app version: do not install from here." \
               || gh release view updater --repo "$GITHUB_REPOSITORY" >/dev/null
           fi
           gh release upload updater latest.json --repo "$GITHUB_REPOSITORY" --clobber
