@@ -5,12 +5,14 @@ import { AppChat } from './AppChat';
 import { AppToaster } from './AppToaster';
 import { createQueryClient } from './queryClient';
 import { StoreProvider } from './StoreProvider';
+import { useTextFieldZoomStyles } from '../ui/useTextFieldZoomStyles.styles';
 import { useSystemBars } from './useSystemBars';
 
 /** What every screen stands on: TanStack Query, the data folder and its store, and the toasts. */
 export function AppProviders({ children }: { children: React.ReactNode }) {
   const [client] = React.useState(createQueryClient);
   useSystemBars();
+  useTextFieldZoomStyles();
   // The AI coach's key comes from the secret store, and an older build's copy in localStorage moves there (#316).
   React.useEffect(() => void loadCoachKey(), []);
   return (
