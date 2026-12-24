@@ -50,6 +50,24 @@ describe('useShellState', () => {
     expect(shellAt('#/splits/Pull%20A').result.current.tab).toBe('more');
   });
 
+  it('keeps Train highlighted on an exercise opened from Train below 1024 px, but only Exercises from 1024 px', () => {
+    const bar = shellAt('#/today', 360);
+    act(() => {
+      location.hash = '#/exercises/bench';
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    expect(bar.result.current.currentMore).toEqual(['exercises']);
+    expect(bar.result.current.tab).toBe('today');
+    cleanup();
+    const sidebar = shellAt('#/today', 1280);
+    act(() => {
+      location.hash = '#/exercises/bench';
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    expect(sidebar.result.current.tab).toBe('more');
+    expect(sidebar.result.current.currentMore).toEqual(['exercises']);
+  });
+
   it('knows the More item a screen belongs to', () => {
     expect(shellAt('#/profile/quick-add').result.current.currentMore).toEqual(['quickAdd']);
     expect(shellAt('#/splits/Pull%20A/edit').result.current.currentMore).toEqual(['splits']);
