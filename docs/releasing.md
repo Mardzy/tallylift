@@ -141,10 +141,13 @@ own and uploads it as the artifact `TallyLift-<version>-mac-dry-run`, kept 1 day
 > stops at once when `TAURI_SIGNING_PRIVATE_KEY` is missing.
 
 **What users see.** An ad-hoc signature lets the app run on Apple silicon, but macOS Gatekeeper still blocks a downloaded
-dmg or app ("cannot be opened because the developer cannot be verified"). Users open it once with right-click > **Open**
-(then **Open** again), or allow it in System Settings > Privacy & Security, or clear the flag in a terminal:
+dmg or app ("cannot be opened because the developer cannot be verified"). On macOS 15 (Sequoia) and later, right-click > **Open**
+no longer gets past the block, so users open the app once, let it be blocked, then go to System Settings > Privacy &
+Security and choose **Open Anyway**; or they clear the flag in a terminal:
 `xattr -dr com.apple.quarantine /Applications/TallyLift.app`. [install.md](install.md#install-on-a-mac-with-homebrew) says the same.
-Copies installed through the in-app updater are not quarantined, so updates need none of this.
+Copies installed through the in-app updater are not quarantined, so updates need none of this. An ad-hoc signature is
+different on every build, so macOS may ask once for Keychain access (the app keeps the GitHub token and Anthropic key
+there) after each update. Check that on the first dry run.
 
 ### Secrets (environment `release`)
 
@@ -187,7 +190,7 @@ first run shows a crash or a blocked feature, add `src-tauri/entitlements.plist`
 in-app updater (#518) reads the tarball and `.sig`; the job signs them with the updater key (#516) and, on a tag run,
 refuses to go on while `src-tauri/tauri.macos.conf.json` still holds the placeholder public key
 `REPLACE_WITH_UPDATER_PUBLIC_KEY`. A dry run does not check that. A Homebrew cask ([#519](https://github.com/Mardzy/tallylift/issues/519)) can point at the release dmg and its
-checksum once a release has one, and strip the quarantine flag after install (see [install.md](install.md#install-on-a-mac-with-homebrew)).
+checksum once a release has one, and, once it has a postflight step, strip the quarantine flag after install (see [install.md](install.md#install-on-a-mac-with-homebrew)).
 
 ## Mac updates
 

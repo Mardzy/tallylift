@@ -173,7 +173,7 @@ brew install --cask mardzy/tallylift/tallylift
 ```
 
 The long name tells Homebrew which tap to use, so you don't need `brew tap` first. Then open TallyLift from
-Applications or Spotlight. TallyLift needs macOS 11 (Big Sur) or newer. The Mac build is only ad-hoc signed, not notarized (it needs Apple's paid developer program, which TallyLift does not use, [#515](https://github.com/Mardzy/tallylift/issues/515)), so macOS Gatekeeper would normally block it. The cask removes the quarantine flag after it installs, so `brew install` opens without a warning. If you download the dmg yourself, see [Install a Mac dmg by hand](#install-a-mac-dmg-by-hand).
+Applications or Spotlight. TallyLift needs macOS 11 (Big Sur) or newer. The Mac build is only ad-hoc signed, not notarized (it needs Apple's paid developer program, which TallyLift does not use, [#515](https://github.com/Mardzy/tallylift/issues/515)), so macOS Gatekeeper would normally block it. Once the cask has a post-install step that removes the quarantine flag ([#519](https://github.com/Mardzy/tallylift/issues/519)), `brew install` will open without a warning; until it does, use the steps below. If you download the dmg yourself, see [Install a Mac dmg by hand](#install-a-mac-dmg-by-hand).
 
 The shorter `brew install tallylift` only works once TallyLift is in Homebrew's official cask list
 ([#522](https://github.com/Mardzy/tallylift/issues/522)). That is a separate request to the Homebrew project, and it
@@ -183,9 +183,11 @@ may not be accepted. Use the long form until this page says otherwise.
 
 Download `TallyLift-<version>-universal.dmg` from the Releases page, open it, and drag TallyLift to Applications. The first
 time, macOS says it "cannot be opened because the developer cannot be verified" because the app is not notarized. Either
-right-click TallyLift in Applications, choose **Open**, then **Open** again; or allow it in System Settings > Privacy &
-Security; or run `xattr -dr com.apple.quarantine /Applications/TallyLift.app` in Terminal. You only do this once: the in-app
-updater's downloads are not blocked.
+open System Settings > Privacy & Security, scroll to the message about TallyLift and choose **Open Anyway**; or run
+`xattr -dr com.apple.quarantine /Applications/TallyLift.app` in Terminal. (On macOS 15 and later, right-click > **Open**
+no longer works; on older versions it does.) You only do this once: the in-app updater's downloads are not blocked. After
+an update macOS may ask once for access to the Keychain, where the app keeps your GitHub token and Anthropic key; that is
+expected, because the ad-hoc signature changes with each build.
 
 ### Update
 
