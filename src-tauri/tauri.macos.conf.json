@@ -5,7 +5,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "REPLACE_WITH_UPDATER_PUBLIC_KEY",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDU0QzZGRDQ4NDc4MkIxRjgKUldUNHNZSkhTUDNHVk5McVF4MGo4R0p4bmRkN05RNU03WkErQWNEd3N3cWRnYWpPS1pwQi82RlMK",
       "endpoints": ["https://github.com/Mardzy/tallylift/releases/download/updater/latest.json"]
     }
   }
