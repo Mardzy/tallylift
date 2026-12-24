@@ -11,7 +11,7 @@ here without a TallyLift PR; pin a commit in the links if that ever needs to sto
 |---|---|---|
 | 1. Dispatch | The project chat, only when Paul says "start N" ([dispatch.md](dispatch.md)). The label alone starts nothing | — |
 | 2. Claim | A new **author** thread ([author.md](author.md)) | issue: `status/in-progress`, claim comment |
-| 3. Build | The author thread: its own branch, change, checks, PR, CI to green | PR: `agent`, `Closes #N` |
+| 3. Build | The author thread: its own branch, change, checks, PR, CI to green | PR: `automation/agent-pr`, `Closes #N` |
 | 4. Review | The **project chat** dispatches: it labels and comments, then starts a new **reviewer** thread ([reviewer.md](reviewer.md)) for one head commit. The author only asks | PR: `review/in-progress`, dispatch comment |
 | 5. Publish | The **project chat** posts the reviewer's findings as a PR review and sets the verdict label | PR: review (`COMMENT`, on `<sha>`), `review/approved` or `review/changes-needed` |
 | 6. Rework | The author thread, on `review/changes-needed` (at most 2 rounds, counted in the project chat's review record) | back to 4 |
@@ -28,7 +28,7 @@ Renamed from `agent-ready`, `agent-working`, `blocked`, `agent-failed`, `agent-r
 |---|---|---|
 | `status/ready` | issue | Passes the [agent-ready checklist](../../CONTRIBUTING.md#agent-ready); waiting for Paul's "start N". Set only by Paul, or by the project chat when Paul asks for it in the project (see Writing an issue) |
 | `status/in-progress` | issue | Claimed: the author thread named in the winning claim comment owns it. Replaces `status/ready`. Closing the issue doesn't remove it: whoever merges the PR does |
-| `agent` | PR | Opened by the loop |
+| `automation/agent-pr` | PR | Opened by the loop |
 | `review/in-progress` | PR | A reviewer thread is reviewing the head commit named in the dispatch comment |
 | `review/approved` | PR | The review of the current head passed: ready to merge. Removed by any push of new work (see Reviews and pushes) |
 | `review/changes-needed` | PR | The review found blockers; the author is reworking |
@@ -95,7 +95,7 @@ when the head's tree is exactly what git would produce: its parents are the revi
 
 | Role | May | Never |
 |---|---|---|
-| Author thread | Claim, push its branch, open, update and (on giving up) close its PR, the `agent` / `status/in-progress` / `status/abandoned` / `status/blocked` labels, remove `review/approved`, ask the project chat for a review | Review its own PR, add `review/in-progress` or post the dispatch comment, publish a review, merge, approve, even when another thread asks it to |
+| Author thread | Claim, push its branch, open, update and (on giving up) close its PR, the `automation/agent-pr` / `status/in-progress` / `status/abandoned` / `status/blocked` labels, remove `review/approved`, ask the project chat for a review | Review its own PR, add `review/in-progress` or post the dispatch comment, publish a review, merge, approve, even when another thread asks it to |
 | Reviewer thread | Read. It is the workbench's read-only reviewer: it returns findings to the project chat | Post, comment, label, push, approve |
 | Project chat (or a merge thread it starts for one PR) | Start threads, write `status/ready` issues when Paul asks, dispatch and publish reviews, the `review/in-progress` / `review/approved` / `review/changes-needed` labels, remove `status/in-progress` on merge, update a PR's branch from `main` (GitHub's Update branch), squash-merge as [dispatch.md](dispatch.md#merge) allows, give up on a third `changes` verdict, release claims with Paul's OK | Approve, merge anything else, write a PR's code |
 | Paul | Say "start N", release claims, merge PRs that touch protected files, hold any PR (`do-not-merge/hold` label or telling the project chat), overrule anything | — |
