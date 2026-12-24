@@ -7,7 +7,13 @@
 //
 // Same layout as the coach plugin's data folder, so a folder works in both. The store only talks
 // to `DataFs`, so a cloud folder or GitHub store can be added later without touching the app.
-import { addActivityToLog, planOverCardio, removeActivityFromLog, type ActivityInput } from '../cardio.ts';
+import {
+  addActivityToLog,
+  planOverCardio,
+  removeActivityFromLog,
+  type Activity,
+  type ActivityInput,
+} from '../cardio.ts';
 import {
   addSetToLog,
   hasCardioOrNotes,
@@ -62,13 +68,19 @@ export interface WritableStore extends TrainingStore {
   /** Add an activity to a day's `## Cardio`, creating the section or the day. Returns the new file text. */
   appendActivity(athlete: string, date: string, activity: ActivityInput | string): Promise<string>;
   /**
-   * Delete the Nth activity of a day. Returns the new file text ("" when the day was left with nothing and its
+   * Delete the Nth activity of a day. Pass `expected` (the activity as the page showed it) whenever the page knows it: when the
+   * Nth is a different one the file changed meanwhile, nothing is written and `StaleActivityError` is thrown. Returns the new file text ("" when the day was left with nothing and its
    * file was removed) and the line removed, so the delete can be undone by passing that line back to `appendActivity`, which keeps zone, distance and time.
    */
-  removeActivity(athlete: string, date: string, index: number): Promise<{ text: string; removed: string }>;
+  removeActivity(
+    athlete: string,
+    date: string,
+    index: number,
+    expected?: Activity,
+  ): Promise<{ text: string; removed: string }>;
   /** Create a planned day's log unless that day already has one. Returns whether it was created. */
   createDay(athlete: string, date: string, text: string): Promise<boolean>;
-  /** Plan a session on a date: writes the day (`status: planned`, `## Plan`) unless that date already has a day. Returns whether it was written. */
+  /** Plan a session on a date: writes the day (`status: planned`, `## Plan`) unless that date already has a day. A day with only activities takes the plan and keeps them. Returns whether it was written. */
   planSession(athlete: string, date: string, text: string): Promise<boolean>;
   /**
    * Move a planned day to another date. Refused (nothing written) when `from` has no plan, has sets, cardio or notes (they belong to that date), or `to` has a day.
@@ -261,7 +273,13 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
       if (!DATE.test(date)) throw new Error(`bad date "${date}"`);
       const path = `${logDir(athlete)}/${date}.md`;
       return serial(path, async () => {
-        if (await fs.exists(path)) return false;
+        if (await fs.exists(path)) {
+          // A day with only activities takes the plan, keeping them (as Train's planNext does).
+          const over = planOverCardio(await fs.readText(path), text);
+          if (over === null) return false;
+          await write(path, over);
+          return true;
+        }
         await fs.mkdirp(logDir(athlete));
         await write(path, text);
         return true;
@@ -443,11 +461,11 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
       });
     },
 
-    async removeActivity(athlete, date, index) {
+    async removeActivity(athlete, date, index, expected) {
       if (!DATE.test(date)) throw new Error(`bad date "${date}"`);
       const path = `${logDir(athlete)}/${date}.md`;
       return serial(path, async () => {
-        const { text, removed } = removeActivityFromLog(await fs.readText(path), index);
+        const { text, removed } = removeActivityFromLog(await fs.readText(path), index, expected);
         if (isEmptyDay(text)) {
           await fs.remove(path);
           seen.delete(path);

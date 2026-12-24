@@ -126,7 +126,7 @@ export const SHOTS: Shot[] = [
       await page.getByRole('textbox', { name: 'Minutes' }).fill('60');
       await page.getByRole('button', { name: 'Save' }).click();
       await expect(page).toHaveURL(/#\/today$/);
-      await expect(page.getByText('Hockey added')).toHaveCount(0, { timeout: 15000 }); // the toast stays about 7 s
+      await page.reload(); // the saved folder is read again, and the "added" toast (7 s on screen) is gone
       await goto(page, 'activity');
       await expect(page.getByRole('button', { name: 'Hockey, 60 minutes last time' })).toBeVisible();
     },
@@ -143,7 +143,7 @@ export const SHOTS: Shot[] = [
       await page.getByRole('textbox', { name: 'Notes (optional)' }).fill('hard class');
       await page.getByRole('button', { name: 'Save' }).click();
       await expect(page).toHaveURL(/#\/today$/);
-      await expect(page.getByText('Spin added')).toHaveCount(0, { timeout: 15000 }); // the toast stays about 7 s
+      await page.reload(); // the saved folder is read again, and the "added" toast (7 s on screen) is gone
       const today = await page.evaluate(() => {
         const d = new Date();
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -186,6 +186,23 @@ export const SHOTS: Shot[] = [
       await page.getByRole('button', { name: 'More actions' }).click();
       await page.getByRole('menuitem', { name: 'Upcoming plans' }).click();
       await expect(page.getByRole('dialog', { name: 'Upcoming plans' })).toBeVisible();
+    },
+  },
+  {
+    name: 'train-upcoming-change-day',
+    tag: '@train',
+    open: async page => {
+      await goto(page, 'today');
+      await page.getByRole('button', { name: 'More actions' }).click();
+      await page.getByRole('menuitem', { name: 'Plan a session' }).click();
+      const plan = page.getByRole('dialog', { name: 'Plan a session' });
+      await plan.getByLabel('Day').fill(new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10));
+      await plan.getByRole('button', { name: 'Plan it' }).click();
+      await expect(plan).toBeHidden();
+      await page.getByRole('button', { name: 'More actions' }).click();
+      await page.getByRole('menuitem', { name: 'Upcoming plans' }).click();
+      await page.getByRole('button', { name: /^Change day of/ }).click();
+      await expect(page.getByRole('dialog', { name: 'Change day' })).toBeVisible();
     },
   },
   {

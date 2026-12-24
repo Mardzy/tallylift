@@ -8,6 +8,7 @@ import {
   showsCoachButton,
   sidebarDestinations,
   tabFor,
+  currentTab,
 } from './navModel';
 
 const SIDEBAR = [
@@ -104,5 +105,16 @@ describe('tabFor', () => {
   });
   it('leaves other screens on their own tab', () => {
     expect(tabFor({ path: 'exercises', tab: 'more' }, 'today')).toBe('more');
+  });
+});
+
+describe('currentTab', () => {
+  const detail = { path: 'exercises/:id', tab: 'more' } as const;
+  it("marks only the screen's own tab in the sidebar, even when opened from Train", () => {
+    expect(currentTab(detail, 'today', 'sidebar')).toBe('more');
+  });
+  it('keeps the tab from tabFor on the bar and the rail', () => {
+    expect(currentTab(detail, 'today', 'bar')).toBe('today');
+    expect(currentTab(detail, 'today', 'rail')).toBe('today');
   });
 });

@@ -1,5 +1,5 @@
 import { makeResetStyles, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
-import { bottomBarHeight, phoneLandscape } from '../../ui/tokens';
+import { bottomBarSpace, phoneLandscape } from '../../ui/tokens';
 
 export const exerciseClassNames = { root: 'tl-Exercise' };
 
@@ -35,7 +35,7 @@ const useStyles = makeStyles({
   collapsed: { padding: tokens.spacingHorizontalNone },
   current: {
     // Scrolled into view when opened (useRevealOpened): stop above the tab bar, not under it.
-    scrollMarginBottom: `calc(${bottomBarHeight} + env(safe-area-inset-bottom) + ${tokens.spacingVerticalL})`,
+    scrollMarginBottom: `calc(${bottomBarSpace} + ${tokens.spacingVerticalL})`,
     borderTopColor: tokens.colorBrandStroke1,
     borderRightColor: tokens.colorBrandStroke1,
     borderBottomColor: tokens.colorBrandStroke1,

@@ -40,6 +40,7 @@ import { chip, more, openEx, heading, setRow, sheet, appHooks } from './helpers'
 //  T30 Add activity: name, minutes, calories and notes are saved under the day's Cardio; a bad entry is refused
 //  T31 A name used before is one tap in Add activity: it fills minutes and calories from the last time
 //  T32 A day's activities are listed on its Results page; a cardio-only day opens with activities only
+//  T33 An activity can be deleted from its day, with Undo bringing it back
 appHooks();
 
 /** The `## Actual` section of the sample session's day (2026-12-11), as written to the browser demo's files. */
@@ -309,6 +310,25 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     await expect(region).toBeVisible();
     await expect(region.getByRole('listitem')).toHaveText(/Spin\s*45 min · 520 kcal\s*hard class/);
     await expect(page.getByText('No workout logged')).toHaveCount(0);
+  });
+
+  test('T33 Results: deleting an activity removes it, and Undo brings it back', async ({ page }) => {
+    await page.goto('/#/activity');
+    await page.getByRole('textbox', { name: 'Activity' }).fill('Spin');
+    await page.getByRole('textbox', { name: 'Minutes' }).fill('45');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page).toHaveURL(/#\/today$/);
+    const today = await page.evaluate(() => {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    });
+    await page.goto(`/#/history/${today}`);
+    const del = page.getByRole('button', { name: 'Delete Spin' });
+    expect((await del.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    await del.click();
+    await expect(page.getByRole('heading', { name: 'No workout logged' })).toBeVisible();
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(page.getByRole('region', { name: 'Activities' })).toContainText('Spin');
   });
 
   test("T20 a double tap on Quick add's Save logs one set", async ({ page }) => {
@@ -624,6 +644,30 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     const upcoming = sheet(page, 'Upcoming plans');
     await expect(upcoming.getByRole('listitem')).toHaveCount(1);
     await expect(upcoming.getByRole('listitem')).toContainText('Push A');
+  });
+
+  test('T30c Upcoming plans: Change day moves the plan to another day (#576)', async ({ page }) => {
+    const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await page.getByRole('menuitem', { name: 'Plan a session' }).click();
+    const plan = sheet(page, 'Plan a session');
+    await plan.getByLabel('Day').fill(day(5));
+    await plan.getByRole('radio', { name: 'Push A' }).check();
+    await plan.getByRole('button', { name: 'Plan it' }).click();
+    await expect(plan).toBeHidden();
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await page.getByRole('menuitem', { name: 'Upcoming plans' }).click();
+    await page.getByRole('button', { name: /^Change day of Push A/ }).click();
+    const change = sheet(page, 'Change day');
+    await change.getByRole('button', { name: 'Move it' }).click();
+    await expect(change.getByText('Pick a day')).toBeVisible();
+    await change.getByLabel('New day').fill(day(8));
+    await change.getByRole('button', { name: 'Move it' }).click();
+    await expect(change).toBeHidden();
+    const files = await page.evaluate(() => JSON.parse(localStorage.getItem('tallylift.demoFiles') ?? '{}'));
+    const has = (d: string) => Object.keys(files).some(k => k.endsWith(`/log/${d}.md`));
+    expect(has(day(8))).toBe(true);
+    expect(has(day(5))).toBe(false);
   });
 
   test('an open sheet covers the fixed rail at 820 px: the rail is not drawn above it (#589)', async ({ page }) => {
