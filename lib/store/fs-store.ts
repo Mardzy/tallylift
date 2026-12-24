@@ -92,6 +92,12 @@ export interface WritableStore extends TrainingStore {
    * otherwise only `## Plan` goes and `status:` becomes `done` (cardio) or `skipped` (notes only). Refused (nothing written) when the day has no plan or has sets.
    */
   removePlan(athlete: string, date: string): Promise<PlanChange>;
+  /**
+   * `removePlan` that also hands back what Undo needs, read and removed under one lock: `restore` is the day's whole
+   * text, exactly as written, when the plan took the whole file with it (write it back with `planSession`); null when
+   * the file stayed (cardio or notes are in it) or the plan was refused, so there is nothing to put back that way.
+   */
+  takePlan(athlete: string, date: string): Promise<{ change: PlanChange; restore: string | null }>;
   /** Put another session on a day, as long as no set has been logged on it. Only `session:` and `## Plan` change; cardio, notes and other front matter are kept. Returns whether it was done. */
   replaceDay(athlete: string, date: string, text: string): Promise<boolean>;
   /** Create or replace an exercise (id = the name used in logs). Writes exercises.app.json and the coach exercises.md row. */
@@ -203,6 +209,22 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
     if (!hasPlan(text)) return { refused: 'no_plan' };
     return parseLog(text).actual.some(x => x.sets.length) ? { refused: 'has_sets' } : { text };
   };
+  const takePlan = async (athlete: string, date: string): Promise<{ change: PlanChange; restore: string | null }> => {
+    if (!DATE.test(date)) throw new Error(`bad date "${date}"`);
+    const path = `${logDir(athlete)}/${date}.md`;
+    return serial(path, async () => {
+      const found = await readPlan(path);
+      if ('refused' in found) return { change: found.refused, restore: null };
+      const next = removePlanFromLog(found.text);
+      if (!isEmptyDay(next)) {
+        await write(path, next);
+        return { change: 'done' as const, restore: null };
+      }
+      await fs.remove(path);
+      seen.delete(path);
+      return { change: 'done' as const, restore: found.text };
+    });
+  };
   /** exercises.md's names and aliases, resolved the same way for reading logs and for editing sets. */
   const readAliases = async () =>
     (await fs.exists('exercises.md')) ? parseAliases(await fs.readText('exercises.md')) : new Map<string, string>();
@@ -311,19 +333,10 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
       );
     },
 
+    takePlan,
+
     async removePlan(athlete, date) {
-      if (!DATE.test(date)) throw new Error(`bad date "${date}"`);
-      const path = `${logDir(athlete)}/${date}.md`;
-      return serial(path, async () => {
-        const found = await readPlan(path);
-        if ('refused' in found) return found.refused;
-        const next = removePlanFromLog(found.text);
-        if (isEmptyDay(next)) {
-          await fs.remove(path);
-          seen.delete(path);
-        } else await write(path, next);
-        return 'done';
-      });
+      return (await takePlan(athlete, date)).change;
     },
 
     async listSplits(athlete) {
