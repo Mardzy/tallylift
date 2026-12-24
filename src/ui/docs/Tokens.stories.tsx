@@ -1,7 +1,9 @@
 import { Body1, Caption1, Subtitle2, Title2, Title3, tokens } from '@fluentui/react-components';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import {
+  barHeightVar,
   bottomBarHeight,
+  bottomBarSpace,
   breakpointLarge,
   breakpointMedium,
   compactActionRowMax,
@@ -117,6 +119,8 @@ const CONSTANT_ROWS: TokenRow[] = [
   { role: 'Button height', value: buttonHeight, name: 'buttonHeight' },
   { role: 'Icon tile', value: iconTileSize, name: 'iconTileSize' },
   { role: 'Bottom bar height', value: bottomBarHeight, name: 'bottomBarHeight' },
+  { role: 'Room above the bottom bar (its measured height)', value: bottomBarSpace, name: 'bottomBarSpace' },
+  { role: 'Variable the bar writes its height to', value: barHeightVar, name: 'barHeightVar' },
   { role: 'Rail width', value: railWidth, name: 'railWidth' },
   { role: 'Sidebar width', value: sidebarWidth, name: 'sidebarWidth' },
   { role: 'Breakpoint, rail', value: breakpointMedium, name: 'breakpointMedium' },

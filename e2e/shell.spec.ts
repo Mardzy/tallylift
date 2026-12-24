@@ -482,6 +482,29 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       }
     });
 
+    test('a taller bottom bar (larger system font) still leaves the end of every screen clear of it and the AI button (#590 #605)', async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 360, height: 640 });
+      await page.addStyleTag({ content: 'nav[aria-label="Main"] { min-height: 96px !important; }' });
+      const nav = page.getByRole('navigation', { name: 'Main' });
+      for (const hash of ['#/today', '#/more', '#/exercises']) {
+        await page.evaluate(h => (location.hash = h), hash);
+        await expect(nav).toBeVisible();
+        await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+        const bar = await box(nav);
+        const ai = await box(page.locator('.tl-FloatingButton'));
+        expect(bar.height, hash).toBeGreaterThanOrEqual(96);
+        expect(ai.y + ai.height, hash).toBeLessThanOrEqual(bar.y);
+        const lastBottom = await page.getByRole('main').evaluate(main => {
+          let last = 0;
+          main.querySelectorAll('*').forEach(e => (last = Math.max(last, e.getBoundingClientRect().bottom)));
+          return last;
+        });
+        expect(lastBottom, hash).toBeLessThanOrEqual(ai.y);
+      }
+    });
+
     test('AI coach has the shell Back to More on a phone and none at 1280 x 800; its About still goes up to it', async ({
       page,
     }) => {
