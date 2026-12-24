@@ -501,7 +501,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
           main.querySelectorAll('*').forEach(e => (last = Math.max(last, e.getBoundingClientRect().bottom)));
           return last;
         });
-        expect(lastBottom, hash).toBeLessThanOrEqual(ai.y);
+        expect(lastBottom, route).toBeLessThanOrEqual(ai.y);
       }
     });
 
