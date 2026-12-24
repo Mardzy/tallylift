@@ -54,6 +54,22 @@ describe('plan_session on a day with only activities', () => {
     expect(changed[TODAY]).toContain('## Notes\nFelt good.');
   });
 
+  it.each(['\n', '\r\n'])('plan then remove gives the day back as it was, line ending %j', async eol => {
+    const original = cardio.replace(/\n/g, eol);
+    const { fs, store: s } = store({ ...sampleFiles(), [TODAY]: original });
+    await s.readLogs('sam');
+    expect(
+      await s.planSession(
+        'sam',
+        '2026-12-12',
+        '---\ndate: 2026-12-12\nsession: Push A\nstatus: planned\n---\n\n## Plan\n- Bench: 3x8\n',
+      ),
+    ).toBe(true);
+    expect(fs.files[TODAY]).toContain('## Plan');
+    expect(await s.removePlan('sam', '2026-12-12')).toBe('done');
+    expect(fs.files[TODAY]).toBe(original);
+  });
+
   it('still refuses a day with sets', async () => {
     const files = { ...sampleFiles(), [TODAY]: `${cardio}\n## Actual\n- Cable Curl: 20x10\n` };
     const r = await runCommand(planSession, { date: '2026-12-12', session: 'Push A' }, SAMPLE_CTX, files);
