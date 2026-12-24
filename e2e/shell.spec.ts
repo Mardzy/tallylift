@@ -328,7 +328,9 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
     }) => {
       await page.setViewportSize({ width: 844, height: 390 });
       await expect(nav(page).getByRole('link')).toHaveText(['Train', 'Results', 'More']);
-      expect(await nav(page).evaluate(el => getComputedStyle(el).position)).toBe('fixed'); // not sticky: it cannot slide
+      // The rail's own layout, retried until the resize has switched layouts: the bottom bar is fixed too, but is not 390 tall.
+      await expect.poll(async () => (await box(nav(page))).height, 'rail height').toBeCloseTo(390, 0);
+      await expect(nav(page)).toHaveCSS('position', 'fixed'); // not sticky: it cannot slide
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
       const rail = await box(nav(page));
       expect(rail.y).toBe(0);
@@ -492,23 +494,34 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       const screens: [string, Locator][] = [
         ['#/today', page.getByRole('heading', { name: 'Rules' })],
         ['#/more', page.getByRole('main').getByRole('link', { name: 'About' })],
-        ['#/exercises', page.getByRole('main').getByRole('heading').first()],
+        ['#/exercises', page.getByRole('main').getByRole('link').last()], // the list's last row, not only the heading
       ];
       for (const [route, ready] of screens) {
         await page.evaluate(h => (location.hash = h), route);
         await expect(ready.first(), route).toBeVisible();
-        await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
         const bar = await box(nav);
         const ai = await box(page.locator('.tl-FloatingButton'));
         expect(bar.height, route).toBeGreaterThanOrEqual(96);
         expect(ai.y + ai.height, route).toBeLessThanOrEqual(bar.y);
-        const lastBottom = await page.getByRole('main').evaluate(main => {
-          let last = 0;
-          main.querySelectorAll('*').forEach(e => (last = Math.max(last, e.getBoundingClientRect().bottom)));
-          return last;
-        });
-        expect(lastBottom, route).toBeGreaterThan(0);
-        expect(lastBottom, route).toBeLessThanOrEqual(ai.y);
+        // Scrolled to the end again on every try, in case the page still grows. A positive number is the overlap in px.
+        // The page height must also be the same on two tries in a row, so a list still rendering is never measured.
+        let before = -1;
+        await expect
+          .poll(async () => {
+            const height = await page.evaluate(() => {
+              window.scrollTo(0, document.body.scrollHeight);
+              return document.body.scrollHeight;
+            });
+            const steady = height === before;
+            before = height;
+            const overlap = await page.getByRole('main').evaluate((main, aiTop) => {
+              let last = 0;
+              main.querySelectorAll('*').forEach(e => (last = Math.max(last, e.getBoundingClientRect().bottom)));
+              return last > 0 ? last - aiTop : Infinity;
+            }, ai.y);
+            return steady ? overlap : Infinity;
+          }, route)
+          .toBeLessThanOrEqual(0);
       }
     });
 
