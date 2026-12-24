@@ -90,7 +90,7 @@ refused for that reason. A past plan that cannot move for that reason is not Tra
 `plannedDates` leaves it out (#599) and Train goes on to the next session; it stays in Results as Not done. Known
 residue: `movePlan` writes the new file before it removes the old one, so a kill between the two leaves the plan on
 both days; the next open then treats both as plans and shifts them like any other, so that session can show twice.
-The coach's own `validate` or the person removes the extra. A missed plan goes onto the next *planned* date, so with a
+The person removes the extra copy. A missed plan goes onto the next *planned* date, so with a
 plan ahead and today free it takes that plan's date, not today.
 
 What was checked and what was not:
