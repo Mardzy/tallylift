@@ -2,7 +2,7 @@ import { act, cleanup, render, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { layers, layersAre } from './layers';
-import { useBackToClose } from './useBackToClose';
+import { followFromOverlay, leaveOverlay, useBackToClose } from './useBackToClose';
 
 function Overlay({ open, onClose }: { open: boolean; onClose: () => void }) {
   useBackToClose(open, onClose);
@@ -231,6 +231,35 @@ describe('useBackToClose', () => {
       await layersAre(0);
     });
 
+    it('leaves no layer behind when it is asked during the undo of another: the move waits and looks again', async () => {
+      location.hash = '#/a';
+      const spy = slowGo();
+      function Both({ dialog }: { dialog: boolean }) {
+        useBackToClose(true, vi.fn(), 1);
+        useBackToClose(dialog, vi.fn());
+        return null;
+      }
+      const { rerender, unmount } = render(<Both dialog />);
+      await layersAre(2);
+      rerender(<Both dialog={false} />);
+      await waitFor(() => expect(spy).toHaveBeenCalledTimes(1));
+      let heldWhenMoving = -1;
+      leaveOverlay(() => {
+        heldWhenMoving = layers();
+        location.hash = '#/b';
+      });
+      expect(location.hash).toBe('#/a');
+      await waitFor(() => expect(location.hash).toBe('#/b'));
+      // The step's layer was given up too before the move, not carried to the new page.
+      expect(heldWhenMoving).toBe(0);
+      await layersAre(0);
+      unmount();
+      await act(async () => history.back());
+      await waitFor(() => expect(location.hash).toBe('#/a'));
+      // Back from the new page is the old page itself, not the step's layer left behind.
+      expect(layers()).toBe(0);
+    });
+
     it('removes the layer of an overlay that closes during the undo of another', async () => {
       const spy = slowGo();
       const { rerender } = render(
@@ -256,5 +285,115 @@ describe('useBackToClose', () => {
       await waitFor(() => expect(spy).toHaveBeenCalledTimes(2));
       await layersAre(0);
     });
+  });
+});
+
+describe('useBackToClose with a layer', () => {
+  it('takes a fresh layer for each value, so Back goes one step at a time', async () => {
+    const onClose = vi.fn();
+    function Steps({ step }: { step: number }) {
+      useBackToClose(step > 0, () => onClose(step), step);
+      return null;
+    }
+    const { rerender } = render(<Steps step={2} />);
+    rerender(<Steps step={3} />);
+    await layersAre(1);
+    await act(async () => history.back());
+    await waitFor(() => expect(onClose).toHaveBeenCalledWith(3));
+    rerender(<Steps step={2} />);
+    await layersAre(1);
+    await act(async () => history.back());
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(2));
+    rerender(<Steps step={0} />);
+    await layersAre(0);
+  });
+});
+
+describe('leaveOverlay', () => {
+  it('runs the move at once when no overlay is open', () => {
+    const go = vi.fn();
+    leaveOverlay(go);
+    expect(go).toHaveBeenCalledOnce();
+  });
+
+  it('gives up the layer before the move, so the page it leads to is one Back from the old one', async () => {
+    location.hash = '#/a';
+    const onClose = vi.fn();
+    const { rerender } = render(<Overlay open onClose={onClose} />);
+    await layersAre(1);
+    rerender(<Overlay open={false} onClose={onClose} />);
+    leaveOverlay(() => void (location.hash = '#/b'));
+    await waitFor(() => expect(location.hash).toBe('#/b'));
+    await layersAre(0);
+    await act(async () => history.back());
+    await waitFor(() => expect(location.hash).toBe('#/a'));
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('keeps a layer held across StrictMode when the layer changes', async () => {
+    const onClose = vi.fn();
+    function Steps({ step }: { step: number }) {
+      useBackToClose(step > 0, () => onClose(step), step);
+      return null;
+    }
+    const { rerender } = render(
+      <React.StrictMode>
+        <Steps step={1} />
+      </React.StrictMode>,
+    );
+    rerender(
+      <React.StrictMode>
+        <Steps step={2} />
+      </React.StrictMode>,
+    );
+    await layersAre(1);
+    await act(async () => history.back());
+    await waitFor(() => expect(onClose).toHaveBeenCalledWith(2));
+  });
+});
+
+describe('leaveOverlay with nested overlays', () => {
+  it('gives up every layer, so Back after the move is one press', async () => {
+    location.hash = '#/a';
+    function Both() {
+      useBackToClose(true, vi.fn(), 2);
+      useBackToClose(true, vi.fn());
+      return null;
+    }
+    const { unmount } = render(<Both />);
+    await layersAre(2);
+    leaveOverlay(() => void (location.hash = '#/b'));
+    await waitFor(() => expect(location.hash).toBe('#/b'));
+    await layersAre(0);
+    unmount();
+    await act(async () => history.back());
+    await waitFor(() => expect(location.hash).toBe('#/a'));
+  });
+});
+
+describe('followFromOverlay', () => {
+  const click = (init: Partial<React.MouseEvent>) =>
+    ({
+      button: 0,
+      metaKey: false,
+      ctrlKey: false,
+      shiftKey: false,
+      altKey: false,
+      preventDefault: vi.fn(),
+      ...init,
+    }) as unknown as React.MouseEvent;
+
+  it('follows a plain click and leaves modified or non-main clicks to the browser', () => {
+    const go = vi.fn();
+    const plain = click({});
+    followFromOverlay(plain, go);
+    expect(plain.preventDefault).toHaveBeenCalledOnce();
+    expect(go).toHaveBeenCalledOnce();
+    for (const init of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { altKey: true }, { button: 1 }]) {
+      const e = click(init);
+      followFromOverlay(e, go);
+      expect(e.preventDefault).not.toHaveBeenCalled();
+    }
+    expect(go).toHaveBeenCalledOnce();
   });
 });

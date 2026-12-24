@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearDraft, loadDraft } from '../../../shared/onboarding';
 import { setSettings } from '../../../shared/settings';
@@ -8,6 +8,7 @@ import type { ExerciseNames } from '../../../../lib/types';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createFsStore } from '../../../../lib/store/fs-store';
 import { memoryFs } from '../../../../lib/store/memory-fs';
+import { layersAre } from '../../../ui/useBackToClose/layers';
 import { Builder } from './Builder';
 
 const library = exercises as ExerciseNames;
@@ -70,6 +71,19 @@ describe('Builder', () => {
     expect(screen.queryByLabelText('Session 4 name')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(screen.getByText('Step 1 of 4')).toBeTruthy();
+  });
+
+  it("Android's Back goes one step back at a time, and leaves the builder only from the first step", async () => {
+    show();
+    choose(/Build my own/);
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByText('Step 3 of 4')).toBeTruthy();
+    await act(async () => history.back());
+    await waitFor(() => expect(screen.getByText('Step 2 of 4')).toBeTruthy());
+    await layersAre(1);
+    await act(async () => history.back());
+    await waitFor(() => expect(screen.getByText('Step 1 of 4')).toBeTruthy());
+    await layersAre(0);
   });
 
   it('Save and exit keeps the draft', () => {

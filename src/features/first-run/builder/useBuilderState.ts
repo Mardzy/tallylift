@@ -2,6 +2,7 @@ import * as React from 'react';
 import { clearDraft, freshDraft, loadDraft, saveDraft, stepNumber, type Draft } from '../../../shared/onboarding';
 import type { WritableStore } from '../../../../lib/store/fs-store';
 import type { ExerciseNames } from '../../../../lib/types';
+import { followFromOverlay, leaveOverlay, useBackToClose } from '../../../ui/useBackToClose';
 import { useSettingsStore } from '../../../shared/settings';
 import { canGoNext, choose, move, renameAt, resizeNames } from './builderSteps';
 import { useEditStepState } from './useEditStepState';
@@ -35,6 +36,8 @@ export function useBuilderState({ store, library, parent = null }: BuilderOption
   const pick = React.useCallback((value: string) => setDraft(d => choose(d, value as NonNullable<Draft['from']>)), []);
   const next = React.useCallback(() => setDraft(d => move(d, 1)), []);
   const back = React.useCallback(() => setDraft(d => move(d, -1)), []);
+  // Android's Back goes one step back, like the Back button, until the first step; there it leaves as usual.
+  useBackToClose(draft.step !== 'start', back, draft.step);
   const setSessionCount = React.useCallback(
     (count: number) => setDraft(d => ({ ...d, customNames: resizeNames(d.customNames, count) })),
     [],
@@ -43,11 +46,13 @@ export function useBuilderState({ store, library, parent = null }: BuilderOption
     (index: number, name: string) => setDraft(d => ({ ...d, customNames: renameAt(d.customNames, index, name) })),
     [],
   );
+  // Save and exit is a link; it goes through the same way out as the rest, so no layer is left behind.
+  const exit = React.useCallback((e: React.MouseEvent) => followFromOverlay(e, () => void (location.hash = HOME)), []);
   const askDiscard = React.useCallback(() => setDiscarding(true), []);
   const cancelDiscard = React.useCallback(() => setDiscarding(false), []);
   const discard = React.useCallback(() => {
     clearDraft();
-    location.hash = HOME;
+    leaveOverlay(() => void (location.hash = HOME));
   }, []);
   return {
     draft,
@@ -58,6 +63,7 @@ export function useBuilderState({ store, library, parent = null }: BuilderOption
     finish,
     discarding,
     home: HOME,
+    exit,
     parent,
     pick,
     next,

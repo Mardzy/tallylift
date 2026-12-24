@@ -1,8 +1,9 @@
 import { FluentProvider, webLightTheme } from '@fluentui/react-components';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { OPEN_COACH_EVENT } from '../../shared/coach';
 import { stubNoAnimation } from '../../ui/noAnimation';
+import { layersAre } from '../../ui/useBackToClose/layers';
 import { TrainProvider } from './TrainContext';
 import { TrainMenu } from './TrainMenu';
 import type { TrainScreenState } from './useTrainScreenState';
@@ -39,6 +40,39 @@ describe('TrainMenu', () => {
     window.removeEventListener(OPEN_COACH_EVENT, listener);
     expect(listener).toHaveBeenCalledOnce();
     expect((listener.mock.calls[0]![0] as CustomEvent).detail.opener).toBe(trigger);
+  });
+
+  it("closes on Android's Back instead of leaving the app", async () => {
+    render(
+      <FluentProvider theme={webLightTheme}>
+        <TrainProvider value={state}>
+          <TrainMenu />
+        </TrainProvider>
+      </FluentProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    await layersAre(1);
+    await act(async () => history.back());
+    await waitFor(() => expect(screen.queryByRole('menuitem', { name: 'AI coach' })).toBeNull());
+    await layersAre(0);
+  });
+
+  it('a row that leads to another screen leaves no layer behind, so Back from there is one press', async () => {
+    location.hash = '#/today';
+    render(
+      <FluentProvider theme={webLightTheme}>
+        <TrainProvider value={state}>
+          <TrainMenu />
+        </TrainProvider>
+      </FluentProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    await layersAre(1);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Overview' }));
+    await waitFor(() => expect(location.hash).toBe('#/today/overview'));
+    await layersAre(0);
+    await act(async () => history.back());
+    await waitFor(() => expect(location.hash).toBe('#/today'));
   });
 
   it('shows Upcoming plans only when something is planned ahead', () => {

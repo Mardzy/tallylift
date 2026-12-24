@@ -23,6 +23,8 @@ let depth = 0;
 let baseHref = '';
 /** Set while a `history.go` of ours is in flight, so its popstate is not taken for a Back. */
 let undoing = false;
+/** Moves waiting for the undo in flight to land: they must not be pushed onto a layer that is about to go. */
+let afterUndo: (() => void)[] = [];
 let undoTimer: ReturnType<typeof setTimeout> | null = null;
 let reconcileTimer: ReturnType<typeof setTimeout> | null = null;
 let listening = false;
@@ -70,6 +72,9 @@ function finishUndo() {
   undoTimer = null;
   pushMissing();
   if (depth > stack.length) scheduleReconcile();
+  const waiting = afterUndo;
+  afterUndo = [];
+  for (const go of waiting) go();
 }
 
 function onPopState() {
@@ -110,6 +115,41 @@ function reconcile() {
   undo(extra);
 }
 
+/**
+ * Makes a move to another page from inside an overlay (a link in a menu, a screen that ends with a save) without
+ * leaving the overlay's layer in history, which would cost one dead Back press on the page it leads to. The layers are
+ * given up, history steps back over them, and then `go` runs. Without a layer to give up, `go` runs at once. Every layer
+ * that is held goes (a dialog over a step holds two), and the overlays that owned them are not told: `go` must move on, or those overlays stay open without
+ * a layer. Moves queued while one is on its way run in order, so the last target wins.
+ */
+export function leaveOverlay(go: () => void) {
+  if (undoing) {
+    // Looked at again once the undo landed: layers may still be held then, or have been pushed since.
+    afterUndo.push(() => leaveOverlay(go));
+    return;
+  }
+  if (depth === 0 || !onOurEntry()) {
+    go();
+    return;
+  }
+  // Every layer goes, not only the top one: a dialog over a step holds two, and the page left must not keep either.
+  const held = depth;
+  stack.length = 0;
+  depth = 0;
+  afterUndo.push(go);
+  undo(held);
+}
+
+/**
+ * For a link inside an overlay: a plain click follows it through `leaveOverlay`. A click with a modifier or a button
+ * other than the main one (new tab, new window) is left to the browser.
+ */
+export function followFromOverlay(e: React.MouseEvent, go: () => void) {
+  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  leaveOverlay(go);
+}
+
 function add(close: () => void): Entry {
   if (depth > 0 && !undoing && !onOurEntry()) abandon();
   const entry = { close };
@@ -135,30 +175,37 @@ function release(entry: Entry) {
  * overlay that is on top. Closing an overlay another way removes a layer again, so overlays that close together or
  * hand over to each other leave nothing behind. A link followed from inside an overlay leaves its layer in history, so
  * Back from the new page returns to the old one first (one extra press, on purpose: see `onPopState`).
+ * A step-by-step screen passes the step as `layer`: the overlay holds one layer at a time, replaced on each step, so Back
+ * goes one step at a time. Use `leaveOverlay` to move to another page from inside an overlay.
  */
-export function useBackToClose(active: boolean, onClose: () => void) {
+export function useBackToClose(active: boolean, onClose: () => void, layer: string | number = 0) {
   const closeRef = React.useRef(onClose);
   React.useLayoutEffect(() => {
     closeRef.current = onClose;
   });
   const entry = React.useRef<Entry | null>(null);
-  const pending = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pending = React.useRef<{ timer: ReturnType<typeof setTimeout>; layer: string | number } | null>(null);
   // A layout effect: the layer is there in the same commit that shows the overlay, so a Back right after it appears works.
   React.useLayoutEffect(() => {
     if (!active) return;
-    if (pending.current !== null) {
+    if (pending.current?.layer === layer) {
       // React's StrictMode runs the effect twice in development: keep the entry it just let go of.
-      clearTimeout(pending.current);
+      clearTimeout(pending.current.timer);
       pending.current = null;
     } else {
       entry.current = add(() => closeRef.current());
     }
     return () => {
-      pending.current = setTimeout(() => {
-        pending.current = null;
-        if (entry.current) release(entry.current);
-        entry.current = null;
-      }, 0);
+      const owned = entry.current;
+      const mine: { timer: ReturnType<typeof setTimeout>; layer: string | number } = {
+        layer,
+        timer: setTimeout(() => {
+          if (pending.current === mine) pending.current = null;
+          if (owned) release(owned);
+          if (entry.current === owned) entry.current = null;
+        }, 0),
+      };
+      pending.current = mine;
     };
-  }, [active]);
+  }, [active, layer]);
 }

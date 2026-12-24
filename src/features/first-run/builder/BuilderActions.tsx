@@ -10,6 +10,7 @@ import { useBuilderStyles } from './useBuilderStyles.styles';
 export function BuilderActions() {
   const step = useBuilderContext(s => s.draft.step);
   const home = useBuilderContext(s => s.home);
+  const exit = useBuilderContext(s => s.exit);
   const canNext = useBuilderContext(s => s.canNext);
   const mirrored = useBuilderContext(s => s.mirrored);
   const askDiscard = useBuilderContext(s => s.askDiscard);
@@ -43,7 +44,7 @@ export function BuilderActions() {
         mirrored={mirrored}
         secondary={<Button onClick={askDiscard}>{strings.discard}</Button>}
         primary={
-          <Button as="a" href={home}>
+          <Button as="a" href={home} onClick={exit}>
             {strings.saveAndExit}
           </Button>
         }
