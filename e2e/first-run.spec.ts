@@ -114,9 +114,9 @@ test.describe('First run and wizard', { tag: '@first-run' }, () => {
       const next = await box(page.getByRole('button', { name: 'Next' }));
       const back = await box(page.getByRole('button', { name: 'Back' }));
       for (const b of [exit, discard, next, back]) expect(b.height).toBeGreaterThanOrEqual(48);
-      expect(discard.y - (exit.y + exit.height)).toBeCloseTo(12, 0); // buttons of one row
-      expect(next.y - (discard.y + discard.height)).toBeCloseTo(20, 0); // before the next action row
-      expect(back.y - (next.y + next.height)).toBeCloseTo(12, 0);
+      expect(back.y - (next.y + next.height)).toBeCloseTo(12, 0); // buttons of one row
+      expect(exit.y - (back.y + back.height)).toBeCloseTo(20, 0); // before the next action row
+      expect(discard.y - (exit.y + exit.height)).toBeCloseTo(12, 0);
     });
 
     test('start empty opens the app with no program', async ({ page }) => {
