@@ -275,10 +275,16 @@ function mergeListings(...listings: Record<string, ListedPackage[]>[]): Record<s
   return merged;
 }
 
+/** A tilde fence longer than any run of tildes in the text, so the text can never close it early. */
+export function fenceFor(text: string): string {
+  const longest = Math.max(0, ...[...text.matchAll(/~+/g)].map(m => m[0].length));
+  return '~'.repeat(Math.max(4, longest + 1));
+}
+
 /** The same notices as one Markdown file for the repository and the release: licence texts verbatim, in fences. */
 export function renderNoticesMarkdown(notices: Notices): string {
-  const fence = '~~~~';
   const groups = notices.notices.map(n => {
+    const fence = fenceFor(n.text);
     const names = n.packages.map(p => `- ${p.name} ${p.version}`).join('\n');
     return `## ${n.licence}\n\n${names}\n\n${fence}text\n${n.text}\n${fence}`;
   });

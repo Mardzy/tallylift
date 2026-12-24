@@ -1,13 +1,12 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import {
   buildNotices,
   FALLBACK_TEXTS,
+  fenceFor,
   FILE,
   licenceText,
   linkedCrates,
@@ -206,5 +205,22 @@ describe('THIRD-PARTY-NOTICES.md', () => {
       withoutFile: [{ name: 'gamma', version: '3.0.0', licence: 'MIT', homepage: 'https://example.com/gamma' }],
     });
     expect(md).toContain('- gamma 3.0.0, MIT: https://example.com/gamma');
+  });
+});
+
+describe('fenceFor', () => {
+  it('is four tildes, or one more than the longest run in the text', () => {
+    expect(fenceFor('plain')).toBe('~~~~');
+    expect(fenceFor('a ~~~ b')).toBe('~~~~');
+    expect(fenceFor('a ~~~~ b ~~~~~~ c')).toBe('~~~~~~~');
+  });
+
+  it('keeps a text that contains a tilde fence inside its own, longer one', () => {
+    const text = 'before\n~~~~\nafter';
+    const md = renderNoticesMarkdown({
+      notices: [{ licence: 'MIT', text, packages: [{ name: 'a', version: '1' }] }],
+      withoutFile: [],
+    });
+    expect(md).toContain(`~~~~~text\n${text}\n~~~~~\n`);
   });
 });

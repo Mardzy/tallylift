@@ -37433,7 +37433,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 - chrono 0.4.46
 
-~~~~text
+~~~~~text
 Rust-chrono is dual-licensed under The MIT License [1] and
 Apache 2.0 License [2]. Copyright (c) 2014--2026, Kang Seonghoon and
 contributors.
@@ -37673,7 +37673,7 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 ~~~~
-~~~~
+~~~~~
 
 ## Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
 
