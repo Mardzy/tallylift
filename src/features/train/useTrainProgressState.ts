@@ -42,7 +42,7 @@ export function useTrainProgressState(date: string | null, rows: SessionRow[]) {
   const kept = chosen && !(restored && isDone(chosen, manual)) ? chosen : undefined;
   const row = kept ?? rows.find(r => !isDone(r, manual)) ?? rows[0];
   // The exercise the list shows expanded. With every exercise finished and nothing opened this visit, none is.
-  const openId = kept?.id ?? rows.find(r => !isDone(r, manual))?.id ?? (restored ? null : rows[0]?.id ?? null);
+  const openId = kept?.id ?? rows.find(r => !isDone(r, manual))?.id ?? (restored ? null : (rows[0]?.id ?? null));
   const next = row ? rows.find(r => r.id !== row.id && !isDone(r, manual)) : undefined;
 
   /** Stay on `id`, without ending an edit: a failed edit must stay an edit so a retry updates the set. */
