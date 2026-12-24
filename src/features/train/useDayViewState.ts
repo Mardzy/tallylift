@@ -66,7 +66,7 @@ export function useDayViewState({ store, day }: DayViewOptions) {
     } catch (e) {
       if (e instanceof StaleActivityError) {
         setActivityError(strings.dayActivityChanged);
-        await refresh(); // the day as it is now
+        await refresh().catch(() => undefined); // the day as it is now
       } else setActivityError(strings.dayActivityNotDeleted(read(e)));
     } finally {
       deleting.current = false;

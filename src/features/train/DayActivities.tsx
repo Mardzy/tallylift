@@ -20,11 +20,23 @@ export function DayActivities({ day, activities, error, onDelete }: DayActivitie
   const c = useDayActivitiesStyles({});
   const heading = React.useRef<HTMLDivElement>(null);
   const count = React.useRef(activities.length);
+  const mine = React.useRef(false);
   // A delete removes the focused button: keep keyboard and screen-reader users in the section, at its heading.
+  // Only after this user's own delete: a refetch that drops a line (a sync, the coach) must not move focus.
   React.useEffect(() => {
-    if (activities.length < count.current) heading.current?.focus();
+    if (mine.current && activities.length < count.current) {
+      heading.current?.focus();
+      mine.current = false;
+    }
     count.current = activities.length;
   }, [activities.length]);
+  const remove = React.useCallback(
+    (index: number) => {
+      mine.current = true;
+      onDelete(index);
+    },
+    [onDelete],
+  );
   if (!activities.length && !error) return null;
   return (
     <section aria-label={strings.dayActivities} className={c.root}>
@@ -34,7 +46,7 @@ export function DayActivities({ day, activities, error, onDelete }: DayActivitie
       {error ? <ActivityErrorBar message={error} /> : null}
       <ul className={c.list}>
         {activities.map((a, i) => (
-          <DayActivityRow key={`${i}-${a.name}-${a.minutes}`} activity={a} index={i} onDelete={onDelete} />
+          <DayActivityRow key={`${i}-${a.name}-${a.minutes}`} activity={a} index={i} onDelete={remove} />
         ))}
       </ul>
     </section>

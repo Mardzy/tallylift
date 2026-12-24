@@ -112,4 +112,11 @@ describe('DayView', () => {
     await action!.run();
     expect((await screen.findByRole('alert')).textContent).toBe('Not restored: disk full');
   });
+
+  it('after a delete, focus goes to the section heading, not to the page', async () => {
+    showWith({ [`athletes/sam/log/${CARDIO_DAY}.md`]: cardioFile() }, CARDIO_DAY);
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete Spin' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Delete Spin' })).toBeNull());
+    await waitFor(() => expect(document.activeElement?.textContent).toBe("Activities · Dec. 20 '26"));
+  });
 });
