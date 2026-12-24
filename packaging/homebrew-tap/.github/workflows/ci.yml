@@ -1,0 +1,21 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4 # pin to a commit sha like tallylift's workflows
+      - name: Tap this repo
+        run: |
+          brew tap-new --no-git local/tallylift
+          cp Casks/tallylift.rb "$(brew --repository local/tallylift)/Casks/"
+      - name: Style
+        run: brew style --cask local/tallylift/tallylift
+      - name: Audit
+        # `--online` is left out until the cask has a real release (placeholder sha256).
+        run: brew audit --cask --strict local/tallylift/tallylift
