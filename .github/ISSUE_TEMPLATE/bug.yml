@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         Use fake data only in steps and screenshots ([Sample data](https://github.com/Mardzy/tallylift/blob/main/docs/data-format.md#sample-data)).
-        Before adding `agent-ready`, check the [agent-ready checklist](https://github.com/Mardzy/tallylift/blob/main/CONTRIBUTING.md#agent-ready).
+        Before adding `status/ready`, check the [agent-ready checklist](https://github.com/Mardzy/tallylift/blob/main/CONTRIBUTING.md#agent-ready).
   - type: textarea
     id: what
     attributes:
