@@ -670,6 +670,41 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     expect(has(day(5))).toBe(false);
   });
 
+  test('T30e Upcoming plans: Change session puts another session on the day and Undo puts it back (#659)', async ({
+    page,
+  }) => {
+    const later = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);
+    const file = () =>
+      page.evaluate(d => {
+        const all = JSON.parse(localStorage.getItem('tallylift.demoFiles') ?? '{}') as Record<string, string>;
+        return all[Object.keys(all).find(k => k.endsWith(`/log/${d}.md`)) ?? ''] ?? '';
+      }, later);
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await page.getByRole('menuitem', { name: 'Plan a session' }).click();
+    const plan = sheet(page, 'Plan a session');
+    await plan.getByLabel('Day').fill(later);
+    await plan.getByRole('radio', { name: 'Push A' }).check();
+    await plan.getByRole('button', { name: 'Plan it' }).click();
+    await expect(plan).toBeHidden();
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await page.getByRole('menuitem', { name: 'Upcoming plans' }).click();
+    await page.getByRole('button', { name: /^Change session of Push A/ }).click();
+    const change = sheet(page, 'Change session');
+    await change.getByRole('button', { name: 'Change it' }).click();
+    await expect(change.getByText('That session is already planned. Pick another')).toBeVisible();
+    await change.getByRole('radio', { name: 'Pull A' }).check();
+    await change.getByRole('button', { name: 'Change it' }).click();
+    await expect(change).toBeHidden();
+    await expect(page.locator('.fui-ToastTitle', { hasText: /^Pull A planned for/ })).toBeVisible();
+    expect(await file()).toContain('session: Pull A');
+    await page
+      .locator('.fui-Toast', { hasText: /^Pull A planned for/ })
+      .getByText('Undo')
+      .click();
+    await expect(page.locator('.fui-ToastTitle', { hasText: /^Push A is back on/ })).toBeVisible();
+    expect(await file()).toContain('session: Push A');
+  });
+
   test('T30d Upcoming plans: Remove takes the plan off its day and Undo puts it back (#576)', async ({ page }) => {
     const later = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);
     const files = () =>

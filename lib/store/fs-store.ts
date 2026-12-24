@@ -98,6 +98,11 @@ export interface WritableStore extends TrainingStore {
    * the file stayed (cardio or notes are in it) or the plan was refused, so there is nothing to put back that way.
    */
   takePlan(athlete: string, date: string): Promise<{ change: PlanChange; restore: string | null }>;
+  /**
+   * Put another session's plan on a planned day. Only `session:` and `## Plan` change; cardio, notes and other front
+   * matter stay, and `date:` too. Refused (nothing written) when the day has no plan or has sets.
+   */
+  changePlan(athlete: string, date: string, text: string): Promise<PlanChange>;
   /** Put another session on a day, as long as no set has been logged on it. Only `session:` and `## Plan` change; cardio, notes and other front matter are kept. Returns whether it was done. */
   replaceDay(athlete: string, date: string, text: string): Promise<boolean>;
   /** Create or replace an exercise (id = the name used in logs). Writes exercises.app.json and the coach exercises.md row. */
@@ -331,6 +336,18 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
           return 'done';
         }),
       );
+    },
+
+    async changePlan(athlete, date, text) {
+      if (!DATE.test(date)) throw new Error(`bad date "${date}"`);
+      const path = `${logDir(athlete)}/${date}.md`;
+      return serial(path, async () => {
+        const found = await readPlan(path);
+        if ('refused' in found) return found.refused;
+        const next = swapPlan(found.text, text);
+        if (next !== found.text) await write(path, next);
+        return 'done' as const;
+      });
     },
 
     takePlan,

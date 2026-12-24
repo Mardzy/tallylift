@@ -56,6 +56,28 @@ export const movePlan = defineCommand({
   },
 });
 
+export const changePlanSession = defineCommand({
+  name: 'change_plan_session',
+  input: z.strictObject({ date: dayField, session: z.string().min(1) }),
+  run: async (store, ctx, input) => {
+    if (input.date < ctx.today) return past('date');
+    const md = await store.readProgramMd(ctx.athlete);
+    const program = md ? parseProgram(md) : null;
+    if (!program?.sessions.length) return fail('not_found');
+    if (program.status !== 'active') return fail('not_found', { reason: 'program_not_active' });
+    const usable = program.sessions.filter(s => s.sections.some(x => x.slots.length));
+    const known = new Map(usable.map(s => [s.name.trim().replace(/\s+/g, ' ').toLowerCase(), s.name]));
+    const name = resolveName(input.session, known);
+    if (!name.ok) return name.code === 'not_found' ? fail('not_found', { candidates: usable.map(s => s.name) }) : name;
+    const session = usable.find(s => s.name === name.name)!;
+    const text = planText(session, await store.readLogs(ctx.athlete), input.date);
+    const change = await store.changePlan(ctx.athlete, input.date, text);
+    return change === 'done'
+      ? ok({ date: input.date, session: session.name })
+      : refused(change, ctx.athlete, input.date);
+  },
+});
+
 export const removePlan = defineCommand({
   name: 'remove_plan',
   input: z.strictObject({ date: dayField }),
@@ -65,4 +87,4 @@ export const removePlan = defineCommand({
   },
 });
 
-export const PLAN_COMMANDS = [planSession, movePlan, removePlan];
+export const PLAN_COMMANDS = [planSession, movePlan, changePlanSession, removePlan];

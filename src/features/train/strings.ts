@@ -48,6 +48,9 @@ export const strings = {
   upcomingChange: ({ session, date }: { session: string; date: string }) =>
     session ? `Change day of ${session}, ${date}` : `Change day, ${date}`,
   upcomingChangeLabel: 'Change day',
+  upcomingSessionLabel: 'Change session',
+  upcomingSession: ({ session, date }: { session: string; date: string }) =>
+    session ? `Change session of ${session}, ${date}` : `Change session, ${date}`,
   upcomingRemoveLabel: 'Remove',
   upcomingRemove: ({ session, date }: { session: string; date: string }) =>
     session ? `Remove ${session}, ${date}` : `Remove plan, ${date}`,
@@ -58,6 +61,20 @@ export const strings = {
     gone: 'That plan is not there any more',
     undo: "Couldn't put the plan back: that day has a workout or a plan now",
     other: "Couldn't remove the plan",
+  },
+  sessionTitle: 'Change session',
+  sessionText: ({ date }: { date: string }) => `Pick the session to do on ${date}. The day stays the same.`,
+  sessionPick: 'Session',
+  sessionSave: 'Change it',
+  sessionSame: 'That session is already planned. Pick another',
+  sessionDone: ({ session, date }: { session: string; date: string }) => `${session} planned for ${date}`,
+  sessionUndone: ({ session, date }: { session: string; date: string }) => `${session} is back on ${date}`,
+  sessionErrors: {
+    started: 'That plan already has sets logged, so it stays',
+    gone: 'That plan is not there any more',
+    stale: 'That day changed elsewhere. Close this and try again',
+    undo: "Couldn't put the old session back",
+    other: "Couldn't change the session",
   },
   moveTitle: 'Change day',
   moveText: ({ session, date }: { session: string; date: string }) =>
