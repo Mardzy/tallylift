@@ -1,9 +1,9 @@
 // Add activity: a run, a spin class, a hockey game, logged for today in the day's `## Cardio`. Every await and store
 // call of the screen.
 import { useEventCallback } from '@fluentui/react-components';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as React from 'react';
-import { formatActivity } from '../../../lib/cardio';
+import { formatActivity, rememberedActivities, type RememberedActivity } from '../../../lib/cardio';
 import { todayIso } from '../../../lib/dates';
 import type { WritableStore } from '../../../lib/store/fs-store';
 import { useSettingsStore } from '../../shared/settings';
@@ -23,6 +23,11 @@ const text = strings.addActivity;
 export function useAddActivityState({ store, back }: AddActivityOptions) {
   const mirrored = useSettingsStore(s => s.leftHanded);
   const client = useQueryClient();
+  // The names used before, read from the logs' own Cardio lines. Starts with `data`, so a save reads them again.
+  const names = useQuery({
+    queryKey: ['data', 'rememberedActivities'],
+    queryFn: async () => rememberedActivities(await store.readLogs(await store.defaultAthlete())),
+  });
   const [form, setForm] = React.useState<ActivityForm>(EMPTY_FORM);
   const [problems, setProblems] = React.useState<ActivityProblem[]>([]);
   const [error, setError] = React.useState<string | null>(null);
@@ -37,6 +42,16 @@ export function useAddActivityState({ store, back }: AddActivityOptions) {
   const onMinutes = useEventCallback(set('minutes'));
   const onCalories = useEventCallback(set('calories'));
   const onNote = useEventCallback(set('note'));
+  const onPick = useEventCallback((a: RememberedActivity) => {
+    setForm(f => ({
+      ...f,
+      name: a.name,
+      minutes: String(a.minutes),
+      calories: a.calories === null ? '' : String(a.calories),
+    }));
+    setProblems([]);
+    setError(null);
+  });
   const save = useEventCallback(async () => {
     if (saving.current) return;
     const found = activityProblems(form);
@@ -62,6 +77,7 @@ export function useAddActivityState({ store, back }: AddActivityOptions) {
 
   return {
     form,
+    remembered: names.data ?? [],
     problems,
     error,
     busy,
@@ -71,6 +87,7 @@ export function useAddActivityState({ store, back }: AddActivityOptions) {
     onMinutes,
     onCalories,
     onNote,
+    onPick,
     onSave: () => void save(),
   };
 }

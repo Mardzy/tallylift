@@ -37,6 +37,7 @@ import { chip, more, openEx, heading, setRow, sheet, appHooks } from './helpers'
 //  T27 Phone landscape: a compact title bar, and the entry beside the set table
 //  T28 Doing a different session leaves the one that was due as Next up (bump, don't skip)
 //  T29 Log a workout: Back and Cancel go to Train, a copy fills the rows, every button is 48 px tall
+//  T31 A name used before is one tap in Add activity: it fills minutes and calories from the last time
 //  T30 Add activity: name, minutes, calories and notes are saved under the day's Cardio; a bad entry is refused
 appHooks();
 
@@ -268,6 +269,26 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     });
     expect(cardio).toBe('- Spin 45min — 520 kcal, hard class');
     await expect(page.getByText('Spin added').first()).toBeVisible();
+  });
+
+  test('T31 Add activity: a name used before is one button that fills the form from the last time', async ({
+    page,
+  }) => {
+    await page.goto('/#/activity');
+    await expect(page.getByText('Used before')).toHaveCount(0);
+    await page.getByRole('textbox', { name: 'Activity' }).fill('Hockey');
+    await page.getByRole('textbox', { name: 'Minutes' }).fill('60');
+    await page.getByRole('textbox', { name: 'Calories (optional)' }).fill('700');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page).toHaveURL(/#\/today$/);
+    await page.goto('/#/activity');
+    const usedChip = page.getByRole('button', { name: 'Hockey, 60 minutes last time' });
+    await expect(usedChip).toBeVisible();
+    expect((await usedChip.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    await usedChip.click();
+    await expect(page.getByRole('textbox', { name: 'Activity' })).toHaveValue('Hockey');
+    await expect(page.getByRole('textbox', { name: 'Minutes' })).toHaveValue('60');
+    await expect(page.getByRole('textbox', { name: 'Calories (optional)' })).toHaveValue('700');
   });
 
   test("T20 a double tap on Quick add's Save logs one set", async ({ page }) => {

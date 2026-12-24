@@ -117,6 +117,21 @@ export const SHOTS: Shot[] = [
     },
   },
   {
+    // One activity saved first, so the "Used before" buttons show.
+    name: 'add-activity-chips',
+    tag: '@train',
+    open: async page => {
+      await goto(page, 'activity');
+      await page.getByRole('textbox', { name: 'Activity' }).fill('Hockey');
+      await page.getByRole('textbox', { name: 'Minutes' }).fill('60');
+      await page.getByRole('button', { name: 'Save' }).click();
+      await expect(page).toHaveURL(/#\/today$/);
+      await expect(page.getByText('Hockey added')).toHaveCount(0, { timeout: 15000 }); // the toast stays about 7 s
+      await goto(page, 'activity');
+      await expect(page.getByRole('button', { name: 'Hockey, 60 minutes last time' })).toBeVisible();
+    },
+  },
+  {
     name: 'log-workout-copied',
     tag: '@train',
     full: true,

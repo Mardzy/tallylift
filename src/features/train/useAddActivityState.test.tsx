@@ -19,8 +19,8 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-function setup(back: string | null = null) {
-  const fs = memoryFs({ '.coach.json': JSON.stringify({ default_athlete: 'paul' }) });
+function setup(back: string | null = null, files: Record<string, string> = {}) {
+  const fs = memoryFs({ '.coach.json': JSON.stringify({ default_athlete: 'paul' }), ...files });
   const client = new QueryClient();
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
@@ -88,5 +88,44 @@ describe('useAddActivityState', () => {
     act(() => result.current.onSave());
     await waitFor(() => expect(result.current.error).toBe('Not saved: disk full'));
     expect(result.current.form.name).toBe('Run');
+  });
+
+  describe('names used before', () => {
+    const day = (date: string, cardio: string) =>
+      `---\ndate: ${date}\nsession: Cardio\nstatus: done\n---\n\n## Cardio\n${cardio}\n`;
+    const files = {
+      'athletes/paul/log/2026-12-01.md': day('2026-12-01', '- Hockey 60min — 700 kcal\n- Spin 45min'),
+      'athletes/paul/log/2026-12-05.md': day('2026-12-05', '- hockey 90min — 800 kcal, won'),
+    };
+
+    it("offers each name once, most recent first, with last time's minutes", async () => {
+      const { result } = setup(null, files);
+      await waitFor(() => expect(result.current.remembered).toHaveLength(2));
+      expect(result.current.remembered.map(a => [a.name, a.minutes])).toEqual([
+        ['hockey', 90],
+        ['Spin', 45],
+      ]);
+    });
+
+    it('a pick fills the name, minutes and calories, clears problems, and saves as typed', async () => {
+      const { fs, result } = setup(null, files);
+      await waitFor(() => expect(result.current.remembered).toHaveLength(2));
+      act(() => result.current.onSave()); // problems first
+      expect(result.current.problems).toEqual(['name', 'minutes']);
+      act(() => result.current.onPick(result.current.remembered[0]!));
+      expect(result.current.form).toMatchObject({ name: 'hockey', minutes: '90', calories: '800' });
+      expect(result.current.problems).toEqual([]);
+      act(() => result.current.onSave());
+      await waitFor(() => expect(location.hash).toBe('#/today'));
+      expect(fs.files[`athletes/paul/log/${todayIso()}.md`]).toContain('- hockey 90min — 800 kcal');
+    });
+
+    it('a pick of an activity without calories empties the calories field', async () => {
+      const { result } = setup(null, files);
+      await waitFor(() => expect(result.current.remembered).toHaveLength(2));
+      act(() => result.current.onCalories(null, { value: '999' }));
+      act(() => result.current.onPick(result.current.remembered[1]!));
+      expect(result.current.form).toMatchObject({ name: 'Spin', minutes: '45', calories: '' });
+    });
   });
 });
