@@ -1,7 +1,9 @@
+import type { MenuProps } from '@fluentui/react-components';
 import { Menu, MenuItem, MenuItemLink, MenuList, MenuPopover, MenuTrigger } from '@fluentui/react-components';
 import * as React from 'react';
 import { requestOpenCoach } from '../../shared/coach';
 import { Button } from '../../ui';
+import { useBackToClose } from '../../ui/useBackToClose';
 import { MoreIcon } from './MoreIcon';
 import { strings } from './strings';
 import { useTrainScreenContext } from './TrainContext';
@@ -16,8 +18,13 @@ export function TrainMenu() {
   const trigger = React.useRef<HTMLButtonElement>(null);
   // The AI coach's button fades out while Log set or a stepper is under it: this row is the way in that is always there.
   const openCoach = React.useCallback(() => requestOpenCoach(trigger.current), []);
+  const [open, setOpen] = React.useState(false);
+  const change = React.useCallback<NonNullable<MenuProps['onOpenChange']>>((_, data) => setOpen(data.open), []);
+  const close = React.useCallback(() => setOpen(false), []);
+  // Android's Back closes the menu instead of the app, like the sheets.
+  useBackToClose(open, close);
   return (
-    <Menu>
+    <Menu open={open} onOpenChange={change}>
       <MenuTrigger disableButtonEnhancement>
         <Button ref={trigger} appearance="subtle" icon={<MoreIcon />} aria-label={strings.menu} />
       </MenuTrigger>

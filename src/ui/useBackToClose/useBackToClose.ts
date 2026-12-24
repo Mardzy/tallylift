@@ -135,30 +135,36 @@ function release(entry: Entry) {
  * overlay that is on top. Closing an overlay another way removes a layer again, so overlays that close together or
  * hand over to each other leave nothing behind. A link followed from inside an overlay leaves its layer in history, so
  * Back from the new page returns to the old one first (one extra press, on purpose: see `onPopState`).
+ * A step-by-step screen passes the step as `layer`: each step takes a fresh layer, so Back goes one step at a time.
  */
-export function useBackToClose(active: boolean, onClose: () => void) {
+export function useBackToClose(active: boolean, onClose: () => void, layer: string | number = 0) {
   const closeRef = React.useRef(onClose);
   React.useLayoutEffect(() => {
     closeRef.current = onClose;
   });
   const entry = React.useRef<Entry | null>(null);
-  const pending = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pending = React.useRef<{ timer: ReturnType<typeof setTimeout>; layer: string | number } | null>(null);
   // A layout effect: the layer is there in the same commit that shows the overlay, so a Back right after it appears works.
   React.useLayoutEffect(() => {
     if (!active) return;
-    if (pending.current !== null) {
+    if (pending.current?.layer === layer) {
       // React's StrictMode runs the effect twice in development: keep the entry it just let go of.
-      clearTimeout(pending.current);
+      clearTimeout(pending.current.timer);
       pending.current = null;
     } else {
       entry.current = add(() => closeRef.current());
     }
     return () => {
-      pending.current = setTimeout(() => {
-        pending.current = null;
-        if (entry.current) release(entry.current);
-        entry.current = null;
-      }, 0);
+      const owned = entry.current;
+      const mine: { timer: ReturnType<typeof setTimeout>; layer: string | number } = {
+        layer,
+        timer: setTimeout(() => {
+          if (pending.current === mine) pending.current = null;
+          if (owned) release(owned);
+          if (entry.current === owned) entry.current = null;
+        }, 0),
+      };
+      pending.current = mine;
     };
-  }, [active]);
+  }, [active, layer]);
 }

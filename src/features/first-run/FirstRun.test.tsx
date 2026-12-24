@@ -1,6 +1,7 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { stubNoAnimation } from '../../ui/noAnimation';
+import { layersAre } from '../../ui/useBackToClose/layers';
 import { FirstRun } from './FirstRun';
 import type { FirstRunProps } from './types';
 
@@ -29,6 +30,15 @@ describe('FirstRun', () => {
     expect(screen.getByRole('region', { name: 'Before you start' }).textContent).toContain('not medical advice');
     fireEvent.click(screen.getByRole('button', { name: 'Get started' }));
     expect(screen.getByRole('heading', { name: 'How do you want to start?' })).toBeTruthy();
+  });
+
+  it("Android's Back goes from the choices to the welcome, and from the GitHub step to the choices", async () => {
+    show({ renderGitHub: onBack => <button onClick={onBack}>GitHub form back</button> });
+    fireEvent.click(screen.getByRole('button', { name: 'Get started' }));
+    await layersAre(1);
+    await act(async () => history.back());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Get started' })).toBeTruthy());
+    await layersAre(0);
   });
 
   it('lists the choices in order, with Import not yet available', () => {

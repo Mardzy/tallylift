@@ -2,6 +2,7 @@ import * as React from 'react';
 import { clearDraft, freshDraft, loadDraft, saveDraft, stepNumber, type Draft } from '../../../shared/onboarding';
 import type { WritableStore } from '../../../../lib/store/fs-store';
 import type { ExerciseNames } from '../../../../lib/types';
+import { useBackToClose } from '../../../ui/useBackToClose';
 import { useSettingsStore } from '../../../shared/settings';
 import { canGoNext, choose, move, renameAt, resizeNames } from './builderSteps';
 import { useEditStepState } from './useEditStepState';
@@ -35,6 +36,8 @@ export function useBuilderState({ store, library, parent = null }: BuilderOption
   const pick = React.useCallback((value: string) => setDraft(d => choose(d, value as NonNullable<Draft['from']>)), []);
   const next = React.useCallback(() => setDraft(d => move(d, 1)), []);
   const back = React.useCallback(() => setDraft(d => move(d, -1)), []);
+  // Android's Back goes one step back, like the Back button, until the first step; there it leaves as usual.
+  useBackToClose(draft.step !== 'start', back, draft.step);
   const setSessionCount = React.useCallback(
     (count: number) => setDraft(d => ({ ...d, customNames: resizeNames(d.customNames, count) })),
     [],

@@ -258,3 +258,24 @@ describe('useBackToClose', () => {
     });
   });
 });
+
+describe('useBackToClose with a layer', () => {
+  it('takes a fresh layer for each value, so Back goes one step at a time', async () => {
+    const onClose = vi.fn();
+    function Steps({ step }: { step: number }) {
+      useBackToClose(step > 0, () => onClose(step), step);
+      return null;
+    }
+    const { rerender } = render(<Steps step={2} />);
+    rerender(<Steps step={3} />);
+    await layersAre(1);
+    await act(async () => history.back());
+    await waitFor(() => expect(onClose).toHaveBeenCalledWith(3));
+    rerender(<Steps step={2} />);
+    await layersAre(1);
+    await act(async () => history.back());
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(2));
+    rerender(<Steps step={0} />);
+    await layersAre(0);
+  });
+});

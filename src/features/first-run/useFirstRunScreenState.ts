@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { useBackToClose } from '../../ui/useBackToClose';
 import { recordDisclaimerAck } from '../../shared/disclaimer';
 import { useSettingsStore } from '../../shared/settings';
 import useDarkMode from '../../useDarkMode';
@@ -34,6 +35,12 @@ export function useFirstRunScreenState({ canPickFolder, onSample, onFolder, onSt
   );
   const trySample = React.useCallback(() => run(onSample), [run, onSample]);
   const pickFolder = React.useCallback(() => run(onFolder), [run, onFolder]);
+  // Android's Back goes one screen back, like the on-screen Back, instead of closing the app.
+  const backOne = React.useCallback(() => {
+    if (screen === 'github') toStart();
+    else toWelcome();
+  }, [screen, toStart, toWelcome]);
+  useBackToClose(screen !== 'welcome', backOne, screen);
   const github = React.useMemo(() => renderGitHub(toStart), [renderGitHub, toStart]);
   return {
     screen,
