@@ -12,7 +12,7 @@ import { useDayViewStyles } from './useDayViewStyles.styles';
 export function DayView({ className, ...options }: DayViewOptions & { className?: string }) {
   const state = useDayViewState(options);
   const c = useDayViewStyles({ className });
-  const { mode, train, day, activities } = state;
+  const { mode, train, day, activities, activityError, onDeleteActivity } = state;
   if (mode === 'loading') return <SkeletonRows count={4} label={strings.dayLoading} />;
   if (mode === 'error') {
     return (
@@ -38,7 +38,7 @@ export function DayView({ className, ...options }: DayViewOptions & { className?
     <TrainProvider value={state}>
       <div className={c.root}>
         {mode === 'workout' ? <DayWorkout day={day} /> : null}
-        <DayActivities day={day} activities={activities} />
+        <DayActivities day={day} activities={activities} error={activityError} onDelete={onDeleteActivity} />
       </div>
     </TrainProvider>
   );

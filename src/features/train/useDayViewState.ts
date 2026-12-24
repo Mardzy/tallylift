@@ -1,8 +1,12 @@
 // A past day opened from Results (#201): the same state as today's workout, for the day in the link.
-import { useQuery } from '@tanstack/react-query';
+import { useEventCallback } from '@fluentui/react-components';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import * as React from 'react';
 import type { Activity } from '../../../lib/cardio';
 import type { WritableStore } from '../../../lib/store/fs-store';
 import { useSettingsStore } from '../../shared/settings';
+import { showToast } from '../../toast';
+import { strings } from './strings';
 import { useTrainState } from './useTrainState';
 
 export interface DayViewOptions {
@@ -25,11 +29,40 @@ export function useDayViewState({ store, day }: DayViewOptions) {
       (await store.readLogs(await store.defaultAthlete()))[day]?.activities ?? [],
   });
   const activities = found.data ?? [];
+  const client = useQueryClient();
+  const [activityError, setActivityError] = React.useState<string | null>(null);
+  const deleting = React.useRef(false);
+  const read = (e: unknown) => (e instanceof Error ? e.message : String(e));
+  // Delete the Nth activity; the toast's Undo writes the removed line back (zone, distance and time kept), at the end.
+  const onDeleteActivity = useEventCallback(async (index: number) => {
+    const name = activities[index]?.name ?? '';
+    if (deleting.current) return;
+    deleting.current = true;
+    setActivityError(null);
+    try {
+      const athlete = await store.defaultAthlete();
+      const { removed } = await store.removeActivity(athlete, day, index);
+      await client.invalidateQueries({ queryKey: ['data'] });
+      const takeBack = async () => {
+        try {
+          await store.appendActivity(athlete, day, removed);
+          await client.invalidateQueries({ queryKey: ['data'] });
+        } catch (e) {
+          setActivityError(strings.dayActivityNotRestored(read(e)));
+        }
+      };
+      showToast(strings.dayActivityDeleted(name), { label: strings.undo, run: takeBack });
+    } catch (e) {
+      setActivityError(strings.dayActivityNotDeleted(read(e)));
+    } finally {
+      deleting.current = false;
+    }
+  });
   let mode: DayMode = 'workout';
   if (train.error ?? found.error) mode = 'error';
   else if (train.loading || found.isLoading) mode = 'loading';
   else if (!train.date) mode = activities.length ? 'activities' : 'none';
-  return { mode, day, train, activities, units, mirrored, store, past: true };
+  return { mode, day, train, activities, activityError, onDeleteActivity, units, mirrored, store, past: true };
 }
 
 export type DayViewState = ReturnType<typeof useDayViewState>;

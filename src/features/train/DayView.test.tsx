@@ -1,6 +1,6 @@
 import { FluentProvider, webLightTheme } from '@fluentui/react-components';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import exercises from '../../../exercises.json';
 import { createFsStore, type WritableStore } from '../../../lib/store/fs-store';
@@ -76,8 +76,8 @@ describe('DayView', () => {
     expect(region.textContent).toContain("Activities · Dec. 20 '26");
     const rows = screen.getAllByRole('listitem');
     expect(rows).toHaveLength(2);
-    expect(rows[0]!.textContent).toBe('Spin45 min · 520 kcalhard class');
-    expect(rows[1]!.textContent).toBe('Run30 min');
+    expect(rows[0]!.textContent).toBe('Spin45 min · 520 kcalhard classDelete');
+    expect(rows[1]!.textContent).toBe('Run30 minDelete');
     expect(screen.queryByRole('region', { name: 'Past workout' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'No workout logged' })).toBeNull();
   });
@@ -91,5 +91,12 @@ describe('DayView', () => {
     await screen.findByRole('region', { name: 'Past workout' });
     const region = await screen.findByRole('region', { name: 'Activities' });
     expect(region.textContent).toContain('Hockey60 min · 700 kcal');
+  });
+
+  it('Delete takes an activity off the day, with the others kept', async () => {
+    showWith({ [`athletes/sam/log/${CARDIO_DAY}.md`]: cardioFile() }, CARDIO_DAY);
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete Spin' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Delete Spin' })).toBeNull());
+    expect(screen.getByRole('button', { name: 'Delete Run' })).toBeTruthy();
   });
 });
