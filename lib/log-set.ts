@@ -74,6 +74,13 @@ function setStatus(lines: string[], from: string[], to: string): void {
   }
 }
 
+/** Front-matter `session:` set to `name`; a day with no such line is left as it is. */
+function setSession(lines: string[], name: string): void {
+  if (lines[0] !== '---') return;
+  const close = lines.indexOf('---', 1);
+  for (let i = 1; i < close; i++) if (/^session:/.test(lines[i] ?? '')) lines[i] = `session: ${name}`;
+}
+
 /** A section has a line with content. */
 const hasContent = (markdown: string, name: string) =>
   section(markdown.replace(/\r\n?/g, '\n'), name)
@@ -282,7 +289,7 @@ export function setPlanDate(markdown: string, date: string): string {
   return fromLines(lines, markdown);
 }
 
-/** A day without its `## Plan` section. Cardio left on the day makes it `done`, notes alone make it `skipped`. */
+/** A day without its `## Plan` section. Cardio left on the day makes it `done` and `session: Cardio`, notes alone make it `skipped`. */
 export function removePlanFromLog(markdown: string): string {
   const lines = toLines(markdown);
   const head = lines.findIndex(l => /^## Plan\s*$/.test(l));
@@ -292,8 +299,11 @@ export function removePlanFromLog(markdown: string): string {
   lines.splice(head, end - head);
   while (lines.length && !lines.at(-1)!.trim()) lines.pop();
   // The coach rejects `planned` with no plan: cardio counts as a done day, notes alone as a skipped one.
-  if (hasContent(markdown, 'Cardio')) setStatus(lines, ['planned'], 'done');
-  else setStatus(lines, ['planned'], 'skipped');
+  if (hasContent(markdown, 'Cardio')) {
+    setStatus(lines, ['planned'], 'done');
+    // A day with activities only is `session: Cardio` (CONTRACT.md), not the name of the plan taken off it.
+    if (!hasContent(markdown, 'Actual')) setSession(lines, 'Cardio');
+  } else setStatus(lines, ['planned'], 'skipped');
   return fromLines(lines, markdown);
 }
 
