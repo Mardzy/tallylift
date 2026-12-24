@@ -47,10 +47,7 @@ const KG_NUM = String.raw`(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:[.,]\d+)?)`;
 // Between the numbers of a range or list: "60-80", "60 to 80", "60/80", "60, 80", "60 or 80".
 const KG_SEP = String.raw`(?:\s?[-–/]\s?|\s(?:to|and|or)\s|,\s)`;
 // Not glued to a word, digit or decimal point before it, except a times sign ("5x100 kg", "5×100 kg").
-const KG_TEXT = new RegExp(
-  String.raw`(?<![\d.,A-WYZa-wyz_])${KG_NUM}(?:${KG_SEP}${KG_NUM})*\s?kg\b`,
-  'gi',
-);
+const KG_TEXT = new RegExp(String.raw`(?<![\d.,A-WYZa-wyz_])${KG_NUM}(?:${KG_SEP}${KG_NUM})*\s?kg\b`, 'gi');
 const lbOf = (n: string) => {
   const kg = /^\d{1,3}(,\d{3})+(\.\d+)?$/.test(n) ? n.replaceAll(',', '') : n.replace(',', '.');
   return trim(Number(kg) / KG_PER_LB, 1);
