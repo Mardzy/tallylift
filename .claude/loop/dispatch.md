@@ -32,7 +32,7 @@ Everything below that says "the project chat" does on GitHub, its merge thread d
 
 ## Start an issue
 
-On "start N": if issue N is labelled `agent-ready` and not `agent-working`, `blocked` or `epic`, start one author
+On "start N": if issue N is labelled `agent-ready` and not `agent-working`, `blocked` or `kind/epic`, start one author
 thread with the note: "Work issue #N in Mardzy/tallylift as the author in the agent loop. Follow
 `.claude/loop/author.md` on `main`." If it isn't `agent-ready`, tell Paul which
 [agent-ready](../../CONTRIBUTING.md#agent-ready) item is missing. If it is `agent-working`, check the claim instead

@@ -1,6 +1,6 @@
 name: Epic
 description: A larger goal split into task issues.
-labels: ['epic']
+labels: ['kind/epic']
 body:
   - type: markdown
     attributes:
