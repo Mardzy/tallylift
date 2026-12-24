@@ -302,6 +302,15 @@ describe('applyBumpMissed', () => {
     expect(await applyBumpMissed(createFsStore(fs, NAMES), CTX)).toEqual([]);
   });
 
+  it('a past plan with a Cardio line without a dash stays put, and plans ahead are not shifted again and again', async () => {
+    const held = `${plan('2026-12-10', 'Push A')}\n## Cardio\nRun 30 min\n`;
+    const seed = { ...sampleFiles(), [path('2026-12-10')]: held, [path('2026-12-14')]: plan('2026-12-14', 'Pull A') };
+    const fs = memoryFs(seed);
+    for (let i = 0; i < 2; i++) expect(await applyBumpMissed(createFsStore(fs, NAMES), CTX)).toEqual([]);
+    expect(fs.files[path('2026-12-10')]).toBe(held);
+    expect(fs.files[path('2026-12-14')]).toBe(plan('2026-12-14', 'Pull A'));
+  });
+
   it('asks nothing and writes nothing when no plan was missed', async () => {
     const fs = memoryFs(sampleFiles());
     expect(await applyBumpMissed(createFsStore(fs, NAMES), CTX)).toEqual([]);

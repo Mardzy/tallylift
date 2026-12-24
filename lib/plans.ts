@@ -13,7 +13,7 @@ const startedOn = (log: Logs[string]) => log.actual.some(a => a.sets.length);
 
 /**
  * The plans whose date passed without being started, oldest first: `status: planned`, a plan, no set logged. A day
- * with cardio or notes written on it is left out, because those belong to that date and the plan cannot move off it.
+ * with cardio or notes written on it is left out, because those belong to that date and the plan cannot move off it. `held` is the store's own test (any non-blank line), so what is counted here is never refused there.
  */
 export function missedPlans(logs: Logs, today: string): string[] {
   return Object.keys(logs)
@@ -26,7 +26,7 @@ export function missedPlans(logs: Logs, today: string): string[] {
         log.plan.length > 0 &&
         !startedOn(log) &&
         !log.cardio &&
-        !log.notes
+        !log.held
       );
     })
     .sort();

@@ -84,8 +84,14 @@ skipped and the gaps between plans stay; the last ones take the next days with n
 today when nothing is planned ahead; a day with a file is never used). No plan missed: nothing is read twice and
 nothing is written, and it asks nothing. A refusal (a set logged meanwhile, a file that appeared) stops the run: what
 moved is a valid set of plans and the rest is worked out again from the files next time. Only `date:` and the file name
-change, as with any `movePlan`. A past plan that cannot move (cardio or notes on it) still shows as Train's day in
-progress, as before (#599); that is the one case left.
+change, as with any `movePlan`. "Cardio or notes written on it" is the store's own test (any non-blank line under
+`## Cardio` or `## Notes`), the same one `bumpMissed` uses (`ParsedLog.held`), so a plan counted as missed is never
+refused for that reason. A past plan that cannot move for that reason is not Train's day in progress either:
+`plannedDates` leaves it out (#599) and Train goes on to the next session; it stays in Results as Not done. Known
+residue: `movePlan` writes the new file before it removes the old one, so a kill between the two leaves the plan on
+both days; the next open then treats both as plans and shifts them like any other, so that session can show twice.
+The coach's own `validate` or the person removes the extra. A missed plan goes onto the next *planned* date, so with a
+plan ahead and today free it takes that plan's date, not today.
 
 What was checked and what was not:
 

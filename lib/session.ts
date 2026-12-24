@@ -91,8 +91,16 @@ const hasSets = (log: Logs[string] | undefined): boolean => !!log?.actual.some(a
 export function plannedDates(logs: Logs, today?: string): string[] {
   return Object.keys(logs)
     .filter(d => (logs[d]?.plan.length ?? 0) > 0 && (today === undefined || d <= today || hasSets(logs[d])))
+    .filter(d => today === undefined || !stuckPast(logs[d]!, d, today))
     .sort();
 }
+
+/**
+ * A past plan nobody started that cannot move (cardio or notes are written on it, #577), so it must not be the day in
+ * progress either (#599): Train goes on to the next session as if the day were not there. It stays in Results.
+ */
+const stuckPast = (log: Logs[string], d: string, today: string): boolean =>
+  d < today && log.status === 'planned' && !!log.held && !hasSets(log);
 
 /** The plans dated after `today` that are not started (`status: planned`, no sets), oldest first. */
 export function upcomingPlans(logs: Logs, today: string): string[] {

@@ -31,7 +31,36 @@ describe('missedPlans', () => {
   });
 });
 
+describe('a held day (any cardio or notes line, as the store counts it)', () => {
+  test('a Cardio line without a dash still holds the plan: not missed, nothing bumps', () => {
+    const logs: Logs = { '2026-12-07': withExtra('## Cardio\nRun 30 min'), '2026-12-12': planned('Pull') };
+    expect(missedPlans(logs, TODAY)).toEqual([]);
+    expect(bumpMissed(logs, TODAY)).toEqual([]);
+  });
+});
+
 describe('bumpMissed', () => {
+  test("today's own plan never shifts; a plan ahead does", () => {
+    const logs: Logs = {
+      '2026-12-08': planned('Push'),
+      [TODAY]: planned('Legs'),
+      '2026-12-12': planned('Pull'),
+    };
+    expect(bumpMissed(logs, TODAY)).toEqual([
+      { from: '2026-12-12', to: '2026-12-13' },
+      { from: '2026-12-08', to: '2026-12-12' },
+    ]);
+  });
+
+  test('a day with only cardio blocks an extra day', () => {
+    const cardio = parseLog('---\nsession: Cardio\nstatus: done\n---\n\n## Cardio\n- Run 30min\n');
+    const logs: Logs = { '2026-12-08': planned('Push'), '2026-12-11': planned('Pull'), '2026-12-12': cardio };
+    expect(bumpMissed(logs, TODAY)).toEqual([
+      { from: '2026-12-11', to: '2026-12-13' },
+      { from: '2026-12-08', to: '2026-12-11' },
+    ]);
+  });
+
   test('nothing planned, nothing missed: no moves', () => {
     expect(bumpMissed({}, TODAY)).toEqual([]);
     expect(bumpMissed({ '2026-12-12': planned('Push') }, TODAY)).toEqual([]);
