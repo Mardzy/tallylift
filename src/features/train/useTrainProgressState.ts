@@ -13,12 +13,15 @@ interface Progress {
   date: string | null;
   manual: string[];
   selected: string | null;
+  /** `selected` came from what was saved, not from a tap this visit. */
+  restored: boolean;
 }
 
 const load = (date: string | null): Progress => ({
   date,
   manual: date ? readDoneByHand(date) : [],
   selected: date ? readOpenExercise(date) : null,
+  restored: true,
 });
 
 export function useTrainProgressState(date: string | null, rows: SessionRow[]) {
@@ -32,14 +35,19 @@ export function useTrainProgressState(date: string | null, rows: SessionRow[]) {
     setEditing(null);
     setRevealing(null);
   }
-  const { manual, selected } = progress;
+  const { manual, selected, restored } = progress;
 
-  const row = rows.find(r => r.id === selected) ?? rows.find(r => !isDone(r, manual)) ?? rows[0];
+  // A saved exercise that is already complete is not reopened on return: the next one opens instead.
+  const chosen = rows.find(r => r.id === selected);
+  const kept = chosen && !(restored && isDone(chosen, manual)) ? chosen : undefined;
+  const row = kept ?? rows.find(r => !isDone(r, manual)) ?? rows[0];
+  // The exercise the list shows expanded. With every exercise finished and nothing opened this visit, none is.
+  const openId = kept?.id ?? rows.find(r => !isDone(r, manual))?.id ?? (restored ? null : (rows[0]?.id ?? null));
   const next = row ? rows.find(r => r.id !== row.id && !isDone(r, manual)) : undefined;
 
   /** Stay on `id`, without ending an edit: a failed edit must stay an edit so a retry updates the set. */
   const select = (id: string) => {
-    setProgress(p => ({ ...p, selected: id }));
+    setProgress(p => ({ ...p, selected: id, restored: false }));
     if (date) writeOpenExercise(date, id);
   };
   const setManual = (list: string[]) => {
@@ -49,6 +57,7 @@ export function useTrainProgressState(date: string | null, rows: SessionRow[]) {
 
   return {
     row,
+    openId,
     next,
     editing,
     revealing,

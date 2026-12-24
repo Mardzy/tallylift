@@ -60,6 +60,9 @@ describe('DayView', () => {
     expect(screen.queryByRole('link', { name: "Back to today's workout" })).toBeNull();
     expect(region.textContent).toMatch(/^\S.* · Dec\. 8 '26/);
     expect(region.textContent).toMatch(/\d+\/\d+ done/);
+    expect(screen.queryByRole('columnheader', { name: 'Logged' })).toBeNull(); // every exercise finished: none starts open
+    const list = screen.getByRole('list', { name: 'Exercises' });
+    fireEvent.click(list.querySelector('button')!);
     expect(screen.getAllByRole('columnheader', { name: 'Logged' }).length).toBeGreaterThan(0);
     expect(screen.queryByRole('columnheader', { name: 'Today' })).toBeNull();
   });
