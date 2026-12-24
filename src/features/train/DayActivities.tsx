@@ -14,7 +14,7 @@ export function DayActivities({ day, activities }: { day: string; activities: re
       <Body1>{strings.dayActivitiesOn(formatDate(day))}</Body1>
       <ul className={c.list}>
         {activities.map((a, i) => (
-          <DayActivityRow key={i} activity={a} />
+          <DayActivityRow key={`${i}-${a.name}-${a.minutes}`} activity={a} />
         ))}
       </ul>
     </section>

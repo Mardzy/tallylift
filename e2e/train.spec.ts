@@ -37,9 +37,9 @@ import { chip, more, openEx, heading, setRow, sheet, appHooks } from './helpers'
 //  T27 Phone landscape: a compact title bar, and the entry beside the set table
 //  T28 Doing a different session leaves the one that was due as Next up (bump, don't skip)
 //  T29 Log a workout: Back and Cancel go to Train, a copy fills the rows, every button is 48 px tall
-//  T32 A day's activities are listed on its Results page; a cardio-only day opens with activities only
-//  T31 A name used before is one tap in Add activity: it fills minutes and calories from the last time
 //  T30 Add activity: name, minutes, calories and notes are saved under the day's Cardio; a bad entry is refused
+//  T31 A name used before is one tap in Add activity: it fills minutes and calories from the last time
+//  T32 A day's activities are listed on its Results page; a cardio-only day opens with activities only
 appHooks();
 
 /** The `## Actual` section of the sample session's day (2026-12-11), as written to the browser demo's files. */
