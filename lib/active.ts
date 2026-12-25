@@ -1,6 +1,7 @@
 // What "today" should show: the day in progress or planned, else the next session of the split.
 import { parseProgram, type Program, type ProgramSession } from './program.ts';
 import { isCardioOnlyLog } from './parse-log.ts';
+import { addDays } from './dates.ts';
 import { plannedDates } from './session.ts';
 import { defaultKg } from './templates.ts';
 import type { Logs } from './types.ts';
@@ -103,20 +104,51 @@ export function planText(session: ProgramSession, logs: Logs, date: string): str
   return `---\ndate: ${date}\nsession: ${session.name}\nstatus: planned\n---\n\n## Plan\n${lines.join('\n')}\n`;
 }
 
+/** Until this local hour, a workout left unfinished yesterday is still the one in progress (it ran past midnight). */
+export const GRACE_HOUR = 5;
+
+/**
+ * A workout started on an earlier date and left unfinished (#762): it is not "today", so nothing is logged on it from
+ * Train. Logs carry a date, not a time, so the only grace for a session running past midnight is by the clock: until
+ * `GRACE_HOUR` the day before still counts. `hour` defaults to after the grace, i.e. no grace.
+ */
+export function isAbandoned(logs: Logs, d: string, today: string, hour: number = GRACE_HOUR): boolean {
+  const log = logs[d];
+  if (!log || d >= today || isComplete(log) || !log.actual.some(a => a.sets.length)) return false;
+  return !(hour < GRACE_HOUR && d === addDays(today, -1));
+}
+
+/** The planned days, newest last, without the abandoned one: the days Train may show and log on. */
+export function activeDates(logs: Logs, today: string, hour: number = GRACE_HOUR): string[] {
+  return plannedDates(logs, today).filter(d => !isAbandoned(logs, d, today, hour));
+}
+
 /**
  * A new day to create, or null. Only when nothing is active: no planned day, or the newest one is
  * finished, or started on an earlier date (#762: a half-finished day is not today, and a set logged now must not land
  * on its old date). A day in progress today, finished today, or planned and never started stays on screen.
  */
-export function planNext(logs: Logs, programMd: string | null, today: string): { date: string; text: string } | null {
+export function planNext(
+  logs: Logs,
+  programMd: string | null,
+  today: string,
+  hour: number = GRACE_HOUR,
+): { date: string; text: string } | null {
   // A day with only activities does not hold the session back: the plan goes on it (`planOverCardio`).
   if (!programMd || (logs[today] && !isCardioOnlyLog(logs[today]))) return null;
-  const newest = plannedDates(logs, today).at(-1);
-  const startedEarlier = !!newest && newest < today && !!logs[newest]?.actual.some(a => a.sets.length);
-  if (newest && !isComplete(logs[newest]) && !startedEarlier) return null;
+  const newest = activeDates(logs, today, hour).at(-1);
+  if (newest && !isComplete(logs[newest])) return null;
   const program = parseProgram(programMd);
   if (program.status !== 'active') return null; // paused or ended: Today does not plan from it
-  const next = nextUp(program, logs);
+  // An abandoned day does not advance the rotation: its session is offered again (the coach plugin still counts it).
+  const abandoned = plannedDates(logs, today)
+    .filter(d => isAbandoned(logs, d, today, hour))
+    .at(-1);
+  const counted =
+    abandoned && (!newest || abandoned > newest)
+      ? Object.fromEntries(Object.entries(logs).filter(([d]) => d !== abandoned))
+      : logs;
+  const next = nextUp(program, counted);
   if (!next || !next.sections.some(s => s.slots.length)) return null;
   return { date: today, text: planText(next, logs, today) };
 }

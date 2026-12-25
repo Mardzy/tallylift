@@ -225,6 +225,14 @@ describe('start_session', () => {
     expect(open.changed).toEqual({});
   });
 
+  it('starts a new day when the earlier one was left half done, and leaves that day as logged (#762)', async () => {
+    const files = sampleFiles();
+    files[DAY] += '\n## Actual\n- Underhand Lat Pulldown: 62.5 x 8\n';
+    const { result, changed } = await runCommand(startSession, {}, SAMPLE_CTX, files);
+    expect(result).toMatchObject({ ok: true, value: { date: '2026-12-12', session: 'Push A' } }); // the half Pull A did not advance the rotation
+    expect(Object.keys(changed)).toEqual(['athletes/sam/log/2026-12-12.md']); // 12-11 is not touched
+  });
+
   it('is not_found with no split, and invalid_input for a bad date', async () => {
     const files = nothingPlanned();
     delete files['athletes/sam/program.md'];

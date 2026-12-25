@@ -20,12 +20,11 @@ import {
   type FailureDetail,
   type ReadStore,
 } from '../../commands/index.ts';
-import { isComplete, nextUp, planNext } from '../../active.ts';
-import { ageOn } from '../../dates.ts';
+import { activeDates, isComplete, nextUp, planNext } from '../../active.ts';
+import { ageOn, nowHour } from '../../dates.ts';
 import { parseLog } from '../../parse-log.ts';
 import { MEASURES, parseProfile } from '../../profile.ts';
 import { parseProgram, type Program } from '../../program.ts';
-import { plannedDates } from '../../session.ts';
 import type { ExerciseLine, LogSet, Logs, ParsedLog } from '../../types.ts';
 import { fromCm, fromKg, heightUnit, weightUnit, type Units } from '../../units.ts';
 import { CRASHED, type ToolDefinition, type ToolFailureCode } from './write.ts';
@@ -160,7 +159,7 @@ const DATE = z.iso.date();
 /** The day Today shows: today's own, else the newest planned day still unfinished; null when there is none. */
 function activeDay(logs: Logs, today: string): string | null {
   if (logs[today]) return today;
-  const newest = plannedDates(logs, today).at(-1);
+  const newest = activeDates(logs, today, nowHour()).at(-1);
   return newest && !isComplete(logs[newest]) ? newest : null;
 }
 
@@ -177,7 +176,7 @@ function whyNoSuggestion(logs: Logs, programMd: string | null, today: string) {
 async function suggestion(store: ReadStore, ctx: CommandContext) {
   const logs = await store.readLogs(ctx.athlete);
   const programMd = await store.readProgramMd(ctx.athlete);
-  const plan = planNext(logs, programMd, ctx.today);
+  const plan = planNext(logs, programMd, ctx.today, nowHour());
   if (!plan) return { suggestion: null, reason: whyNoSuggestion(logs, programMd, ctx.today) };
   return { suggestion: dayOut(plan.date, parseLog(plan.text), ctx.units) };
 }

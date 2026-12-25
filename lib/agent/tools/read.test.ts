@@ -178,7 +178,10 @@ describe('get_today', () => {
       /- Cable Curl: 20x10, 15x10\n/,
       '- Cable Curl: 20x10\n',
     );
-    expect(await read(getToday, {}, seed)).toMatchObject({ state: 'in_progress', current: 'Cable Curl' });
+    const onTheDay = { ...SAMPLE_CTX, today: '2026-12-11' };
+    expect(await read(getToday, {}, seed, onTheDay)).toMatchObject({ state: 'in_progress', current: 'Cable Curl' });
+    // The next day it is left behind (#762): the assistant is offered a new day, not the old one to log on.
+    expect(at(await read(getToday, {}, seed), 'state')).toBe('next');
   });
 
   it('suggests the next session with a plan dated ahead, which is not the active day', async () => {

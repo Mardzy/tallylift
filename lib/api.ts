@@ -6,7 +6,8 @@
 //   GET /__coach/api/reviews/:id      → ReviewData, or { error } with 404
 //
 // Framework-free so it can be tested directly and moved into any server.
-import { todayIso } from './dates.ts';
+import { isAbandoned } from './active.ts';
+import { nowHour, todayIso } from './dates.ts';
 import { buildReview } from './review.ts';
 import { buildSession, plannedDates } from './session.ts';
 import type { TrainingStore } from './store/types.ts';
@@ -42,7 +43,13 @@ export function reviewPage(logs: Logs, names: ExerciseNames, reviews: Reviews, i
 }
 
 /** Which planned days build, and why the others don't; and which reviews exist. */
-export function sessionIndex(logs: Logs, names: ExerciseNames, reviews: Reviews, today: string): SessionIndex {
+export function sessionIndex(
+  logs: Logs,
+  names: ExerciseNames,
+  reviews: Reviews,
+  today: string,
+  hour?: number,
+): SessionIndex {
   const index: SessionIndex = { dates: [], initialDate: null, errors: {}, reviews: Object.keys(reviews).sort() };
   for (const d of plannedDates(logs, today)) {
     try {
@@ -53,7 +60,8 @@ export function sessionIndex(logs: Logs, names: ExerciseNames, reviews: Reviews,
     }
   }
   // Open on the newest day that builds.
-  index.initialDate = index.dates.at(-1) ?? null;
+  // An abandoned half-finished day (#762) stays listed but is not the day Train opens on.
+  index.initialDate = index.dates.filter(d => !isAbandoned(logs, d, today, hour)).at(-1) ?? null;
   return index;
 }
 
@@ -68,7 +76,7 @@ export async function handleApiRequest(
   if (route !== '/sessions' && !date && !review) return { status: 404, body: { error: `no such endpoint: ${route}` } };
   try {
     const [logs, names, reviews] = await readData(options);
-    if (!date && !review) return { status: 200, body: sessionIndex(logs, names, reviews, todayIso()) };
+    if (!date && !review) return { status: 200, body: sessionIndex(logs, names, reviews, todayIso(), nowHour()) };
     try {
       const body = date ? buildSession(logs, names, date) : reviewPage(logs, names, reviews, review ?? '');
       return { status: 200, body };

@@ -1,11 +1,12 @@
 // Silo 2: what comes next after a finished, skipped, one-off or never-logged day. "Today" is always an argument.
 import { describe, expect, test } from 'vitest';
-import { isComplete, nextUp, planNext, startedHistory } from '../lib/active.ts';
+import { activeDates, isAbandoned, isComplete, nextUp, planNext, startedHistory } from '../lib/active.ts';
+import { sessionIndex } from '../lib/api.ts';
 import { parseLog } from '../lib/parse-log.ts';
 import { ageOn } from '../lib/dates.ts';
 import { parseProgram } from '../lib/program.ts';
 import { planToLog, customPlan } from '../lib/templates.ts';
-import type { Logs } from '../lib/types.ts';
+import type { ExerciseNames, Logs } from '../lib/types.ts';
 import { plannedDates, upcomingPlans } from '../lib/session.ts';
 import { day, program } from './plan-helpers.ts';
 
@@ -52,7 +53,7 @@ describe('next up after a skipped day', () => {
   });
   test('a day started but not finished on an earlier date is not today: a new day is offered, not the old date (#762)', () => {
     const logs = { '2026-12-25': day('Push', 1, 3) };
-    expect(session(planNext(logs, PPL, '2026-12-29')?.text)).toBe('Pull');
+    expect(session(planNext(logs, PPL, '2026-12-29')?.text)).toBe('Push'); // the abandoned session again
     expect(planNext(logs, PPL, '2026-12-29')?.date).toBe('2026-12-29');
     expect(logs['2026-12-25']?.actual[0]?.sets).toHaveLength(1); // the old day is left as logged
   });
@@ -216,5 +217,44 @@ describe('upcomingPlans (#31)', () => {
     expect(plannedDates(logs, '2026-12-02')).toEqual(['2026-12-01', '2026-12-10']);
     const skipped = parseLog('---\nsession: Legs\nstatus: skipped\n---\n\n## Plan\n- Leg Press: 60 x 10\n');
     expect(upcomingPlans({ '2026-12-10': skipped }, '2026-12-02')).toEqual([]);
+  });
+});
+
+const NAMES = { 'Leg Press': { name: 'Leg Press', kit: '', side: '' } } as ExerciseNames;
+
+describe('a half-finished earlier day (#762)', () => {
+  const half = { '2026-12-25': day('Push', 1, 3) };
+  const repeat = { '2026-12-24': day('Push'), '2026-12-25': day('Pull', 1, 3) };
+
+  test('it is abandoned from the next day on, not before', () => {
+    expect(isAbandoned(half, '2026-12-25', '2026-12-25')).toBe(false);
+    expect(isAbandoned(half, '2026-12-25', '2026-12-26')).toBe(true);
+    expect(isAbandoned({ '2026-12-25': day('Push') }, '2026-12-25', '2026-12-29')).toBe(false); // finished
+    expect(isAbandoned({ '2026-12-25': day('Push', 0, 3) }, '2026-12-25', '2026-12-29')).toBe(false); // never started
+  });
+  test('a workout running past midnight is not split: yesterday stays active until 05:00', () => {
+    expect(planNext(half, PPL, '2026-12-26', 0)).toBeNull(); // 00:05
+    expect(planNext(half, PPL, '2026-12-26', 4)).toBeNull(); // 04:59
+    expect(planNext(half, PPL, '2026-12-26', 5)?.date).toBe('2026-12-26'); // 05:00
+    expect(activeDates(half, '2026-12-26', 1)).toEqual(['2026-12-25']);
+    expect(activeDates(half, '2026-12-26', 5)).toEqual([]);
+  });
+  test('the grace covers yesterday only, not older days', () => {
+    expect(planNext(half, PPL, '2026-12-27', 0)?.date).toBe('2026-12-27');
+  });
+  test('the day Train opens on is the half-finished one in the grace and not after it', () => {
+    const idx = (today: string, hour?: number) => sessionIndex(half, NAMES, {}, today, hour);
+    expect(idx('2026-12-25').initialDate).toBe('2026-12-25');
+    expect(idx('2026-12-26', 0).initialDate).toBe('2026-12-25');
+    expect(idx('2026-12-29').initialDate).toBeNull(); // nothing to write on: Train offers a new day
+    expect(idx('2026-12-29').dates).toEqual(['2026-12-25']); // still listed for Results and the week
+  });
+  test('it does not advance the rotation: the same session is offered again', () => {
+    expect(next(repeat)).toBe('Legs'); // the coach plugin counts the half day
+    expect(session(planNext(repeat, PPL, '2026-12-29')?.text)).toBe('Pull');
+  });
+  test('an older unfinished day under a newer finished one is left as before', () => {
+    const logs = { '2026-12-20': day('Push', 1, 3), '2026-12-25': day('Pull') };
+    expect(session(planNext(logs, PPL, '2026-12-29')?.text)).toBe('Legs');
   });
 });
