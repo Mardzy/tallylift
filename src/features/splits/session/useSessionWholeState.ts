@@ -3,8 +3,9 @@ import { moveSession, parseProgram, setSession, type ProgramSession } from '../.
 import { showToast } from '../../../toast';
 import { copyName, type SplitsData } from '../splitsModel';
 import { sessionStrings as strings } from '../strings';
+import { routeSegment } from '../../../shared/route-segment/routeSegment';
 
-const href = (name: string) => `#/splits/${encodeURIComponent(name)}`;
+const href = (name: string) => `#/splits/${routeSegment(name)}`;
 
 /** What can be done to the whole session: Duplicate it, or Delete it with an Undo. */
 export function useSessionWholeState(

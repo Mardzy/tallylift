@@ -2,6 +2,7 @@ import * as React from 'react';
 import { ActionRow, Button } from '../../../ui';
 import { sessionStrings as strings } from '../strings';
 import { useSessionContext } from './SessionContext';
+import { routeSegment } from '../../../shared/route-segment/routeSegment';
 
 /** Edit, Duplicate and Delete the session. Duplicate and Delete act now; Delete asks first. */
 export function SessionActions() {
@@ -20,7 +21,7 @@ export function SessionActions() {
         </>
       }
       primary={
-        <Button as="a" href={`#/splits/${encodeURIComponent(name)}/edit`} appearance="primary">
+        <Button as="a" href={`#/splits/${routeSegment(name)}/edit`} appearance="primary">
           {strings.editSession}
         </Button>
       }
