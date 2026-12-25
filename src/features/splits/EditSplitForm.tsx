@@ -1,6 +1,6 @@
 import { MessageBar, MessageBarBody } from '@fluentui/react-components';
 import { RotationEditor } from '../../shared/plan-editor';
-import { TextField } from '../../shared/forms';
+import { TextField, CancelLink } from '../../shared/forms';
 import { ActionRow, Button } from '../../ui';
 import { DescriptionField } from './DescriptionField';
 import { SessionOrder } from './SessionOrder';
@@ -33,11 +33,7 @@ export function EditSplitForm() {
       )}
       <ActionRow
         mirrored={mirrored}
-        secondary={
-          <Button as="a" href={PARENT}>
-            {strings.edit.cancel}
-          </Button>
-        }
+        secondary={<CancelLink href={PARENT}>{strings.edit.cancel}</CancelLink>}
         primary={
           <Button type="submit" appearance="primary" disabled={saving}>
             {strings.edit.save}

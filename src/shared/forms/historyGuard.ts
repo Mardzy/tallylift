@@ -13,6 +13,8 @@ let hash = '';
 let blocker: ((move: BlockedMove) => void) | null = null;
 let reverting = false;
 let bypass = false;
+/** The hash of every entry we have seen, by index: what Back would land on. A link drops the entries it leaves ahead. */
+let visited: Record<number, string> = {};
 
 const indexOf = (): number | null => {
   const state: unknown = history.state;
@@ -57,9 +59,11 @@ function onHashChange(event: HashChangeEvent) {
   hash = location.hash;
   if (stamped === null) {
     stamp(index + 1);
+    visited = Object.fromEntries(Object.entries(visited).filter(([key]) => Number(key) < index));
   } else {
     index = stamped;
   }
+  visited[index] = hash;
 }
 
 /**
@@ -78,6 +82,7 @@ export function trackHistory() {
   } else {
     index = stamped;
   }
+  visited[index] = hash;
   window.addEventListener('hashchange', onHashChange, true);
 }
 
@@ -101,4 +106,17 @@ export function blockNavigation(onBlocked: (move: BlockedMove) => void): () => v
 export function navigateUnguarded(target: string) {
   bypass = blocker !== null && target !== location.hash;
   location.hash = target;
+}
+
+/**
+ * Leaves a form like Back does: when the entry before this one is `parent`, steps back to it, so the form is gone from
+ * history and the next system Back never reopens it. Returns false when it can't tell (a deep link, a reload, another
+ * entry before), and the caller follows the link instead.
+ */
+export function stepBackTo(parent: string): boolean {
+  if (!tracking || index < 1 || visited[index - 1] !== parent) {
+    return false;
+  }
+  history.back();
+  return true;
 }

@@ -1,4 +1,5 @@
 import { MessageBar, MessageBarBody } from '@fluentui/react-components';
+import { CancelLink } from '../../shared/forms';
 import { ActionRow, Button } from '../../ui';
 import { useExerciseFormContext } from './exerciseFormContext';
 import { ExerciseFormFields } from './ExerciseFormFields';
@@ -25,11 +26,7 @@ export function ExerciseFormView() {
       )}
       <ActionRow
         mirrored={mirrored}
-        secondary={
-          <Button as="a" href={parent}>
-            {text.cancel}
-          </Button>
-        }
+        secondary={<CancelLink href={parent}>{text.cancel}</CancelLink>}
         primary={
           <Button type="submit" appearance="primary" disabled={saving}>
             {saving ? text.saving : adding ? text.add : text.save}

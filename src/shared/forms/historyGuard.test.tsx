@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { blockNavigation, navigateUnguarded, trackHistory, type BlockedMove } from './historyGuard';
+import { blockNavigation, navigateUnguarded, stepBackTo, trackHistory, type BlockedMove } from './historyGuard';
 
 const settle = () => new Promise(done => setTimeout(done, 80));
 
@@ -67,5 +67,21 @@ describe('historyGuard', () => {
     expect(onBlocked).not.toHaveBeenCalled();
     await link('#/history');
     expect(onBlocked).toHaveBeenCalledOnce();
+  });
+});
+
+describe('stepBackTo', () => {
+  it('steps back when the entry before is the parent, so the form leaves history', async () => {
+    expect(stepBackTo('#/today')).toBe(true);
+    await settle();
+    expect(location.hash).toBe('#/today');
+    history.back();
+    await settle();
+    expect(location.hash).not.toBe('#/edit');
+  });
+
+  it('says no when the entry before is another one', async () => {
+    expect(stepBackTo('#/more')).toBe(false);
+    expect(location.hash).toBe('#/edit');
   });
 });

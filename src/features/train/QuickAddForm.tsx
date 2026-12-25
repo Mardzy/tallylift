@@ -1,5 +1,6 @@
 import { Body1, Caption1, Field, Input, MessageBar, MessageBarBody } from '@fluentui/react-components';
 import { loadStep } from '../../../lib/units';
+import { CancelLink } from '../../shared/forms';
 import { ActionRow, Button } from '../../ui';
 import { EntryField } from './EntryField';
 import { useQuickAddContext } from './QuickAddContext';
@@ -62,11 +63,7 @@ export function QuickAddForm() {
       )}
       <ActionRow
         mirrored={mirrored}
-        secondary={
-          <Button as="a" href={back}>
-            {quickAdd.cancel}
-          </Button>
-        }
+        secondary={<CancelLink href={back}>{quickAdd.cancel}</CancelLink>}
         primary={
           <Button appearance="primary" disabled={!valid || busy || cooling} onClick={onSave}>
             {busy ? quickAdd.saving : quickAdd.save}
