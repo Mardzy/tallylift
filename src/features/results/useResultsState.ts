@@ -2,6 +2,7 @@
 import { useQuery } from '@tanstack/react-query';
 import * as React from 'react';
 import type { WritableStore } from '../../../lib/store/fs-store';
+import { todayIso } from '../../../lib/dates';
 import { breakpointLarge, useMediaQuery } from '../../ui';
 import { useSettingsStore } from '../../shared/settings';
 import {
@@ -40,7 +41,7 @@ export function useResultsState({ store, day, back, renderDay, review = null, re
   });
   const mirrored = useSettingsStore(s => s.leftHanded);
   const wide = useMediaQuery(`(min-width: ${breakpointLarge})`);
-  const allMonths = React.useMemo(() => groupByMonth(logs.data ?? {}), [logs.data]);
+  const allMonths = React.useMemo(() => groupByMonth(logs.data ?? {}, todayIso()), [logs.data]);
   const [shown, setShown] = React.useState(MONTHS_PER_PAGE);
   const months = React.useMemo(() => visibleMonths(allMonths, shown, day), [allMonths, shown, day]);
   const drawnMonths = months.length;

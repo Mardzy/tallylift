@@ -10,6 +10,8 @@ export interface DayRow {
   /** The day as people read it, "Dec. 11 '26". */
   date: string;
   sets: number;
+  /** The day is today or later, so with no sets it is still to come, not missed. */
+  upcoming: boolean;
   tile: IconTileColour;
 }
 
@@ -42,8 +44,8 @@ export function reviewLabel(id: string): string {
 /** Review ids newest first (the store lists them oldest first). */
 export const newestFirst = (ids: readonly string[]): string[] => [...ids].reverse();
 
-/** Every day of the log, newest first, in one group per month. A day with no sets has 0 `sets`. */
-export function groupByMonth(logs: Logs): MonthGroup[] {
+/** Every day of the log, newest first, in one group per month. A day with no sets has 0 `sets`; from `today` on it is `upcoming`. */
+export function groupByMonth(logs: Logs, today: string): MonthGroup[] {
   const groups: MonthGroup[] = [];
   for (const day of Object.keys(logs).sort().reverse()) {
     const log = logs[day];
@@ -54,6 +56,7 @@ export function groupByMonth(logs: Logs): MonthGroup[] {
       session: log.session,
       date: formatDate(day),
       sets: log.actual.reduce((n, line) => n + line.sets.length, 0),
+      upcoming: day >= today,
       tile: tileFor(log.session),
     };
     const last = groups.at(-1);
