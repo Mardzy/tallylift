@@ -5,6 +5,7 @@ import { todayIso } from '../../../lib/dates';
 import { SetRejectedError } from '../../../lib/log-set';
 import type { WritableStore } from '../../../lib/store/fs-store';
 import { showLoad } from '../../../lib/units';
+import { formMessage } from '../../shared/forms';
 import { markSetLogged } from '../../shared/onboarding';
 import { useSettingsStore } from '../../shared/settings';
 import { showToast } from '../../toast';
@@ -55,7 +56,10 @@ export function useQuickAddState({ store, back }: QuickAddOptions) {
   const [cooling, setCooling] = React.useState(false);
   const saving = React.useRef(false);
   const exercise = picked ?? startExercise(options, query.data?.planned);
-  const valid = isDay(day) && day <= todayIso() && exercise !== '' && isValidEntry(load, reps) && !isZeroReps(reps);
+  const futureDay = isDay(day) && day > todayIso();
+  const noExercise = options.length > 0 && !options.some(o => o.id === exercise);
+  const valid =
+    isDay(day) && day <= todayIso() && exercise !== '' && !noExercise && isValidEntry(load, reps) && !isZeroReps(reps);
 
   React.useEffect(() => {
     if (!cooling) return;
@@ -104,6 +108,8 @@ export function useQuickAddState({ store, back }: QuickAddOptions) {
     reps,
     setReps,
     valid,
+    dayError: futureDay ? formMessage('form.date.future') : undefined,
+    exerciseError: noExercise ? formMessage('form.slot.exerciseRequired') : undefined,
     showHint: edited && isBadEntry(load, reps) && !isZeroReps(reps),
     showZeroReps: edited && isZeroReps(reps),
     busy,
