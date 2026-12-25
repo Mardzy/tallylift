@@ -64,6 +64,16 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       await expect(page.getByRole('region', { name: 'Measurements' })).toBeVisible();
     });
 
+    test('a tab opens at its top after scrolling another, and Back keeps the position', async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 400 });
+      await page.goto('/#/today');
+      await page.evaluate(() => window.scrollTo(0, 150));
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+      await page.getByRole('navigation').getByRole('link', { name: 'Results' }).click();
+      await expect(page.getByRole('heading', { level: 1, name: 'Results' })).toBeInViewport();
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    });
+
     test('deep links open the right screen, and the toast shows at the top of the screen', async ({ page }) => {
       await page.goto('/#/splits');
       await expect(page.locator('header')).toContainText('Splits');

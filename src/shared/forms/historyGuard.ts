@@ -13,6 +13,7 @@ let hash = '';
 let blocker: ((move: BlockedMove) => void) | null = null;
 let reverting = false;
 let bypass = false;
+let traversal = false;
 
 const indexOf = (): number | null => {
   const state: unknown = history.state;
@@ -54,6 +55,7 @@ function onHashChange(event: HashChangeEvent) {
     return;
   }
   bypass = false;
+  traversal = stamped !== null;
   hash = location.hash;
   if (stamped === null) {
     stamp(index + 1);
@@ -101,4 +103,9 @@ export function blockNavigation(onBlocked: (move: BlockedMove) => void): () => v
 export function navigateUnguarded(target: string) {
   bypass = blocker !== null && target !== location.hash;
   location.hash = target;
+}
+
+/** The last hash move was Back or Forward to an entry already visited, not a link: a screen may restore its position. */
+export function lastMoveWasTraversal(): boolean {
+  return traversal;
 }

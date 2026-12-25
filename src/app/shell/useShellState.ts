@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { isGitHubDir } from '../../data/github-sync';
 import { itemsForRoute, MORE_ITEMS, useMoreGroups, type MoreItemId } from '../../features/more';
+import { lastMoveWasTraversal } from '../../shared/forms/historyGuard';
 import { useSettingsStore } from '../../shared/settings';
 import type { RouteContext, Tab } from '../../routes';
 import { breakpointLarge, breakpointMedium } from '../../ui';
@@ -67,9 +68,12 @@ export function useShellState(): ShellState {
     }
   }, [route.route, layout]);
 
-  // Each screen opens at its top, not at the previous screen's scroll position.
+  // A screen opened from a link or a tab starts at its top, not at the previous screen's scroll position; Back
+  // and Forward leave the position to the browser, so a list comes back where it was.
   React.useEffect(() => {
-    window.scrollTo(0, 0);
+    if (!lastMoveWasTraversal()) {
+      window.scrollTo(0, 0);
+    }
   }, [route.route]);
 
   // The tab the person came from, so an exercise opened from Train keeps Train highlighted (adjusting state
