@@ -38,4 +38,9 @@ describe('profile form values', () => {
     expect(ageFromText('31/02/1990')).toBeNull();
     expect(ageFromText('15/06/1990')).toBeGreaterThan(30);
   });
+
+  it('shows no age for a future date or one too far back', () => {
+    expect(ageFromText('31/12/2999')).toBeNull();
+    expect(ageFromText('01/01/1800')).toBeNull();
+  });
 });

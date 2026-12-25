@@ -40,8 +40,12 @@ export function profileFieldsFrom(values: ProfileFormValues, units: Units) {
   };
 }
 
-/** The age for a typed date of birth, or null while it isn't a real date. */
+const MAX_AGE = 110;
+
+/** The age for a typed date of birth, or null while it isn't a real date or gives an impossible age. */
 export function ageFromText(birthDate: string): number | null {
   const iso = dmyToIso(birthDate);
-  return iso ? ageOn(iso, todayIso()) : null;
+  if (!iso) return null;
+  const age = ageOn(iso, todayIso());
+  return age >= 0 && age <= MAX_AGE ? age : null;
 }
