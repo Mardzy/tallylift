@@ -9,13 +9,14 @@ import { useGitHubSetupStyles } from './useGitHubSetupStyles.styles';
 const TOKEN_URL = 'https://github.com/settings/personal-access-tokens/new';
 const GUIDE_URL = 'https://github.com/Mardzy/tallylift/blob/main/docs/sync-setup.md#2-create-a-fine-grained-token';
 
-/** Repository, branch and token, an error in words, and Connect. */
-export function SetupForm({ state }: { state: GitHubSetupState }) {
+/** Repository, branch and token, an error in words, and Connect. `inApp` adds the note that the data shown changes. */
+export function SetupForm({ state, inApp = false }: { state: GitHubSetupState; inApp?: boolean }) {
   const classes = useGitHubSetupStyles({});
   const text = strings.setup;
   return (
     <form className={classes.root} noValidate onSubmit={state.submit}>
       <Body1>{text.lead}</Body1>
+      {inApp && <Body1>{text.inAppNote}</Body1>}
       <TextField
         control={state.control}
         name="repo"

@@ -41,6 +41,7 @@ describe('MoreScreen', () => {
       '#/splits',
       '#/exercises',
       '#/more/settings',
+      '#/more/sync',
       '#/more/coach',
       '#/more/about',
     ]);
@@ -55,10 +56,17 @@ describe('MoreScreen', () => {
     expect(row.textContent).toContain('1 file needs your choice');
   });
 
+  it('shows the GitHub sync row before any sync is connected, so it can be connected from here (#761)', () => {
+    render(<MoreScreen />);
+    expect(screen.getByRole('link', { name: /^GitHub sync/ }).getAttribute('href')).toBe('#/more/sync');
+  });
+
   it('shows the usual line on GitHub sync when nothing needs a choice', () => {
     setSyncState(sync({}));
     render(<MoreScreen />);
-    expect(screen.getByRole('link', { name: /^GitHub sync/ }).textContent).toContain('Your data folder is a GitHub');
+    expect(screen.getByRole('link', { name: /^GitHub sync/ }).textContent).toContain(
+      'Back up and share your log through GitHub',
+    );
   });
 
   it('shows no update row until a newer release is known', () => {

@@ -373,15 +373,17 @@ test('a set-aside copy can be deleted', { tag: '@github-sync' }, async ({ page }
 });
 
 test(
-  'without sync, #/more/sync goes home and More has no GitHub sync row',
+  'without sync, More still has GitHub sync and #/more/sync is the connect step (#761)',
   { tag: '@github-sync' },
   async ({ page }) => {
     await page.goto('/');
     await startSample(page);
-    await page.goto('/#/more/sync');
-    await expect(page).toHaveURL(/#\/today$/);
     await page.goto('/#/more');
-    await expect(page.getByRole('link', { name: 'Settings' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'GitHub sync' })).toHaveCount(0);
+    await page.getByRole('link', { name: /^GitHub sync/ }).click();
+    await expect(page).toHaveURL(/#\/more\/sync$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Sync with GitHub' })).toBeVisible();
+    await expect(page.getByLabel('Repository')).toBeVisible();
+    await page.getByRole('button', { name: 'Back' }).click();
+    await expect(page).toHaveURL(/#\/more$/);
   },
 );

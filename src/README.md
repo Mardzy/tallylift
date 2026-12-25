@@ -35,7 +35,7 @@ and (from 1024 px) the sidebar items has one. A screen with its own `TitleBar` s
 - **More** (`features/more/`) is a list in three groups: **Profile** (`#/profile`: details, bodyweight, body
   measurements) and **Quick add** (`#/profile/quick-add`: log a set on any day); **Splits** (`#/splits`: sessions, their
   exercises and the rotation) and **Exercises** (`#/exercises`: search and edit the library); **Settings**
-  (`#/more/settings`: theme, units, left-handed mode, data folder), **GitHub sync** (only while connected) and **About**
+  (`#/more/settings`: theme, units, left-handed mode, data folder), **GitHub sync** (the connect step until connected) and **About**
   (`#/more/about`, `features/about/`).
 - `#/build` is the split builder and `#/splits/~popular` the guide to popular workout splits. The old `#/sessions` link redirects to Train.
 - `#/more/settings/developer` turns [feature flags](../docs/conventions.md#feature-flags) on or off on this device. No menu links to it. A route with `flag:` in `routes.tsx` exists only while its flag is on.

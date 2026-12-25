@@ -20,7 +20,7 @@ export const strings = {
     splits: { title: 'Splits', secondary: 'Your sessions and their exercises' },
     exercises: { title: 'Exercises', secondary: 'Search and edit the library' },
     settings: { title: 'Settings', secondary: 'Theme, units and left-handed mode' },
-    githubSync: { title: 'GitHub sync', secondary: 'Your data folder is a GitHub repository' },
+    githubSync: { title: 'GitHub sync', secondary: 'Back up and share your log through GitHub' },
     aiCoach: { title: 'AI coach', secondary: 'Log and change things by typing' },
     about: { title: 'About', secondary: 'Data sources and thanks' },
     flagExample: { title: 'Flag example', secondary: 'Shown only while its feature flag is on' },

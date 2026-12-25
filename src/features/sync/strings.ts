@@ -60,6 +60,9 @@ export const strings = {
   setup: {
     title: 'Sync with GitHub',
     lead: 'Keep your log in the same private GitHub repository as your coach plugin data, so your phone, laptop and coach chats all see it.',
+    /** Above the form when it opens from inside the app, where a data folder is already in use. */
+    inAppNote:
+      "The app will show the repository's data instead of what you see now. Your current files stay on this device, are not deleted and are not copied to GitHub.",
     repository: 'Repository',
     repositoryPlaceholder: 'owner/training',
     branch: 'Branch',

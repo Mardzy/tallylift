@@ -2,8 +2,8 @@ import type { Route } from '../../routes';
 import { SyncContainer } from './SyncContainer';
 
 /**
- * GitHub sync, under More. Back goes up to More (none from 1024 px, where sync is a sidebar item). The screen goes
- * home while sync isn't connected, as an unknown link does.
+ * GitHub sync, under More. Back goes up to More (none from 1024 px, where sync is a sidebar item). While sync isn't
+ * connected the screen is the connect step (#761).
  */
 export const routes: Route[] = [
   {
@@ -11,6 +11,8 @@ export const routes: Route[] = [
     tab: 'more',
     titled: true,
     parent: () => '#/more',
-    render: c => <SyncContainer dir={c.dir} changeFolder={c.changeFolder} back={c.back} />,
+    render: c => (
+      <SyncContainer dir={c.dir} changeFolder={c.changeFolder} connectGitHub={c.connectGitHub} back={c.back} />
+    ),
   },
 ];
