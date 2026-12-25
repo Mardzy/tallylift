@@ -64,6 +64,24 @@ describe('useShellState', () => {
     expect(scrollTo).not.toHaveBeenCalled();
   });
 
+  it('returns a list to where it was left through the Back link of the screen opened from it', () => {
+    const scrollTo = vi.fn();
+    vi.stubGlobal('scrollTo', scrollTo);
+    shellAt('#/exercises');
+    act(() => {
+      Object.defineProperty(window, 'scrollY', { value: 4942, configurable: true });
+      window.dispatchEvent(new Event('scroll'));
+      history.replaceState({}, '', '#/exercises/bench'); // a link to an exercise
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    expect(scrollTo).toHaveBeenLastCalledWith(0, 0);
+    act(() => {
+      history.replaceState({}, '', '#/exercises'); // the title bar's Back is a link too
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    expect(scrollTo).toHaveBeenLastCalledWith(0, 4942);
+  });
+
   it('picks the bar, the rail or the sidebar by width, and follows a resize', () => {
     const { result, screen } = shellAt('#/today', 360);
     expect(result.current.layout).toBe('bar');

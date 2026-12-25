@@ -159,6 +159,18 @@ test.describe('Exercise library', { tag: '@library' }, () => {
       await expect(page.getByLabel('Search exercises')).toBeVisible();
     });
 
+    test("the title bar's Back returns the list to where it was scrolled (#752)", async ({ page }) => {
+      await page.evaluate(() => window.scrollTo(0, 3000));
+      const before = await page.evaluate(() => window.scrollY);
+      expect(before).toBeGreaterThan(1000);
+      const row = page.locator('main a[href^="#/exercises/"]');
+      await row.nth(20).evaluate(el => (el as HTMLElement).click()); // a click would scroll the row into view first
+      await expect(page).toHaveURL(/#\/exercises\/./);
+      await page.getByRole('link', { name: 'Back', exact: true }).click();
+      await expect(page.getByLabel('Search exercises')).toBeVisible();
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before - 5);
+    });
+
     test('detail for an exercise with no history, an unknown id', async ({ page }) => {
       await page.goto('/#/exercises/Leg%20Press');
       await expect(page.getByRole('region', { name: 'Your history' })).toContainText('Not logged yet');
@@ -263,7 +275,7 @@ test.describe('Exercise library', { tag: '@library' }, () => {
         'href',
         'https://example.com/kneeling-rope-pull',
       );
-      await page.getByRole('link', { name: 'Back' }).click();
+      await page.getByRole('link', { name: 'Back', exact: true }).click();
       await expect(page.getByText(`${TOTAL + 1} of ${TOTAL + 1} exercises`)).toBeVisible();
       await page.getByLabel('Search exercises').fill('rear delt pull'); // alias
       await expect(page.getByRole('link', { name: 'Kneeling Rope Pull' })).toBeVisible();
@@ -325,7 +337,7 @@ test.describe('Exercise library', { tag: '@library' }, () => {
       await confirm.getByRole('button', { name: 'Archive' }).click();
       await expect(page.getByRole('status', { name: 'Notification' })).toContainText('Archived Leg Press');
       await expect(page.getByText(/Archived: hidden from pickers/)).toBeVisible();
-      await page.getByRole('link', { name: 'Back' }).click();
+      await page.getByRole('link', { name: 'Back', exact: true }).click();
       await expect(page.getByText(`${TOTAL - 1} of ${TOTAL - 1} exercises`)).toBeVisible();
       const filter = await openFilter(page);
       await filter.check(/Show archived \(1\)/);
@@ -334,7 +346,7 @@ test.describe('Exercise library', { tag: '@library' }, () => {
       await expect(page.getByRole('link', { name: /^Leg Press/ })).toContainText('archived');
       await page.getByRole('link', { name: /^Leg Press/ }).click();
       await page.getByRole('button', { name: 'Restore' }).click();
-      await page.getByRole('link', { name: 'Back' }).click();
+      await page.getByRole('link', { name: 'Back', exact: true }).click();
       await page.getByLabel('Search exercises').fill('');
       await expect(page.getByText(`${TOTAL} of ${TOTAL} exercises`)).toBeVisible();
     });
@@ -358,7 +370,7 @@ test.describe('Exercise library', { tag: '@library' }, () => {
       await expect(page.getByRole('dialog')).toContainText('Discard your changes?');
       await page.getByRole('button', { name: 'Keep editing' }).click();
       await expect(page.getByLabel(/^Name/)).toHaveValue('Never Saved');
-      await page.getByRole('link', { name: 'Back' }).click();
+      await page.getByRole('link', { name: 'Back', exact: true }).click();
       await page.getByRole('button', { name: 'Discard changes' }).click();
       await expect(page.getByLabel('Search exercises')).toBeVisible();
       await page.getByLabel('Search exercises').fill('never saved');
