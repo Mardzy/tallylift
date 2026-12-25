@@ -57,7 +57,7 @@ describe('ProfileScreen', () => {
   it('lists the details, goals and entries', async () => {
     show();
     const about = await screen.findByRole('region', { name: 'About you' });
-    expect(about.textContent).toContain('15/06/1990');
+    expect(about.textContent).toContain('1990-06-15');
     expect(about.textContent).toContain('180 cm');
     expect(about.textContent).toContain('Bench 100 kg');
     const weight = screen.getByRole('region', { name: 'Bodyweight' });

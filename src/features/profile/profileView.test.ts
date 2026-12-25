@@ -14,7 +14,7 @@ const profile = {
 describe('buildProfileView', () => {
   it('shows metric as saved', () => {
     const v = buildProfileView(profile, 'metric');
-    expect(v.birthDate).toBe('15/06/1990');
+    expect(v.birthDate).toBe('1990-06-15');
     expect(v.height).toBe('180 cm');
     expect(v.weights).toEqual([{ date: '2026-12-08', dateLabel: "Dec. 8 '26", value: '80 kg' }]);
     expect(v.measurements[0]?.value).toBe('Neck 40 cm · Waist 86 cm');

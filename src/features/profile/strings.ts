@@ -44,7 +44,7 @@ export const strings = {
   edit: {
     title: 'Edit profile',
     birthDate: 'Date of birth',
-    datePlaceholder: 'dd/mm/yyyy',
+    datePlaceholder: 'yyyy-mm-dd',
     pickDate: 'Pick date of birth',
     pick: 'Pick',
     heightMetric: 'Height (cm)',

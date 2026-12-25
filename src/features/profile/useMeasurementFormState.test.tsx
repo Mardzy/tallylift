@@ -76,7 +76,7 @@ describe('useMeasurementFormState', () => {
     await ready(r);
     expect(r.result.current.editing).toBe(true);
     expect(r.result.current.control._formValues).toMatchObject({
-      date: '08/12/2026',
+      date: '2026-12-08',
       waist: '84',
       neck: '38',
       calf: '',

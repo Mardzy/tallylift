@@ -48,7 +48,7 @@ describe('WeightFormScreen', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Edit bodyweight' })).toBeTruthy();
     const weight = (await screen.findByRole('textbox', { name: 'Weight (kg)' })) as HTMLInputElement;
     await waitFor(() => expect(weight.value).toBe('80'));
-    expect((screen.getByRole('textbox', { name: 'Date' }) as HTMLInputElement).value).toBe('01/12/2026');
+    expect((screen.getByRole('textbox', { name: 'Date' }) as HTMLInputElement).value).toBe('2026-12-01');
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeTruthy();
   });
 

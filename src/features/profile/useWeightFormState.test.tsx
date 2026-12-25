@@ -76,7 +76,7 @@ describe('useWeightFormState', () => {
     const r = setup('2026-12-08');
     await ready(r);
     expect(r.result.current.editing).toBe(true);
-    expect(r.result.current.control._formValues).toEqual({ date: '08/12/2026', weight: '79.5' });
+    expect(r.result.current.control._formValues).toEqual({ date: '2026-12-08', weight: '79.5' });
     type(r, { date: '09/12/2026', weight: '78' });
     await act(async () => r.result.current.submit());
     await waitFor(() => expect(location.hash).toBe('#/profile'));

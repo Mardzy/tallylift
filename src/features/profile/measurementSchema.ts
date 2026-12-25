@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { dmyToIso, todayIso } from '../../../lib/dates';
+import { parseDateInput, todayIso } from '../../../lib/dates';
 import { MEASURES, type MeasureKey } from '../../../lib/profile';
 import { RANGES, heightUnit, oneDecimal, type Units } from '../../../lib/units';
 import { parseNumber } from '../../shared/forms';
@@ -34,7 +34,7 @@ export function measurementSchema(units: Units, takenDates: readonly string[]) {
   >;
   return z.object({
     date: z.string().superRefine((text, ctx) => {
-      const iso = dmyToIso(text);
+      const iso = parseDateInput(text);
       if (!iso) return void ctx.addIssue({ code: 'custom', message: 'form.date.invalid' });
       if (iso > todayIso()) return void ctx.addIssue({ code: 'custom', message: 'form.date.future' });
       if (takenDates.includes(iso)) ctx.addIssue({ code: 'custom', message: 'form.date.duplicate' });

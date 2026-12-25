@@ -7,7 +7,7 @@ const profile = { ...EMPTY_PROFILE, birthDate: '1990-06-15', heightCm: 180.3, go
 describe('profile form values', () => {
   it('starts from the saved profile in the chosen units', () => {
     expect(valuesFromProfile(profile, 'metric')).toEqual({
-      birthDate: '15/06/1990',
+      birthDate: '1990-06-15',
       height: '180.3',
       goals: 'Squat 140 kg\nRun 5 km',
     });

@@ -243,7 +243,7 @@ test.describe('Profile, settings and units', { tag: '@profile' }, () => {
       await page.getByRole('button', { name: 'Save changes' }).click();
       const about = page.getByRole('region', { name: 'About you' });
       await expect(about).toContainText('180 cm');
-      await expect(about).toContainText('15/06/1990');
+      await expect(about).toContainText('1990-06-15');
       await expect(about).toContainText('Bench 100 kg');
 
       await page.getByRole('link', { name: 'Add bodyweight' }).click();
@@ -282,7 +282,7 @@ test.describe('Profile, settings and units', { tag: '@profile' }, () => {
       await expect(bw).toContainText("Dec. 8 '26");
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
       await page.reload();
-      await expect(page.getByRole('region', { name: 'About you' })).toContainText('15/06/1990');
+      await expect(page.getByRole('region', { name: 'About you' })).toContainText('1990-06-15');
     });
   });
 
@@ -376,7 +376,7 @@ test.describe('Profile, settings and units', { tag: '@profile' }, () => {
       await page.setViewportSize({ width: 360, height: 740 });
       await page.goto('/#/profile/edit');
       await page.locator('input[type="date"]').fill('1990-06-15');
-      await expect(page.getByLabel('Date of birth', { exact: true })).toHaveValue('15/06/1990');
+      await expect(page.getByLabel('Date of birth', { exact: true })).toHaveValue('1990-06-15');
     });
   });
 
@@ -431,7 +431,7 @@ test.describe('Profile, settings and units', { tag: '@profile' }, () => {
       await page.setViewportSize({ width: 360, height: 740 });
       await page.goto('/#/profile/weight/new');
       await page.locator('input[type="date"]').fill('2026-12-01');
-      await expect(page.getByLabel('Date', { exact: true })).toHaveValue('01/12/2026');
+      await expect(page.getByLabel('Date', { exact: true })).toHaveValue('2026-12-01');
     });
 
     test('an entry that does not exist says so', async ({ page }) => {
@@ -493,7 +493,7 @@ test.describe('Profile, settings and units', { tag: '@profile' }, () => {
       await page.setViewportSize({ width: 360, height: 740 });
       await page.goto('/#/profile/measurements/new');
       await page.locator('input[type="date"]').fill('2026-12-01');
-      await expect(page.getByLabel('Date', { exact: true })).toHaveValue('01/12/2026');
+      await expect(page.getByLabel('Date', { exact: true })).toHaveValue('2026-12-01');
     });
 
     test('an entry that does not exist says so', async ({ page }) => {
@@ -784,12 +784,12 @@ test.describe('Profile, settings and units', { tag: '@profile' }, () => {
         await page.getByLabel('Goals').fill('Squat 140 kg\nRun 5 km');
         await page.getByRole('button', { name: 'Save changes' }).click();
         const about = page.getByRole('region', { name: 'About you' });
-        await expect(about).toContainText('15/06/1990');
+        await expect(about).toContainText('1990-06-15');
         await expect(about).toContainText(c.heightShown);
         await expect(about).toContainText('Squat 140 kg');
         await expect(about).toContainText('Run 5 km');
         await page.getByRole('link', { name: 'Edit profile' }).click();
-        await expect(page.getByLabel('Date of birth', { exact: true })).toHaveValue('15/06/1990');
+        await expect(page.getByLabel('Date of birth', { exact: true })).toHaveValue('1990-06-15');
         await expect(page.getByLabel(c.heightField)).toHaveValue(c.units === 'metric' ? c.height : c.heightShown);
         await expect(page.getByLabel('Goals')).toHaveValue('Squat 140 kg\nRun 5 km');
 
@@ -808,7 +808,7 @@ test.describe('Profile, settings and units', { tag: '@profile' }, () => {
         await expect(bw).toContainText("Dec. 1 '26");
         await expect(bw).toContainText(`${c.weight} ${c.w}`);
         await bw.getByRole('link', { name: "Edit Dec. 1 '26" }).click();
-        await expect(page.getByLabel('Date', { exact: true })).toHaveValue('01/12/2026');
+        await expect(page.getByLabel('Date', { exact: true })).toHaveValue('2026-12-01');
         await expect(page.getByLabel(`Weight (${c.w})`)).toHaveValue(c.weight);
 
         // Measurements: every field

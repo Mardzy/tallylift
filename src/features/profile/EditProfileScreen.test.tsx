@@ -50,7 +50,7 @@ describe('EditProfileScreen', () => {
     const date = await screen.findByRole('textbox', { name: 'Date of birth' });
     fireEvent.change(date, { target: { value: '31/02/1990' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
-    expect((await screen.findByRole('alert')).textContent).toBe('Enter a real date as dd/mm/yyyy');
+    expect((await screen.findByRole('alert')).textContent).toBe('Enter a real date as yyyy-mm-dd');
     expect(date.getAttribute('aria-describedby')).toContain(screen.getByRole('alert').id);
   });
 
@@ -60,7 +60,7 @@ describe('EditProfileScreen', () => {
     fireEvent.change(date, { target: { value: '15/06/1990' } });
     await waitFor(() => expect(screen.getByText(/^Age: \d+$/)).toBeTruthy());
     fireEvent.change(document.querySelector('input[type="date"]')!, { target: { value: '1985-01-02' } });
-    await waitFor(() => expect((date as HTMLInputElement).value).toBe('02/01/1985'));
+    await waitFor(() => expect((date as HTMLInputElement).value).toBe('1985-01-02'));
   });
 
   it('has a Pick button and a height in cm', async () => {

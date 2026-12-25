@@ -25,7 +25,7 @@ export const formMessages = {
   'form.height.tooLow': p => `Height is too low. Enter ${range(p)}`,
   'form.height.tooHigh': p => `Height is too high. Enter ${range(p)}`,
   'form.height.imperialFormat': `Enter feet and inches, like 5'8"`,
-  'form.date.invalid': 'Enter a real date as dd/mm/yyyy',
+  'form.date.invalid': 'Enter a real date as yyyy-mm-dd',
   'form.date.future': "The date can't be in the future",
   'form.date.duplicate': 'There is already an entry for that date. Edit it instead.',
   'form.birthDate.tooOld': 'Date of birth is too far back',

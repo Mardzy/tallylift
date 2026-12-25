@@ -1,4 +1,4 @@
-import { formatDate, isoToDmy } from '../../../lib/dates';
+import { formatDate, formatDateInput } from '../../../lib/dates';
 import { MEASURES, ageOf, type Profile } from '../../../lib/profile';
 import { formatHeight, fromCm, fromKg, heightUnit, weightUnit, type Units } from '../../../lib/units';
 import { strings } from './strings';
@@ -24,7 +24,7 @@ export interface ProfileView {
 /** What the Profile screen shows, from the saved profile and the Units setting (files always hold kg and cm). */
 export function buildProfileView(profile: Profile, units: Units): ProfileView {
   return {
-    birthDate: profile.birthDate ? isoToDmy(profile.birthDate) : null,
+    birthDate: profile.birthDate ? formatDateInput(profile.birthDate) : null,
     age: ageOf(profile),
     height: profile.heightCm ? formatHeight(profile.heightCm, units) : null,
     goals: profile.goals,

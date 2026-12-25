@@ -1,4 +1,4 @@
-import { dmyToIso, isoToDmy, todayIso } from '../../../lib/dates';
+import { parseDateInput, formatDateInput, todayIso } from '../../../lib/dates';
 import { MEASURES, type MeasureKey, type Measurement } from '../../../lib/profile';
 import { fromCm, toCm, type Units } from '../../../lib/units';
 import { parseNumber } from '../../shared/forms';
@@ -10,7 +10,7 @@ const blank = () => Object.fromEntries(MEASURES.map(({ key }) => [key, ''])) as 
 
 /** The form's starting text: the entry being edited in the unit of Units, or today with every field blank. */
 export function valuesFromMeasurement(entry: Measurement | undefined, units: Units): MeasurementFormValues {
-  const values = { date: isoToDmy(entry?.date ?? todayIso()), ...blank() };
+  const values = { date: formatDateInput(entry?.date ?? todayIso()), ...blank() };
   for (const { key } of MEASURES) {
     const cm = entry?.[key];
     if (cm !== undefined) values[key] = String(fromCm(cm, units));
@@ -25,7 +25,7 @@ export function noMeasurements(values: MeasurementFormValues): boolean {
 
 /** What goes into profile.md for a valid form: the ISO date and each filled field in cm. Blank fields are left out. */
 export function measurementFrom(values: MeasurementFormValues, units: Units): Measurement {
-  const entry: Measurement = { date: dmyToIso(values.date)! };
+  const entry: Measurement = { date: parseDateInput(values.date)! };
   for (const { key } of MEASURES) {
     if (values[key].trim()) entry[key] = toCm(parseNumber(values[key])!, units);
   }

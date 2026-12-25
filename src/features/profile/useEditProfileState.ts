@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import * as React from 'react';
 import { useForm, useWatch, type Control } from 'react-hook-form';
-import { isoToDmy } from '../../../lib/dates';
+import { formatDateInput } from '../../../lib/dates';
 import { parseProfile, setProfile } from '../../../lib/profile';
 import type { WritableStore } from '../../../lib/store/fs-store';
 import { useDirtyGuard, type DirtyGuard } from '../../shared/forms';
@@ -30,7 +30,7 @@ export interface EditProfileState {
   /** The age under the date of birth: from the typed date, or the one on file when the field is empty. */
   ageNote: string | null;
   heightLimits: { min: number; max: number; unit: string };
-  /** The date picked on the device, as dd/mm/yyyy, into the date of birth field. */
+  /** The date picked on the device, as yyyy-mm-dd, into the date of birth field. */
   pickBirthDate: (iso: string) => void;
   mirrored: boolean;
 }
@@ -92,7 +92,7 @@ export function useEditProfileState({ store }: EditProfileOptions): EditProfileS
         : null;
 
   const pickBirthDate = React.useCallback(
-    (iso: string) => form.setValue('birthDate', isoToDmy(iso), { shouldDirty: true, shouldValidate: true }),
+    (iso: string) => form.setValue('birthDate', formatDateInput(iso), { shouldDirty: true, shouldValidate: true }),
     [form],
   );
 

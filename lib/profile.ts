@@ -2,7 +2,7 @@
 // Everything outside the block (the coach's interview notes, injuries, gym) is never touched.
 // Values are stored metric (cm, kg); the UI converts to the chosen units.
 
-import { ageOn, dmyToIso, todayIso } from './dates';
+import { ageOn, parseDateInput, todayIso } from './dates';
 
 import { RANGES, formatHeight, heightUnit, inRange, toCm, toKg, weightUnit, type Units } from './units';
 export type { Units };
@@ -138,8 +138,8 @@ export const ageOf = (p: Pick<Profile, 'age' | 'birthDate'>): number | null =>
   p.birthDate ? ageOn(p.birthDate, todayIso()) : p.age;
 
 export function validateDate(text: string, what: string): { error: string | null; iso?: string } {
-  const iso = dmyToIso(text);
-  if (!iso) return { error: `${what} must be a real date as dd/mm/yyyy` };
+  const iso = parseDateInput(text);
+  if (!iso) return { error: `${what} must be a real date as yyyy-mm-dd` };
   if (iso > todayIso()) return { error: `${what} can't be in the future` };
   return { error: null, iso };
 }
@@ -173,7 +173,7 @@ export function validateProfileFields(
   return Object.keys(errors).length ? { errors } : { errors, value: { birthDate, heightCm, goals } };
 }
 
-/** `date` is dd/mm/yyyy as typed or picked. */
+/** `date` is yyyy-mm-dd as typed or picked. */
 export function validateWeight(
   date: string,
   value: string,
