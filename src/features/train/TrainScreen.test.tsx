@@ -82,6 +82,7 @@ describe('TrainScreen', () => {
   });
 
   it('logs a set, writes it to the day, moves to the next set and starts the rest timer', async () => {
+    const original = HTMLElement.prototype.scrollIntoView;
     const scrollIntoView = vi.fn();
     HTMLElement.prototype.scrollIntoView = scrollIntoView;
     show();
@@ -91,6 +92,7 @@ describe('TrainScreen', () => {
     expect(screen.getByText('Rest 0:00')).toBeTruthy();
     // #766: the next set's Log button is brought into view instead of left below the rest timer.
     expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+    HTMLElement.prototype.scrollIntoView = original;
     const files = await store.readLogs('sam');
     expect(JSON.stringify(files)).toContain('Underhand Lat Pulldown');
   });
