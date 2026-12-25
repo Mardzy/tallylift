@@ -58,7 +58,12 @@ const useStyles = makeStyles({
   },
 });
 
-export function useActionRowStyles(props: { mirrored: boolean; sticky: boolean; secondaryAfter: boolean; className?: string | undefined }) {
+export function useActionRowStyles(props: {
+  mirrored: boolean;
+  sticky: boolean;
+  secondaryAfter: boolean;
+  className?: string | undefined;
+}) {
   const base = useBaseClassName();
   const after = useAfterClassName();
   const classes = useStyles();
