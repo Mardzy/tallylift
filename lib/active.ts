@@ -105,13 +105,15 @@ export function planText(session: ProgramSession, logs: Logs, date: string): str
 
 /**
  * A new day to create, or null. Only when nothing is active: no planned day, or the newest one is
- * finished and from an earlier date. A day still in progress, or finished today, stays on screen.
+ * finished, or started on an earlier date (#762: a half-finished day is not today, and a set logged now must not land
+ * on its old date). A day in progress today, finished today, or planned and never started stays on screen.
  */
 export function planNext(logs: Logs, programMd: string | null, today: string): { date: string; text: string } | null {
   // A day with only activities does not hold the session back: the plan goes on it (`planOverCardio`).
   if (!programMd || (logs[today] && !isCardioOnlyLog(logs[today]))) return null;
   const newest = plannedDates(logs, today).at(-1);
-  if (newest && !isComplete(logs[newest])) return null;
+  const startedEarlier = !!newest && newest < today && !!logs[newest]?.actual.some(a => a.sets.length);
+  if (newest && !isComplete(logs[newest]) && !startedEarlier) return null;
   const program = parseProgram(programMd);
   if (program.status !== 'active') return null; // paused or ended: Today does not plan from it
   const next = nextUp(program, logs);

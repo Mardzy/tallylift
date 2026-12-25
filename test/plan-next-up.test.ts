@@ -48,7 +48,13 @@ describe('next up after a skipped day', () => {
     const logs = { '2026-12-01': day('Push', 1, 3) };
     expect(isComplete(logs['2026-12-01'])).toBe(false);
     expect(next(logs)).toBe('Pull');
-    expect(planNext(logs, PPL, '2026-12-02')).toBeNull(); // still in progress, so Today keeps it
+    expect(planNext(logs, PPL, '2026-12-01')).toBeNull(); // still in progress today, so Today keeps it
+  });
+  test('a day started but not finished on an earlier date is not today: a new day is offered, not the old date (#762)', () => {
+    const logs = { '2026-12-25': day('Push', 1, 3) };
+    expect(session(planNext(logs, PPL, '2026-12-29')?.text)).toBe('Pull');
+    expect(planNext(logs, PPL, '2026-12-29')?.date).toBe('2026-12-29');
+    expect(logs['2026-12-25']?.actual[0]?.sets).toHaveLength(1); // the old day is left as logged
   });
 });
 
