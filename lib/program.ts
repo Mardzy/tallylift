@@ -238,7 +238,9 @@ export function setRotation(markdown: string, rotation: string[]): string {
   }
   return markdown.replace(ROTATION_LINE, (_m, head: string, old: string) => {
     const m = old.match(CHAIN);
-    return head + (m ? value + old.slice(m[0].length) : value + (old ? ` ${old}` : ''));
+    return (
+      head + (m ? value + (/\s+$/.exec(m[0])?.[0] ?? '') + old.slice(m[0].length) : value + (old ? ` ${old}` : ''))
+    );
   });
 }
 
