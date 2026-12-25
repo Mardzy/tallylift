@@ -46,10 +46,10 @@ export const normLoad = (load: string): string =>
 export const isValidLoad = (load: string): boolean =>
   /^(BW(\s*[+-]\s*\d+([.,]\d+)?)?|\d+([.,]\d+)?)$/i.test(load.trim());
 
-/** Whole reps, 1 or more: the log format has no set of 0 reps. */
-export const isValidReps = (reps: string): boolean => /^\d+$/.test(reps.trim()) && Number(reps.trim()) >= 1;
+/** Whole reps. */
+export const isValidReps = (reps: string): boolean => /^\d+$/.test(reps.trim());
 
-/** Reps typed as a whole number but 0, which gets its own plain message. */
+/** Reps typed as a whole number but 0: the log format has no such set (Quick add says so before saving). */
 export const isZeroReps = (reps: string): boolean => /^\d+$/.test(reps.trim()) && Number(reps.trim()) < 1;
 
 /** A weight like 62.5 or BW+10 and whole reps. */

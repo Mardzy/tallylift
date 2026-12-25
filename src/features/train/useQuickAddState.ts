@@ -48,7 +48,7 @@ export function useQuickAddState({ store, back }: QuickAddOptions) {
   const [cooling, setCooling] = React.useState(false);
   const saving = React.useRef(false);
   const exercise = picked ?? startExercise(options, query.data?.planned);
-  const valid = isDay(day) && day <= todayIso() && exercise !== '' && isValidEntry(load, reps);
+  const valid = isDay(day) && day <= todayIso() && exercise !== '' && isValidEntry(load, reps) && !isZeroReps(reps);
 
   React.useEffect(() => {
     if (!cooling) return;

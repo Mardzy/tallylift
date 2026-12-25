@@ -50,7 +50,6 @@ describe('normLoad and isValidEntry', () => {
     expect(isValidEntry('BW+10', '8')).toBe(true);
     expect(isValidEntry('abc', '8')).toBe(false);
     expect(isValidEntry('62.5', '8.5')).toBe(false);
-    expect(isValidEntry('60', '0')).toBe(false);
     expect(isZeroReps('0')).toBe(true);
     expect(isZeroReps('7')).toBe(false);
   });
