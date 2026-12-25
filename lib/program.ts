@@ -194,6 +194,18 @@ export function setSession(markdown: string, name: string | null, next: ProgramS
   return ls.join('\n').replace(/\n+$/, '') + '\n';
 }
 
+/** Delete a session and take every place it holds out of the rotation, so the rotation never names a missing session. */
+export function removeSession(markdown: string, name: string): string {
+  const out = setSession(markdown, name, null);
+  const rotation = parseProgram(out).rotation;
+  return rotation.includes(name)
+    ? setRotation(
+        out,
+        rotation.filter(entry => entry !== name),
+      )
+    : out;
+}
+
 /** Move a session up or down in the file (its order is the order it is listed in). */
 export function moveSession(markdown: string, name: string, delta: -1 | 1): string {
   const p = parseProgram(markdown);
@@ -226,7 +238,9 @@ export function setRotation(markdown: string, rotation: string[]): string {
   }
   return markdown.replace(ROTATION_LINE, (_m, head: string, old: string) => {
     const m = old.match(CHAIN);
-    return head + (m ? value + old.slice(m[0].length) : value + (old ? ` ${old}` : ''));
+    return (
+      head + (m ? value + (/\s+$/.exec(m[0])?.[0] ?? '') + old.slice(m[0].length) : value + (old ? ` ${old}` : ''))
+    );
   });
 }
 

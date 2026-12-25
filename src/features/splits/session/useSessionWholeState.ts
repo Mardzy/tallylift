@@ -1,5 +1,12 @@
 import * as React from 'react';
-import { moveSession, parseProgram, setSession, type ProgramSession } from '../../../../lib/program';
+import {
+  moveSession,
+  parseProgram,
+  removeSession,
+  setRotation,
+  setSession,
+  type ProgramSession,
+} from '../../../../lib/program';
 import { showToast } from '../../../toast';
 import { copyName, type SplitsData } from '../splitsModel';
 import { sessionStrings as strings } from '../strings';
@@ -29,15 +36,16 @@ export function useSessionWholeState(
   const deleteSession = React.useCallback(async () => {
     closeAsk();
     if (!session || !data) return;
+    const rotation = data.program.rotation;
     const index = data.program.sessions.findIndex(s => s.name === session.name);
-    if (!(await attempt(() => change(md => setSession(md, session.name, null))))) return;
+    if (!(await attempt(() => change(md => removeSession(md, session.name))))) return;
     location.hash = '#/splits';
     const undo = () =>
       void attempt(() =>
         change(md => {
           let out = setSession(md, null, session);
           for (let n = parseProgram(out).sessions.length - 1; n > index; n--) out = moveSession(out, session.name, -1);
-          return out;
+          return setRotation(out, rotation);
         }),
       );
     showToast(strings.deleted({ name: session.name }), { label: strings.undo, run: undo });
