@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as React from 'react';
 import { invalidateAll } from '../../data/hooks';
 import { disconnect, isGitHubDir, isRepoPublic, useGitHubConfigStore, useSync } from '../../data/github-sync';
+import { replaceRoute } from '../../shared/forms';
 import { useSettingsStore } from '../../shared/settings';
 import { strings } from './strings';
 import { useSyncCopiesState } from './useSyncCopiesState';
@@ -49,7 +50,7 @@ const HOME = '#/today';
 /** Without sync (a link typed by hand, or after Disconnect) there is nothing to show: go home. */
 function useHomeUnlessConnected(connected: boolean) {
   React.useEffect(() => {
-    if (!connected) location.replace(HOME);
+    if (!connected) replaceRoute(HOME);
   }, [connected]);
 }
 

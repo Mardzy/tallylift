@@ -15,12 +15,10 @@ let reverting = false;
 let bypass = false;
 /** The hash of every entry we have seen, by index: what Back would land on. A link drops the entries it leaves ahead. */
 let visited: Record<number, string> = {};
-/** `history.length` at the last move: a link adds an entry, a `location.replace` doesn't. */
-let length = 0;
-/** At this many entries a browser drops the oldest on a push, so the length no longer tells a link from a replace. */
-const HISTORY_CAP = 50;
-/** A `history.back()` of `stepBackTo` is in flight: a second Cancel press must not step back again. */
+/** Set by `replaceRoute` for the hashchange of its own replace, which keeps the numbering instead of adding an entry. */
+let replacing = false;
 let stepping = false;
+let stepTimer: ReturnType<typeof setTimeout> | null = null;
 const STEP_TIMEOUT_MS = 500;
 
 const indexOf = (): number | null => {
@@ -38,6 +36,7 @@ const stamp = (value: number) => {
 function onHashChange(event: HashChangeEvent) {
   const stamped = indexOf();
   stepping = false;
+  if (stepTimer !== null) clearTimeout(stepTimer);
   if (reverting && location.hash === hash) {
     reverting = false;
     event.stopImmediatePropagation();
@@ -65,18 +64,16 @@ function onHashChange(event: HashChangeEvent) {
   }
   bypass = false;
   hash = location.hash;
-  if (stamped === null && history.length === length && length < HISTORY_CAP) {
-    // A `location.replace`: the entry took the place of the one we were on, so the numbering stays.
+  if (stamped === null && replacing) {
+    // Our own replace: the entry took the place of the one we were on, so the numbering stays.
+    replacing = false;
     stamp(index);
   } else if (stamped === null) {
     stamp(index + 1);
-    // At the cap the oldest entry fell off and the length can't say what this move was: forget what is behind.
-    const keep = length >= HISTORY_CAP ? -1 : index;
-    visited = Object.fromEntries(Object.entries(visited).filter(([key]) => Number(key) < keep));
+    visited = Object.fromEntries(Object.entries(visited).filter(([key]) => Number(key) < index));
   } else {
     index = stamped;
   }
-  length = history.length;
   visited[index] = hash;
 }
 
@@ -97,7 +94,6 @@ export function trackHistory() {
     index = stamped;
   }
   visited[index] = hash;
-  length = history.length;
   window.addEventListener('hashchange', onHashChange, true);
 }
 
@@ -134,9 +130,19 @@ export function stepBackTo(parent: string): boolean {
   }
   if (!stepping) {
     stepping = true;
+    if (stepTimer !== null) clearTimeout(stepTimer);
     // Gives up waiting if no move ever comes (nothing to step back to).
-    setTimeout(() => (stepping = false), STEP_TIMEOUT_MS);
+    stepTimer = setTimeout(() => (stepping = false), STEP_TIMEOUT_MS);
     history.back();
   }
   return true;
+}
+
+/**
+ * Replaces the current entry with a hash route, and keeps the numbering right. Use it instead of `location.replace`:
+ * the length of the history can't tell a replace from a link, so the guard has to be told.
+ */
+export function replaceRoute(target: string) {
+  replacing = tracking && target !== location.hash;
+  location.replace(target);
 }

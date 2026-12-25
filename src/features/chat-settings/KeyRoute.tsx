@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { useCoachStore } from '../../shared/coach';
+import { replaceRoute } from '../../shared/forms';
 import { CoachPage } from './CoachPage';
 import { KeyScreen } from './KeyScreen';
 import { strings } from './strings';
@@ -10,7 +11,7 @@ export function KeyRoute({ back }: { back: string | null }) {
   const loading = useCoachStore(s => s.keyStatus === 'loading');
   const replacing = useCoachStore(s => s.apiKey !== null);
   React.useEffect(() => {
-    if (first) location.replace('#/more/coach/about');
+    if (first) replaceRoute('#/more/coach/about');
   }, [first]);
   if (first || loading) return null;
   return (

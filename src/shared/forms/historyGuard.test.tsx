@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { blockNavigation, navigateUnguarded, stepBackTo, trackHistory, type BlockedMove } from './historyGuard';
+import {
+  blockNavigation,
+  navigateUnguarded,
+  replaceRoute,
+  stepBackTo,
+  trackHistory,
+  type BlockedMove,
+} from './historyGuard';
 
 const settle = () => new Promise(done => setTimeout(done, 80));
 
@@ -111,7 +118,7 @@ describe('stepBackTo', () => {
 
   it('does not take a replaced entry for the one before', async () => {
     const { parent } = await open();
-    location.replace('#/replaced');
+    replaceRoute('#/replaced');
     await settle();
     await link('#/form-after-replace');
     // Before the form is the replaced entry, not the parent the form was opened from.
@@ -119,6 +126,25 @@ describe('stepBackTo', () => {
     expect(stepBackTo('#/replaced')).toBe(true);
     await settle();
     expect(location.hash).toBe('#/replaced');
+  });
+
+  it('keeps the numbering when a link follows a Back, with an entry ahead cut off', async () => {
+    const { parent } = await open();
+    await link('#/ahead');
+    history.back();
+    await settle();
+    history.back();
+    await settle();
+    expect(location.hash).toBe(parent);
+    // The entry ahead is cut off and the length stays: this is a link, not a replace.
+    await link('#/after-back');
+    await link('#/form-after-back');
+    expect(stepBackTo('#/after-back')).toBe(true);
+    await settle();
+    expect(location.hash).toBe('#/after-back');
+    history.back();
+    await settle();
+    expect(location.hash).toBe(parent);
   });
 
   it('asks first while a form is changed, then steps back on leave', async () => {

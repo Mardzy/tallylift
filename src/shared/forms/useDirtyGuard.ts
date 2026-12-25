@@ -28,7 +28,8 @@ export function useDirtyGuard(isDirty: boolean): DirtyGuard {
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
       event.preventDefault();
     };
-    const release = blockNavigation(setMove);
+    // The first undone move is the one asked about; one that comes while the dialog is open doesn't replace it.
+    const release = blockNavigation(next => setMove(current => current ?? next));
     window.addEventListener('beforeunload', onBeforeUnload);
     return () => {
       release();
