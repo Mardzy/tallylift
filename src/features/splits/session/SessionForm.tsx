@@ -1,5 +1,5 @@
 import { MessageBar, MessageBarBody } from '@fluentui/react-components';
-import { TextField } from '../../../shared/forms';
+import { TextField, CancelLink } from '../../../shared/forms';
 import { ActionRow, Button } from '../../../ui';
 import { DescriptionField } from '../DescriptionField';
 import { sessionStrings as strings } from '../strings';
@@ -27,11 +27,7 @@ export function SessionForm() {
       )}
       <ActionRow
         mirrored={mirrored}
-        secondary={
-          <Button as="a" href={parent}>
-            {strings.form.cancel}
-          </Button>
-        }
+        secondary={<CancelLink href={parent}>{strings.form.cancel}</CancelLink>}
         primary={
           <Button type="submit" appearance="primary" disabled={saving}>
             {adding ? strings.form.add : strings.form.save}

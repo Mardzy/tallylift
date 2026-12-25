@@ -60,7 +60,7 @@ export function showsCoachButton(route: string): boolean {
   return route !== 'more/coach' && !route.startsWith('more/coach/');
 }
 
-/** The exercise's own screens: reached from Train's Details link as well as from the library under More. */
+/** The exercise's own screens: reached from Train's Edit (inside the exercise peek) as well as from the library under More. */
 const EXERCISE_PATHS = ['exercises/:id', 'exercises/:id/edit'];
 
 /**

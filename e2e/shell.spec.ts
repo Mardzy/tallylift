@@ -88,6 +88,16 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       expect(toast.y).toBeLessThan(page.viewportSize()!.height / 4);
     });
 
+    test('Tab from Undo on a toast moves on, and the toast goes away', async ({ page }) => {
+      await page.goto('/#/train');
+      await page.getByRole('button', { name: 'Log set 1' }).click();
+      const undo = page.getByRole('status', { name: 'Notification' }).getByRole('button', { name: 'Undo' });
+      await undo.focus();
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('status', { name: 'Notification' })).toHaveCount(0);
+      expect(await page.evaluate(() => document.activeElement?.closest('[role="status"]') ?? null)).toBeNull();
+    });
+
     test('stop using sample data (in Settings, not Profile) returns to setup', async ({ page }) => {
       await more(page, /^Profile/);
       await expect(page.getByRole('button', { name: 'Stop using sample data' })).toHaveCount(0);
@@ -819,10 +829,15 @@ test.describe('Dirty-state guard in a real browser', { tag: '@shell' }, () => {
     clearErrors(); // React logged the error the screen caught, on purpose
   });
 
-  test('Details opened from Train keeps Train highlighted; from the library it is More (#601)', async ({ page }) => {
+  test('Details opens a peek over Train (no route); Edit from it keeps Train highlighted; the library is More (#601, #739)', async ({
+    page,
+  }) => {
     const nav = page.getByRole('navigation', { name: 'Main' });
     await page.getByRole('button', { name: /^Details/ }).click();
-    await expect(page).toHaveURL(/#\/exercises\//);
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(page).toHaveURL(/#\/today$/);
+    await page.getByRole('link', { name: 'Edit exercise' }).click();
+    await expect(page).toHaveURL(/#\/exercises\/.+\/edit$/);
     await expect(nav.getByRole('link', { name: 'Train' })).toHaveAttribute('aria-current', 'page');
     await expect(nav.getByRole('link', { name: 'More' })).not.toHaveAttribute('aria-current', 'page');
     await page.goto('/#/exercises');

@@ -1,4 +1,5 @@
 import { Body1, MessageBar, MessageBarBody } from '@fluentui/react-components';
+import { CancelLink } from '../../shared/forms';
 import { ActionRow, Button } from '../../ui';
 import { DateField } from './DateField';
 import { useEditProfileContext } from './EditProfileContext';
@@ -39,11 +40,7 @@ export function EditProfileForm({ back }: { back: string }) {
       )}
       <ActionRow
         mirrored={mirrored}
-        secondary={
-          <Button as="a" href={back}>
-            {strings.edit.cancel}
-          </Button>
-        }
+        secondary={<CancelLink href={back}>{strings.edit.cancel}</CancelLink>}
         primary={
           <Button type="submit" appearance="primary" disabled={saving}>
             {strings.edit.save}

@@ -23,6 +23,8 @@ export interface ExerciseDetailProps {
   back: string | null;
   /** Beside the list (from 1024 px): no page of its own, so no `main`, no h1 and no Back. */
   embedded?: boolean;
+  /** Opened as a peek over another screen: Edit leaves it through its history layer, and Delete closes it. */
+  peek?: { onClose: () => void };
 }
 
 interface Loaded {
@@ -38,7 +40,7 @@ async function readDetail(store: WritableStore, id: string): Promise<Loaded> {
   return { logs, exercise: names[id] };
 }
 
-export function useExerciseDetailState({ store, id, back, embedded = false }: ExerciseDetailProps) {
+export function useExerciseDetailState({ store, id, back, embedded = false, peek }: ExerciseDetailProps) {
   const { units, leftHanded } = useSettings();
   // Starts with `data`, so a write to a log or the exercises refetches it.
   const query = useQuery<Loaded, Error>({
@@ -53,7 +55,7 @@ export function useExerciseDetailState({ store, id, back, embedded = false }: Ex
   const used = logs ? daysUsed(logs, id) : 0;
   const rule: DeleteRule = exercise ? deleteRuleOf(exercise, used) : 'builtin';
 
-  const actions = useExerciseDetailActionsState({ store, id, exercise, rule });
+  const actions = useExerciseDetailActionsState({ store, id, exercise, rule, onRemoved: peek?.onClose });
 
   return {
     status: query.isError ? ('failed' as const) : query.data ? ('ready' as const) : ('loading' as const),
@@ -62,6 +64,7 @@ export function useExerciseDetailState({ store, id, back, embedded = false }: Ex
     exercise,
     back,
     embedded,
+    peeking: peek !== undefined,
     mirrored: leftHanded,
     used,
     rule,

@@ -82,11 +82,17 @@ describe('TrainScreen', () => {
   });
 
   it('logs a set, writes it to the day, moves to the next set and starts the rest timer', async () => {
+    const original = HTMLElement.prototype.scrollIntoView;
+    const scrollIntoView = vi.fn();
+    HTMLElement.prototype.scrollIntoView = scrollIntoView;
     show();
     fireEvent.click(await screen.findByRole('button', { name: 'Log set 1' }));
     expect(await screen.findByRole('button', { name: '62.5 × 8 Edit set 1' })).toBeTruthy();
     await waitFor(() => expect(screen.getByRole('button', { name: 'Log set 2' })).toBeTruthy());
     expect(screen.getByText('Rest 0:00')).toBeTruthy();
+    // #766: the next set's Log button is brought into view instead of left below the rest timer.
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+    HTMLElement.prototype.scrollIntoView = original;
     const files = await store.readLogs('sam');
     expect(JSON.stringify(files)).toContain('Underhand Lat Pulldown');
   });

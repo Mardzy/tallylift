@@ -1,6 +1,6 @@
 import { Body1, Field, Input, MessageBar, MessageBarBody, Select } from '@fluentui/react-components';
 import * as React from 'react';
-import { SearchSelect } from '../../shared/forms';
+import { SearchSelect, CancelLink } from '../../shared/forms';
 import { ActionRow, Button } from '../../ui';
 import { useLogWorkoutContext } from './LogWorkoutContext';
 import { PlannedRow } from './PlannedRow';
@@ -62,11 +62,7 @@ export function LogWorkoutForm() {
       )}
       <ActionRow
         mirrored={mirrored}
-        secondary={
-          <Button as="a" href={back}>
-            {text.cancel}
-          </Button>
-        }
+        secondary={<CancelLink href={back}>{text.cancel}</CancelLink>}
         primary={
           <Button appearance="primary" disabled={startedToday || busy} onClick={onStart}>
             {busy ? text.starting : text.start}

@@ -14,6 +14,9 @@ The detail (#211) is a titled page at `#/exercises/:id`: Back to the list and Ed
 Instructions and form cues, References and form links (open in a new tab), Your history (best set and the five newest
 days) and Top set over time, then Archive or Restore and Delete.
 
+From a workout the same content opens in a peek over it instead of as this page: see
+[navigation.md](navigation.md) (#739).
+
 - **Archive and Delete both ask first** with a `ConfirmDialog`; Delete's is the danger style. Both then show an Undo
   toast that writes the exercise back as it was. **Restore doesn't ask**: it undoes nothing that matters.
 - **Delete is only for an exercise you made that is in no plan or log.** A built-in exercise, or a custom one used on

@@ -1,6 +1,6 @@
 import { MessageBar, MessageBarBody } from '@fluentui/react-components';
 import { useWatch } from 'react-hook-form';
-import { NumberField } from '../../shared/forms';
+import { NumberField, CancelLink } from '../../shared/forms';
 import { ActionRow, Button } from '../../ui';
 import { DateField } from './DateField';
 import { strings } from './strings';
@@ -39,11 +39,7 @@ export function WeightForm({ back }: { back: string }) {
       )}
       <ActionRow
         mirrored={mirrored}
-        secondary={
-          <Button as="a" href={back}>
-            {weightForm.cancel}
-          </Button>
-        }
+        secondary={<CancelLink href={back}>{weightForm.cancel}</CancelLink>}
         primary={
           <Button type="submit" appearance="primary" disabled={saving}>
             {editing ? weightForm.save : weightForm.add}

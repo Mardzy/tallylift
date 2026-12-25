@@ -1,5 +1,6 @@
 import { Body1, Field, Input, mergeClasses, type InputOnChangeData } from '@fluentui/react-components';
 import * as React from 'react';
+import { CancelLink } from '../../shared/forms';
 import { ActionRow, Button } from '../../ui';
 import { ExternalLink } from '../../shared/external-link';
 import { links } from './links';
@@ -43,11 +44,7 @@ export function KeyScreen({ className }: { className?: string }) {
         </Field>
         <ActionRow
           mirrored={state.mirrored}
-          secondary={
-            <Button as="a" href="#/more/coach">
-              {strings.cancel}
-            </Button>
-          }
+          secondary={<CancelLink href="#/more/coach">{strings.cancel}</CancelLink>}
           primary={
             <Button type="submit" appearance="primary" disabled={!state.canSubmit}>
               {state.status === 'checking' ? strings.checking : strings.checkAndSave}

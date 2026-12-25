@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { replaceRoute } from '../../shared/forms';
 import { isGitHubDir } from '../../data/github-sync';
 import { itemsForRoute, MORE_ITEMS, useMoreGroups, type MoreItemId } from '../../features/more';
 import { lastMoveWasTraversal } from '../../shared/forms/historyGuard';
@@ -64,7 +65,7 @@ export function useShellState(): ShellState {
   // From 1024 px the sidebar holds More's rows, so #/more goes to the first one (replacing the address).
   React.useEffect(() => {
     if (leavesMore(route.route, layout)) {
-      location.replace(MORE_REDIRECT);
+      replaceRoute(MORE_REDIRECT);
     }
   }, [route.route, layout]);
 
