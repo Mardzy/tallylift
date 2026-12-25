@@ -9,7 +9,7 @@ import { markSetLogged } from '../../shared/onboarding';
 import { useSettingsStore } from '../../shared/settings';
 import { showToast } from '../../toast';
 import { isBadEntry, isValidEntry, isZeroReps, toStoredLoad } from './entry';
-import { exerciseOptions, isDay, startExercise } from './quickAdd';
+import { exerciseOptions, fieldProblems, isDay, startExercise } from './quickAdd';
 import { strings } from './strings';
 
 export interface QuickAddOptions {
@@ -28,11 +28,18 @@ const saveError = (e: unknown) =>
 /** Keeps a second tap just after a save from logging the set twice. */
 const COOLDOWN_MS = 400;
 
-export function useQuickAddState({ store, back }: QuickAddOptions) {
-  const units = useSettingsStore(s => s.units);
-  const mirrored = useSettingsStore(s => s.leftHanded);
-  // Starts with `data`, so a write to a log or the exercises reads it again.
-  const query = useQuery({
+/** Ends the cooldown after a short wait. */
+function useCooldown(cooling: boolean, setCooling: (v: boolean) => void) {
+  React.useEffect(() => {
+    if (!cooling) return;
+    const timer = setTimeout(() => setCooling(false), COOLDOWN_MS);
+    return () => clearTimeout(timer);
+  }, [cooling, setCooling]);
+}
+
+/** The exercises to offer and today's planned one. Starts with `data`, so a write to a log or the exercises reads it again. */
+function useQuickAddData(store: WritableStore) {
+  return useQuery({
     queryKey: ['data', 'quickAdd'],
     queryFn: async () => {
       const athlete = await store.defaultAthlete();
@@ -40,6 +47,12 @@ export function useQuickAddState({ store, back }: QuickAddOptions) {
       return { options: exerciseOptions(names), planned: logs[todayIso()]?.plan[0]?.exercise };
     },
   });
+}
+
+export function useQuickAddState({ store, back }: QuickAddOptions) {
+  const units = useSettingsStore(s => s.units);
+  const mirrored = useSettingsStore(s => s.leftHanded);
+  const query = useQuickAddData(store);
   const options = query.data?.options ?? [];
   const [day, setDay] = React.useState(todayIso());
   const [picked, setPicked] = React.useState<string | null>(null);
@@ -55,13 +68,12 @@ export function useQuickAddState({ store, back }: QuickAddOptions) {
   const [cooling, setCooling] = React.useState(false);
   const saving = React.useRef(false);
   const exercise = picked ?? startExercise(options, query.data?.planned);
-  const valid = isDay(day) && day <= todayIso() && exercise !== '' && isValidEntry(load, reps) && !isZeroReps(reps);
+  const today = todayIso();
+  const { dayError, exerciseError } = fieldProblems({ day, today, options, exercise });
+  const valid =
+    isDay(day) && day <= today && exercise !== '' && !exerciseError && isValidEntry(load, reps) && !isZeroReps(reps);
 
-  React.useEffect(() => {
-    if (!cooling) return;
-    const timer = setTimeout(() => setCooling(false), COOLDOWN_MS);
-    return () => clearTimeout(timer);
-  }, [cooling]);
+  useCooldown(cooling, setCooling);
 
   const save = async () => {
     if (saving.current || cooling || !valid) return;
@@ -104,6 +116,8 @@ export function useQuickAddState({ store, back }: QuickAddOptions) {
     reps,
     setReps,
     valid,
+    dayError,
+    exerciseError,
     showHint: edited && isBadEntry(load, reps) && !isZeroReps(reps),
     showZeroReps: edited && isZeroReps(reps),
     busy,
@@ -112,7 +126,7 @@ export function useQuickAddState({ store, back }: QuickAddOptions) {
     units,
     mirrored,
     back: back ?? '#/more',
-    today: todayIso(),
+    today,
     onSave: () => void save(),
   };
 }

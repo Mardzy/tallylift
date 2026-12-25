@@ -55,4 +55,16 @@ describe('QuickAddScreen', () => {
     fireEvent.change(reps, { target: { value: '7' } });
     await waitFor(() => expect(screen.queryByText('Reps must be 1 or more')).toBeNull());
   });
+
+  it('says a future day is not allowed in a message linked to the Day field (#754)', async () => {
+    show();
+    await screen.findByRole('textbox', { name: 'Weight (kg)' });
+    const day = screen.getByLabelText('Day');
+    fireEvent.change(day, { target: { value: '2099-01-01' } });
+    const message = await screen.findByText("The date can't be in the future");
+    expect(day.getAttribute('aria-describedby')?.split(' ')).toContain(message.id);
+    expect(day.getAttribute('aria-invalid')).toBe('true');
+    fireEvent.change(day, { target: { value: '2026-12-01' } });
+    await waitFor(() => expect(screen.queryByText("The date can't be in the future")).toBeNull());
+  });
 });
