@@ -2,7 +2,7 @@
 import { nameReadsBack, type ActivityInput } from '../../../lib/cardio';
 
 /** What is wrong with the form. Codes, not sentences: the strings turn them into text. */
-export type ActivityProblem = 'name' | 'nameRead' | 'minutes' | 'calories' | 'date';
+export type ActivityProblem = 'name' | 'nameLong' | 'nameRead' | 'minutes' | 'calories' | 'note' | 'date';
 
 export interface ActivityForm {
   name: string;
@@ -12,6 +12,11 @@ export interface ActivityForm {
   calories: string;
   note: string;
 }
+
+/** Limits: a name like a session name, a day of minutes, a note of a few lines. */
+export const NAME_MAX = 50;
+export const MINUTES_MAX = 1440;
+export const NOTE_MAX = 500;
 
 export const EMPTY_FORM: ActivityForm = { name: '', minutes: '', calories: '', note: '' };
 
@@ -23,10 +28,13 @@ export function activityProblems(form: ActivityForm): ActivityProblem[] {
   const problems: ActivityProblem[] = [];
   const name = form.name.trim();
   if (!name || /[\n\r]/.test(name)) problems.push('name');
+  else if (name.length > NAME_MAX) problems.push('nameLong');
   else if (!nameReadsBack(name)) problems.push('nameRead');
-  if (!whole(form.minutes.trim())) problems.push('minutes');
+  const minutes = form.minutes.trim();
+  if (!whole(minutes) || Number(minutes) > MINUTES_MAX) problems.push('minutes');
   const calories = form.calories.trim();
   if (calories && !whole(calories)) problems.push('calories');
+  if (form.note.trim().length > NOTE_MAX) problems.push('note');
   return problems;
 }
 

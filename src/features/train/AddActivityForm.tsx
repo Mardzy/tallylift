@@ -3,6 +3,7 @@ import { CancelLink } from '../../shared/forms';
 import { ActionRow, Button } from '../../ui';
 import { ActivityDayField } from './ActivityDayField';
 import { ActivityChips } from './ActivityChips';
+import { MINUTES_MAX, NAME_MAX, NOTE_MAX } from './activity';
 import { useAddActivityContext } from './AddActivityContext';
 import { strings } from './strings';
 import { useAddActivityStyles } from './useAddActivityStyles.styles';
@@ -24,23 +25,30 @@ export function AddActivityForm() {
   const onSave = useAddActivityContext(s => s.onSave);
   const classes = useAddActivityStyles({});
   const bad = (p: (typeof problems)[number]) => problems.includes(p);
-  const nameProblem = bad('name') ? text.problemName : bad('nameRead') ? text.problemNameRead : null;
+  const nameProblem = bad('name')
+    ? text.problemName
+    : bad('nameLong')
+      ? text.problemNameLong(NAME_MAX)
+      : bad('nameRead')
+        ? text.problemNameRead
+        : null;
   return (
     <div className={classes.root}>
       <Body1>{text.intro}</Body1>
       <ActivityChips />
       <Field label={text.nameLabel} validationState={nameProblem ? 'error' : 'none'} validationMessage={nameProblem}>
-        <Input value={form.name} onChange={onName} autoComplete="off" className={classes.input} />
+        <Input value={form.name} onChange={onName} maxLength={NAME_MAX} autoComplete="off" className={classes.input} />
       </Field>
       <Field
         label={text.minutesLabel}
         validationState={bad('minutes') ? 'error' : 'none'}
-        validationMessage={bad('minutes') ? text.problemMinutes : null}
+        validationMessage={bad('minutes') ? text.problemMinutes(MINUTES_MAX) : null}
       >
         <Input
           value={form.minutes}
           onChange={onMinutes}
           inputMode="numeric"
+          maxLength={String(MINUTES_MAX).length}
           autoComplete="off"
           className={classes.input}
         />
@@ -59,8 +67,12 @@ export function AddActivityForm() {
         />
       </Field>
       <ActivityDayField />
-      <Field label={text.noteLabel}>
-        <Textarea value={form.note} onChange={onNote} resize="vertical" />
+      <Field
+        label={text.noteLabel}
+        validationState={bad('note') ? 'error' : 'none'}
+        validationMessage={bad('note') ? text.problemNote(NOTE_MAX) : null}
+      >
+        <Textarea value={form.note} onChange={onNote} maxLength={NOTE_MAX} resize="vertical" />
       </Field>
       {error && (
         <MessageBar intent="error">

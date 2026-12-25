@@ -25,6 +25,17 @@ describe('activityProblems', () => {
   });
 });
 
+describe('activityProblems limits', () => {
+  it('caps the name, minutes and note', () => {
+    expect(activityProblems(form({ name: 'n'.repeat(50) }))).toEqual([]);
+    expect(activityProblems(form({ name: 'n'.repeat(200) }))).toEqual(['nameLong']);
+    expect(activityProblems(form({ minutes: '1440' }))).toEqual([]);
+    expect(activityProblems(form({ minutes: '99999' }))).toEqual(['minutes']);
+    expect(activityProblems(form({ note: 'note '.repeat(300) }))).toEqual(['note']);
+    expect(activityProblems(form({ note: 'x'.repeat(500) }))).toEqual([]);
+  });
+});
+
 describe('activityOf', () => {
   it('turns the typed text into an activity, calories null when left empty', () => {
     expect(activityOf(form({ name: ' Spin ', note: ' hard ' }))).toEqual({
