@@ -15,8 +15,8 @@ the run. Keep this file in step with the app: a PR that changes a journey update
 - [ ] You have the **release APK** of the candidate (signed, from the GitHub Release or `pnpm android:build`), not a debug build
 - [ ] You have the **previous release APK** (N) as well, for section 12
 - [ ] The phone has a normal network connection, and a GitHub fine-grained token with Contents read and write on a
-      scratch copy of the training repo (not the real one) for section 9. Sync can only be connected on a fresh install
-      (or after Settings, **Change data folder**), so do section 9 on its own fresh install after section 8
+      scratch copy of the training repo (not the real one) for section 9. Sync can be connected on the first screen or
+      later from More, **GitHub sync**, but it replaces the data shown, so do section 9 on its own fresh install after section 8
 - [ ] An Anthropic API key you can spend a little on, for section 10
 - [ ] No older TallyLift is installed, unless you are doing section 12 on purpose
 
