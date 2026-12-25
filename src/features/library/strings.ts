@@ -1,6 +1,7 @@
 export const strings = {
   title: 'Exercises',
   back: 'Back',
+  peekClose: 'Close exercise',
   add: 'Add exercise',
   searchLabel: 'Search exercises',
   searchPlaceholder: 'Search exercises',

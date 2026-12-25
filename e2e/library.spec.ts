@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { more, heading, appHooks, filterSheet } from './helpers';
+import { more, appHooks, filterSheet } from './helpers';
 
 /** Exercises the list shows at first: free-exercise-db (897) plus the hand-written ones that are not old names of those. */
 const TOTAL = 933;
@@ -159,18 +159,35 @@ test.describe('Exercise library', { tag: '@library' }, () => {
       await expect(page.getByLabel('Search exercises')).toBeVisible();
     });
 
-    test('detail for an exercise with no history, an unknown id, and the link from Today', async ({ page }) => {
+    test('detail for an exercise with no history, an unknown id', async ({ page }) => {
       await page.goto('/#/exercises/Leg%20Press');
       await expect(page.getByRole('region', { name: 'Your history' })).toContainText('Not logged yet');
       await expect(page.getByText('Not enough history yet')).toBeVisible();
       await page.goto('/#/exercises/Nope');
       await expect(page.getByText('No such exercise')).toBeVisible();
       await expect(page.getByRole('link', { name: 'All exercises' })).toBeVisible();
+    });
+
+    test('Details on Today opens the exercise over the workout, which keeps what was typed (#739, #741)', async ({
+      page,
+    }) => {
       await page.goto('/#/today');
+      const reps = page.getByRole('textbox', { name: 'Reps' });
+      await reps.fill('9');
       await page.getByRole('button', { name: 'Details for Underhand Lat Pulldown' }).click();
-      await expect(page.locator('header')).toContainText('Underhand Lat Pulldown');
+      const peek = page.getByRole('dialog', { name: 'Underhand Lat Pulldown' });
+      await expect(peek).toBeVisible();
+      await expect(page).toHaveURL(/#\/today$/);
+      await peek.getByRole('button', { name: 'Close exercise' }).click();
+      await expect(peek).toBeHidden();
+      await expect(reps).toHaveValue('9');
+      // The system Back closes it too and stays on the workout.
+      await page.getByRole('button', { name: 'Details for Underhand Lat Pulldown' }).click();
+      await expect(peek).toBeVisible();
       await page.goBack();
-      await expect(heading(page)).toContainText('Underhand Lat Pulldown');
+      await expect(peek).toBeHidden();
+      await expect(page).toHaveURL(/#\/today$/);
+      await expect(reps).toHaveValue('9');
     });
   });
 

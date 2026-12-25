@@ -8,6 +8,7 @@ export * from './ListDetail';
 export * from './ListGroup';
 export * from './ListRow';
 export * from './SectionHeader';
+export * from './Peek';
 export * from './Segmented';
 export * from './Sheet';
 export * from './SkeletonRows';
