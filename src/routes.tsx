@@ -9,6 +9,7 @@
 // The first row that matches wins, so put fixed segments before :params. Rows keep the order of the modules below.
 import type { ReactNode } from 'react';
 import type { WritableStore } from '../lib/store/fs-store';
+import type { GitHubConfig } from './data/github-sync';
 import type { ExportResult } from './data/save-export';
 import { routes as about } from './features/about/routes';
 import { routes as chatSettings } from './features/chat-settings/routes';
@@ -34,6 +35,8 @@ export type RouteContext = {
   dir: string;
   /** Forget the data folder and go back to setup. */
   changeFolder: () => void;
+  /** Open a GitHub repository as the data folder, after its token was checked and saved (the sync screen's Connect). */
+  connectGitHub: (config: GitHubConfig) => Promise<void>;
   /** The folder is the bundled sample data: Settings offers Reset and Stop instead of the folder row. */
   sampleData: boolean;
   /** Put the sample files back, dropping what was added to them. */

@@ -13,7 +13,7 @@ grouped list, as in GitHub's mobile app.
 - **Results** (`#/history`): logged days and reviews in one list, newest first, grouped by month. **No filter.**
   Reason: reviews are one a week, so they don't crowd the list; add a filter when someone asks for one.
 - **More** (`#/more`): a grouped list. *You*: Profile, Quick add. *Training*: Splits, Exercises. *App*: Settings,
-  GitHub sync (only while connected), AI coach, About (titled **About**; it lists the credits).
+  GitHub sync (always; the connect step until sync is connected), AI coach, About (titled **About**; it lists the credits).
 
 ### Routes
 
@@ -94,7 +94,7 @@ on width (`#/more` to `#/profile` from 1024 px) lives in the shell and replaces 
   titled today.
 - The sidebar groups (*You*, *Training*, *App*) are labelled lists, not headings, so the page's own `h1` stays the
   first heading of the document. At 1024 px and up `#/more` paints nothing while it redirects to `#/profile`.
-- GitHub sync (only while connected) opens its own screen, `#/more/sync`, with a count on its row while a file needs a
+- GitHub sync opens its own screen, `#/more/sync` (the connect step while sync is not connected, #761), with a count on its row while a file needs a
   choice. Settings keeps one row that opens it, so a person who looks there still finds it.
 
 ## Dead ends and duplicate paths

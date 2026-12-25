@@ -10,17 +10,18 @@ export interface GitHubSetupProps {
   onConnected: (config: GitHubConfig) => Promise<void>;
   /** Back to the choice of how to start. */
   onBack: () => void;
+  /** Inside the app (More > GitHub sync): no welcome-screen frame, and a note that the data shown changes. */
+  inApp?: boolean;
 }
 
 /** The welcome screen's step that connects a GitHub repository (the coach plugin's data folder) with a token. */
-export function GitHubSetup({ onConnected, onBack }: GitHubSetupProps) {
+export function GitHubSetup({ onConnected, onBack, inApp = false }: GitHubSetupProps) {
   const state = useGitHubSetupState({ onConnected, onBack });
-  return (
-    <SetupFrame dark={state.dark}>
-      <main>
-        <TitleBar title={strings.setup.title} mirrored={state.mirrored} />
-        <SetupForm state={state} />
-      </main>
-    </SetupFrame>
+  const page = (
+    <main>
+      <TitleBar title={strings.setup.title} mirrored={state.mirrored} />
+      <SetupForm state={state} inApp={inApp} />
+    </main>
   );
+  return inApp ? page : <SetupFrame dark={state.dark}>{page}</SetupFrame>;
 }

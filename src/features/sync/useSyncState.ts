@@ -2,7 +2,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as React from 'react';
 import { invalidateAll } from '../../data/hooks';
 import { disconnect, isGitHubDir, isRepoPublic, useGitHubConfigStore, useSync } from '../../data/github-sync';
-import { replaceRoute } from '../../shared/forms';
 import { useSettingsStore } from '../../shared/settings';
 import { strings } from './strings';
 import { useSyncCopiesState } from './useSyncCopiesState';
@@ -18,7 +17,7 @@ export interface SyncOptions {
 }
 
 export interface SyncScreenState {
-  /** False when sync is not set up: the screen leaves for home. */
+  /** False when the data folder is not a GitHub repository. */
   connected: boolean;
   back: string | null;
   /** "owner/repo · branch", or null before the sync is running. */
@@ -43,15 +42,6 @@ export interface SyncScreenState {
   askDisconnect: () => void;
   cancelDisconnect: () => void;
   confirmDisconnect: () => void;
-}
-
-const HOME = '#/today';
-
-/** Without sync (a link typed by hand, or after Disconnect) there is nothing to show: go home. */
-function useHomeUnlessConnected(connected: boolean) {
-  React.useEffect(() => {
-    if (!connected) replaceRoute(HOME);
-  }, [connected]);
 }
 
 /** Read everything on screen again: after the files changed outside the store's own writes. */
@@ -82,7 +72,6 @@ export function useSyncState({ dir, changeFolder, back }: SyncOptions): SyncScre
   const [busy, setBusy] = React.useState(false);
   const [confirming, setConfirming] = React.useState(false);
   const [failure, setFailure] = React.useState<string | null>(null);
-  useHomeUnlessConnected(connected);
   const fs = sync?.fs;
   const state = sync?.state ?? null;
   const { copies, refresh: refreshCopies } = useSyncCopiesState(fs, state);

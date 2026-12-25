@@ -4,8 +4,8 @@ export type MoreGroupId = 'you' | 'training' | 'app';
 export type MoreItemId =
   'profile' | 'quickAdd' | 'splits' | 'exercises' | 'settings' | 'githubSync' | 'aiCoach' | 'about' | 'flagExample';
 
-/** What decides whether an item shows: nothing (always), a connected GitHub sync, or a feature flag. */
-export type MoreCondition = 'syncConnected' | 'flagExample';
+/** What decides whether an item shows: nothing (always) or a feature flag. */
+export type MoreCondition = 'flagExample';
 
 export interface MoreItem {
   id: MoreItemId;
@@ -26,7 +26,7 @@ export const MORE_ITEMS: readonly MoreItem[] = [
   { id: 'splits', group: 'training', href: '#/splits', tile: 'purple' },
   { id: 'exercises', group: 'training', href: '#/exercises', tile: 'orange' },
   { id: 'settings', group: 'app', href: '#/more/settings', tile: 'slate' },
-  { id: 'githubSync', group: 'app', href: '#/more/sync', tile: 'teal', when: 'syncConnected' },
+  { id: 'githubSync', group: 'app', href: '#/more/sync', tile: 'teal' },
   { id: 'aiCoach', group: 'app', href: '#/more/coach', tile: 'green' },
   { id: 'about', group: 'app', href: '#/more/about', tile: 'pink' },
   { id: 'flagExample', group: 'app', href: '#/more/flag-example', tile: 'red', when: 'flagExample' },

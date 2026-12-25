@@ -40,7 +40,7 @@ export interface ShellState {
   /** Everything the open screen is rendered from. */
   screen: {
     entry: ResolvedRoute['entry'];
-    context: Omit<RouteContext, 'sync'>;
+    context: Omit<RouteContext, 'sync' | 'connectGitHub'>;
     source: SessionSource;
     github: boolean;
   };

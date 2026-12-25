@@ -62,9 +62,10 @@ describe('useSyncState', () => {
     expect(result.current.back).toBe('#/more');
   });
 
-  it('goes home when sync is not connected', () => {
-    renderHook(() => useSyncState({ ...options, dir: '/some/folder' }), { wrapper: queryWrapper });
-    expect(location.hash).toBe('#/today');
+  it('is not connected when the data folder is not a GitHub repository, and stays where it is', () => {
+    const { result } = renderHook(() => useSyncState({ ...options, dir: '/some/folder' }), { wrapper: queryWrapper });
+    expect(result.current.connected).toBe(false);
+    expect(location.hash).toBe('#/more/sync');
   });
 
   it('lists the files that need a choice and the set-aside copies', async () => {

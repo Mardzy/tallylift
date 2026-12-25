@@ -1,26 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import { itemsForRoute, MORE_ITEMS, visibleGroups } from './moreItems';
 
-const off = { syncConnected: false, flagExample: false };
+const off = { flagExample: false };
 
 describe('visibleGroups', () => {
-  it('lists You, Training and App, with GitHub sync and the flag example hidden', () => {
+  it('lists You, Training and App, with GitHub sync always there and the flag example hidden', () => {
     const groups = visibleGroups(off);
     expect(groups.map(g => g.id)).toEqual(['you', 'training', 'app']);
     expect(groups.map(g => g.items.map(i => i.id))).toEqual([
       ['profile', 'quickAdd'],
       ['splits', 'exercises'],
-      ['settings', 'aiCoach', 'about'],
+      ['settings', 'githubSync', 'aiCoach', 'about'],
     ]);
   });
 
-  it('shows GitHub sync only while connected, and the flag example only while its flag is on', () => {
+  it('shows the flag example only while its flag is on', () => {
     const app = (on: typeof off) =>
       visibleGroups(on)
         .find(g => g.id === 'app')
         ?.items.map(i => i.id);
-    expect(app({ ...off, syncConnected: true })).toEqual(['settings', 'githubSync', 'aiCoach', 'about']);
-    expect(app({ ...off, flagExample: true })).toEqual(['settings', 'aiCoach', 'about', 'flagExample']);
+    expect(app(off)).toEqual(['settings', 'githubSync', 'aiCoach', 'about']);
+    expect(app({ flagExample: true })).toEqual(['settings', 'githubSync', 'aiCoach', 'about', 'flagExample']);
   });
 });
 

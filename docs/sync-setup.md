@@ -55,7 +55,7 @@ A classic token (under **Tokens (classic)**, starting with `ghp_`) can write too
 
 ## 3. Connect in TallyLift
 
-1. On the first-run screen, tap **Sync with GitHub**. If you are past that screen, open **More > Settings > Data > Change data folder** and confirm: it opens the first-run screen again and keeps your current files. The **More > GitHub sync** row only appears once sync is connected.
+1. On the first-run screen, tap **Sync with GitHub**. If you are past that screen, open **More > GitHub sync**: until sync is connected it shows the same connect step. The app then shows the repository's data instead of what you see now; your current files stay on the device, are not deleted and are not copied to GitHub.
 2. **Repository:** type `your-username/training` (your GitHub user name, a slash, the repository name), or paste the repository's github.com address.
 3. **Branch:** `main`.
 4. **Token:** paste the token you copied in step 2 (long-press the field, **Paste**).

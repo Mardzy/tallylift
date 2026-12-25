@@ -98,8 +98,7 @@ App id: `app.tallylift`. Release candidate version: ______
 
 ## 9. GitHub sync
 
-Sync is connected at first run, so use a fresh install (clear storage) or, in Settings, **Change data folder**. More,
-**GitHub sync** only appears once sync is connected.
+Sync can be connected at first run (fresh install, or clear storage) or later from More, **GitHub sync**, which is always in More; until sync is connected it opens the connect step.
 
 - [ ] Welcome, **Get started**, **Sync with GitHub**. Enter `owner/repo`, the branch and the token, **Connect**. A wrong
       token shows an error and does not connect; **Back** returns to "How do you want to start?"
