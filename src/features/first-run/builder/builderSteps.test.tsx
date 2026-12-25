@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { freshDraft } from '../../../shared/onboarding';
-import { canGoNext, choose, move, renameAt, resizeNames, startOptions } from './builderSteps';
+import { canGoNext, choose, move, renameAt, repeatedNames, resizeNames, startOptions } from './builderSteps';
 
 describe('choose', () => {
   it('own goes on to the session names', () => {
@@ -62,5 +62,20 @@ describe('startOptions', () => {
     const options = startOptions('ppl');
     expect(options.map(o => o.value)).toEqual(['own', 'full-body', 'ppl']);
     expect(options[2]?.label).toMatch(/^Selected: /);
+  });
+});
+
+describe('repeated session names (#759)', () => {
+  it('flags a later name that matches an earlier one, ignoring case', () => {
+    expect(repeatedNames(['Push', 'push', 'Legs'])).toEqual([1]);
+    expect(repeatedNames(['Push', 'Pull', 'Legs'])).toEqual([]);
+  });
+  it('counts a blank name as its numbered placeholder', () => {
+    expect(repeatedNames(['Session 2', ' '])).toEqual([1]);
+  });
+  it('blocks Next on the sessions step until the names differ', () => {
+    const own = { ...choose(freshDraft(), 'own'), customNames: ['Push', 'push', 'Legs'] };
+    expect(canGoNext(own)).toBe(false);
+    expect(canGoNext({ ...own, customNames: ['Push', 'Pull', 'Legs'] })).toBe(true);
   });
 });

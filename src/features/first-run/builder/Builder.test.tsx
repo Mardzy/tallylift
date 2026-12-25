@@ -59,6 +59,18 @@ describe('Builder', () => {
     expect(screen.getByText('Step 2 of 3')).toBeTruthy();
   });
 
+  it('sessions: a repeated name shows an error and holds Next (#759)', () => {
+    show();
+    choose(/Build my own/);
+    fireEvent.change(screen.getByLabelText('Session 1 name'), { target: { value: 'Push' } });
+    fireEvent.change(screen.getByLabelText('Session 2 name'), { target: { value: 'push' } });
+    expect(screen.getByText('A session with this name already exists')).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Next' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText('Session 2 name'), { target: { value: 'Pull' } });
+    expect(screen.queryByText('A session with this name already exists')).toBeNull();
+    expect((screen.getByRole('button', { name: 'Next' }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
   it('sessions: the count and the names change the saved draft, and Back returns', () => {
     show();
     choose(/Build my own/);

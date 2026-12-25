@@ -26,9 +26,22 @@ export function renameAt(names: string[], index: number, value: string): string[
   return names.map((name, i) => (i === index ? value : name));
 }
 
-/** Next waits for a choice, and on the edit step for a plan without problems. */
+/** The indexes of sessions whose name an earlier one already has, ignoring case; a blank name counts as its "Session n". */
+export function repeatedNames(names: string[]): number[] {
+  const seen = new Set<string>();
+  const repeated: number[] = [];
+  names.forEach((name, i) => {
+    const key = (name.trim() || `Session ${i + 1}`).toLowerCase();
+    if (seen.has(key)) repeated.push(i);
+    seen.add(key);
+  });
+  return repeated;
+}
+
+/** Next waits for a choice, for names that differ on the sessions step, and on the edit step for a plan without problems. */
 export function canGoNext(d: Draft): boolean {
   if (d.from === null) return false;
+  if (d.step === 'sessions' && d.from === 'own' && repeatedNames(d.customNames).length > 0) return false;
   return d.step !== 'edit' || !d.plan || validatePlan(d.plan).length === 0;
 }
 

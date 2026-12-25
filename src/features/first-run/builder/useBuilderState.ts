@@ -4,7 +4,7 @@ import type { WritableStore } from '../../../../lib/store/fs-store';
 import type { ExerciseNames } from '../../../../lib/types';
 import { followFromOverlay, leaveOverlay, useBackToClose } from '../../../ui/useBackToClose';
 import { useSettingsStore } from '../../../shared/settings';
-import { canGoNext, choose, move, renameAt, resizeNames } from './builderSteps';
+import { canGoNext, choose, move, renameAt, repeatedNames, resizeNames } from './builderSteps';
 import { useEditStepState } from './useEditStepState';
 import { useFinishState } from './useFinishState';
 
@@ -58,6 +58,7 @@ export function useBuilderState({ store, library, parent = null }: BuilderOption
     draft,
     progress: stepNumber(draft),
     canNext: canGoNext(draft),
+    repeatedNames: repeatedNames(draft.customNames),
     mirrored,
     edit,
     finish,
