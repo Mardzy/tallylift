@@ -48,7 +48,7 @@ coach plugin already commits to from your laptop and other chats. App storage st
   planned in a chat shows up on the phone, with no extra app. The contents API rejects a write based on a stale file
   version, so two devices cannot silently overwrite each other; TallyLift would re-read and re-apply the set. Works the
   same on Android, desktop and the browser demo. History is versioned by git.
-- **Against:** needs a GitHub token on the phone (a fine-grained token limited to that one repo's contents, kept in the
+- **Against:** needs a GitHub token on the phone (a fine-grained token with Contents: Read and write, ideally limited to that one repo, kept in the
   OS keystore); needs network, so logging in a gym with no signal needs a local queue that pushes later (this is where
   app storage, option A, stays useful); a commit per set is noisy, so writes should batch (for example, one commit when
   an exercise is done or the app goes to the background); GitHub rate limits (5,000 requests an hour per token) are

@@ -28,39 +28,40 @@ the **Branch** box later.
 
 ## 2. Create a fine-grained token
 
-The token is the password TallyLift uses for this one repository. Make it as narrow as GitHub allows.
+TallyLift logs in to GitHub with a token instead of your password. It must be a **fine-grained** token (it starts with `github_pat_`) that can reach your repository and has **Contents: Read and write**. "Read and write" is a setting of the fine-grained token, so you don't need a classic token to get write access (see [Why not a classic token](#why-not-a-classic-token)).
 
-1. On github.com, click your profile picture, then **Settings**.
-2. In the left sidebar, click **Developer settings**, then **Personal access tokens**, then **Fine-grained tokens**.
-   (Direct link: <https://github.com/settings/personal-access-tokens/new>.)
-3. Click **Generate new token**.
-4. **Token name:** for example `TallyLift sync`.
-5. **Expiration:** choose one. GitHub offers 7, 30, 60 and 90 days, **Custom** (up to a year) and no expiration; an
-   organization may cap it. 90 days, or Custom up to a year, is a good choice (see
-   [When the token expires](#when-the-token-expires)). A token that never expires is a standing risk if the phone is
-   ever lost.
-6. **Resource owner:** your own account (where you made the repository).
-7. **Repository access:** choose **Only select repositories**, then pick your repository in the **Selected
-   repositories** list. Don't choose **All repositories**.
-8. Under **Permissions**, open **Repository permissions** and set **Contents** to **Read and write**. Leave every other
-   permission at **No access**. GitHub shows **Metadata: Read-only**; leave it as it is.
-9. Click **Generate token**, then copy the token. It starts with `github_pat_` and GitHub shows it only once. Keep the
-   page open until you have pasted it into TallyLift.
+**Do this in a web browser on github.com**, on your phone or laptop. The GitHub app can't create tokens. On a phone, the menu is the three-line button at the top left of the page. GitHub's own guide, with pictures: [Creating a fine-grained personal access token](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#creating-a-fine-grained-personal-access-token).
 
-Don't use a classic token (under **Tokens (classic)**). It reaches every repository you own. TallyLift refuses any
-token that starts with `ghp_`, which is how classic tokens usually look.
+1. Open <https://github.com/settings/personal-access-tokens/new>. Sign in if asked. (Or: click your profile picture, **Settings**, scroll the left menu to the bottom, **Developer settings**, **Personal access tokens**, **Fine-grained tokens**, **Generate new token**.)
+2. **Token name:** type `TallyLift sync`.
+3. **Description:** leave it empty.
+4. **Resource owner:** leave it on your own account, the one that owns the repository. (For an organization's repository, pick the organization; see the note below.)
+5. **Expiration:** pick **90 days**, or **Custom** for up to a year. A token that never expires is a standing risk if the phone is ever lost. See [When the token expires](#when-the-token-expires).
+6. **Repository access:** pick **Only select repositories**. A **Select repositories** drop-down appears: open it and tick your repository (for example `training`). A lost token then can't touch your other repositories. **All repositories** also works with TallyLift, but the token could then change every repository you own. Don't pick **Public repositories**: it can't write.
+7. **Permissions:** scroll to **Permissions**. There is no single "read and write" checkbox; you add a permission, then set its level.
+   1. Under **Repository permissions**, tap the **+** button at the top right of the box. A list called **Select repository permissions** opens, with a checkbox for each permission.
+   2. Tick **Contents** (just below **Commit statuses**). You can also type `Contents` in the search box.
+   3. Close the list by tapping outside it (or pressing Escape).
+   4. **Contents** is now a row in the box, with a drop-down that says **Access: Read-only**. Open it and choose **Read and write**.
+   5. Don't add any other permission. TallyLift needs only **Contents**. GitHub already lists **Metadata: Read-only** in the box; leave it.
+8. Click **Generate token**. GitHub shows a summary. Click **Generate token** again to confirm.
+9. The next page shows the token, a long text starting with `github_pat_`. Tap the copy button next to it. **GitHub shows it only once.** Keep that page open until you have pasted the token into TallyLift in the next section.
 
-If the repository belongs to an organization, pick the organization as **Resource owner**. Some organizations block
-fine-grained tokens or hold them until an owner approves them. A token that is still pending can't see a private
-repository, so Connect says `Can't see owner/repo…`; ask an owner to approve it.
+If the repository belongs to an organization, pick the organization as **Resource owner**. Some organizations block fine-grained tokens or hold them until an owner approves them. A token that is still pending can't see a private repository, so Connect says `Can't see owner/repo…`; ask an owner to approve it.
+
+### Why not a classic token
+
+A classic token (under **Tokens (classic)**, starting with `ghp_`) can write too, but you can't limit it to one repository: its `repo` permission covers every repository you own or can access, and an expiry is optional. If the phone is lost, all of them are exposed. A fine-grained token gives TallyLift the same read and write on just the repository you pick, and GitHub recommends it. TallyLift refuses any token that starts with `ghp_`.
 
 ## 3. Connect in TallyLift
 
 1. On the first-run screen, tap **Sync with GitHub**. If you are past that screen, open **More > Settings > Data > Change data folder** and confirm: it opens the first-run screen again and keeps your current files. The **More > GitHub sync** row only appears once sync is connected.
-2. **Repository:** `your-username/training`, or paste the repository's github.com address.
+2. **Repository:** type `your-username/training` (your GitHub user name, a slash, the repository name), or paste the repository's github.com address.
 3. **Branch:** `main`.
-4. **Token:** paste the token.
+4. **Token:** paste the token you copied in step 2 (long-press the field, **Paste**).
 5. Tap **Connect**.
+
+On success the form closes and the sync screen says **Everything is synced.** with a **Last synced** time (see [Check that it works](#4-check-that-it-works)). If something is wrong, a red message under the form says what, and nothing is saved.
 
 TallyLift checks that it can see the repository and the branch, and that the token can write (it creates an empty
 object on GitHub that no commit refers to; nothing visible changes). It also reads from GitHub whether the repository
@@ -68,7 +69,7 @@ is public. If a check fails, nothing is saved and the screen says why:
 
 | Message | What to do |
 |---|---|
-| That's a classic token… | Make a fine-grained token (step 2) |
+| That's a classic token… | Make a fine-grained token (step 2); see [Why not a classic token](#why-not-a-classic-token) |
 | GitHub didn't accept that token. Check it was copied in full and hasn't expired. | Copy it again from the start, or make a new one |
 | Can't see owner/repo. Check the name, and that the token has access to that repository. | Fix the name, or add the repository under the token's **Repository access** |
 | The repository has no branch called "main". | Tick **Add a README file** (step 1), or type the branch's real name |
