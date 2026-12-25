@@ -30,9 +30,7 @@ export const upsertSessionTool = writeTool(upsertSession, {
 
 export const deleteSessionTool = writeTool(deleteSession, {
   tier: 'confirm',
-  description:
-    'Remove a session from the active split, and from its rotation. Logged history is kept. ' +
-    NAMES,
+  description: 'Remove a session from the active split, and from its rotation. Logged history is kept. ' + NAMES,
 });
 
 export const moveSessionTool = writeTool(moveSession, {

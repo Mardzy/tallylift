@@ -198,7 +198,12 @@ export function setSession(markdown: string, name: string | null, next: ProgramS
 export function removeSession(markdown: string, name: string): string {
   const out = setSession(markdown, name, null);
   const rotation = parseProgram(out).rotation;
-  return rotation.includes(name) ? setRotation(out, rotation.filter(entry => entry !== name)) : out;
+  return rotation.includes(name)
+    ? setRotation(
+        out,
+        rotation.filter(entry => entry !== name),
+      )
+    : out;
 }
 
 /** Move a session up or down in the file (its order is the order it is listed in). */

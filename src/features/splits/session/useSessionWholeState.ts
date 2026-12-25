@@ -1,5 +1,12 @@
 import * as React from 'react';
-import { moveSession, parseProgram, removeSession, setRotation, setSession, type ProgramSession } from '../../../../lib/program';
+import {
+  moveSession,
+  parseProgram,
+  removeSession,
+  setRotation,
+  setSession,
+  type ProgramSession,
+} from '../../../../lib/program';
 import { showToast } from '../../../toast';
 import { copyName, type SplitsData } from '../splitsModel';
 import { sessionStrings as strings } from '../strings';
