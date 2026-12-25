@@ -56,7 +56,7 @@ repository, so Connect says `Can't see owner/repo…`; ask an owner to approve i
 
 ## 3. Connect in TallyLift
 
-1. Open **More > GitHub sync**. (On the first-run screen, **Sync with GitHub** opens the same form.)
+1. On the first-run screen, tap **Sync with GitHub**. If you are past that screen, open **More > Settings > Data > Change data folder** and confirm: it opens the first-run screen again and keeps your current files. The **More > GitHub sync** row only appears once sync is connected.
 2. **Repository:** `your-username/training`, or paste the repository's github.com address.
 3. **Branch:** `main`.
 4. **Token:** paste the token.
