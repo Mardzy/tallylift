@@ -169,6 +169,9 @@ describe('TrainScreen', () => {
     expect(logged.getAttribute('href')).toBe('#/history/2026-12-08');
     expect(screen.getByRole('button', { name: 'Fri 11, logged' }).getAttribute('aria-current')).toBe('date');
     expect((screen.getByRole('button', { name: 'Mon 7, no workout logged' }) as HTMLButtonElement).disabled).toBe(true);
+    // Days that open look like buttons (an outline) and days that do not stay plain, so they read as disabled (#750).
+    const border = (el: HTMLElement) => getComputedStyle(el).borderTopColor;
+    expect(border(logged)).not.toBe(border(screen.getByRole('button', { name: 'Mon 7, no workout logged' })));
     expect(screen.getByRole('link', { name: 'Older days: open Results' }).getAttribute('href')).toBe('#/history');
   });
 
