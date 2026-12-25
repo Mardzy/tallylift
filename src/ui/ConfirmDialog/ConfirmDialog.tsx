@@ -4,6 +4,7 @@ import { ActionRow } from '../ActionRow';
 import { Button } from '../Button';
 import { useBackToClose } from '../useBackToClose';
 import { DangerIcon } from './DangerIcon';
+import { useRestoreFocus } from './useRestoreFocus';
 import { useConfirmDialogStyles } from './useConfirmDialogStyles.styles';
 
 export interface ConfirmDialogProps {
@@ -51,6 +52,7 @@ export function ConfirmDialog({
   const classes = useConfirmDialogStyles({ className });
   const onOpenChange = React.useCallback((_: unknown, data: { open: boolean }) => !data.open && onCancel(), [onCancel]);
   useBackToClose(open && closeOnBack, onCancel);
+  useRestoreFocus(open);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogSurface className={classes.surface}>
