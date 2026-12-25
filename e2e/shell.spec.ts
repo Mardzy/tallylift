@@ -807,10 +807,15 @@ test.describe('Dirty-state guard in a real browser', { tag: '@shell' }, () => {
     clearErrors(); // React logged the error the screen caught, on purpose
   });
 
-  test('Details opened from Train keeps Train highlighted; from the library it is More (#601)', async ({ page }) => {
+  test('Details opens a peek over Train (no route); Edit from it keeps Train highlighted; the library is More (#601, #739)', async ({
+    page,
+  }) => {
     const nav = page.getByRole('navigation', { name: 'Main' });
     await page.getByRole('button', { name: /^Details/ }).click();
-    await expect(page).toHaveURL(/#\/exercises\//);
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(page).toHaveURL(/#\/today$/);
+    await page.getByRole('link', { name: 'Edit exercise' }).click();
+    await expect(page).toHaveURL(/#\/exercises\/.+\/edit$/);
     await expect(nav.getByRole('link', { name: 'Train' })).toHaveAttribute('aria-current', 'page');
     await expect(nav.getByRole('link', { name: 'More' })).not.toHaveAttribute('aria-current', 'page');
     await page.goto('/#/exercises');
