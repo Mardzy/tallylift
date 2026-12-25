@@ -63,6 +63,8 @@ export const strings = {
   howToGet: 'How to get one',
   sentenceEnd: '.',
   badKey: "Anthropic didn't accept this key. Copy it again from the Claude Console; it starts with sk-ant-.",
+  wrongKeyFormat:
+    'That is not an Anthropic key, so nothing was sent. Copy it again from the Claude Console; it starts with sk-ant-.',
   offline: "Couldn't reach Anthropic. Check your connection and try again; nothing was saved.",
   otherError: "Couldn't check the key just now. Try again in a moment; nothing was saved.",
   savedToast: 'Key checked. The AI coach is ready',
