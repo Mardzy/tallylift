@@ -18,8 +18,6 @@ export interface EntryFieldProps {
   increaseLabel: string;
   /** Left-handed mode: the buttons swap sides. */
   mirrored: boolean;
-  /** Focus the field when it mounts (after a set is logged, so keyboard users stay in the entry). */
-  focusOnMount?: boolean;
   /** Enter in the field, as in a form's last field. */
   onEnter?: () => void;
   className?: string;
@@ -30,19 +28,15 @@ export interface EntryFieldProps {
  * (BW, BW+10) and an empty field can be typed; `ui/Stepper` takes only numbers.
  */
 export function EntryField(props: EntryFieldProps) {
-  const { label, value, onChange, step, inputMode, decreaseLabel, increaseLabel, mirrored, focusOnMount, onEnter } =
-    props;
+  const { label, value, onChange, step, inputMode, decreaseLabel, increaseLabel, mirrored, onEnter } = props;
   const classes = useEntryFieldStyles({ mirrored, className: props.className });
   const less = React.useCallback(() => onChange(bumpValue(value, -step)), [onChange, value, step]);
   const more = React.useCallback(() => onChange(bumpValue(value, step)), [onChange, value, step]);
   const typed = React.useCallback((_: unknown, data: InputOnChangeData) => onChange(data.value), [onChange]);
-  const inputRef = React.useRef<HTMLInputElement>(null);
-  React.useEffect(() => {
-    if (focusOnMount) inputRef.current?.focus();
-  }, [focusOnMount]);
   const keyDown = React.useCallback(
     (event: React.KeyboardEvent<HTMLInputElement>) => {
-      if (event.key === 'Enter' && onEnter) {
+      // Enter that confirms an IME candidate is not a submit.
+      if (event.key === 'Enter' && onEnter && !event.nativeEvent.isComposing) {
         event.preventDefault();
         onEnter();
       }
@@ -60,7 +54,7 @@ export function EntryField(props: EntryFieldProps) {
             inputMode={inputMode}
             value={value}
             onChange={typed}
-            input={{ className: classes.input, 'aria-label': label, ref: inputRef }}
+            input={{ className: classes.input, 'aria-label': label }}
             onKeyDown={keyDown}
           />
         </Title2>

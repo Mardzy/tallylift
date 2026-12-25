@@ -1,3 +1,4 @@
+import * as React from 'react';
 import { Body1Strong, Caption1 } from '@fluentui/react-components';
 import { loadStep, showLoad } from '../../../lib/units';
 import { ActionRow, Button } from '../../ui';
@@ -19,6 +20,15 @@ export function SetEntry({ className }: { className?: string }) {
   const e = useSetEntryState();
   // After a set is logged the entry is remounted for the next one: keep its Log button on screen (#766).
   const ref = useRevealOpened<HTMLDivElement>(`${row?.id}-${e.n}`, restSeconds !== null && !e.updating);
+  // The entry that replaces a just-saved one puts focus on its Log button, once it can take it (#768).
+  const logRef = React.useRef<HTMLButtonElement>(null);
+  const settled = !e.busy && !e.hold && e.valid;
+  const { focusLog, consumeFocus } = e;
+  React.useEffect(() => {
+    if (!focusLog || !settled) return;
+    logRef.current?.focus();
+    consumeFocus();
+  }, [focusLog, settled, consumeFocus]);
   if (!row) return null;
   const goal = row.goals[e.n - 1];
   const heading = e.updating
@@ -44,7 +54,6 @@ export function SetEntry({ className }: { className?: string }) {
         decreaseLabel={strings.weightLess(e.units)}
         increaseLabel={strings.weightMore(e.units)}
         mirrored={mirrored}
-        focusOnMount={e.focusWeight}
       />
       <EntryField
         label={strings.reps}
@@ -66,7 +75,7 @@ export function SetEntry({ className }: { className?: string }) {
       <ActionRow
         mirrored={mirrored}
         primary={
-          <Button appearance="primary" disabled={disabled} onClick={e.onSubmit}>
+          <Button ref={logRef} appearance="primary" disabled={disabled} onClick={e.onSubmit}>
             {e.busy ? strings.saving : e.updating ? strings.updateSet(e.n) : strings.logSet(e.n)}
           </Button>
         }

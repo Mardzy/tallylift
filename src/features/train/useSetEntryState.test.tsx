@@ -24,6 +24,7 @@ function setup(train: Record<string, unknown> = {}) {
   const save = vi.fn().mockResolvedValue(true);
   const remove = vi.fn().mockResolvedValue(true);
   const undo = vi.fn();
+  const setFocusSet = vi.fn();
   const state = {
     units: 'metric',
     train: {
@@ -36,13 +37,15 @@ function setup(train: Record<string, unknown> = {}) {
       remove,
       undo,
       cancelEdit: vi.fn(),
+      focusSet: null,
+      setFocusSet,
       ...train,
     },
   } as unknown as TrainScreenState;
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <TrainProvider value={state}>{children}</TrainProvider>
   );
-  return { ...renderHook(() => useSetEntryState(), { wrapper }), save, remove, undo };
+  return { ...renderHook(() => useSetEntryState(), { wrapper }), save, remove, undo, setFocusSet };
 }
 
 beforeEach(() => showToast.mockClear());
@@ -96,5 +99,35 @@ describe('useSetEntryState', () => {
     await act(async () => void (await result.current.onDelete()));
     expect(remove).toHaveBeenCalled();
     expect(showToast).toHaveBeenLastCalledWith('Deleted set 1');
+  });
+
+  it('asks for focus on the next set after a logged set, but not after an edit (#768)', async () => {
+    const logged = setup();
+    await act(async () => void (await logged.result.current.onSubmit()));
+    expect(logged.setFocusSet).toHaveBeenCalledWith('bench-1');
+    const edited = setup({ editing: 0 });
+    await act(async () => void (await edited.result.current.onSubmit()));
+    expect(edited.setFocusSet).not.toHaveBeenCalled();
+  });
+
+  it('takes focus only when its set is the one asked for, and not while editing', () => {
+    expect(setup({ focusSet: 'bench-0' }).result.current.focusLog).toBe(true);
+    expect(setup({ focusSet: 'squat-0' }).result.current.focusLog).toBe(false);
+    expect(setup({ focusSet: 'bench-3' }).result.current.focusLog).toBe(false);
+    expect(setup({ focusSet: 'bench-0', editing: 0 }).result.current.focusLog).toBe(false);
+    expect(setup().result.current.focusLog).toBe(false);
+  });
+
+  it('Enter saves once, however fast it is pressed twice, and not when the entry is invalid', async () => {
+    const { result, save } = setup();
+    await act(async () => {
+      result.current.onEnter();
+      result.current.onEnter();
+    });
+    expect(save).toHaveBeenCalledTimes(1);
+    const bad = setup();
+    act(() => bad.result.current.setReps(''));
+    await act(async () => bad.result.current.onEnter());
+    expect(bad.save).not.toHaveBeenCalled();
   });
 });
