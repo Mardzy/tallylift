@@ -18,6 +18,8 @@ export interface EntryFieldProps {
   increaseLabel: string;
   /** Left-handed mode: the buttons swap sides. */
   mirrored: boolean;
+  /** Why the value is wrong, shown under the field and announced; absent when it is fine. */
+  error?: string | undefined;
   className?: string;
 }
 
@@ -32,7 +34,11 @@ export function EntryField(props: EntryFieldProps) {
   const more = React.useCallback(() => onChange(bumpValue(value, step)), [onChange, value, step]);
   const typed = React.useCallback((_: unknown, data: InputOnChangeData) => onChange(data.value), [onChange]);
   return (
-    <Field label={label} className={classes.root}>
+    <Field
+      label={label}
+      className={classes.root}
+      {...(props.error && { validationState: 'error' as const, validationMessage: props.error })}
+    >
       {/* The AI coach's button fades while the stepper is under it: it would cover the minus and plus. */}
       <div className={classes.row} {...{ [PRIMARY_ACTION_ATTRIBUTE]: '' }}>
         <Button aria-label={decreaseLabel} icon={<MinusIcon />} onClick={less} />

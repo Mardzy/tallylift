@@ -2,12 +2,13 @@
 import { useQuery } from '@tanstack/react-query';
 import * as React from 'react';
 import { todayIso } from '../../../lib/dates';
+import { SetRejectedError } from '../../../lib/log-set';
 import type { WritableStore } from '../../../lib/store/fs-store';
 import { showLoad } from '../../../lib/units';
 import { markSetLogged } from '../../shared/onboarding';
 import { useSettingsStore } from '../../shared/settings';
 import { showToast } from '../../toast';
-import { isBadEntry, isValidEntry, toStoredLoad } from './entry';
+import { isBadEntry, isValidEntry, isZeroReps, toStoredLoad } from './entry';
 import { exerciseOptions, isDay, startExercise } from './quickAdd';
 import { strings } from './strings';
 
@@ -17,7 +18,13 @@ export interface QuickAddOptions {
   back: string | null;
 }
 
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+/** Words for why a save failed: a refused set by its code, anything else (storage, sync) in general. */
+const saveError = (e: unknown) =>
+  e instanceof SetRejectedError
+    ? e.code === 'reps'
+      ? strings.repsAtLeastOne
+      : strings.badEntry
+    : strings.couldNotSave;
 /** Keeps a second tap just after a save from logging the set twice. */
 const COOLDOWN_MS = 400;
 
@@ -40,14 +47,15 @@ export function useQuickAddState({ store, back }: QuickAddOptions) {
   const [reps, setRepsValue] = React.useState('');
   // The hint waits until the person has typed something since the last save.
   const [edited, setEdited] = React.useState(false);
-  const setLoad = React.useCallback((v: string) => (setLoadValue(v), setEdited(true)), []);
-  const setReps = React.useCallback((v: string) => (setRepsValue(v), setEdited(true)), []);
   const [error, setError] = React.useState<string | null>(null);
+  // A failed save's message goes as soon as anything it was about is changed.
+  const setLoad = React.useCallback((v: string) => (setLoadValue(v), setEdited(true), setError(null)), []);
+  const setReps = React.useCallback((v: string) => (setRepsValue(v), setEdited(true), setError(null)), []);
   const [busy, setBusy] = React.useState(false);
   const [cooling, setCooling] = React.useState(false);
   const saving = React.useRef(false);
   const exercise = picked ?? startExercise(options, query.data?.planned);
-  const valid = isDay(day) && day <= todayIso() && exercise !== '' && isValidEntry(load, reps);
+  const valid = isDay(day) && day <= todayIso() && exercise !== '' && isValidEntry(load, reps) && !isZeroReps(reps);
 
   React.useEffect(() => {
     if (!cooling) return;
@@ -73,15 +81,15 @@ export function useQuickAddState({ store, back }: QuickAddOptions) {
         strings.quickAdd.saved({ exercise: name, set: `${showLoad(stored, units)} × ${reps.trim()}`, date: day }),
       );
     } catch (e) {
-      setError(strings.notSaved(message(e)));
+      setError(saveError(e));
     } finally {
       saving.current = false;
       setBusy(false);
     }
   };
 
-  const onDay = React.useCallback((_: unknown, data: { value: string }) => setDay(data.value), []);
-  const onExercise = React.useCallback((value: string) => setPicked(value), []);
+  const onDay = React.useCallback((_: unknown, data: { value: string }) => (setDay(data.value), setError(null)), []);
+  const onExercise = React.useCallback((value: string) => (setPicked(value), setError(null)), []);
 
   return {
     status: query.isError ? ('failed' as const) : query.isLoading ? ('loading' as const) : ('ready' as const),
@@ -96,7 +104,8 @@ export function useQuickAddState({ store, back }: QuickAddOptions) {
     reps,
     setReps,
     valid,
-    showHint: edited && isBadEntry(load, reps),
+    showHint: edited && isBadEntry(load, reps) && !isZeroReps(reps),
+    showZeroReps: edited && isZeroReps(reps),
     busy,
     cooling,
     error,
