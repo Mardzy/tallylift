@@ -76,6 +76,16 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       expect(toast.y).toBeLessThan(page.viewportSize()!.height / 4);
     });
 
+    test('Tab from Undo on a toast moves on, and the toast goes away', async ({ page }) => {
+      await page.goto('/#/train');
+      await page.getByRole('button', { name: 'Log set 1' }).click();
+      const undo = page.getByRole('status', { name: 'Notification' }).getByRole('button', { name: 'Undo' });
+      await undo.focus();
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('status', { name: 'Notification' })).toHaveCount(0);
+      expect(await page.evaluate(() => document.activeElement?.closest('[role="status"]') ?? null)).toBeNull();
+    });
+
     test('stop using sample data (in Settings, not Profile) returns to setup', async ({ page }) => {
       await more(page, /^Profile/);
       await expect(page.getByRole('button', { name: 'Stop using sample data' })).toHaveCount(0);
