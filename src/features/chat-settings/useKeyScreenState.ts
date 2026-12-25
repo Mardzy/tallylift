@@ -6,7 +6,8 @@ import { useSettings } from '../../shared/settings';
 import { showToast } from '../../toast';
 import { strings } from './strings';
 
-export type KeyStatus = 'idle' | 'checking' | 'wrong_format' | 'bad_key' | 'offline' | 'other' | 'save_failed' | 'no_secret_service';
+export type KeyStatus =
+  'idle' | 'checking' | 'wrong_format' | 'bad_key' | 'offline' | 'other' | 'save_failed' | 'no_secret_service';
 
 export interface KeyScreenState {
   /** A key is already saved, so this is Replace and a good check says "Key replaced". */
