@@ -35,6 +35,35 @@ afterEach(() => {
 });
 
 describe('useShellState', () => {
+  it('scrolls back to the top when the route changes', () => {
+    const scrollTo = vi.fn();
+    vi.stubGlobal('scrollTo', scrollTo);
+    shellAt('#/today');
+    scrollTo.mockClear();
+    act(() => {
+      history.replaceState({}, '', '#/history'); // a link: an entry the guard has not numbered
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+  });
+
+  it('leaves the scroll alone on Back or Forward to an entry already visited', () => {
+    const scrollTo = vi.fn();
+    vi.stubGlobal('scrollTo', scrollTo);
+    shellAt('#/today');
+    act(() => {
+      history.replaceState({}, '', '#/history');
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    // The entry the guard numbered when it was first visited, the way a traversal arrives.
+    history.replaceState({ tallyliftHistoryIndex: 0 }, '', '#/today');
+    scrollTo.mockClear();
+    act(() => {
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
   it('picks the bar, the rail or the sidebar by width, and follows a resize', () => {
     const { result, screen } = shellAt('#/today', 360);
     expect(result.current.layout).toBe('bar');

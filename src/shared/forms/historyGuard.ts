@@ -13,6 +13,7 @@ let hash = '';
 let blocker: ((move: BlockedMove) => void) | null = null;
 let reverting = false;
 let bypass = false;
+let traversal = false;
 /** The hash of every entry we have seen, by index: what Back would land on. A link drops the entries it leaves ahead. */
 let visited: Record<number, string> = {};
 /** Set by `replaceRoute` for the hashchange of its own replace, which keeps the numbering instead of adding an entry. */
@@ -63,6 +64,7 @@ function onHashChange(event: HashChangeEvent) {
     return;
   }
   bypass = false;
+  traversal = stamped !== null;
   hash = location.hash;
   if (stamped === null && replacing) {
     // Our own replace: the entry took the place of the one we were on, so the numbering stays.
@@ -117,6 +119,11 @@ export function blockNavigation(onBlocked: (move: BlockedMove) => void): () => v
 export function navigateUnguarded(target: string) {
   bypass = blocker !== null && target !== location.hash;
   location.hash = target;
+}
+
+/** The last hash move was Back or Forward to an entry already visited, not a link: a screen may restore its position. */
+export function lastMoveWasTraversal(): boolean {
+  return traversal;
 }
 
 /**
