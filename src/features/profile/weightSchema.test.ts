@@ -21,6 +21,8 @@ describe('weightSchema', () => {
   it('names what is wrong with the date', () => {
     expect(check({ date: '31/02/2026' })).toEqual(['date: form.date.invalid']);
     expect(check({ date: '' })).toEqual(['date: form.date.invalid']);
+    expect(check({ date: '01/01/1850' })).toEqual(['date: form.date.tooOld']);
+    expect(check({ date: '01/01/1900' })).toEqual([]);
     expect(check({ date: '01/01/2090' })).toEqual(['date: form.date.future']);
   });
 
@@ -33,6 +35,8 @@ describe('weightSchema', () => {
     expect(check({ weight: '' })).toEqual(['weight: form.required']);
     expect(check({ weight: 'heavy' })).toEqual(['weight: form.number.invalid']);
     expect(check({ weight: '80.55' })).toEqual(['weight: form.weight.decimals']);
+    expect(check({ weight: '82.456' })).toEqual(['weight: form.weight.decimals']);
+    expect(check({ weight: '82,456' })).toEqual(['weight: form.weight.decimals']);
     expect(check({ weight: '19.9' })).toEqual(['weight: form.weight.tooLow']);
     expect(check({ weight: '400.5' })).toEqual(['weight: form.weight.tooHigh']);
   });
