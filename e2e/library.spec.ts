@@ -159,6 +159,18 @@ test.describe('Exercise library', { tag: '@library' }, () => {
       await expect(page.getByLabel('Search exercises')).toBeVisible();
     });
 
+    test("the title bar's Back returns the list to where it was scrolled (#752)", async ({ page }) => {
+      await page.evaluate(() => window.scrollTo(0, 3000));
+      const before = await page.evaluate(() => window.scrollY);
+      expect(before).toBeGreaterThan(1000);
+      const row = page.locator('main a[href^="#/exercises/"]');
+      await row.nth(20).click();
+      await expect(page).toHaveURL(/#\/exercises\/./);
+      await page.getByRole('link', { name: 'Back' }).click();
+      await expect(page.getByLabel('Search exercises')).toBeVisible();
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before - 5);
+    });
+
     test('detail for an exercise with no history, an unknown id', async ({ page }) => {
       await page.goto('/#/exercises/Leg%20Press');
       await expect(page.getByRole('region', { name: 'Your history' })).toContainText('Not logged yet');
