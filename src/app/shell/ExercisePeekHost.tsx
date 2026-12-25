@@ -1,6 +1,7 @@
 import type * as React from 'react';
 import { ExercisePeek } from '../../features/library';
 import { ExercisePeekProvider } from '../../shared/exercise-peek';
+import { CrashBoundary } from '../crash';
 import { useExercisePeekState } from './useExercisePeekState';
 
 /**
@@ -8,11 +9,15 @@ import { useExercisePeekState } from './useExercisePeekState';
  * below stays mounted with whatever was typed in it.
  */
 export function ExercisePeekHost({ children }: { children: React.ReactNode }) {
-  const { store, id, close, api } = useExercisePeekState();
+  const { store, id, close, api, renderCrashed } = useExercisePeekState();
   return (
     <ExercisePeekProvider value={api}>
       {children}
-      {id !== null && <ExercisePeek key={id} store={store} id={id} onClose={close} />}
+      {id !== null && (
+        <CrashBoundary resetKey={id} fallback={renderCrashed}>
+          <ExercisePeek key={id} store={store} id={id} onClose={close} />
+        </CrashBoundary>
+      )}
     </ExercisePeekProvider>
   );
 }

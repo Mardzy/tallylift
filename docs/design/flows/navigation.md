@@ -57,7 +57,7 @@ on width (`#/more` to `#/profile` from 1024 px) lives in the shell and replaces 
   a peek over the workout: a bottom sheet under 600 px, a centred dialog from 600 px (the workout stays visible behind
   the backdrop on the wide layouts too). The address does not change and the workout stays mounted, so its entry
   fields, scroll and open exercise are as they were (#741). It closes with the **X**, a **swipe down** from the top of
-  its content, a **swipe left**, Escape, a tap outside, or the system Back, and the peek has no Back arrow, so Back
+  its content, a **swipe left**, Escape, a tap outside, or the system Back (any change of the address closes it too), and the peek has no Back arrow, so Back
   and Back never disagree (#740). **Edit** inside the peek leaves it for the form (Back from there goes to the
   exercise's page); **Delete** closes it. The peek is `src/ui/Peek`, and the shell provides it to every screen
   (`useExercisePeek`), because a feature may not import the library. The same pattern, a peek where a detail would

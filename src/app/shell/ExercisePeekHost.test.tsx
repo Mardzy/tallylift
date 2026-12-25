@@ -77,6 +77,13 @@ describe('ExercisePeekHost', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
+  it('closes with a swipe down from the top of the content', async () => {
+    const { dialog } = await openPeek();
+    fireEvent.touchStart(dialog, { touches: [{ clientX: 200, clientY: 100 }] });
+    fireEvent.touchEnd(dialog, { changedTouches: [{ clientX: 205, clientY: 260 }] });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
   it('closes with the system Back and stays on the screen', async () => {
     const { reps } = await openPeek();
     await layersAre(1);
