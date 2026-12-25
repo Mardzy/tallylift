@@ -19,6 +19,8 @@ export const strings = {
   emptyTitle: 'Nothing logged yet',
   emptyText: 'Your finished workouts show up here, newest first.',
   emptyAction: 'Go to Train',
+  badDayTitle: 'No such day',
+  badDayText: 'This link is not a real date.',
   pickDay: 'Pick a day to see its sets.',
   reviewLoading: 'Loading the review',
   reviewMissing: ({ id }: { id: string }) => `There is no review "${id}".`,

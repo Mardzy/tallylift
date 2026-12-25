@@ -27,7 +27,7 @@ import {
   roundSets,
   validatePlan,
 } from '../lib/templates.ts';
-import { ageOn, dmyToIso, isoToDmy } from '../lib/dates.ts';
+import { ageOn, dmyToIso, isIsoDate, isoToDmy } from '../lib/dates.ts';
 import {
   formatHeight,
   parseImperialHeight,
@@ -824,5 +824,16 @@ describe('the rotation, due session', () => {
     const l = rotationList(f);
     expect(l.map(x => x.name)).toEqual(['Full body A', 'Full body B', 'Full body C', 'Full body D']);
     expect(l[dueIndex(l, ['Full body A', 'Full body B', 'Full body C'])]!.name).toBe('Full body D'); // #29: C alone no longer jumps the pointer, so the history is in order
+  });
+});
+
+describe('isIsoDate', () => {
+  test('accepts real dates, leap day included', () => {
+    expect(isIsoDate('2026-12-31')).toBe(true);
+    expect(isIsoDate('2024-02-29')).toBe(true);
+  });
+  test('rejects impossible dates and text', () => {
+    for (const bad of ['2026-13-45', '2026-02-30', '2026-02-29', 'abc', '2026-1-1', ''])
+      expect(isIsoDate(bad)).toBe(false);
   });
 });

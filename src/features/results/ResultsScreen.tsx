@@ -1,7 +1,7 @@
 import type * as React from 'react';
 import { Body1 } from '@fluentui/react-components';
-import { ListDetail, TitleBar } from '../../ui';
-import { formatDate } from '../../../lib/dates';
+import { EmptyState, ListDetail, TitleBar } from '../../ui';
+import { formatDate, isIsoDate } from '../../../lib/dates';
 import { ResultsList } from './ResultsList';
 import { reviewLabel } from './resultsModel';
 import { useResultsContext } from './resultsContext';
@@ -21,12 +21,13 @@ export function ResultsScreen({ className }: { className?: string }) {
   const renderDay = useResultsContext(s => s.renderDay);
   const renderReview = useResultsContext(s => s.renderReview);
   const classes = useResultsStyles({ className });
+  const badDay = day !== null && !isIsoDate(day);
   const picked = day ?? review;
   const pickedOnly = picked !== null && !wide;
   const titleBar =
     pickedOnly && back !== null ? (
       <TitleBar
-        title={day === null ? reviewLabel(review ?? '') : formatDate(day)}
+        title={day === null ? reviewLabel(review ?? '') : badDay ? strings.badDayTitle : formatDate(day)}
         backHref={back}
         backLabel={strings.back}
         mirrored={mirrored}
@@ -36,6 +37,7 @@ export function ResultsScreen({ className }: { className?: string }) {
     );
   let detail: React.ReactNode = <Body1 className={classes.hint}>{strings.pickDay}</Body1>;
   if (review !== null && renderReview) detail = renderReview(review);
+  else if (badDay) detail = <EmptyState title={strings.badDayTitle} text={strings.badDayText} />;
   else if (day !== null) detail = renderDay(day);
   return (
     <main>

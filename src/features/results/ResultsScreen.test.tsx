@@ -68,6 +68,13 @@ describe('ResultsScreen', () => {
     expect((await screen.findByText("Couldn't read your data: disk gone")).textContent).toContain('disk gone');
   });
 
+  it.each(['2026-13-45', 'abc', '2026-02-30'])('shows No such day for the address %s', async bad => {
+    renderScreen({}, bad);
+    expect((await screen.findAllByText('No such day')).length).toBeGreaterThan(0);
+    expect(screen.queryByText(`the screen of ${bad}`)).toBeNull();
+    expect(screen.queryByText(bad)).toBeNull();
+  });
+
   it('opens a picked day in the detail slot', async () => {
     renderScreen(sampleFiles, '2026-12-08');
     expect(await screen.findByText('the screen of 2026-12-08')).toBeTruthy();
