@@ -1,11 +1,18 @@
-// dd/mm/yyyy for people, yyyy-mm-dd in files.
-export const isoToDmy = (iso: string): string => iso.replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$3/$2/$1');
+// yyyy-mm-dd in files and in every date text box; "Dec. 8 '26" (formatDate) wherever a date is only shown.
+/** The text a date box shows for an ISO date: yyyy-mm-dd, the one unambiguous, locale-neutral shape. */
+export const formatDateInput = (iso: string): string => iso;
 
-/** Parse "dd/mm/yyyy" (also "." or "-" separators, 1-digit day and month) to ISO, or null when it isn't a real date. */
-export function dmyToIso(text: string): string | null {
-  const m = text.trim().match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/);
+/**
+ * Parse typed date text to ISO, or null when it isn't a real date. Takes yyyy-mm-dd (the shown shape) and, for
+ * habit, dd/mm/yyyy (also "." or "-" separators, 1-digit day and month): the year's place tells them apart.
+ */
+export function parseDateInput(text: string): string | null {
+  const t = text.trim();
+  const ymd = t.match(/^(\d{4})[/.-](\d{1,2})[/.-](\d{1,2})$/);
+  const dmy = t.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/);
+  const m = ymd ? [ymd[1], ymd[2], ymd[3]] : dmy ? [dmy[3], dmy[2], dmy[1]] : null;
   if (!m) return null;
-  const [d, mo, y] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const [y, mo, d] = [Number(m[0]), Number(m[1]), Number(m[2])];
   const date = new Date(Date.UTC(y, mo - 1, d));
   if (date.getUTCFullYear() !== y || date.getUTCMonth() !== mo - 1 || date.getUTCDate() !== d) return null;
   return `${String(y).padStart(4, '0')}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;

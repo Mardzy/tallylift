@@ -1,7 +1,7 @@
 import { Input } from '@fluentui/react-components';
 import * as React from 'react';
 import type { FieldValues } from 'react-hook-form';
-import { todayIso, dmyToIso } from '../../../lib/dates';
+import { todayIso, parseDateInput } from '../../../lib/dates';
 import { TextField, type FormFieldProps } from '../../shared/forms';
 import { Button } from '../../ui';
 import { strings } from './strings';
@@ -17,7 +17,7 @@ export interface DateFieldProps<TValues extends FieldValues> extends FormFieldPr
   pickLabel: string;
 }
 
-/** A dd/mm/yyyy text box with a Pick button that opens the device's date picker. */
+/** A yyyy-mm-dd text box with a Pick button that opens the device's date picker. */
 export function DateField<TValues extends FieldValues>({
   value,
   onPick,
@@ -40,7 +40,7 @@ export function DateField<TValues extends FieldValues>({
         tabIndex={-1}
         aria-hidden="true"
         max={todayIso()}
-        value={dmyToIso(value) ?? ''}
+        value={parseDateInput(value) ?? ''}
         onChange={picked}
         className={classes.native}
       />

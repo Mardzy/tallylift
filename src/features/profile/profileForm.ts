@@ -1,4 +1,4 @@
-import { dmyToIso, isoToDmy, todayIso, ageOn } from '../../../lib/dates';
+import { parseDateInput, formatDateInput, todayIso, ageOn } from '../../../lib/dates';
 import type { Profile } from '../../../lib/profile';
 import { formatHeight, fromCm, parseImperialHeight, toCm, type Units } from '../../../lib/units';
 
@@ -9,10 +9,10 @@ export interface ProfileFormValues {
   goals: string;
 }
 
-/** The form's starting text from the saved profile: dd/mm/yyyy, cm or feet and inches, one goal per line. */
+/** The form's starting text from the saved profile: yyyy-mm-dd, cm or feet and inches, one goal per line. */
 export function valuesFromProfile(profile: Profile, units: Units): ProfileFormValues {
   return {
-    birthDate: profile.birthDate ? isoToDmy(profile.birthDate) : '',
+    birthDate: profile.birthDate ? formatDateInput(profile.birthDate) : '',
     height: profile.heightCm
       ? units === 'metric'
         ? String(fromCm(profile.heightCm, units))
@@ -31,7 +31,7 @@ export function heightNumber(text: string, units: Units): string {
 export function profileFieldsFrom(values: ProfileFormValues, units: Units) {
   const height = heightNumber(values.height, units).trim().replace(',', '.');
   return {
-    birthDate: values.birthDate.trim() ? dmyToIso(values.birthDate) : null,
+    birthDate: values.birthDate.trim() ? parseDateInput(values.birthDate) : null,
     heightCm: height ? toCm(Number(height), units) : null,
     goals: values.goals
       .split('\n')
@@ -44,7 +44,7 @@ const MAX_AGE = 110;
 
 /** The age for a typed date of birth, or null while it isn't a real date or gives an impossible age. */
 export function ageFromText(birthDate: string, today: string = todayIso()): number | null {
-  const iso = dmyToIso(birthDate);
+  const iso = parseDateInput(birthDate);
   if (!iso) return null;
   const age = ageOn(iso, today);
   return age >= 0 && age <= MAX_AGE ? age : null;

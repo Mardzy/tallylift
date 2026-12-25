@@ -53,7 +53,7 @@ describe('useEditProfileState', () => {
     const r = setup();
     await ready(r);
     expect(r.result.current.control._formValues).toEqual({
-      birthDate: '15/06/1990',
+      birthDate: '1990-06-15',
       height: '180',
       goals: 'Bench 100 kg',
     });

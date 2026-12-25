@@ -27,7 +27,7 @@ import {
   roundSets,
   validatePlan,
 } from '../lib/templates.ts';
-import { ageOn, dmyToIso, isIsoDate, isoToDmy } from '../lib/dates.ts';
+import { ageOn, formatDateInput, isIsoDate, parseDateInput } from '../lib/dates.ts';
 import {
   formatHeight,
   parseImperialHeight,
@@ -631,9 +631,11 @@ describe('profile block', () => {
     expect(fromKg(toKg(175, 'imperial'), 'imperial')).toBe(175);
   });
   test('dates', () => {
-    expect(dmyToIso('5/6/1990')).toBe('1990-06-05');
-    expect(dmyToIso('29/02/2023')).toBeNull();
-    expect(isoToDmy('1990-06-05')).toBe('05/06/1990');
+    expect(parseDateInput('5/6/1990')).toBe('1990-06-05');
+    expect(parseDateInput('29/02/2023')).toBeNull();
+    expect(formatDateInput('1990-06-05')).toBe('1990-06-05');
+    expect(parseDateInput('1990-6-5')).toBe('1990-06-05');
+    expect(parseDateInput('2023-02-29')).toBeNull();
     expect(ageOn('1990-06-15', '2026-06-14')).toBe(35);
     expect(ageOn('1990-06-15', '2026-06-15')).toBe(36);
   });

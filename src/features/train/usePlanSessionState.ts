@@ -2,7 +2,7 @@ import * as React from 'react';
 import { nextUp } from '../../../lib/active';
 import { parseInput } from '../../../lib/commands';
 import { planSession } from '../../../lib/commands/plans';
-import { isoToDmy, todayIso } from '../../../lib/dates';
+import { formatDate, todayIso } from '../../../lib/dates';
 import { StaleLogError, type WritableStore } from '../../../lib/store/fs-store';
 import type { Units } from '../../../lib/units';
 import { showToast } from '../../toast';
@@ -73,7 +73,7 @@ export function usePlanSessionState({ open, store, info, units, onClose, onDone 
       if (!result.ok) return setError(errorOf(result.code, result.detail?.reason));
       onClose();
       onDone();
-      showToast(strings.planDone({ session, date: isoToDmy(date) }));
+      showToast(strings.planDone({ session, date: formatDate(date) }));
     } catch (thrown) {
       // A day file changed under us is the command runner's `stale`; anything else is just "couldn't".
       setError(thrown instanceof StaleLogError ? 'stale' : 'other');

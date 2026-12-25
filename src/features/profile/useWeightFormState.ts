@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import * as React from 'react';
 import { useForm, type Control } from 'react-hook-form';
-import { isoToDmy } from '../../../lib/dates';
+import { formatDateInput } from '../../../lib/dates';
 import { parseProfile, setProfile } from '../../../lib/profile';
 import type { WritableStore } from '../../../lib/store/fs-store';
 import { weightUnit } from '../../../lib/units';
@@ -34,7 +34,7 @@ export interface WeightFormState {
   /** The label of the weight field, in the unit of the Units setting. */
   weightLabel: string;
   weightLimits: { min: number; max: number; unit: string };
-  /** The date picked on the device (yyyy-mm-dd), as dd/mm/yyyy, into the date field. */
+  /** The date picked on the device (yyyy-mm-dd), as yyyy-mm-dd, into the date field. */
   pickDate: (iso: string) => void;
   mirrored: boolean;
 }
@@ -86,7 +86,7 @@ export function useWeightFormState({ store, date }: WeightFormOptions): WeightFo
   const submit = React.useMemo(() => form.handleSubmit(save), [form, save]);
 
   const pickDate = React.useCallback(
-    (iso: string) => form.setValue('date', isoToDmy(iso), { shouldDirty: true, shouldValidate: true }),
+    (iso: string) => form.setValue('date', formatDateInput(iso), { shouldDirty: true, shouldValidate: true }),
     [form],
   );
 

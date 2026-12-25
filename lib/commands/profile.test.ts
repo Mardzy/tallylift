@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isoToDmy } from '../dates.ts';
+import { formatDateInput } from '../dates.ts';
 import { parseProfile, setProfile, validateMeasurement, validateProfileFields, type Profile } from '../profile.ts';
 import { memoryFs } from '../store/memory-fs.ts';
 import { FIXTURES, NAMES, readTree } from '../../test/store-helpers.ts';
@@ -126,7 +126,7 @@ describe('edit_profile', () => {
     const { result, changed } = await runCommand(editProfile, input, SAMPLE_CTX, seed());
     expect(result).toMatchObject({ ok: true, value: { birthDate: '1990-05-17', heightCm: 182.5 } });
     const form = validateProfileFields(
-      { birthDate: isoToDmy('1990-05-17'), height: '182.5', goals: 'Squat 140\nWaist under 88 cm' },
+      { birthDate: formatDateInput('1990-05-17'), height: '182.5', goals: 'Squat 140\nWaist under 88 cm' },
       'metric',
     ).value!;
     const viaForm = await changedByStore(

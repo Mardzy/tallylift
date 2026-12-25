@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { todayIso, isoToDmy } from '../../../lib/dates';
+import { todayIso, formatDateInput } from '../../../lib/dates';
 import { valuesFromWeight, weightEntryFrom } from './weightFormValues';
 
 describe('weightFormValues', () => {
   it('starts a new entry on today with the weight blank', () => {
-    expect(valuesFromWeight(undefined, 'metric')).toEqual({ date: isoToDmy(todayIso()), weight: '' });
+    expect(valuesFromWeight(undefined, 'metric')).toEqual({ date: formatDateInput(todayIso()), weight: '' });
   });
 
   it('starts an edit on the entry, in the unit of Units', () => {
     const entry = { date: '2026-12-01', kg: 80.5 };
-    expect(valuesFromWeight(entry, 'metric')).toEqual({ date: '01/12/2026', weight: '80.5' });
+    expect(valuesFromWeight(entry, 'metric')).toEqual({ date: '2026-12-01', weight: '80.5' });
     expect(valuesFromWeight({ date: '2026-12-01', kg: 79.38 }, 'imperial').weight).toBe('175');
   });
 

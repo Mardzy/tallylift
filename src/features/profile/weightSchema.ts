@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { dmyToIso, todayIso } from '../../../lib/dates';
+import { parseDateInput, todayIso } from '../../../lib/dates';
 import { RANGES, oneDecimal, weightUnit, type Units } from '../../../lib/units';
 import { parseNumber } from '../../shared/forms';
 
@@ -21,7 +21,7 @@ export function weightSchema(units: Units, takenDates: readonly string[]) {
   const [lo, hi] = RANGES.weight[units];
   return z.object({
     date: z.string().superRefine((text, ctx) => {
-      const iso = dmyToIso(text);
+      const iso = parseDateInput(text);
       if (!iso) return void ctx.addIssue({ code: 'custom', message: 'form.date.invalid' });
       if (iso > todayIso()) return void ctx.addIssue({ code: 'custom', message: 'form.date.future' });
       if (iso < EARLIEST_ENTRY) return void ctx.addIssue({ code: 'custom', message: 'form.date.tooOld' });

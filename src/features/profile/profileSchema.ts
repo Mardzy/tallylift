@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ageOn, dmyToIso, todayIso } from '../../../lib/dates';
+import { ageOn, parseDateInput, todayIso } from '../../../lib/dates';
 import { RANGES, formatHeight, oneDecimal, toCm, type Units } from '../../../lib/units';
 import { parseNumber } from '../../shared/forms';
 import { heightNumber } from './profileForm';
@@ -23,7 +23,7 @@ export function profileSchema(units: Units) {
   return z.object({
     birthDate: z.string().superRefine((text, ctx) => {
       if (!text.trim()) return;
-      const iso = dmyToIso(text);
+      const iso = parseDateInput(text);
       if (!iso) return void ctx.addIssue({ code: 'custom', message: 'form.date.invalid' });
       if (iso > todayIso()) return void ctx.addIssue({ code: 'custom', message: 'form.date.future' });
       const age = ageOn(iso, todayIso());

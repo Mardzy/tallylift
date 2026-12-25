@@ -1,18 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { isoToDmy, todayIso } from '../../../lib/dates';
+import { formatDateInput, todayIso } from '../../../lib/dates';
 import { measurementFrom, noMeasurements, valuesFromMeasurement } from './measurementFormValues';
 
 describe('measurementFormValues', () => {
   it('starts a new entry on today with every field blank', () => {
     const values = valuesFromMeasurement(undefined, 'metric');
-    expect(values.date).toBe(isoToDmy(todayIso()));
+    expect(values.date).toBe(formatDateInput(todayIso()));
     expect(noMeasurements(values)).toBe(true);
   });
 
   it('starts an edit on the entry, in the unit of Units, with the fields not measured blank', () => {
     const entry = { date: '2026-12-01', waist: 84.5, neck: 38 };
     expect(valuesFromMeasurement(entry, 'metric')).toMatchObject({
-      date: '01/12/2026',
+      date: '2026-12-01',
       waist: '84.5',
       neck: '38',
       calf: '',
