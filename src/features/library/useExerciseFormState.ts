@@ -12,6 +12,7 @@ import { showToast } from '../../toast';
 import { exerciseFormFrom, exerciseToSave, startValues, takenNames, type ExerciseFormValues } from './exerciseForm';
 import { exerciseSchema } from './exerciseSchema';
 import { strings } from './strings';
+import { routeSegment } from '../../shared/route-segment/routeSegment';
 
 export interface ExerciseFormOptions {
   store: WritableStore;
@@ -43,7 +44,7 @@ export const equipmentOptions = EQUIPMENT.map(option);
 export const muscleOptions = MUSCLES.map(option);
 export const typeOptions = MECHANICS.map(option);
 
-const detailHref = (id: string) => `#/exercises/${encodeURIComponent(id)}`;
+const detailHref = (id: string) => `#/exercises/${routeSegment(id)}`;
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 export function useExerciseFormState({ store, id, back }: ExerciseFormOptions): ExerciseFormState {

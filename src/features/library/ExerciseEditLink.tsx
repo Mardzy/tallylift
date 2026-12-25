@@ -4,12 +4,13 @@ import { followFromOverlay } from '../../ui/useBackToClose';
 import { EditGlyph } from './EditGlyph';
 import { useExerciseDetailContext } from './exerciseDetailContext';
 import { strings } from './strings';
+import { routeSegment } from '../../shared/route-segment/routeSegment';
 
 /** The pencil that opens Edit exercise. Inside a peek it leaves the peek's history layer first. */
 export function ExerciseEditLink() {
   const id = useExerciseDetailContext(s => s.id);
   const peeking = useExerciseDetailContext(s => s.peeking);
-  const href = `#/exercises/${encodeURIComponent(id)}/edit`;
+  const href = `#/exercises/${routeSegment(id)}/edit`;
   return (
     <Button
       as="a"

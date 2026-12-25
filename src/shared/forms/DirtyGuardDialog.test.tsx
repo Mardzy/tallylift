@@ -60,4 +60,29 @@ describe('DirtyGuardDialog', () => {
     });
     await waitFor(() => expect(guard.stay).not.toHaveBeenCalled());
   });
+
+  it('gives focus back to the control that was focused when the dialog opened, on Keep editing and on Escape', async () => {
+    const opener = document.createElement('a');
+    opener.href = '#/x';
+    document.body.append(opener);
+    const guard = { prompting: false, stay: vi.fn(), leave: vi.fn(), navigate: vi.fn() };
+    const tree = (prompting: boolean) => (
+      <FluentProvider theme={webLightTheme}>
+        <DirtyGuardDialog guard={{ ...guard, prompting }} />
+      </FluentProvider>
+    );
+    const view = render(tree(false));
+    for (const close of [
+      () => fireEvent.click(screen.getByRole('button', { name: formStrings.keepEditing })),
+      () => fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' }),
+    ]) {
+      opener.focus();
+      view.rerender(tree(true));
+      close();
+      view.rerender(tree(false));
+      await waitFor(() => expect(document.activeElement).toBe(opener));
+      (document.activeElement as HTMLElement).blur();
+    }
+    opener.remove();
+  });
 });

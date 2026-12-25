@@ -11,6 +11,7 @@ import type { EditSplitValues } from '../editSplitSchema';
 import { sessionStrings as strings } from '../strings';
 import { useSplitsQuery } from '../useSplitsState';
 import { sessionSchema } from './sessionSchema';
+import { routeSegment } from '../../../shared/route-segment/routeSegment';
 
 export interface SessionFormOptions {
   store: WritableStore;
@@ -19,7 +20,7 @@ export interface SessionFormOptions {
 }
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
-const href = (name: string) => `#/splits/${encodeURIComponent(name)}`;
+const href = (name: string) => `#/splits/${routeSegment(name)}`;
 
 /** Add session and Edit session: the name and description form over program.md, and the question before losing changes. */
 export function useSessionFormState({ store, name }: SessionFormOptions) {
