@@ -4,6 +4,7 @@ import { appTheme } from '../../theme';
 import { CrashBoundary, CrashScreen } from '../crash';
 import { BackBar } from './BackBar';
 import { DisclaimerUpdate } from './DisclaimerUpdate';
+import { ExercisePeekHost } from './ExercisePeekHost';
 import { NavBar } from './NavBar';
 import { NavRail } from './NavRail';
 import { NavSidebar } from './NavSidebar';
@@ -24,20 +25,23 @@ export function ShellLayout({ className }: { className?: string }) {
   const classes = useShellStyles({ layout, mirrored: leftHanded, coachButton, className });
   return (
     <FluentProvider theme={appTheme(dark)}>
-      {/* The layout class sits on this div, not the provider: Fluent copies the provider's class onto every popup's portal. */}
-      <div className={classes.root}>
-        {layout === 'rail' && <NavRail />}
-        {layout === 'sidebar' && <NavSidebar />}
-        <div className={classes.content}>
-          <BackBar />
-          <CrashBoundary resetKey={routePath} fallback={renderCrash}>
-            <ScreenOutlet />
-          </CrashBoundary>
+      {/* Inside the provider: the peek's portal must sit under the theme. */}
+      <ExercisePeekHost>
+        {/* The layout class sits on this div, not the provider: Fluent copies the provider's class onto every popup's portal. */}
+        <div className={classes.root}>
+          {layout === 'rail' && <NavRail />}
+          {layout === 'sidebar' && <NavSidebar />}
+          <div className={classes.content}>
+            <BackBar />
+            <CrashBoundary resetKey={routePath} fallback={renderCrash}>
+              <ScreenOutlet />
+            </CrashBoundary>
+          </div>
+          {layout === 'bar' && <NavBar />}
+          {coachButton && <FloatingButton bar={layout === 'bar'} mirrored={leftHanded} />}
+          <DisclaimerUpdate />
         </div>
-        {layout === 'bar' && <NavBar />}
-        {coachButton && <FloatingButton bar={layout === 'bar'} mirrored={leftHanded} />}
-        <DisclaimerUpdate />
-      </div>
+      </ExercisePeekHost>
     </FluentProvider>
   );
 }

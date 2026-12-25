@@ -20,9 +20,11 @@ interface Options {
   id: string;
   exercise: ExerciseDisplay | undefined;
   rule: DeleteRule;
+  /** Called after Delete instead of going to the list: the peek over a workout just closes. */
+  onRemoved?: (() => void) | undefined;
 }
 
-export function useExerciseDetailActionsState({ store, id, exercise, rule }: Options) {
+export function useExerciseDetailActionsState({ store, id, exercise, rule, onRemoved }: Options) {
   const client = useQueryClient();
   const [confirming, setConfirming] = React.useState<Confirming>(null);
   const [failure, setFailure] = React.useState<string | null>(null);
@@ -52,7 +54,8 @@ export function useExerciseDetailActionsState({ store, id, exercise, rule }: Opt
     setFailure(null);
     try {
       await store.removeExercise(id);
-      window.location.hash = LIST_HREF;
+      if (onRemoved) onRemoved();
+      else window.location.hash = LIST_HREF;
       await reread();
     } catch (error) {
       fail(error);

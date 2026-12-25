@@ -53,7 +53,16 @@ on width (`#/more` to `#/profile` from 1024 px) lives in the shell and replaces 
   `ListDetail` from 1024 px. Train's restyle builds and exports it; Results' restyle takes it as a slot.
 - **Train in phone landscape** is the one exception to one column under 1024 px: the screen is too short for the set
   table and the entry stacked, so the entry sits beside the table, with a compact title bar.
-- **One item is current.** An exercise opened from Train keeps Train highlighted on the bar and rail. The sidebar lists Exercises itself, so from 1024 px only Exercises is current (one `aria-current="page"`). Reason: the page you are on beats the route you took (WCAG 2.4.8, 3.2.3).
+- **An exercise opened from a workout is a peek, not a route** (#739). **Details** on Train shows the exercise's page in
+  a peek over the workout: a bottom sheet under 600 px, a centred dialog from 600 px (the workout stays visible behind
+  the backdrop on the wide layouts too). The address does not change and the workout stays mounted, so its entry
+  fields, scroll and open exercise are as they were (#741). It closes with the **X**, a **swipe down** from the top of
+  its content, a **swipe left**, Escape, a tap outside, or the system Back, and the peek has no Back arrow, so Back
+  and Back never disagree (#740). **Edit** inside the peek leaves it for the form (Back from there goes to the
+  exercise's page); **Delete** closes it. The peek is `src/ui/Peek`, and the shell provides it to every screen
+  (`useExercisePeek`), because a feature may not import the library. The same pattern, a peek where a detail would
+  lose the person's place, is for later issues.
+- **One item is current.** An exercise's page reached from Train's Edit keeps Train highlighted on the bar and rail. The sidebar lists Exercises itself, so from 1024 px only Exercises is current (one `aria-current="page"`). Reason: the page you are on beats the route you took (WCAG 2.4.8, 3.2.3).
 - **Sheets become centred dialogs from 600 px.** Reason: a bottom sheet on a wide screen puts the action far from the
   content.
 - **Left-handed mode mirrors** the bar, rail, sidebar, panes, steppers and button rows. Reason: the reach problem it
