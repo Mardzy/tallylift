@@ -427,6 +427,20 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     expect(await actual(page)).not.toContain('Underhand Lat Pulldown');
   });
 
+  test('T21b after Log set the next Log set button is fully above the bottom bar (#789)', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 372 }); // short: the next entry starts below the fold
+    await page.getByRole('button', { name: 'Log set 1' }).click();
+    const log = page.getByRole('button', { name: 'Log set 2' });
+    await expect(log).toBeVisible();
+    const bar = page.getByRole('navigation', { name: 'Main' });
+    await expect(async () => {
+      const b = (await log.boundingBox())!;
+      const nav = await bar.boundingBox();
+      if (nav && nav.x === 0 && nav.width > nav.height) expect(b.y + b.height).toBeLessThanOrEqual(nav.y);
+      expect(b.y).toBeGreaterThanOrEqual(0);
+    }).toPass();
+  });
+
   test('T22 every button on Train is 48 px tall', async ({ page }) => {
     await page.getByRole('button', { name: 'Log set 1' }).click();
     await page.getByRole('button', { name: 'Edit set 1' }).waitFor();
@@ -926,7 +940,7 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     const bar = await page.locator('header').first().boundingBox();
     expect(bar!.height).toBeLessThanOrEqual(64);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-    await page.setViewportSize({ width: 390, height: 800 });
+    await page.setViewportSize({ width: 360, height: 372 });
     const stacked = await page.getByRole('button', { name: 'Log set 1' }).boundingBox();
     const tableAbove = await page.locator('table').boundingBox();
     expect(stacked!.y).toBeGreaterThan(tableAbove!.y + tableAbove!.height - 1);
