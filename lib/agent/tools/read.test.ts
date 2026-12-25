@@ -182,6 +182,10 @@ describe('get_today', () => {
     expect(await read(getToday, {}, seed, onTheDay)).toMatchObject({ state: 'in_progress', current: 'Cable Curl' });
     // The next day it is left behind (#762): the assistant is offered a new day, not the old one to log on.
     expect(at(await read(getToday, {}, seed), 'state')).toBe('next');
+    // Just past midnight (00:05) the workout is still the one in progress; from 05:00 it is left behind.
+    const after = (hour: number) => ({ ...SAMPLE_CTX, today: '2026-12-12', hour });
+    expect(await read(getToday, {}, seed, after(0))).toMatchObject({ state: 'in_progress', current: 'Cable Curl' });
+    expect(at(await read(getToday, {}, seed, after(5)), 'state')).toBe('next');
   });
 
   it('suggests the next session with a plan dated ahead, which is not the active day', async () => {

@@ -233,6 +233,14 @@ describe('start_session', () => {
     expect(Object.keys(changed)).toEqual(['athletes/sam/log/2026-12-12.md']); // 12-11 is not touched
   });
 
+  it('keeps a workout running past midnight: before 05:00 yesterday is still open', async () => {
+    const files = sampleFiles();
+    files[DAY] += '\n## Actual\n- Underhand Lat Pulldown: 62.5 x 8\n';
+    const early = await runCommand(startSession, {}, { ...SAMPLE_CTX, hour: 0 }, files);
+    expect(early.result).toMatchObject({ ok: false, code: 'already_exists', detail: { path: DAY } });
+    expect(early.changed).toEqual({});
+  });
+
   it('is not_found with no split, and invalid_input for a bad date', async () => {
     const files = nothingPlanned();
     delete files['athletes/sam/program.md'];

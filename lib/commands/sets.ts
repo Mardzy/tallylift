@@ -9,7 +9,6 @@
 // exercise in that day's workout with sets left (docs/design/flows/coach.md, "No screen context").
 import { z } from 'zod';
 import { activeDates, isComplete, planNext, planText } from '../active.ts';
-import { nowHour, todayIso } from '../dates.ts';
 import { parseLog } from '../parse-log.ts';
 import { parseProgram, type ProgramSession } from '../program.ts';
 import type { WritableStore } from '../store/fs-store.ts';
@@ -235,7 +234,7 @@ export const startSession = defineCommand({
   run: async (store, ctx, input) => {
     const day = input.date ?? ctx.today;
     const { md, program, logs } = await readSplit(store, ctx.athlete);
-    const hour = day === todayIso() ? nowHour() : undefined; // the grace past midnight is only for the real today
+    const hour = day === ctx.today ? ctx.hour : undefined; // the grace past midnight is only for today
     // Train's Start: the session the split has due, planned with the last weights, never one picked here.
     const plan = program ? planNext(logs, md, day, hour) : null;
     if (!plan) return whyNotDue(logs, ctx.athlete, day, hour);
