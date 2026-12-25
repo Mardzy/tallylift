@@ -40,7 +40,7 @@ TallyLift logs in to GitHub with a token instead of your password. It must be a 
 6. **Repository access:** pick **Only select repositories**. A **Select repositories** drop-down appears: open it and tick your repository (for example `training`). A lost token then can't touch your other repositories. **All repositories** also works with TallyLift, but the token could then change every repository you own. Don't pick **Public repositories**: it can't write.
 7. **Permissions:** scroll to **Permissions**. There is no single "read and write" checkbox; you add a permission, then set its level.
    1. Under **Repository permissions**, tap the **+** button at the top right of the box. A list called **Select repository permissions** opens, with a checkbox for each permission.
-   2. Tick **Contents** (about halfway down, just below **Commit statuses**). You can also type `Contents` in the search box.
+   2. Tick **Contents** (just below **Commit statuses**). You can also type `Contents` in the search box.
    3. Close the list by tapping outside it (or pressing Escape).
    4. **Contents** is now a row in the box, with a drop-down that says **Access: Read-only**. Open it and choose **Read and write**.
    5. Don't add any other permission. TallyLift needs only **Contents**. GitHub already lists **Metadata: Read-only** in the box; leave it.
