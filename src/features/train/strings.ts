@@ -263,6 +263,8 @@ export const strings = {
   exerciseVariant: ({ name, variant }: { name: string; variant: string }) => `${name} (${variant})`,
   badEntry: 'Weight like 62.5 (or BW+10) and whole reps.',
   repsAtLeastOne: 'Reps must be 1 or more',
+  /** A save that failed for a reason the person can't fix by editing the set (storage or sync). */
+  couldNotSave: "Couldn't save that set. Try again.",
   logSet: (n: number) => `Log set ${n}`,
   updateSet: (n: number) => `Update set ${n}`,
   saving: 'Saving…',

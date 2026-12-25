@@ -48,6 +48,7 @@ export function QuickAddForm() {
       />
       <EntryField
         label={strings.reps}
+        error={showZeroReps ? strings.repsAtLeastOne : undefined}
         value={reps}
         onChange={setReps}
         step={1}
@@ -56,7 +57,6 @@ export function QuickAddForm() {
         increaseLabel={strings.repsMore}
         mirrored={mirrored}
       />
-      {showZeroReps && <Caption1>{strings.repsAtLeastOne}</Caption1>}
       {showHint && <Caption1>{strings.badEntry}</Caption1>}
       {error && (
         <MessageBar intent="error">

@@ -31,6 +31,20 @@ const LINE = /^-\s*([^:]+):\s*(.+)$/;
 /** `@8`, ` @ 8.5`: the coach accepts any spacing around the @. */
 const RPE = /\s*@\s*(\d{1,2}(?:\.5)?)\s*$/;
 
+/** Why a set was refused: a code for the screen to word, never a sentence. */
+export type SetRejection = 'weight' | 'reps' | 'shape' | 'name';
+
+/** A set `addSetToLog` refuses. `code` says which part; the message is for logs only. */
+export class SetRejectedError extends Error {
+  constructor(
+    readonly code: SetRejection,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'SetRejectedError';
+  }
+}
+
 /** The set as the coach plugin writes it, or an error naming what is wrong. */
 export function formatSet(load: string, reps: string): string {
   // A comma-decimal keyboard types "62,5".
@@ -40,11 +54,10 @@ export function formatSet(load: string, reps: string): string {
     .replace(/^bw/i, 'BW')
     .replace(/(\d),(\d)/, '$1.$2');
   const r = reps.trim();
-  if (!LOAD.test(l)) throw new Error(`"${load}" × "${reps}" is not a set: weight must be a number, or BW / BW+10`);
-  if (!/^\d+$/.test(r) || Number(r) < 1)
-    throw new Error(`"${load}" × "${reps}" is not a set: reps must be a whole number from 1`);
+  if (!LOAD.test(l)) throw new SetRejectedError('weight', 'weight must be a number, or BW / BW+10');
+  if (!/^\d+$/.test(r) || Number(r) < 1) throw new SetRejectedError('reps', 'reps must be a whole number from 1');
   const text = `${l}x${Number(r)}`;
-  if (parseSets(text).length !== 1) throw new Error(`"${load}" × "${reps}" is not a set (use e.g. 62.5 and 8)`);
+  if (parseSets(text).length !== 1) throw new SetRejectedError('shape', 'not a set (use e.g. 62.5 and 8)');
   return text;
 }
 
@@ -110,7 +123,7 @@ export const fromLines = (lines: string[], original: string) => {
 
 export function addSetToLog(markdown: string | null, { date, exercise, load, reps }: SetToLog): string {
   const name = exercise.trim();
-  if (!name || /[:\n]/.test(name)) throw new Error('exercise name is empty or has a colon');
+  if (!name || /[:\n]/.test(name)) throw new SetRejectedError('name', 'exercise name is empty or has a colon');
   const text = formatSet(load, reps);
 
   if (markdown === null)

@@ -2,6 +2,7 @@
 import { useQuery } from '@tanstack/react-query';
 import * as React from 'react';
 import { todayIso } from '../../../lib/dates';
+import { SetRejectedError } from '../../../lib/log-set';
 import type { WritableStore } from '../../../lib/store/fs-store';
 import { showLoad } from '../../../lib/units';
 import { markSetLogged } from '../../shared/onboarding';
@@ -17,7 +18,13 @@ export interface QuickAddOptions {
   back: string | null;
 }
 
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+/** Words for why a save failed: a refused set by its code, anything else (storage, sync) in general. */
+const saveError = (e: unknown) =>
+  e instanceof SetRejectedError
+    ? e.code === 'reps'
+      ? strings.repsAtLeastOne
+      : strings.badEntry
+    : strings.couldNotSave;
 /** Keeps a second tap just after a save from logging the set twice. */
 const COOLDOWN_MS = 400;
 
@@ -74,7 +81,7 @@ export function useQuickAddState({ store, back }: QuickAddOptions) {
         strings.quickAdd.saved({ exercise: name, set: `${showLoad(stored, units)} × ${reps.trim()}`, date: day }),
       );
     } catch (e) {
-      setError(strings.notSaved(message(e)));
+      setError(saveError(e));
     } finally {
       saving.current = false;
       setBusy(false);
