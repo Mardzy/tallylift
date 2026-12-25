@@ -41,6 +41,7 @@ export function CurrentSplit() {
       {inactive && <Body1>{strings.inactiveNote}</Body1>}
       <ActionRow
         mirrored={mirrored}
+        secondaryAfter
         primary={
           inactive ? (
             <Button appearance="primary" onClick={resume}>

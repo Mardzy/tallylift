@@ -15,6 +15,11 @@ describe('ActionRow', () => {
     expect(names).toEqual(['Cancel', 'Save']);
   });
 
+  it('with secondaryAfter reads the primary, then the secondary', () => {
+    wrap(<ActionRow secondaryAfter primary={<Button>Pause</Button>} secondary={<Button>End</Button>} />);
+    expect(screen.getAllByRole('button').map(b => b.textContent)).toEqual(['Pause', 'End']);
+  });
+
   it('works with a primary alone', () => {
     wrap(<ActionRow primary={<Button>Done</Button>} />);
     expect(screen.getAllByRole('button')).toHaveLength(1);
@@ -29,5 +34,14 @@ describe('ActionRow', () => {
     const other = rowOf();
     expect(other).not.toBe(plain);
     expect(other).toContain('extra');
+  });
+
+  it('keeps the primary first in reading order when mirrored, whatever the row draws', () => {
+    wrap(<ActionRow secondaryAfter mirrored primary={<Button>Pause</Button>} secondary={<Button>End</Button>} />);
+    expect(screen.getAllByRole('button').map(b => b.textContent)).toEqual(['Pause', 'End']);
+    const plain = screen.getAllByRole('button')[0]!.parentElement!.className;
+    cleanup();
+    wrap(<ActionRow secondaryAfter primary={<Button>Pause</Button>} secondary={<Button>End</Button>} />);
+    expect(screen.getAllByRole('button')[0]!.parentElement!.className).not.toBe(plain);
   });
 });
