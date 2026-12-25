@@ -1,5 +1,5 @@
 import { makeResetStyles, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
-import { numberFont } from '../../ui/tokens';
+import { bottomBarSpace, numberFont } from '../../ui/tokens';
 
 export const setEntryClassNames = { root: 'tl-SetEntry' };
 
@@ -9,6 +9,8 @@ const useRootBaseClassName = makeResetStyles({
   rowGap: tokens.spacingVerticalM,
   paddingTop: tokens.spacingVerticalM,
   borderTop: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
+  // Scrolled into view after a set is logged (useRevealOpened): stop above the bottom bar, not under it (#789).
+  scrollMarginBottom: `calc(${bottomBarSpace} + ${tokens.spacingVerticalL})`,
 });
 
 const useStyles = makeStyles({
