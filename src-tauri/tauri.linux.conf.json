@@ -1,7 +1,11 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "bundle": {
-    "targets": ["appimage", "deb", "rpm"],
+    "targets": [
+      "appimage",
+      "deb",
+      "rpm"
+    ],
     "linux": {
       "deb": {
         "section": "utils"
@@ -9,6 +13,15 @@
       "rpm": {
         "release": "1"
       }
+    },
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDU0QzZGRDQ4NDc4MkIxRjgKUldUNHNZSkhTUDNHVk5McVF4MGo4R0p4bmRkN05RNU03WkErQWNEd3N3cWRnYWpPS1pwQi82RlMK",
+      "endpoints": [
+        "https://github.com/Mardzy/tallylift/releases/download/updater/latest.json"
+      ]
     }
   }
 }
