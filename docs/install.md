@@ -408,7 +408,7 @@ with `brew upgrade --cask tallylift`, not the in-app updater, or Homebrew will s
 
 ## What leaves your device
 
-Nothing, unless you turn on GitHub sync or the AI coach, or tap Check for updates, Update now or Install and restart. With GitHub sync on, a sync also asks GitHub for the release list, at most once a day (you can turn that off in Settings). Update now (Android) and Install and restart (Mac) download the new version from this project's GitHub releases, only when you tap them. The full list is in the app under
+Nothing, unless you turn on GitHub sync or the AI coach, or tap Check for updates, Update now or Install and restart. With GitHub sync on, a sync also asks GitHub for the release list, at most once a day (you can turn that off in Settings). Update now (Android) and Install and restart (Mac, Windows, Linux AppImage) download the new version from this project's GitHub releases, only when you tap them. The full list is in the app under
 **More > About > What leaves your device**, and in the [privacy page](privacy.md).
 
 ## Troubleshooting
