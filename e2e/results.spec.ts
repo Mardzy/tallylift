@@ -203,6 +203,16 @@ test.describe('Results and past days', { tag: '@results' }, () => {
       );
     });
 
+    test('a review with the full stats report open stays as wide as the screen (#770)', async ({ page }) => {
+      await page.goto('/#/history/review/2026-W50');
+      await page.getByRole('button', { name: 'Full stats report' }).click();
+      await expect(page.getByText('e1RM 80.0 kg')).toBeVisible();
+      const width = page.viewportSize()!.width;
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      const right = await page.getByRole('article').evaluate(el => el.getBoundingClientRect().right);
+      expect(right).toBeLessThanOrEqual(width);
+    });
+
     test('a review that does not exist says so and offers the way back', async ({ page }) => {
       await page.goto('/#/history/review/1999-W01');
       await expect(page.getByText('There is no review "1999-W01".')).toBeVisible();
