@@ -105,7 +105,7 @@ describe('useQuickAddState', () => {
     await ready(r);
     fill(r, '20', '9');
     vi.spyOn(store, 'appendSet').mockRejectedValueOnce(
-      new SetRejectedError('reps', 'reps must be a whole number from 1'),
+      new SetRejectedError('reps', 'not a set: reps must be a whole number from 1'),
     );
     await act(async () => r.result.current.onSave());
     expect(r.result.current.error).toBe('Reps must be 1 or more');

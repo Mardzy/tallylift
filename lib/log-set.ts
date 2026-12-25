@@ -54,8 +54,9 @@ export function formatSet(load: string, reps: string): string {
     .replace(/^bw/i, 'BW')
     .replace(/(\d),(\d)/, '$1.$2');
   const r = reps.trim();
-  if (!LOAD.test(l)) throw new SetRejectedError('weight', 'weight must be a number, or BW / BW+10');
-  if (!/^\d+$/.test(r) || Number(r) < 1) throw new SetRejectedError('reps', 'reps must be a whole number from 1');
+  if (!LOAD.test(l)) throw new SetRejectedError('weight', 'not a set: weight must be a number, or BW / BW+10');
+  if (!/^\d+$/.test(r) || Number(r) < 1)
+    throw new SetRejectedError('reps', 'not a set: reps must be a whole number from 1');
   const text = `${l}x${Number(r)}`;
   if (parseSets(text).length !== 1) throw new SetRejectedError('shape', 'not a set (use e.g. 62.5 and 8)');
   return text;
