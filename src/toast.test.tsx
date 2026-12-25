@@ -58,6 +58,19 @@ describe('showToast', () => {
     await waitFor(() => expect(screen.queryByRole('status', { name: 'Notification' })).toBeNull());
   });
 
+  it('closes the toast on Tab from the action, without running it, so keyboard focus is not trapped', async () => {
+    render(<AppToaster />);
+    const run = vi.fn();
+    act(() => showToast('Saved set 1', { label: 'Undo', run }));
+    const toast = await screen.findByRole('status', { name: 'Notification' });
+    const undo = toast.querySelector('button')!;
+    fireEvent.keyDown(undo, { key: 'Tab', shiftKey: true });
+    expect(screen.queryByRole('status', { name: 'Notification' })).not.toBeNull();
+    fireEvent.keyDown(undo, { key: 'Tab' });
+    expect(run).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByRole('status', { name: 'Notification' })).toBeNull());
+  });
+
   it('shows no button when there is no action', async () => {
     render(<AppToaster />);
     act(() => showToast('Saved'));
