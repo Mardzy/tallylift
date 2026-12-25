@@ -44,6 +44,7 @@ export function SetEntry({ className }: { className?: string }) {
         decreaseLabel={strings.weightLess(e.units)}
         increaseLabel={strings.weightMore(e.units)}
         mirrored={mirrored}
+        focusOnMount={e.focusWeight}
       />
       <EntryField
         label={strings.reps}
@@ -54,6 +55,7 @@ export function SetEntry({ className }: { className?: string }) {
         decreaseLabel={strings.repsLess}
         increaseLabel={strings.repsMore}
         mirrored={mirrored}
+        onEnter={e.onEnter}
       />
       {!e.valid && <Caption1>{strings.badEntry}</Caption1>}
       {saveError && (
