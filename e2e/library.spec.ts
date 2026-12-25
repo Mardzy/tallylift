@@ -164,7 +164,7 @@ test.describe('Exercise library', { tag: '@library' }, () => {
       const before = await page.evaluate(() => window.scrollY);
       expect(before).toBeGreaterThan(1000);
       const row = page.locator('main a[href^="#/exercises/"]');
-      await row.nth(20).click();
+      await row.nth(20).evaluate(el => (el as HTMLElement).click()); // a click would scroll the row into view first
       await expect(page).toHaveURL(/#\/exercises\/./);
       await page.getByRole('link', { name: 'Back', exact: true }).click();
       await expect(page.getByLabel('Search exercises')).toBeVisible();
