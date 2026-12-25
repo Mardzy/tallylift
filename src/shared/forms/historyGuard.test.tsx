@@ -71,17 +71,66 @@ describe('historyGuard', () => {
 });
 
 describe('stepBackTo', () => {
+  let n = 0;
+  /** Entries of this test's own, so nothing left by an earlier one matters. */
+  async function open() {
+    n += 1;
+    const parent = `#/parent${n}`;
+    await link(parent);
+    await link(`#/form${n}`);
+    return { parent, form: `#/form${n}` };
+  }
+
   it('steps back when the entry before is the parent, so the form leaves history', async () => {
-    expect(stepBackTo('#/today')).toBe(true);
+    const { parent, form } = await open();
+    expect(stepBackTo(parent)).toBe(true);
     await settle();
-    expect(location.hash).toBe('#/today');
-    history.back();
+    expect(location.hash).toBe(parent);
+    history.forward();
     await settle();
-    expect(location.hash).not.toBe('#/edit');
+    expect(location.hash).toBe(form);
   });
 
   it('says no when the entry before is another one', async () => {
-    expect(stepBackTo('#/more')).toBe(false);
-    expect(location.hash).toBe('#/edit');
+    const { form } = await open();
+    expect(stepBackTo('#/elsewhere')).toBe(false);
+    expect(location.hash).toBe(form);
+  });
+
+  it('steps back once on a double press', async () => {
+    const { parent } = await open();
+    await link('#/after');
+    history.back();
+    await settle();
+    expect(stepBackTo(parent)).toBe(true);
+    expect(stepBackTo(parent)).toBe(true);
+    await settle();
+    expect(location.hash).toBe(parent);
+    expect(stepBackTo(parent)).toBe(false);
+  });
+
+  it('does not take a replaced entry for the one before', async () => {
+    const { parent } = await open();
+    location.replace('#/replaced');
+    await settle();
+    await link('#/form-after-replace');
+    // Before the form is the replaced entry, not the parent the form was opened from.
+    expect(stepBackTo(parent)).toBe(false);
+    expect(stepBackTo('#/replaced')).toBe(true);
+    await settle();
+    expect(location.hash).toBe('#/replaced');
+  });
+
+  it('asks first while a form is changed, then steps back on leave', async () => {
+    const { parent, form } = await open();
+    const onBlocked = vi.fn();
+    release = blockNavigation(onBlocked);
+    expect(stepBackTo(parent)).toBe(true);
+    await settle();
+    expect(onBlocked).toHaveBeenCalledOnce();
+    expect(location.hash).toBe(form);
+    (onBlocked.mock.calls[0]![0] as BlockedMove).proceed();
+    await settle();
+    expect(location.hash).toBe(parent);
   });
 });

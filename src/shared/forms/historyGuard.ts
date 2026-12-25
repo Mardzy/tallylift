@@ -15,6 +15,13 @@ let reverting = false;
 let bypass = false;
 /** The hash of every entry we have seen, by index: what Back would land on. A link drops the entries it leaves ahead. */
 let visited: Record<number, string> = {};
+/** `history.length` at the last move: a link adds an entry, a `location.replace` doesn't. */
+let length = 0;
+/** At this many entries a browser drops the oldest on a push, so the length no longer tells a link from a replace. */
+const HISTORY_CAP = 50;
+/** A `history.back()` of `stepBackTo` is in flight: a second Cancel press must not step back again. */
+let stepping = false;
+const STEP_TIMEOUT_MS = 500;
 
 const indexOf = (): number | null => {
   const state: unknown = history.state;
@@ -30,6 +37,7 @@ const stamp = (value: number) => {
 
 function onHashChange(event: HashChangeEvent) {
   const stamped = indexOf();
+  stepping = false;
   if (reverting && location.hash === hash) {
     reverting = false;
     event.stopImmediatePropagation();
@@ -57,12 +65,18 @@ function onHashChange(event: HashChangeEvent) {
   }
   bypass = false;
   hash = location.hash;
-  if (stamped === null) {
+  if (stamped === null && history.length === length && length < HISTORY_CAP) {
+    // A `location.replace`: the entry took the place of the one we were on, so the numbering stays.
+    stamp(index);
+  } else if (stamped === null) {
     stamp(index + 1);
-    visited = Object.fromEntries(Object.entries(visited).filter(([key]) => Number(key) < index));
+    // At the cap the oldest entry fell off and the length can't say what this move was: forget what is behind.
+    const keep = length >= HISTORY_CAP ? -1 : index;
+    visited = Object.fromEntries(Object.entries(visited).filter(([key]) => Number(key) < keep));
   } else {
     index = stamped;
   }
+  length = history.length;
   visited[index] = hash;
 }
 
@@ -83,6 +97,7 @@ export function trackHistory() {
     index = stamped;
   }
   visited[index] = hash;
+  length = history.length;
   window.addEventListener('hashchange', onHashChange, true);
 }
 
@@ -117,6 +132,11 @@ export function stepBackTo(parent: string): boolean {
   if (!tracking || index < 1 || visited[index - 1] !== parent) {
     return false;
   }
-  history.back();
+  if (!stepping) {
+    stepping = true;
+    // Gives up waiting if no move ever comes (nothing to step back to).
+    setTimeout(() => (stepping = false), STEP_TIMEOUT_MS);
+    history.back();
+  }
   return true;
 }
