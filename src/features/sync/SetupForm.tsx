@@ -48,7 +48,7 @@ export function SetupForm({ state }: { state: GitHubSetupState }) {
         </MessageBar>
       )}
       {state.error && (
-        <MessageBar intent="error" role="alert">
+        <MessageBar intent="error" role="alert" className={classes.error}>
           <MessageBarBody>{state.error}</MessageBarBody>
         </MessageBar>
       )}

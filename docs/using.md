@@ -90,9 +90,9 @@ The AI coach is separate from the coach plugin that writes your program and week
 Your files are plain markdown, stored in the app's private space on the phone. **Uninstalling the app deletes them**, so
 set up a copy early.
 
-- **GitHub sync** (**More > GitHub sync**) keeps your files in a GitHub repository: your **Repository**
+- **GitHub sync** keeps your files in a GitHub repository: your **Repository**
   (`owner/training`), a **Branch**, and a **Token** (a fine-grained token that can reach that repository, with Contents: Read and
-  write; see [Sync setup](sync-setup.md)). It stays on the device. **Use a private repository**: your profile, bodyweight and measurements are synced too, and GitHub keeps every earlier version. Tap **Connect**. The screen then says **Everything is synced.** when it is up to date,
+  write; see [Sync setup](sync-setup.md)). It stays on the device. **Use a private repository**: your profile, bodyweight and measurements are synced too, and GitHub keeps every earlier version. Start it with **Sync with GitHub** on the first screen, or later with **More > Settings > Data > Change data folder**, which opens that screen again and keeps your current files. Tap **Connect**. The **More > GitHub sync** row then appears, and its screen says **Everything is synced.** when it is up to date,
   and **Sync now** forces it. If the same lines changed on two devices you get **Keep mine** or **Keep GitHub's**: pick a
   copy. The click-by-click setup is in [the sync setup guide](sync-setup.md); how it works is in [the GitHub sync guide](github-sync.md).
 - **Export my data** (**More > Settings > Data**) saves everything in your data folder as one zip, named

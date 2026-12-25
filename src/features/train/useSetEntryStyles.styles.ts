@@ -12,6 +12,13 @@ const useRootBaseClassName = makeResetStyles({
 });
 
 const useStyles = makeStyles({
+  heading: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    columnGap: tokens.spacingHorizontalM,
+  },
   rest: { fontFamily: numberFont, color: tokens.colorNeutralForeground2 },
   error: { color: tokens.colorStatusDangerForeground1 },
 });
@@ -21,6 +28,7 @@ export function useSetEntryStyles(props: { className?: string | undefined }) {
   const classes = useStyles();
   return {
     root: mergeClasses(setEntryClassNames.root, root, props.className),
+    heading: classes.heading,
     rest: classes.rest,
     error: classes.error,
   };
