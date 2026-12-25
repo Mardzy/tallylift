@@ -72,6 +72,8 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       await page.getByRole('navigation').getByRole('link', { name: 'Results' }).click();
       await expect(page.getByRole('heading', { level: 1, name: 'Results' })).toBeInViewport();
       expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      await page.goBack();
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
     });
 
     test('deep links open the right screen, and the toast shows at the top of the screen', async ({ page }) => {
