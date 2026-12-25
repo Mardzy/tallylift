@@ -34,8 +34,7 @@ export function weightSchema(units: Units, takenDates: readonly string[]) {
       if (n === null) {
         const decimals = MANY_DECIMALS.test(text.trim());
         ctx.addIssue({ code: 'custom', message: decimals ? 'form.weight.decimals' : 'form.number.invalid' });
-      }
-      else if (!oneDecimal(n)) ctx.addIssue({ code: 'custom', message: 'form.weight.decimals' });
+      } else if (!oneDecimal(n)) ctx.addIssue({ code: 'custom', message: 'form.weight.decimals' });
       else if (n < lo) ctx.addIssue({ code: 'custom', message: 'form.weight.tooLow' });
       else if (n > hi) ctx.addIssue({ code: 'custom', message: 'form.weight.tooHigh' });
     }),
