@@ -42,7 +42,7 @@ describe('AddActivityScreen', () => {
     const fs = show();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('Give the activity a name')).toBeTruthy();
-    expect(screen.getByText('Minutes must be a whole number, 1 or more')).toBeTruthy();
+    expect(screen.getByText('Minutes must be a whole number from 1 to 1440')).toBeTruthy();
     expect(Object.keys(fs.files).some(f => f.includes('/log/'))).toBe(false);
   });
 
