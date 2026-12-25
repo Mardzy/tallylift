@@ -16,9 +16,26 @@ export function useSetEntryState() {
   const [load, setLoad] = React.useState(shownLoad);
   const [reps, setReps] = React.useState(start.reps);
   const valid = isValidEntry(load, reps);
-  // This entry replaces a just-saved one: it asks for focus on its Log button once, on mount (#768).
-  const setKey = `${row?.id}-${setIndex}`;
-  const focusLog = focusSet === setKey && editing === null;
+  // The entry that replaces a just-saved one takes focus on its Log button (#768). The request is read and consumed on
+  // that entry's first mount, so it cannot go stale. The button is disabled for a moment after a save, so focus waits
+  // for it, but only while the entry is valid and nothing else has focus: an empty next set, or a field the person
+  // has already tapped, ends the request.
+  const [button, focusIfAsked] = React.useState<HTMLButtonElement | null>(null);
+  const asked = React.useRef(focusSet === `${row?.id}-${setIndex}` && editing === null);
+  React.useEffect(() => {
+    if (focusSet !== null) setFocusSet(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- on mount only
+  }, []);
+  const settled = !busy && !hold;
+  React.useEffect(() => {
+    if (!asked.current || !button) return;
+    const idle = !document.activeElement || document.activeElement === document.body;
+    if (!valid || !idle) asked.current = false;
+    else if (settled) {
+      asked.current = false;
+      button.focus();
+    }
+  }, [button, valid, settled]);
   const submitting = React.useRef(false);
   const n = setIndex + 1;
   const updating = editing !== null;
@@ -36,8 +53,12 @@ export function useSetEntryState() {
   const saveAndToast = async () => {
     const stored = toStoredLoad(load, shownLoad, start.load, units);
     const set = `${showLoad(stored, units)} × ${reps.trim()}`;
-    if (!(await save(stored, reps.trim()))) return;
+    // Asked before the save: the next set's entry mounts as the save lands and reads it then.
     if (!updating) setFocusSet(`${row?.id}-${setIndex + 1}`);
+    if (!(await save(stored, reps.trim()))) {
+      setFocusSet(null);
+      return;
+    }
     const takeBack = () => void undo();
     showToast(
       updating ? strings.updated({ n, set }) : strings.saved({ n, set }),
@@ -59,8 +80,7 @@ export function useSetEntryState() {
     n,
     busy,
     hold,
-    focusLog,
-    consumeFocus: () => setFocusSet(null),
+    focusIfAsked,
     onEnter: () => {
       if (valid && !busy && !hold) void submit();
     },

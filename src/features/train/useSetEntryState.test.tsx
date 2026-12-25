@@ -110,12 +110,50 @@ describe('useSetEntryState', () => {
     expect(edited.setFocusSet).not.toHaveBeenCalled();
   });
 
-  it('takes focus only when its set is the one asked for, and not while editing', () => {
-    expect(setup({ focusSet: 'bench-0' }).result.current.focusLog).toBe(true);
-    expect(setup({ focusSet: 'squat-0' }).result.current.focusLog).toBe(false);
-    expect(setup({ focusSet: 'bench-3' }).result.current.focusLog).toBe(false);
-    expect(setup({ focusSet: 'bench-0', editing: 0 }).result.current.focusLog).toBe(false);
-    expect(setup().result.current.focusLog).toBe(false);
+  const focusedBy = (train: Record<string, unknown>, active?: HTMLElement) => {
+    const { result, setFocusSet } = setup(train);
+    const button = document.createElement('button');
+    document.body.append(button);
+    active?.focus();
+    act(() => result.current.focusIfAsked(button));
+    const focused = document.activeElement === button;
+    button.remove();
+    return { focused, setFocusSet, result };
+  };
+
+  it('focuses its Log button only when its own set was asked for, and never while editing', () => {
+    expect(focusedBy({ focusSet: 'bench-0' }).focused).toBe(true);
+    expect(focusedBy({ focusSet: 'squat-0' }).focused).toBe(false);
+    expect(focusedBy({ focusSet: 'bench-3' }).focused).toBe(false);
+    expect(focusedBy({ focusSet: 'bench-0', editing: 0 }).focused).toBe(false);
+    expect(focusedBy({}).focused).toBe(false);
+  });
+
+  it('consumes the request on mount even when it is not its own, so it cannot go stale', () => {
+    expect(setup({ focusSet: 'squat-0' }).setFocusSet).toHaveBeenCalledWith(null);
+    expect(setup({ focusSet: 'bench-9' }).setFocusSet).toHaveBeenCalledWith(null);
+    expect(setup().setFocusSet).not.toHaveBeenCalled();
+  });
+
+  it('gives up for an unprefilled next set and when something else already has focus', () => {
+    const empty = document.createElement('input');
+    document.body.append(empty);
+    expect(focusedBy({ focusSet: 'bench-0' }, empty).focused).toBe(false);
+    empty.remove();
+    const blank = setup({ focusSet: 'bench-0', row: { ...row, goals: [] } });
+    act(() => blank.result.current.setReps(''));
+    const button = document.createElement('button');
+    document.body.append(button);
+    act(() => blank.result.current.focusIfAsked(button));
+    expect(document.activeElement).not.toBe(button);
+    button.remove();
+  });
+
+  it('withdraws the request when the save is refused', async () => {
+    const { result, save, setFocusSet } = setup();
+    save.mockResolvedValue(false);
+    await act(async () => void (await result.current.onSubmit()));
+    expect(setFocusSet).toHaveBeenLastCalledWith(null);
   });
 
   it('Enter saves once, however fast it is pressed twice, and not when the entry is invalid', async () => {
