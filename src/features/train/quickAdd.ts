@@ -1,5 +1,6 @@
 // Pure helpers for Quick add: which exercises it offers and which one it starts on.
 import type { ExerciseNames } from '../../../lib/types';
+import { formMessage } from '../../shared/forms';
 import { strings } from './strings';
 
 export interface ExerciseOption {
@@ -44,3 +45,20 @@ export function startExercise(options: readonly ExerciseOption[], planned: strin
 
 /** A day typed or picked in the form: yyyy-mm-dd. */
 export const isDay = (value: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(value);
+
+/** Why Save set is off for the day or the exercise, in words for the field; absent when that field is fine. */
+export function fieldProblems(args: {
+  day: string;
+  today: string;
+  options: readonly ExerciseOption[];
+  exercise: string;
+}) {
+  const { day, today, options, exercise } = args;
+  return {
+    dayError: isDay(day) && day > today ? formMessage('form.date.future') : undefined,
+    exerciseError:
+      options.length > 0 && !options.some(o => o.id === exercise)
+        ? formMessage('form.slot.exerciseRequired')
+        : undefined,
+  };
+}

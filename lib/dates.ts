@@ -18,6 +18,15 @@ export function parseDateInput(text: string): string | null {
   return `${String(y).padStart(4, '0')}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 }
 
+/** True for a real calendar date written yyyy-mm-dd: not 2026-13-45, not 2026-02-30, not text. */
+export function isIsoDate(text: string): boolean {
+  const m = text.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return false;
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const date = new Date(Date.UTC(y, mo - 1, d));
+  return date.getUTCFullYear() === y && date.getUTCMonth() === mo - 1 && date.getUTCDate() === d;
+}
+
 /** The device's local date as ISO. The only place that reads the clock: everything else takes the date as an argument. */
 export const todayIso = (): string => {
   const n = new Date();

@@ -153,6 +153,21 @@ describe('useQuickAddState, more', () => {
     expect(r.result.current.valid).toBe(false);
   });
 
+  it('says why Save is off for a future day or an unknown exercise (#754)', async () => {
+    const r = setup();
+    await ready(r);
+    fill(r, '20', '9');
+    expect(r.result.current.dayError).toBeUndefined();
+    expect(r.result.current.exerciseError).toBeUndefined();
+    act(() => r.result.current.onDay(null, { value: '2999-01-01' }));
+    expect(r.result.current.dayError).toBe("The date can't be in the future");
+    act(() => r.result.current.onDay(null, { value: '2026-01-01' }));
+    expect(r.result.current.dayError).toBeUndefined();
+    act(() => r.result.current.onExercise('Nope'));
+    expect(r.result.current.valid).toBe(false);
+    expect(r.result.current.exerciseError).toBe('Choose an exercise');
+  });
+
   it('keeps the weight and clears the reps after a save', async () => {
     const r = setup();
     await ready(r);

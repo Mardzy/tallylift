@@ -4,7 +4,7 @@ import { ResultsGlyph } from './ResultsGlyph';
 import { useResultsContext } from './resultsContext';
 import { strings } from './strings';
 
-/** One month: its header and a row for each logged day. A day with no sets says Not done and offers Log it now. */
+/** One month: its header and a row for each logged day. A day with no sets says Not done (Planned from today on) and offers Log it now. */
 export function MonthRows({ group }: { group: MonthGroup }) {
   const mirrored = useResultsContext(s => s.mirrored);
   const picked = useResultsContext(s => s.day);
@@ -31,7 +31,7 @@ export function MonthRows({ group }: { group: MonthGroup }) {
           <ListRow
             key={d.day}
             title={d.session}
-            secondary={strings.notDone({ date: d.date })}
+            secondary={d.upcoming ? strings.planned({ date: d.date }) : strings.notDone({ date: d.date })}
             tile={tile}
             mirrored={mirrored}
             trailing={

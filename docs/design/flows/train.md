@@ -9,7 +9,7 @@ already pushes the due one back, so a missed session simply stays next up; a but
 what the rule already does.
 
 - Train's Up next card says which session is next; after a different session, it is the one that was due.
-- A planned day not done shows **Not done** in Results with **Log it now**, and the session stays next up.
+- A planned day not done shows **Not done** in Results with **Log it now**, and the session stays next up. Today's (or a later) untouched day reads **Planned** instead, since the day is not over (#756).
 - **The rule has a short memory.** Keep the session that is due and a set of sessions done out of turn since it
   became due; at the start the due session is the rotation's first. Doing the due session moves "due" to the next session in the rotation, passing over any in that set,
   and then empties the set. Doing another rotation session adds it to the set. Anything outside the rotation changes

@@ -21,6 +21,8 @@ const useStyles = makeStyles({
   },
   detail: {
     flexGrow: '1',
+    // A flex item sizes to its widest content by default: without this a long line widens the page (#770).
+    minWidth: tokens.spacingHorizontalNone,
     [`@media (min-width: ${breakpointLarge})`]: { maxWidth: detailMaxWidth },
   },
 });

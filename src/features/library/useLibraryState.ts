@@ -65,7 +65,8 @@ export function useLibraryState({ store, back, id = null }: LibraryStateProps) {
   const archivedCount = everything.filter(x => x.e.archived).length;
   const all = React.useMemo(() => everything.filter(x => showArchived || !x.e.archived), [everything, showArchived]);
   const shown = React.useMemo(() => all.filter(x => passes(x, query, picked)), [all, query, picked]);
-  const { visible, reset, showMore } = useLibraryPaging(shown);
+  const isOpen = React.useCallback((x: { id: string }) => x.id === id, [id]);
+  const { visible, reset, showMore } = useLibraryPaging(shown, isOpen);
   const active = activeOf(picked);
   const groups = FACETS.map(facet => ({ facet, options: optionsOf(all, facet, query, picked) }));
 

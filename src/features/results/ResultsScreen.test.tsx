@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import exercises from '../../../exercises.json';
 import { createFsStore } from '../../../lib/store/fs-store';
 import { memoryFs } from '../../../lib/store/memory-fs';
@@ -8,7 +8,10 @@ import type { ExerciseNames } from '../../../lib/types';
 import { sampleFiles } from '../../data/sample';
 import { ResultsContainer } from './ResultsContainer';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 function renderScreen(files: Record<string, string>, day: string | null = null) {
   const store = createFsStore(memoryFs({ ...files }), exercises as ExerciseNames);
@@ -42,6 +45,13 @@ describe('ResultsScreen', () => {
     expect(hrefs).toContain('#/history/2026-12-08');
   });
 
+  it("calls today's untouched day Planned, not Not done (#756)", async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 11, 9) });
+    renderScreen(sampleFiles);
+    expect(await screen.findByText("Dec. 11 '26 · Planned")).toBeTruthy();
+    expect(screen.queryByText(/Not done/)).toBeNull();
+  });
+
   it('shows the empty state with a way to Train when nothing is logged', async () => {
     renderScreen({ '.coach.json': sampleFiles['.coach.json']! });
     const link = await screen.findByRole('link', { name: 'Go to Train' });
@@ -66,6 +76,13 @@ describe('ResultsScreen', () => {
       </QueryClientProvider>,
     );
     expect((await screen.findByText("Couldn't read your data: disk gone")).textContent).toContain('disk gone');
+  });
+
+  it.each(['2026-13-45', 'abc', '2026-02-30'])('shows No such day for the address %s', async bad => {
+    renderScreen({}, bad);
+    expect((await screen.findAllByText('No such day')).length).toBeGreaterThan(0);
+    expect(screen.queryByText(`the screen of ${bad}`)).toBeNull();
+    expect(screen.queryByText(bad)).toBeNull();
   });
 
   it('opens a picked day in the detail slot', async () => {

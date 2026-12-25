@@ -26,19 +26,29 @@ describe('groupByMonth', () => {
   };
 
   it('lists months newest first and the days newest first inside them', () => {
-    const groups = groupByMonth(logs);
+    const groups = groupByMonth(logs, '2026-12-20');
     expect(groups.map(g => g.label)).toEqual(['Dec. 2026', 'Nov. 2026', 'Dec. 2025']);
     expect(groups[0]?.days.map(d => d.day)).toEqual(['2026-12-11', '2026-12-04']);
   });
 
   it('counts the sets done and keeps a day with none at 0', () => {
-    const [dec] = groupByMonth(logs);
+    const [dec] = groupByMonth(logs, '2026-12-20');
     expect(dec?.days.map(d => d.sets)).toEqual([0, 2]);
     expect(dec?.days[1]?.date).toBe("Dec. 4 '26");
   });
 
+  it('marks an empty day upcoming from today on, and missed before it (#756)', () => {
+    const rows = (today: string) => groupByMonth({ ...logs, '2026-12-25': log('Pull A', 0) }, today)[0]?.days;
+    expect(rows('2026-12-25')?.map(d => [d.day, d.upcoming])).toEqual([
+      ['2026-12-25', true],
+      ['2026-12-11', false],
+      ['2026-12-04', false],
+    ]);
+    expect(rows('2026-12-26')?.[0]?.upcoming).toBe(false);
+  });
+
   it('is empty without logs', () => {
-    expect(groupByMonth({})).toEqual([]);
+    expect(groupByMonth({}, '2026-12-20')).toEqual([]);
   });
 });
 

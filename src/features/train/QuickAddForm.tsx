@@ -12,6 +12,7 @@ import { useQuickAddStyles } from './useQuickAddStyles.styles';
 export function QuickAddForm() {
   const day = useQuickAddContext(s => s.day);
   const onDay = useQuickAddContext(s => s.onDay);
+  const dayError = useQuickAddContext(s => s.dayError);
   const today = useQuickAddContext(s => s.today);
   const load = useQuickAddContext(s => s.load);
   const setLoad = useQuickAddContext(s => s.setLoad);
@@ -32,7 +33,7 @@ export function QuickAddForm() {
   return (
     <div className={classes.root}>
       <Body1>{quickAdd.intro}</Body1>
-      <Field label={quickAdd.day}>
+      <Field label={quickAdd.day} {...(dayError && { validationState: 'error' as const, validationMessage: dayError })}>
         <Input type="date" max={today} value={day} onChange={onDay} />
       </Field>
       <QuickAddExercise />

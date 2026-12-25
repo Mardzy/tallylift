@@ -23,7 +23,8 @@ export function WeekDayButton({ day }: { day: WeekDay }) {
   );
   const shared = {
     'aria-label': label,
-    appearance: day.today ? ('primary' as const) : ('subtle' as const),
+    // Days that open something look like buttons (outlined); days that do nothing stay plain and greyed out (#750).
+    appearance: day.today ? ('primary' as const) : day.logged ? ('outline' as const) : ('subtle' as const),
     className: mergeClasses(c.weekDay, day.today && c.weekDayToday),
   };
   if (day.today)

@@ -131,9 +131,11 @@ test.describe('Results and past days', { tag: '@results' }, () => {
       await expect(page.getByText(/^Dec\. 8 '26 · 5 sets$/)).toBeVisible();
     });
 
-    test('a planned day with no sets says Not done and Log it now opens it', async ({ page }) => {
+    test('a planned day for today with no sets says Planned (not Not done) and Log it now opens it', async ({
+      page,
+    }) => {
       await page.goto('/#/history');
-      await expect(page.getByText("Dec. 11 '26 · Not done")).toBeVisible();
+      await expect(page.getByText("Dec. 11 '26 · Planned")).toBeVisible();
       await expect(page.getByRole('button', { name: /^Bump/ })).toHaveCount(0);
       await page.getByRole('link', { name: /^Log it now/ }).click();
       await expect(page).toHaveURL(/#\/history\/2026-12-11$/);
@@ -142,7 +144,7 @@ test.describe('Results and past days', { tag: '@results' }, () => {
 
     test('every row and button is at least 48 px tall, with no sideways scroll', async ({ page }) => {
       await page.goto('/#/history');
-      await expect(page.getByText("Dec. 11 '26 · Not done")).toBeVisible();
+      await expect(page.getByText("Dec. 11 '26 · Planned")).toBeVisible();
       for (const el of await page.getByRole('main').locator('li').all())
         expect((await el.boundingBox())!.height).toBeGreaterThanOrEqual(48);
       for (const el of await page
@@ -201,6 +203,16 @@ test.describe('Results and past days', { tag: '@results' }, () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
         page.viewportSize()!.width,
       );
+    });
+
+    test('a review with the full stats report open stays as wide as the screen (#770)', async ({ page }) => {
+      await page.goto('/#/history/review/2026-W50');
+      await page.getByRole('button', { name: 'Full stats report' }).click();
+      await expect(page.getByText('e1RM 80.0 kg')).toBeVisible();
+      const width = page.viewportSize()!.width;
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      const right = await page.getByRole('article').evaluate(el => el.getBoundingClientRect().right);
+      expect(right).toBeLessThanOrEqual(width);
     });
 
     test('a review that does not exist says so and offers the way back', async ({ page }) => {
