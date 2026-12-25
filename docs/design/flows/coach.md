@@ -140,7 +140,7 @@ Mirrors GitHub sync ([More and GitHub sync as screens](sync.md#more-and-github-s
 |---|---|---|
 | `#/more/coach` | AI coach | Status card (Not set up, with **Set up the AI coach**; or Ready, model and the key's last four characters), API key group (Replace key, Remove key with a confirm dialog), Model (`RadioGroup`: Opus 5.5 default, Sonnet 5.5, Haiku 5.5, each with a one-line cost hint), Help (About the AI coach), the line separating it from the coach plugin |
 | `#/more/coach/about` | About the AI coach | Cards: What it does (with examples and the confirm rule), Your own API key (pay as you go, **not part of a Claude Pro or Max subscription**), What it costs, It's optional, How to get a key (three steps with links, spend limit and top-up links), Privacy. **Get started** at the end while there is no key |
-| `#/more/coach/key` | Add your API key (Replace API key) | Password field, hint "Starts with sk-ant-. It stays on this device and is never synced.", **Check and save** (shows Checking… while the one cheap call runs) and Cancel; `bad_key` and `offline` show under the field and nothing is saved |
+| `#/more/coach/key` | Add your API key (Replace API key) | Password field, hint "Starts with sk-ant-. It stays on this device and is never synced.", **Check and save** (shows Checking… while the one cheap call runs) and Cancel; a key that does not start with sk-ant- is refused on the device (`wrong_format`, "That is not an Anthropic key, so nothing was sent…") before any request; `bad_key` and `offline` show under the field and nothing is saved |
 
 - **From the chat**: Set up the AI coach opens About with the stack More → AI coach → About; Get started opens the
   key form. A checked key returns to the screen you started from with the AI coach open and a toast "Key checked.
@@ -219,7 +219,7 @@ From #118; the build issues #127 to #131 check their part against these.
 | AI coach: edit structure | Splits, a session | Session diff card, rotation card | Delete split (red), Cancel | Action line with Open |
 | AI coach: bodyweight and measurements | Profile | "Weighed 82.4, waist 86", "That was 82.1" | Delete an entry (red card) | Action lines with Undo |
 | AI coach: ask | Any screen | Question, answer from the log | none | **Open Wed 16 Dec**: Results day (sheet closes on a phone) |
-| AI coach: first use and the key | The button with no key, or More → AI coach | No-key sheet, About, key form, Check and save | Bad key, offline; Back goes up into More | The starting screen with the AI coach open; Remove key (confirm). Story: `screens-ai-coach--no-key`; the key check calls Anthropic, so no story runs it |
+| AI coach: first use and the key | The button with no key, or More → AI coach | No-key sheet, About, key form, Check and save | Wrong key format (nothing sent), bad key, offline; Back goes up into More | The starting screen with the AI coach open; Remove key (confirm). Story: `screens-ai-coach--no-key`; the key check calls Anthropic, so no story runs it |
 | AI coach: errors | A message | `bad_key`, `no_credit`, `offline`, `rate_limited`, `overloaded`, `refused`, `too_long`, `unknown`, `step_limit`, `not_found`, `stale`; past 20 writes | Fix the key; Try again; New conversation; a candidate chip; the rest on one confirm card | The conversation, nothing half written. Stories (`screens-ai-coach--`): `bad-key`, `no-credit`, `offline`, `overloaded`, `rate-limited`, `refused`, `too-long`, `over-twenty-writes`; `unknown`, `step-limit`, `stale` and `not-found` are in `screens-ai-coach-notices--` |
 
 ## Route coverage

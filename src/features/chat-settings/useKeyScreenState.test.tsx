@@ -170,6 +170,19 @@ describe('useKeyScreenState', () => {
     },
   );
 
+  it('trims whitespace around a key, so a padded sk-ant- key is checked and saved trimmed', async () => {
+    check.mockResolvedValue(undefined);
+    await typeAndSubmit('  sk-ant-padded\n');
+    expect(check).toHaveBeenCalledWith({ apiKey: 'sk-ant-padded' }, expect.anything());
+    expect(getApiKey()).toBe('sk-ant-padded');
+  });
+
+  it('refuses a padded key that still lacks the prefix', async () => {
+    const { result } = await typeAndSubmit('  ghp_FAKE \n');
+    expect(check).not.toHaveBeenCalled();
+    expect(result.current.status).toBe('wrong_format');
+  });
+
   it('clears the message when the person edits the key', async () => {
     check.mockRejectedValue(new ChatClientError('bad_key'));
     const { result } = await typeAndSubmit('sk-ant-nope');
