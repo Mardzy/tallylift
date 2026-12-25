@@ -1,5 +1,6 @@
 import { Body1Strong, Caption1 } from '@fluentui/react-components';
 import { loadStep, showLoad } from '../../../lib/units';
+import { UnusualEntryDialog } from '../../shared/unusual-entry';
 import { ActionRow, Button } from '../../ui';
 import { EntryField } from './EntryField';
 import { formatRest } from './restTimer';
@@ -81,6 +82,7 @@ export function SetEntry({ className }: { className?: string }) {
           )
         }
       />
+      <UnusualEntryDialog confirm={e.unusual} mirrored={mirrored} />
     </div>
   );
 }

@@ -7,6 +7,7 @@ import type { WritableStore } from '../../../lib/store/fs-store';
 import { showLoad } from '../../../lib/units';
 import { markSetLogged } from '../../shared/onboarding';
 import { useSettingsStore } from '../../shared/settings';
+import { useUnusualConfirm } from '../../shared/unusual-entry';
 import { showToast } from '../../toast';
 import { isBadEntry, isValidEntry, isZeroReps, toStoredLoad } from './entry';
 import { exerciseOptions, fieldProblems, isDay, startExercise } from './quickAdd';
@@ -67,6 +68,7 @@ export function useQuickAddState({ store, back }: QuickAddOptions) {
   const [busy, setBusy] = React.useState(false);
   const [cooling, setCooling] = React.useState(false);
   const saving = React.useRef(false);
+  const unusual = useUnusualConfirm();
   const exercise = picked ?? startExercise(options, query.data?.planned);
   const today = todayIso();
   const { dayError, exerciseError } = fieldProblems({ day, today, options, exercise });
@@ -127,7 +129,12 @@ export function useQuickAddState({ store, back }: QuickAddOptions) {
     mirrored,
     back: back ?? '#/more',
     today,
-    onSave: () => void save(),
+    unusual,
+    // A weight past 1000 kg or reps past 100 are asked about once; confirmed, the set is saved exactly as typed.
+    onSave: () => {
+      const storedLoad = toStoredLoad(load, '', '', units);
+      unusual.guard({ storedLoad, reps, set: `${showLoad(storedLoad, units)} × ${reps.trim()}` }, () => void save());
+    },
   };
 }
 

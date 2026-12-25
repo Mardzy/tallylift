@@ -85,6 +85,29 @@ describe('useSetEntryState', () => {
     expect(save).toHaveBeenCalledWith('BW-5', '8');
   });
 
+  it('asks before logging a weight above 1000 kg and saves it as typed once confirmed (#755)', async () => {
+    const { result, save } = setup();
+    act(() => result.current.setLoad('99999'));
+    await act(async () => void result.current.onSubmit());
+    expect(result.current.unusual.asking).toBe(true);
+    expect(save).not.toHaveBeenCalled();
+    act(() => result.current.unusual.cancel());
+    expect([result.current.load, result.current.reps]).toEqual(['99999', '8']);
+    expect(save).not.toHaveBeenCalled();
+    await act(async () => void result.current.onSubmit());
+    await act(async () => result.current.unusual.confirm());
+    expect(save).toHaveBeenCalledWith('99999', '8');
+  });
+
+  it('asks before logging more than 100 reps, also from the keyboard (#755)', async () => {
+    const { result, save } = setup();
+    act(() => result.current.setReps('1000'));
+    await act(async () => result.current.onEnter());
+    expect(result.current.unusual.asking).toBe(true);
+    await act(async () => result.current.unusual.confirm());
+    expect(save).toHaveBeenCalledWith('62.5', '1000');
+  });
+
   it('says nothing when the save is refused', async () => {
     const { result, save } = setup();
     save.mockResolvedValue(false);
