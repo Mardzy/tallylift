@@ -18,6 +18,8 @@ export interface EntryFieldProps {
   increaseLabel: string;
   /** Left-handed mode: the buttons swap sides. */
   mirrored: boolean;
+  /** Enter in the field, as in a form's last field. */
+  onEnter?: () => void;
   /** Why the value is wrong, shown under the field and announced; absent when it is fine. */
   error?: string | undefined;
   className?: string;
@@ -28,11 +30,21 @@ export interface EntryFieldProps {
  * (BW, BW+10) and an empty field can be typed; `ui/Stepper` takes only numbers.
  */
 export function EntryField(props: EntryFieldProps) {
-  const { label, value, onChange, step, inputMode, decreaseLabel, increaseLabel, mirrored } = props;
+  const { label, value, onChange, step, inputMode, decreaseLabel, increaseLabel, mirrored, onEnter } = props;
   const classes = useEntryFieldStyles({ mirrored, className: props.className });
   const less = React.useCallback(() => onChange(bumpValue(value, -step)), [onChange, value, step]);
   const more = React.useCallback(() => onChange(bumpValue(value, step)), [onChange, value, step]);
   const typed = React.useCallback((_: unknown, data: InputOnChangeData) => onChange(data.value), [onChange]);
+  const keyDown = React.useCallback(
+    (event: React.KeyboardEvent<HTMLInputElement>) => {
+      // Enter that confirms an IME candidate is not a submit.
+      if (event.key === 'Enter' && onEnter && !event.nativeEvent.isComposing) {
+        event.preventDefault();
+        onEnter();
+      }
+    },
+    [onEnter],
+  );
   return (
     <Field
       label={label}
@@ -49,6 +61,7 @@ export function EntryField(props: EntryFieldProps) {
             value={value}
             onChange={typed}
             input={{ className: classes.input, 'aria-label': label }}
+            onKeyDown={keyDown}
           />
         </Title2>
         <Button aria-label={increaseLabel} icon={<PlusIcon />} onClick={more} />

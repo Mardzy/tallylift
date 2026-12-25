@@ -1,5 +1,6 @@
 // Train's active workout (#198): which day, which exercise, and the writes to its sets. Composes the progress and
 // write hooks; the components only render what it returns (Code rule 5).
+import * as React from 'react';
 import type { WritableStore } from '../../../lib/store/fs-store';
 import { useSession, useSessionIndex } from '../../data/hooks';
 import { useSetWritesState } from './useSetWritesState';
@@ -24,9 +25,13 @@ export function useTrainState(store: WritableStore, day?: string) {
     select: progress.select,
     endEdit: progress.cancelEdit,
   });
+  // Which set's entry takes focus when it mounts: the next set after a logged one (#768). Set by the entry that saved,
+  // cleared by the one that took it, so an entry opened any other way (Next, a tap) never steals focus.
+  const [focusSet, setFocusSet] = React.useState<string | null>(null);
   // Marking an exercise done ends its rest.
   const markDone = () => {
     progress.markDone();
+    setFocusSet(null);
     writes.rest.stop();
   };
   return {
@@ -40,6 +45,8 @@ export function useTrainState(store: WritableStore, day?: string) {
     ...progress,
     ...writes,
     markDone,
+    focusSet,
+    setFocusSet,
   };
 }
 

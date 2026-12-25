@@ -17,6 +17,7 @@ export function SetEntry({ className }: { className?: string }) {
   const saveError = useTrainContext(s => s.train.saveError);
   const restSeconds = useTrainContext(s => s.train.rest.seconds);
   const e = useSetEntryState();
+  const { focusIfAsked } = e;
   // After a set is logged the entry is remounted for the next one: keep its Log button on screen (#766).
   const ref = useRevealOpened<HTMLDivElement>(`${row?.id}-${e.n}`, restSeconds !== null && !e.updating);
   if (!row) return null;
@@ -54,6 +55,7 @@ export function SetEntry({ className }: { className?: string }) {
         decreaseLabel={strings.repsLess}
         increaseLabel={strings.repsMore}
         mirrored={mirrored}
+        onEnter={e.onEnter}
       />
       {!e.valid && <Caption1>{strings.badEntry}</Caption1>}
       {saveError && (
@@ -64,7 +66,7 @@ export function SetEntry({ className }: { className?: string }) {
       <ActionRow
         mirrored={mirrored}
         primary={
-          <Button appearance="primary" disabled={disabled} onClick={e.onSubmit}>
+          <Button ref={focusIfAsked} appearance="primary" disabled={disabled} onClick={e.onSubmit}>
             {e.busy ? strings.saving : e.updating ? strings.updateSet(e.n) : strings.logSet(e.n)}
           </Button>
         }

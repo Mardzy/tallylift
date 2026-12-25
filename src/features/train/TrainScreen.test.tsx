@@ -97,6 +97,25 @@ describe('TrainScreen', () => {
     expect(JSON.stringify(files)).toContain('Underhand Lat Pulldown');
   });
 
+  it('logs on Enter in Reps and moves focus to the next Log set button (#768)', async () => {
+    show();
+    const reps = await screen.findByRole('textbox', { name: 'Reps' });
+    reps.focus();
+    fireEvent.keyDown(reps, { key: 'Enter' });
+    expect(await screen.findByRole('button', { name: '62.5 × 8 Edit set 1' })).toBeTruthy();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Log set 2' })).toBeTruthy());
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Log set 2' })));
+  });
+
+  it('does not log on Enter that confirms an IME candidate (#768)', async () => {
+    show();
+    const reps = await screen.findByRole('textbox', { name: 'Reps' });
+    fireEvent.keyDown(reps, { key: 'Enter', isComposing: true });
+    await Promise.resolve();
+    expect(screen.queryByRole('button', { name: '62.5 × 8 Edit set 1' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Log set 1' })).toBeTruthy();
+  });
+
   it('names the entry inputs themselves, and opens Details from a button with the plain exercise name', async () => {
     show();
     const weight = (await screen.findByRole('textbox', { name: 'Weight (kg)' })) as HTMLInputElement;
