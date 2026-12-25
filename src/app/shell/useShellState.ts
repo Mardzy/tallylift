@@ -67,6 +67,11 @@ export function useShellState(): ShellState {
     }
   }, [route.route, layout]);
 
+  // Each screen opens at its top, not at the previous screen's scroll position.
+  React.useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [route.route]);
+
   // The tab the person came from, so an exercise opened from Train keeps Train highlighted (adjusting state
   // while rendering, not in an effect).
   const [visit, setVisit] = React.useState<{ route: string; tab: Tab; from: Tab | null }>({

@@ -35,6 +35,18 @@ afterEach(() => {
 });
 
 describe('useShellState', () => {
+  it('scrolls back to the top when the route changes', () => {
+    const scrollTo = vi.fn();
+    vi.stubGlobal('scrollTo', scrollTo);
+    shellAt('#/today');
+    scrollTo.mockClear();
+    act(() => {
+      location.hash = '#/history';
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+  });
+
   it('picks the bar, the rail or the sidebar by width, and follows a resize', () => {
     const { result, screen } = shellAt('#/today', 360);
     expect(result.current.layout).toBe('bar');
