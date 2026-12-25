@@ -40,9 +40,16 @@ function show() {
   return onClose;
 }
 
+// Fluent's modal (tabster) hides the surfaces under the open one from the accessibility tree on a 250 ms timer, and
+// under load that can land on the peek or the confirm after the fact, and an element hidden that way has no accessible
+// name (#778). These tests ask whether a dialog is open, not what the accessibility tree says, so they look in the DOM.
+const confirmTitle = 'Delete Temp Move?';
+const peek = () => document.querySelector('[role="dialog"][aria-label="Temp Move"]');
+
 const askDelete = async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
-  return screen.findByRole('dialog', { name: 'Delete Temp Move?' });
+  await screen.findByText(confirmTitle);
+  return screen.getByText(confirmTitle).closest<HTMLElement>('[role="dialog"]')!;
 };
 
 describe('ExercisePeek', () => {
@@ -51,16 +58,16 @@ describe('ExercisePeek', () => {
     await askDelete();
     await layersAre(2);
     history.back();
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Delete Temp Move?' })).toBeNull());
+    await waitFor(() => expect(screen.queryByText(confirmTitle)).toBeNull());
     expect(onClose).not.toHaveBeenCalled();
-    expect(screen.getByRole('dialog', { name: 'Temp Move' })).toBeTruthy();
+    expect(peek()).not.toBeNull();
     await layersAre(1);
   });
 
   it('Delete removes the exercise and closes the peek, leaving no history layer behind', async () => {
     const onClose = show();
     const confirm = await askDelete();
-    fireEvent.click(within(confirm).getByRole('button', { name: 'Delete' }));
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Delete', hidden: true }));
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
     expect((await store.readExerciseNames())['Temp Move']).toBeUndefined();
     expect(location.hash).not.toBe('#/exercises');
