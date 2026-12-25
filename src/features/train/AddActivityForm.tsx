@@ -1,4 +1,5 @@
 import { Body1, Field, Input, MessageBar, MessageBarBody, Textarea } from '@fluentui/react-components';
+import { CancelLink } from '../../shared/forms';
 import { ActionRow, Button } from '../../ui';
 import { ActivityDayField } from './ActivityDayField';
 import { ActivityChips } from './ActivityChips';
@@ -68,11 +69,7 @@ export function AddActivityForm() {
       )}
       <ActionRow
         mirrored={mirrored}
-        secondary={
-          <Button as="a" href={back}>
-            {text.cancel}
-          </Button>
-        }
+        secondary={<CancelLink href={back}>{text.cancel}</CancelLink>}
         primary={
           <Button appearance="primary" disabled={busy} onClick={onSave}>
             {busy ? text.saving : text.save}

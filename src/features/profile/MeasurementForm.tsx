@@ -1,7 +1,7 @@
 import { Body1, MessageBar, MessageBarBody } from '@fluentui/react-components';
 import { useWatch } from 'react-hook-form';
 import { MEASURES } from '../../../lib/profile';
-import { NumberField } from '../../shared/forms';
+import { NumberField, CancelLink } from '../../shared/forms';
 import { ActionRow, Button } from '../../ui';
 import { DateField } from './DateField';
 import { useMeasurementFormContext } from './MeasurementFormContext';
@@ -50,11 +50,7 @@ export function MeasurementForm({ back }: { back: string }) {
       )}
       <ActionRow
         mirrored={mirrored}
-        secondary={
-          <Button as="a" href={back}>
-            {measurementForm.cancel}
-          </Button>
-        }
+        secondary={<CancelLink href={back}>{measurementForm.cancel}</CancelLink>}
         primary={
           <Button type="submit" appearance="primary" disabled={saving}>
             {editing ? measurementForm.save : measurementForm.add}

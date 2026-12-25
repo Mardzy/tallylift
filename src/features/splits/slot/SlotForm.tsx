@@ -1,5 +1,5 @@
 import { MessageBar, MessageBarBody } from '@fluentui/react-components';
-import { DropdownField, TextField } from '../../../shared/forms';
+import { DropdownField, TextField, CancelLink } from '../../../shared/forms';
 import { ActionRow, Button } from '../../../ui';
 import { slotStrings as strings } from '../strings';
 import { NotesField } from './NotesField';
@@ -30,11 +30,7 @@ export function SlotForm() {
       )}
       <ActionRow
         mirrored={mirrored}
-        secondary={
-          <Button as="a" href={parent}>
-            {strings.cancel}
-          </Button>
-        }
+        secondary={<CancelLink href={parent}>{strings.cancel}</CancelLink>}
         primary={
           <Button type="submit" appearance="primary" disabled={saving}>
             {adding ? strings.add : strings.save}
