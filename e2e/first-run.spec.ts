@@ -119,21 +119,37 @@ test.describe('First run and wizard', { tag: '@first-run' }, () => {
       expect(discard.y - (exit.y + exit.height)).toBeCloseTo(12, 0);
     });
 
-    test('in phone landscape the builder footer scrolls with the page, its rows side by side (#760)', async ({
-      page,
-    }) => {
-      await page.setViewportSize({ width: 740, height: 360 });
-      await page.getByRole('button', { name: 'Get started' }).click();
-      await page.getByRole('button', { name: 'Build my split' }).click();
-      await page.getByRole('radio', { name: /Build my own/ }).click();
-      const footer = page.locator('.tl-Builder__footer');
-      expect(await footer.evaluate(el => getComputedStyle(el).position)).toBe('static');
-      const next = (await page.getByRole('button', { name: 'Next' }).boundingBox())!;
-      const exit = (await page.getByRole('link', { name: 'Save and exit' }).boundingBox())!;
-      expect(Math.abs(next.y - exit.y)).toBeLessThan(next.height); // one row, not two
-      await page.setViewportSize({ width: 360, height: 740 });
-      expect(await footer.evaluate(el => getComputedStyle(el).position)).toBe('sticky');
-    });
+    for (const leftHanded of [false, true]) {
+      test(`in phone landscape the builder footer scrolls with the page, its rows side by side (#760, ${leftHanded ? 'left-handed' : 'right-handed'})`, async ({
+        page,
+      }) => {
+        await page.evaluate(
+          lh => localStorage.setItem('tallylift.settings', JSON.stringify(lh ? { leftHanded: true } : {})),
+          leftHanded,
+        );
+        await page.reload();
+        await page.setViewportSize({ width: 740, height: 360 });
+        await page.getByRole('button', { name: 'Get started' }).click();
+        await page.getByRole('button', { name: 'Build my split' }).click();
+        await page.getByRole('radio', { name: /Build my own/ }).click();
+        const footer = page.locator('.tl-Builder__footer');
+        expect(await footer.evaluate(el => getComputedStyle(el).position)).toBe('static');
+        // Step 1 has no Back and Next: go on to step 2 so all four footer buttons exist.
+        await page.getByRole('button', { name: 'Next' }).click();
+        const buttons = [
+          page.getByRole('button', { name: 'Back' }),
+          page.getByRole('button', { name: 'Next' }),
+          page.getByRole('button', { name: 'Discard draft' }),
+          page.getByRole('link', { name: 'Save and exit' }),
+        ];
+        await buttons[0]!.scrollIntoViewIfNeeded();
+        const boxes = await Promise.all(buttons.map(async b => (await b.boundingBox())!));
+        const ys = boxes.map(b => b.y);
+        expect(Math.max(...ys) - Math.min(...ys)).toBeLessThan(boxes[0]!.height); // one row of four, not two rows
+        await page.setViewportSize({ width: 360, height: 740 });
+        expect(await footer.evaluate(el => getComputedStyle(el).position)).toBe('sticky');
+      });
+    }
 
     test('start empty opens the app with no program', async ({ page }) => {
       await page.getByRole('button', { name: 'Get started' }).click();
