@@ -1,4 +1,5 @@
 import { createContext, useContextSelector } from '@fluentui/react-context-selector';
+import { routeSegment } from '../route-segment/routeSegment';
 
 /** What a screen can ask of the peek that shows an exercise over it (#739). */
 export interface ExercisePeekApi {
@@ -12,7 +13,7 @@ export const ExercisePeekProvider = ExercisePeekContext.Provider;
 
 const FALLBACK: ExercisePeekApi = {
   open: id => {
-    location.hash = `#/exercises/${encodeURIComponent(id)}`;
+    location.hash = `#/exercises/${routeSegment(id)}`;
   },
 };
 

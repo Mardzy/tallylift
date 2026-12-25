@@ -6,6 +6,7 @@ import { REMOVE_ATTR, focusAfterRemove } from './focusAfterRemove';
 import { PencilGlyph } from './PencilGlyph';
 import { useSessionContext } from './SessionContext';
 import { useSessionStyles } from './useSessionStyles.styles';
+import { routeSegment } from '../../../shared/route-segment/routeSegment';
 
 /** Move up, Move down, Edit and Remove for one exercise, each a 48 px icon button that names the exercise. */
 export function SlotButtons({ n }: { n: number }) {
@@ -45,7 +46,7 @@ export function SlotButtons({ n }: { n: number }) {
       />
       <Button
         as="a"
-        href={`#/splits/${encodeURIComponent(session)}/slot/${si}-${ki}`}
+        href={`#/splits/${routeSegment(session)}/slot/${si}-${ki}`}
         appearance="subtle"
         aria-label={strings.editSlot({ name })}
         icon={<PencilGlyph />}

@@ -7,6 +7,7 @@ import { SessionDialog } from './SessionDialog';
 import { useSessionContext } from './SessionContext';
 import { SlotRows } from './SlotRows';
 import { useSessionStyles } from './useSessionStyles.styles';
+import { routeSegment } from '../../../shared/route-segment/routeSegment';
 
 const PARENT = '#/splits';
 
@@ -21,7 +22,7 @@ export function SessionScreen({ embedded = false }: { embedded?: boolean }) {
   const add = session && (
     <Button
       as="a"
-      href={`#/splits/${encodeURIComponent(session.name)}/slot/new-${Math.max(0, session.sections.length - 1)}`}
+      href={`#/splits/${routeSegment(session.name)}/slot/new-${Math.max(0, session.sections.length - 1)}`}
       appearance="subtle"
       aria-label={strings.addExercise}
       icon={<AddGlyph />}

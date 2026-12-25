@@ -3,8 +3,9 @@ import { EditSplitScreen } from './EditSplitScreen';
 import { SessionFormScreen } from './session/SessionFormScreen';
 import { SlotFormScreen } from './slot/SlotFormScreen';
 import { SplitsPage } from './SplitsPage';
+import { routeSegment } from '../../shared/route-segment/routeSegment';
 
-const session = (params: Record<string, string>) => `#/splits/${encodeURIComponent(params.session!)}`;
+const session = (params: Record<string, string>) => `#/splits/${routeSegment(params.session!)}`;
 
 /**
  * Splits, their sessions and slots. Back goes up one level: slot or edit, session, Splits, More. The list and Edit

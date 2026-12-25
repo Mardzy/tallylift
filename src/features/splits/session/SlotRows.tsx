@@ -4,6 +4,7 @@ import { slotKeys } from '../splitsModel';
 import { sessionStrings as strings } from '../strings';
 import { useSessionContext } from './SessionContext';
 import { SlotRow } from './SlotRow';
+import { routeSegment } from '../../../shared/route-segment/routeSegment';
 
 /** The session's exercises in order. Empty, it asks for the first. */
 export function SlotRows() {
@@ -18,7 +19,7 @@ export function SlotRows() {
         action={
           <Button
             as="a"
-            href={`#/splits/${encodeURIComponent(name)}/slot/new-${added}`}
+            href={`#/splits/${routeSegment(name)}/slot/new-${added}`}
             appearance="primary"
             {...{ [ADD_ATTR]: '' }}
           >
