@@ -119,7 +119,9 @@ test.describe('First run and wizard', { tag: '@first-run' }, () => {
       expect(discard.y - (exit.y + exit.height)).toBeCloseTo(12, 0);
     });
 
-    test('in phone landscape the builder footer scrolls with the page, its rows side by side (#760)', async ({ page }) => {
+    test('in phone landscape the builder footer scrolls with the page, its rows side by side (#760)', async ({
+      page,
+    }) => {
       await page.setViewportSize({ width: 740, height: 360 });
       await page.getByRole('button', { name: 'Get started' }).click();
       await page.getByRole('button', { name: 'Build my split' }).click();
