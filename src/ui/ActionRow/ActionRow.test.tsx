@@ -15,6 +15,11 @@ describe('ActionRow', () => {
     expect(names).toEqual(['Cancel', 'Save']);
   });
 
+  it('with secondaryAfter reads the primary, then the secondary', () => {
+    wrap(<ActionRow secondaryAfter primary={<Button>Pause</Button>} secondary={<Button>End</Button>} />);
+    expect(screen.getAllByRole('button').map(b => b.textContent)).toEqual(['Pause', 'End']);
+  });
+
   it('works with a primary alone', () => {
     wrap(<ActionRow primary={<Button>Done</Button>} />);
     expect(screen.getAllByRole('button')).toHaveLength(1);

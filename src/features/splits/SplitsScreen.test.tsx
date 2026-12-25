@@ -59,6 +59,14 @@ describe('SplitsScreen', () => {
     );
   });
 
+  it('reads Pause this split before End this split, as drawn', async () => {
+    show();
+    await screen.findByRole('button', { name: 'Pause this split' });
+    const names = screen.getAllByRole('button').map(b => b.textContent);
+    expect(names.indexOf('Pause this split')).toBeGreaterThanOrEqual(0);
+    expect(names.indexOf('Pause this split')).toBeLessThan(names.indexOf('End this split'));
+  });
+
   it('pauses after a question, then offers Resume', async () => {
     show();
     fireEvent.click(await screen.findByRole('button', { name: 'Pause this split' }));
