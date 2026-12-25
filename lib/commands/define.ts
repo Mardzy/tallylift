@@ -16,6 +16,8 @@ export interface CommandContext {
   units: Units;
   /** yyyy-mm-dd, passed in so no command reads the clock. */
   today: string;
+  /** Local hour 0 to 23, passed in too: until 05:00 yesterday's unfinished workout is still the active one (#762). Without it there is no grace. */
+  hour?: number;
 }
 
 export type CommandFailure = { ok: false; code: FailureCode; detail?: FailureDetail };

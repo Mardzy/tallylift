@@ -20,12 +20,11 @@ import {
   type FailureDetail,
   type ReadStore,
 } from '../../commands/index.ts';
-import { isComplete, nextUp, planNext } from '../../active.ts';
+import { activeDates, isComplete, nextUp, planNext } from '../../active.ts';
 import { ageOn } from '../../dates.ts';
 import { parseLog } from '../../parse-log.ts';
 import { MEASURES, parseProfile } from '../../profile.ts';
 import { parseProgram, type Program } from '../../program.ts';
-import { plannedDates } from '../../session.ts';
 import type { ExerciseLine, LogSet, Logs, ParsedLog } from '../../types.ts';
 import { fromCm, fromKg, heightUnit, weightUnit, type Units } from '../../units.ts';
 import { CRASHED, type ToolDefinition, type ToolFailureCode } from './write.ts';
@@ -158,17 +157,17 @@ const DATE = z.iso.date();
 // ---------- Days ----------
 
 /** The day Today shows: today's own, else the newest planned day still unfinished; null when there is none. */
-function activeDay(logs: Logs, today: string): string | null {
+function activeDay(logs: Logs, today: string, hour?: number): string | null {
   if (logs[today]) return today;
-  const newest = plannedDates(logs, today).at(-1);
+  const newest = activeDates(logs, today, hour).at(-1);
   return newest && !isComplete(logs[newest]) ? newest : null;
 }
 
 const hasSets = (log: ParsedLog) => log.actual.some(a => a.sets.length > 0);
 
 /** Why there's no session to suggest: a day is active, there's no split, it's paused or ended, or it's empty. */
-function whyNoSuggestion(logs: Logs, programMd: string | null, today: string) {
-  if (activeDay(logs, today)) return 'day_active';
+function whyNoSuggestion(logs: Logs, programMd: string | null, today: string, hour?: number) {
+  if (activeDay(logs, today, hour)) return 'day_active';
   if (!programMd) return 'no_split';
   return parseProgram(programMd).status !== 'active' ? 'split_not_active' : 'no_sessions';
 }
@@ -177,8 +176,8 @@ function whyNoSuggestion(logs: Logs, programMd: string | null, today: string) {
 async function suggestion(store: ReadStore, ctx: CommandContext) {
   const logs = await store.readLogs(ctx.athlete);
   const programMd = await store.readProgramMd(ctx.athlete);
-  const plan = planNext(logs, programMd, ctx.today);
-  if (!plan) return { suggestion: null, reason: whyNoSuggestion(logs, programMd, ctx.today) };
+  const plan = planNext(logs, programMd, ctx.today, ctx.hour);
+  if (!plan) return { suggestion: null, reason: whyNoSuggestion(logs, programMd, ctx.today, ctx.hour) };
   return { suggestion: dayOut(plan.date, parseLog(plan.text), ctx.units) };
 }
 
@@ -190,7 +189,7 @@ export const getToday = readTool(
   z.strictObject({}),
   async (store, ctx) => {
     const logs = await store.readLogs(ctx.athlete);
-    const date = activeDay(logs, ctx.today);
+    const date = activeDay(logs, ctx.today, ctx.hour);
     const log = date ? logs[date] : undefined;
     if (!date || !log) {
       const next = await suggestion(store, ctx);

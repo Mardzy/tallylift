@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import * as React from 'react';
 import { createAgentWrites } from '../../lib/agent/tools/write';
 import { createCommandRunner } from '../../lib/commands';
-import { todayIso } from '../../lib/dates';
+import { nowHour, todayIso } from '../../lib/dates';
 import type { ExerciseNames } from '../../lib/types';
 import { exerciseNames as exercises } from '../../lib/exercise-catalog';
 import { useSettings } from '../shared/settings';
@@ -38,7 +38,7 @@ export function useChatEnv(): ChatEnv | null {
         ? {
             writes: writes.writes,
             store: writes.runner.store,
-            context: () => ({ athlete, units: unitsRef.current, today: todayIso() }),
+            context: () => ({ athlete, units: unitsRef.current, today: todayIso(), hour: nowHour() }),
           }
         : null,
     [writes, athlete],

@@ -12,11 +12,19 @@ import { storeSource } from '../../data/source';
 import { useTrainState } from './useTrainState';
 import { useTrainProgressStore } from '../../shared/storage/useTrainProgressStore';
 
+// The sample's 12-11 is the day in progress only until it is over (#762), so the clock is pinned to it.
+const clock = vi.hoisted(() => ({ today: '2026-12-11' }));
+vi.mock('../../../lib/dates', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  todayIso: () => clock.today,
+}));
+
 let store: WritableStore;
 
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  clock.today = '2026-12-11';
   useTrainProgressStore.setState({ days: {} });
 });
 beforeEach(() => {
@@ -43,6 +51,24 @@ const ready = async (r: ReturnType<typeof setup>) => {
   await waitFor(() => expect(r.result.current.row).toBeDefined());
   return r;
 };
+
+describe('useTrainState, a half-finished earlier day (#762)', () => {
+  it('does not open on it, so no set is saved on its old date', async () => {
+    const day = 'athletes/sam/log/2026-12-11.md';
+    const files = { ...sampleFiles };
+    files[day] += '\n## Actual\n- Underhand Lat Pulldown: 62.5 x 8\n';
+    store = createFsStore(memoryFs(files), exercises as ExerciseNames);
+    clock.today = '2026-12-15';
+    const spy = vi.spyOn(store, 'appendSet');
+    {
+      const { result } = setup();
+      await waitFor(() => expect(result.current.loading).toBe(false));
+      expect(result.current.date).not.toBe('2026-12-11');
+      await act(async () => void (await result.current.save('62.5', '8')));
+      expect(spy.mock.calls.map(c => c[1])).not.toContain('2026-12-11');
+    }
+  });
+});
 
 describe('useTrainState', () => {
   it('opens the active day on its first unfinished exercise', async () => {

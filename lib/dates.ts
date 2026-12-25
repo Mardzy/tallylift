@@ -47,6 +47,9 @@ export function formatDate(iso: string): string {
   return `${MONTHS[Number(m[2]) - 1] ?? m[2]} ${Number(m[3])} '${m[1]!.slice(2)}`;
 }
 
+/** The device's local hour, 0 to 23. With `todayIso`, the only reads of the clock. */
+export const nowHour = (): number => new Date().getHours();
+
 /** The ISO date `days` after `iso` (negative for before), in calendar days, clock and time zone free. */
 export function addDays(iso: string, days: number): string {
   const [y, m, d] = iso.split('-').map(Number) as [number, number, number];

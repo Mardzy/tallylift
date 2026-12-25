@@ -8,9 +8,9 @@
 // `ambiguous` with the candidates; nothing is created on the side. With no exercise named, a set goes to the first
 // exercise in that day's workout with sets left (docs/design/flows/coach.md, "No screen context").
 import { z } from 'zod';
-import { isComplete, nextUp, planNext, planText } from '../active.ts';
+import { activeDates, isComplete, planNext, planText } from '../active.ts';
+import { parseLog } from '../parse-log.ts';
 import { parseProgram, type ProgramSession } from '../program.ts';
-import { plannedDates } from '../session.ts';
 import type { WritableStore } from '../store/fs-store.ts';
 import type { LogSet, Logs, ParsedLog } from '../types.ts';
 import { showLoad, storeLoad, type Units } from '../units.ts';
@@ -220,9 +220,9 @@ async function readSplit(store: WritableStore, athlete: string) {
 }
 
 /** Why no session is due: the day already has one, or an earlier workout is still open (`already_exists`), or none is. */
-function whyNotDue(logs: Logs, athlete: string, day: string): CommandFailure {
+function whyNotDue(logs: Logs, athlete: string, day: string, hour?: number): CommandFailure {
   if (logs[day]) return fail('already_exists', { path: logPath(athlete, day) });
-  const open = plannedDates(logs, day).at(-1);
+  const open = activeDates(logs, day, hour).at(-1);
   return open && open < day && !isComplete(logs[open])
     ? fail('already_exists', { path: logPath(athlete, open) })
     : fail('not_found');
@@ -234,11 +234,12 @@ export const startSession = defineCommand({
   run: async (store, ctx, input) => {
     const day = input.date ?? ctx.today;
     const { md, program, logs } = await readSplit(store, ctx.athlete);
+    const hour = day === ctx.today ? ctx.hour : undefined; // the grace past midnight is only for today
     // Train's Start: the session the split has due, planned with the last weights, never one picked here.
-    const plan = program ? planNext(logs, md, day) : null;
-    if (!plan) return whyNotDue(logs, ctx.athlete, day);
+    const plan = program ? planNext(logs, md, day, hour) : null;
+    if (!plan) return whyNotDue(logs, ctx.athlete, day, hour);
     await store.createDay(ctx.athlete, plan.date, plan.text);
-    return ok({ date: day, session: nextUp(program!, logs)?.name ?? '' });
+    return ok({ date: day, session: parseLog(plan.text).session });
   },
 });
 
