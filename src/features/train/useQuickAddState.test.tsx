@@ -98,6 +98,37 @@ describe('useQuickAddState', () => {
     await act(async () => r.result.current.onSave());
     expect(r.result.current.error).toBe('Not saved: disk full');
   });
+
+  it('clears the failed-save message when the weight, reps, day or exercise changes (#753)', async () => {
+    const r = setup();
+    await ready(r);
+    fill(r, '20', '9');
+    const append = vi.spyOn(store, 'appendSet');
+    for (const change of [
+      () => r.result.current.setReps('8'),
+      () => r.result.current.setLoad('25'),
+      () => r.result.current.onDay(null, { value: '2026-11-30' }),
+      () => r.result.current.onExercise('Bench'),
+    ]) {
+      append.mockRejectedValueOnce(new Error('disk full'));
+      await act(async () => r.result.current.onSave());
+      expect(r.result.current.error).toBe('Not saved: disk full');
+      act(change);
+      expect(r.result.current.error).toBeNull();
+    }
+  });
+
+  it('never sends 0 reps to the store: it says reps must be 1 or more instead (#753)', async () => {
+    const r = setup();
+    await ready(r);
+    fill(r, '60', '0');
+    expect(r.result.current.valid).toBe(false);
+    expect(r.result.current.showZeroReps).toBe(true);
+    expect(r.result.current.showHint).toBe(false);
+    act(() => r.result.current.setReps('7'));
+    expect(r.result.current.valid).toBe(true);
+    expect(r.result.current.showZeroReps).toBe(false);
+  });
 });
 
 describe('useQuickAddState, more', () => {

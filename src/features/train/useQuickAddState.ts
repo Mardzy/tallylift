@@ -7,7 +7,7 @@ import { showLoad } from '../../../lib/units';
 import { markSetLogged } from '../../shared/onboarding';
 import { useSettingsStore } from '../../shared/settings';
 import { showToast } from '../../toast';
-import { isBadEntry, isValidEntry, toStoredLoad } from './entry';
+import { isBadEntry, isValidEntry, isZeroReps, toStoredLoad } from './entry';
 import { exerciseOptions, isDay, startExercise } from './quickAdd';
 import { strings } from './strings';
 
@@ -40,9 +40,10 @@ export function useQuickAddState({ store, back }: QuickAddOptions) {
   const [reps, setRepsValue] = React.useState('');
   // The hint waits until the person has typed something since the last save.
   const [edited, setEdited] = React.useState(false);
-  const setLoad = React.useCallback((v: string) => (setLoadValue(v), setEdited(true)), []);
-  const setReps = React.useCallback((v: string) => (setRepsValue(v), setEdited(true)), []);
   const [error, setError] = React.useState<string | null>(null);
+  // A failed save's message goes as soon as anything it was about is changed.
+  const setLoad = React.useCallback((v: string) => (setLoadValue(v), setEdited(true), setError(null)), []);
+  const setReps = React.useCallback((v: string) => (setRepsValue(v), setEdited(true), setError(null)), []);
   const [busy, setBusy] = React.useState(false);
   const [cooling, setCooling] = React.useState(false);
   const saving = React.useRef(false);
@@ -80,8 +81,8 @@ export function useQuickAddState({ store, back }: QuickAddOptions) {
     }
   };
 
-  const onDay = React.useCallback((_: unknown, data: { value: string }) => setDay(data.value), []);
-  const onExercise = React.useCallback((value: string) => setPicked(value), []);
+  const onDay = React.useCallback((_: unknown, data: { value: string }) => (setDay(data.value), setError(null)), []);
+  const onExercise = React.useCallback((value: string) => (setPicked(value), setError(null)), []);
 
   return {
     status: query.isError ? ('failed' as const) : query.isLoading ? ('loading' as const) : ('ready' as const),
@@ -96,7 +97,8 @@ export function useQuickAddState({ store, back }: QuickAddOptions) {
     reps,
     setReps,
     valid,
-    showHint: edited && isBadEntry(load, reps),
+    showHint: edited && isBadEntry(load, reps) && !isZeroReps(reps),
+    showZeroReps: edited && isZeroReps(reps),
     busy,
     cooling,
     error,
