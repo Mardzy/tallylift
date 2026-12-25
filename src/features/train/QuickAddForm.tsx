@@ -1,6 +1,7 @@
 import { Body1, Caption1, Field, Input, MessageBar, MessageBarBody } from '@fluentui/react-components';
 import { loadStep } from '../../../lib/units';
 import { CancelLink } from '../../shared/forms';
+import { UnusualEntryDialog } from '../../shared/unusual-entry';
 import { ActionRow, Button } from '../../ui';
 import { EntryField } from './EntryField';
 import { useQuickAddContext } from './QuickAddContext';
@@ -28,6 +29,7 @@ export function QuickAddForm() {
   const mirrored = useQuickAddContext(s => s.mirrored);
   const back = useQuickAddContext(s => s.back);
   const onSave = useQuickAddContext(s => s.onSave);
+  const unusual = useQuickAddContext(s => s.unusual);
   const classes = useQuickAddStyles({});
   const { quickAdd } = strings;
   return (
@@ -73,6 +75,7 @@ export function QuickAddForm() {
           </Button>
         }
       />
+      <UnusualEntryDialog confirm={unusual} mirrored={mirrored} />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 // One set's entry form: the weight and reps being typed, whether they can be saved, and what the store gets (#199).
 import * as React from 'react';
 import { showLoad } from '../../../lib/units';
+import { useUnusualConfirm } from '../../shared/unusual-entry';
 import { showToast } from '../../toast';
 import { isValidEntry, prefill, toStoredLoad } from './entry';
 import { strings } from './strings';
@@ -36,6 +37,7 @@ export function useSetEntryState() {
       button.focus();
     }
   }, [button, valid, settled]);
+  const unusual = useUnusualConfirm();
   const submitting = React.useRef(false);
   const n = setIndex + 1;
   const updating = editing !== null;
@@ -65,6 +67,11 @@ export function useSetEntryState() {
       updating ? undefined : { label: strings.undo, run: takeBack },
     );
   };
+  // A weight past 1000 kg or reps past 100 are asked about once; confirmed, the set is saved exactly as typed.
+  const ask = () => {
+    const storedLoad = toStoredLoad(load, shownLoad, start.load, units);
+    unusual.guard({ storedLoad, reps, set: `${showLoad(storedLoad, units)} × ${reps.trim()}` }, () => void submit());
+  };
   const del = async () => {
     if (await remove()) showToast(strings.deleted(n));
   };
@@ -81,10 +88,11 @@ export function useSetEntryState() {
     busy,
     hold,
     focusIfAsked,
+    unusual,
     onEnter: () => {
-      if (valid && !busy && !hold) void submit();
+      if (valid && !busy && !hold) ask();
     },
-    onSubmit: () => void submit(),
+    onSubmit: ask,
     onDelete: () => void del(),
     cancel: cancelEdit,
   };

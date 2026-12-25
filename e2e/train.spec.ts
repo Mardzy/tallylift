@@ -364,6 +364,22 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     expect((await page.getByRole('main').innerText()).match(/20\.5×9/g)).toHaveLength(1);
   });
 
+  test('T20 a very high weight or rep count is asked about once, then saved as typed (#755)', async ({ page }) => {
+    await more(page, /Quick add/);
+    await page.getByLabel('Day').fill('2026-12-08');
+    await pickExercise(page, 'Exercise', 'Cable Curl');
+    await page.getByLabel('Weight (kg)', { exact: true }).fill('99999');
+    await page.getByLabel('Reps', { exact: true }).fill('5');
+    await page.getByRole('button', { name: 'Save set' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Are you sure?' });
+    await expect(dialog).toContainText('99999 × 5');
+    await dialog.getByRole('button', { name: 'Go back' }).click();
+    await expect(page.getByLabel('Weight (kg)', { exact: true })).toHaveValue('99999');
+    await page.getByRole('button', { name: 'Save set' }).click();
+    await page.getByRole('dialog', { name: 'Are you sure?' }).getByRole('button', { name: 'Save as typed' }).click();
+    await expect(page.getByRole('status')).toContainText('99999 × 5');
+  });
+
   test('T16 set-entry controls are thumb-sized, in order and on screen (360 px wide)', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await expect(async () => {

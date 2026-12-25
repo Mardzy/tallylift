@@ -78,6 +78,38 @@ describe('useQuickAddState', () => {
     expect(r.result.current.back).toBe('#/profile');
   });
 
+  it('asks once before saving 99999 or 1000 reps, saves as typed on confirm and keeps the form on cancel (#755)', async () => {
+    const r = setup();
+    await ready(r);
+    fill(r, '99999', '5');
+    await act(async () => r.result.current.onSave());
+    expect(r.result.current.unusual.asking).toBe(true);
+    expect(await store.readLogs('paul')).toEqual({});
+    act(() => r.result.current.unusual.cancel());
+    expect(r.result.current.unusual.asking).toBe(false);
+    expect([r.result.current.load, r.result.current.reps]).toEqual(['99999', '5']);
+    expect(await store.readLogs('paul')).toEqual({});
+    await act(async () => r.result.current.onSave());
+    await act(async () => r.result.current.unusual.confirm());
+    const sets = (await store.readLogs('paul'))[r.result.current.day]?.actual[0]?.sets;
+    expect(sets).toEqual([{ load: '99999', reps: '5' }]);
+    await waitFor(() => expect(r.result.current.cooling).toBe(false));
+    fill(r, '60', '1000');
+    await act(async () => r.result.current.onSave());
+    expect(r.result.current.unusual.kind).toBe('reps');
+    await act(async () => r.result.current.unusual.confirm());
+    expect((await store.readLogs('paul'))[r.result.current.day]?.actual[0]?.sets).toHaveLength(2);
+  });
+
+  it('does not ask for an ordinary set, and treats 1000 kg and 100 reps as ordinary (#755)', async () => {
+    const r = setup();
+    await ready(r);
+    fill(r, '1000', '100');
+    await act(async () => r.result.current.onSave());
+    expect(r.result.current.unusual.asking).toBe(false);
+    expect((await store.readLogs('paul'))[r.result.current.day]?.actual[0]?.sets).toHaveLength(1);
+  });
+
   it('logs one set for a double tap', async () => {
     const r = setup();
     await ready(r);
