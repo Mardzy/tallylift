@@ -23,7 +23,7 @@ users never see testing builds.
 
 Your training files live in the app's private storage on the phone. They are kept when you update, and lost when you
 uninstall (see [What survives what](#what-survives-what)). The way to keep a copy that outlives the phone is to turn on
-GitHub sync before you rely on the app: **More > GitHub sync**. The steps are in [the private-repository setup guide](sync-setup.md).
+GitHub sync before you rely on the app: **Sync with GitHub** on the first screen, or later **More > Settings > Data > Change data folder**, which opens that screen again. The steps are in [the private-repository setup guide](sync-setup.md).
 Once it says "Everything is synced.", your files are also in your repository.
 
 ## Install by hand
