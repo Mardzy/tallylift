@@ -212,6 +212,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       ['Splits', '#/splits'],
       ['Exercises', '#/exercises'],
       ['Settings', '#/more/settings'],
+      ['GitHub sync', '#/more/sync'],
       ['AI coach', '#/more/coach'],
       ['About', '#/more/about'],
     ] as const;
@@ -227,7 +228,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       await expect(page.getByRole('heading', { level: 1, name: 'More' })).toBeVisible();
       await expect(page.getByRole('heading', { level: 2 })).toHaveText(['You', 'Training', 'App']);
       const main = page.getByRole('main');
-      await expect(main.getByRole('link')).toHaveCount(rows.length); // GitHub sync and the flag example stay hidden
+      await expect(main.getByRole('link')).toHaveCount(rows.length); // the flag example stays hidden
       for (const [name, href] of rows) {
         const link = main.getByRole('link', { name: new RegExp(`^${name}`) });
         await expect(link).toHaveAttribute('href', href);
@@ -317,7 +318,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
 
   test.describe('navigation by width', () => {
     const nav = (page: Page) => page.getByRole('navigation', { name: 'Main' });
-    const MORE_ITEMS = ['Profile', 'Quick add', 'Splits', 'Exercises', 'Settings', 'AI coach', 'About'];
+    const MORE_ITEMS = ['Profile', 'Quick add', 'Splits', 'Exercises', 'Settings', 'GitHub sync', 'AI coach', 'About'];
     const destinations = [
       ['Train', /#\/today$/],
       ['Results', /#\/history$/],
