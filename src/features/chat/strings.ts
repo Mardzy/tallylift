@@ -1,4 +1,5 @@
 import { MODEL_NAMES, type ModelId } from '../../shared/coach';
+import type { DictationErrorCode } from '../../shared/dictation';
 
 export const strings = {
   title: 'AI coach',
@@ -13,6 +14,22 @@ export const strings = {
   stop: 'Stop',
   modelName: (model: ModelId) => MODEL_NAMES[model],
   composerHint: ({ model }: { model: string }) => `${model} · dictate with your keyboard's mic`,
+  /** On Android the composer has its own mic (#133), so the hint no longer points to the keyboard's. */
+  composerHintWithMic: ({ model }: { model: string }) => `${model} · tap the mic to dictate`,
+  dictate: 'Dictate',
+  stopDictating: 'Stop dictating',
+  listening: 'Listening… tap the mic when you are done',
+  /** Why dictation gave no text. Codes come from the speech plugin; a screen reader announces the line. */
+  dictationError: {
+    ERR_PERMISSION_DENIED: 'The microphone is off for TallyLift. Turn it on in Android settings to dictate.',
+    ERR_NO_SPEECH: "Didn't catch that. Tap the mic and try again.",
+    ERR_NETWORK:
+      "Dictation needs a connection on this phone, or an offline language pack in the phone's speech settings. Type it, or try again online.",
+    ERR_UNAVAILABLE: "This phone's speech recognition isn't available right now. Type it instead.",
+    ERR_BUSY: 'Dictation is busy. Try again in a moment.',
+    ERR_AUDIO: "The microphone isn't working. Type it instead.",
+    ERR_UNKNOWN: 'Dictation stopped. Tap the mic and try again.',
+  } satisfies Record<DictationErrorCode, string>,
 };
 
 // Transcript (#170)

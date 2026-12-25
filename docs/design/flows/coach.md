@@ -69,7 +69,10 @@ wide panel sizes are in the project files, `tallylift/chat/`.
   icon buttons.
 - **Composer** at the bottom: a multi-line text field (grows to about five lines), **Send** as a 48 px accent icon
   button (disabled while empty), Enter sends and Shift+Enter adds a line. Under it, in `Caption1`: the model and "dictate
-  with your keyboard's mic". No microphone of our own: keyboard dictation is the voice path until #133.
+  with your keyboard's mic". On Android (#133) a **mic** button sits between the field and Send: tap to listen, tap again
+  to stop; the words appear in the field as they are heard, after what was typed, and are never sent for you. The line
+  under the pill then reads "Listening…" or, if nothing came, why (no microphone permission, nothing heard, offline).
+  Elsewhere there is no mic and keyboard dictation is the voice path. Hands-free and spoken replies are still #133.
 - **Close** (button, scrim, Escape, the system Back, see [Back navigation](navigation.md#back-navigation)) returns to exactly the screen, scroll position and focus you left,
   focus going back to the button or menu row that opened it. The conversation stays until New conversation or the
   app closes; it is never saved (#127).

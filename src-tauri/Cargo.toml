@@ -32,6 +32,8 @@ tauri-plugin-updater = "2"
 # Android only, so desktop and web builds never compile it.
 [target.'cfg(target_os = "android")'.dependencies]
 tauri-plugin-update-install = { path = "plugins/update-install" }
+# Dictation for the AI coach (Android's speech recognizer, one phrase at a time): plugins/speech. Android only as well.
+tauri-plugin-speech = { path = "plugins/speech" }
 
 # Release size (docs/releasing.md, "App size"): the Tauri size guide's stable-toolchain settings. Only release builds
 # change; `pnpm dev` and the debug profile are untouched.

@@ -1,0 +1,10 @@
+"$schema" = "schemas/schema.json"
+
+[default]
+description = "Listen for one spoken phrase through Android's speech recognizer and return its text. Nothing else."
+permissions = [
+  "allow-can-dictate",
+  "allow-start-dictation",
+  "allow-stop-dictation",
+  "allow-cancel-dictation",
+]

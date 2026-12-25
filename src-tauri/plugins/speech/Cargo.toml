@@ -1,0 +1,17 @@
+[package]
+name = "tauri-plugin-speech"
+version = "0.1.0"
+description = "TallyLift's dictation for the AI coach: Android's speech recognizer, one phrase at a time"
+edition = "2021"
+# Android only, like update-install: a dependency of the app only when building for Android. `links` lets the Tauri
+# build find the Kotlin module (android/) of this plugin.
+links = "tauri-plugin-speech"
+publish = false
+
+[dependencies]
+tauri = { version = "2", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[build-dependencies]
+tauri-plugin = { version = "2", features = ["build"] }

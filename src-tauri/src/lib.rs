@@ -3,7 +3,7 @@
 // the folder's permission across restarts), opener (open https links in the system browser). It also
 // registers keyring-store on every platform, the secret store for the GitHub token and the Anthropic key (Android Keystore,
 // macOS Keychain, Windows Credential Manager, Linux Secret Service).
-// On the desktop systems it registers the updater (see below). On Android only it registers update-install, our own plugin that downloads, checks and installs TallyLift's updates.
+// On the desktop systems it registers the updater (see below). On Android only it registers update-install, our own plugin that downloads, checks and installs TallyLift's updates, and speech, which turns the microphone into text for the AI coach.
 
 /// Whether this install can replace itself. macOS and Windows always can. On Linux only the AppImage can (the updater
 /// swaps the AppImage file, which it finds through the `APPIMAGE` variable the AppImage runtime sets); a .deb or .rpm
@@ -29,7 +29,9 @@ pub fn run() {
         .plugin(tauri_plugin_persisted_scope::init())
         .plugin(tauri_plugin_keyring_store::init());
     #[cfg(target_os = "android")]
-    let builder = builder.plugin(tauri_plugin_update_install::init());
+    let builder = builder
+        .plugin(tauri_plugin_update_install::init())
+        .plugin(tauri_plugin_speech::init());
     // Desktop builds: the updater reads its public key and endpoint from tauri.<os>.conf.json (macos, windows, linux), and
     // installs only an update whose signature verifies against that key. Process is for the restart after the install.
     #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
