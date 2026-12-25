@@ -38,3 +38,10 @@ export const Sticky: Story = {
 };
 /** Under 420 px the primary is full width and the secondary drops beneath it as a text button. Use the phone viewport. */
 export const Stacked: Story = { globals: { viewport: { value: 'phone' } } };
+/** The primary is read first and the secondary after it. Under 420 px they stack top to bottom in that same order. Use the phone viewport. */
+export const SecondaryAfterStacked: Story = {
+  args: { secondaryAfter: true },
+  globals: { viewport: { value: 'phone' } },
+};
+/** Left-handed mode with the secondary read after the primary: the row mirrors, the reading order stays the same. */
+export const SecondaryAfterMirrored: Story = { args: { secondaryAfter: true, mirrored: true } };
