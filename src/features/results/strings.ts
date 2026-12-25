@@ -9,6 +9,7 @@ export const strings = {
   reviewDryRun: ' (dry run)',
   daySecondary: ({ date, sets }: { date: string; sets: number }) => `${date} · ${sets} ${sets === 1 ? 'set' : 'sets'}`,
   notDone: ({ date }: { date: string }) => `${date} · Not done`,
+  planned: ({ date }: { date: string }) => `${date} · Planned`,
   logItNow: 'Log it now',
   showEarlier: 'Show earlier months',
   showEarlierReviews: 'Show earlier reviews',
