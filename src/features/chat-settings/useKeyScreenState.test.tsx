@@ -158,6 +158,18 @@ describe('useKeyScreenState', () => {
     expect(location.hash).toBe('#/more/coach/key');
   });
 
+  it.each(['ghp_FAKE_NOT_REAL', 'sk-proj-abc', 'SK-ANT-x'])(
+    'a key that does not start with sk-ant- (%s) is refused locally: nothing is sent or saved',
+    async bad => {
+      const { result } = await typeAndSubmit(bad);
+      expect(check).not.toHaveBeenCalled();
+      expect(result.current.status).toBe('wrong_format');
+      expect(result.current.error).toBe(strings.wrongKeyFormat);
+      expect(result.current.error).not.toContain(bad);
+      expect(getApiKey()).toBeNull();
+    },
+  );
+
   it('clears the message when the person edits the key', async () => {
     check.mockRejectedValue(new ChatClientError('bad_key'));
     const { result } = await typeAndSubmit('sk-ant-nope');

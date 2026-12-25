@@ -6,7 +6,7 @@ import { useSettings } from '../../shared/settings';
 import { showToast } from '../../toast';
 import { strings } from './strings';
 
-export type KeyStatus = 'idle' | 'checking' | 'bad_key' | 'offline' | 'other' | 'save_failed' | 'no_secret_service';
+export type KeyStatus = 'idle' | 'checking' | 'wrong_format' | 'bad_key' | 'offline' | 'other' | 'save_failed' | 'no_secret_service';
 
 export interface KeyScreenState {
   /** A key is already saved, so this is Replace and a good check says "Key replaced". */
@@ -22,12 +22,16 @@ export interface KeyScreenState {
 }
 
 const ERRORS: Partial<Record<KeyStatus, string>> = {
+  wrong_format: strings.wrongKeyFormat,
   bad_key: strings.badKey,
   offline: strings.offline,
   other: strings.otherError,
   save_failed: strings.saveFailed,
   no_secret_service: strings.noSecretService,
 };
+
+/** Every Anthropic API key starts with this; anything else is never sent. */
+const KEY_PREFIX = 'sk-ant-';
 
 /** One cheap call checks the key; only a key Anthropic accepted is saved. */
 export function useKeyScreenState(): KeyScreenState {
@@ -46,6 +50,10 @@ export function useKeyScreenState(): KeyScreenState {
   React.useEffect(() => () => abortRef.current?.abort(), []);
   const submit = React.useCallback(() => {
     if (!key || status === 'checking') return;
+    if (!key.startsWith(KEY_PREFIX)) {
+      setStatus('wrong_format');
+      return;
+    }
     const wasReplacing = replacing;
     setStatus('checking');
     // Only the latest check may save: a resubmit abandons the one before it.
