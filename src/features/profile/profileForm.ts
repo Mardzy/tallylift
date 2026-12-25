@@ -43,9 +43,9 @@ export function profileFieldsFrom(values: ProfileFormValues, units: Units) {
 const MAX_AGE = 110;
 
 /** The age for a typed date of birth, or null while it isn't a real date or gives an impossible age. */
-export function ageFromText(birthDate: string): number | null {
+export function ageFromText(birthDate: string, today: string = todayIso()): number | null {
   const iso = dmyToIso(birthDate);
   if (!iso) return null;
-  const age = ageOn(iso, todayIso());
+  const age = ageOn(iso, today);
   return age >= 0 && age <= MAX_AGE ? age : null;
 }

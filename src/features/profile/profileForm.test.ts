@@ -43,4 +43,14 @@ describe('profile form values', () => {
     expect(ageFromText('31/12/2999')).toBeNull();
     expect(ageFromText('01/01/1800')).toBeNull();
   });
+
+  it('treats the age limits and birthdays exactly, for a fixed today', () => {
+    const today = '2026-06-15';
+    expect(ageFromText('15/06/1916', today)).toBe(110);
+    expect(ageFromText('14/06/1915', today)).toBeNull();
+    expect(ageFromText('15/06/2026', today)).toBe(0);
+    expect(ageFromText('16/06/2026', today)).toBeNull();
+    expect(ageFromText('29/02/2000', '2026-02-28')).toBe(25);
+    expect(ageFromText('29/02/2000', '2026-03-01')).toBe(26);
+  });
 });
