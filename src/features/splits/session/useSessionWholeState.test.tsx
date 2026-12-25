@@ -50,10 +50,12 @@ describe('useSessionWholeState', () => {
     await act(() => result.current.actions.deleteSession());
     expect(closeAsk).toHaveBeenCalled();
     expect(await sessionNames()).toEqual(['Push A']);
+    expect(parseProgram((await store.readProgramMd('paul')) ?? '').rotation).not.toContain('Pull A');
     expect(location.hash).toBe('#/splits');
     const [text, action] = toast.showToast.mock.calls.at(-1) as [string, { run: () => void }];
     expect(text).toBe('Deleted Pull A');
     await act(async () => action.run());
     await waitFor(async () => expect(await sessionNames()).toEqual(['Pull A', 'Push A']));
+    expect(parseProgram((await store.readProgramMd('paul')) ?? '').rotation).toContain('Pull A');
   });
 });
