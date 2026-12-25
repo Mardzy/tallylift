@@ -1,4 +1,4 @@
-import { Body1Strong, Caption1, Title2 } from '@fluentui/react-components';
+import { Body1Strong, Caption1 } from '@fluentui/react-components';
 import { loadStep, showLoad } from '../../../lib/units';
 import { ActionRow, Button } from '../../ui';
 import { EntryField } from './EntryField';
@@ -6,6 +6,7 @@ import { formatRest } from './restTimer';
 import { strings } from './strings';
 import { useSetEntryState } from './useSetEntryState';
 import { useSetEntryStyles } from './useSetEntryStyles.styles';
+import { useRevealOpened } from './useRevealOpened';
 import { useTrainContext } from './TrainContext';
 
 /** The entry for the next set (or the one being edited): weight and reps prefilled from the target, and Log set. */
@@ -16,6 +17,8 @@ export function SetEntry({ className }: { className?: string }) {
   const saveError = useTrainContext(s => s.train.saveError);
   const restSeconds = useTrainContext(s => s.train.rest.seconds);
   const e = useSetEntryState();
+  // After a set is logged the entry is remounted for the next one: keep its Log button on screen (#766).
+  const ref = useRevealOpened<HTMLDivElement>(`${row?.id}-${e.n}`, restSeconds !== null && !e.updating);
   if (!row) return null;
   const goal = row.goals[e.n - 1];
   const heading = e.updating
@@ -25,13 +28,13 @@ export function SetEntry({ className }: { className?: string }) {
       : strings.extraSet(e.n);
   const disabled = !e.valid || e.busy || e.hold;
   return (
-    <div className={classes.root}>
-      <Body1Strong>{heading}</Body1Strong>
-      {restSeconds !== null && !e.updating && (
-        <Title2 as="p" className={classes.rest}>
-          {strings.rest(formatRest(restSeconds))}
-        </Title2>
-      )}
+    <div ref={ref} className={classes.root}>
+      <div className={classes.heading}>
+        <Body1Strong>{heading}</Body1Strong>
+        {restSeconds !== null && !e.updating && (
+          <Body1Strong className={classes.rest}>{strings.rest(formatRest(restSeconds))}</Body1Strong>
+        )}
+      </div>
       <EntryField
         label={strings.weight(e.units)}
         value={e.load}
