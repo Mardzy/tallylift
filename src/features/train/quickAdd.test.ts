@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ExerciseNames } from '../../../lib/types';
-import { exerciseOptions, isDay, startExercise } from './quickAdd';
+import { exerciseOptions, fieldProblems, isDay, startExercise } from './quickAdd';
 
 const names = {
   squat: { name: 'Squat' },
@@ -62,5 +62,24 @@ describe('isDay', () => {
     expect(isDay('2026-12-22')).toBe(true);
     expect(isDay('')).toBe(false);
     expect(isDay('22/12/2026')).toBe(false);
+  });
+});
+
+describe('fieldProblems (#754)', () => {
+  const options = [{ id: 'Bench', name: 'Bench' }];
+  it('names a future day and an exercise that is not offered', () => {
+    expect(fieldProblems({ day: '2099-01-01', today: '2026-12-25', options, exercise: 'Nope' })).toEqual({
+      dayError: "The date can't be in the future",
+      exerciseError: 'Choose an exercise',
+    });
+  });
+  it('is quiet for today, a past day, a listed exercise, or no exercises at all', () => {
+    expect(fieldProblems({ day: '2026-12-25', today: '2026-12-25', options, exercise: 'Bench' })).toEqual({
+      dayError: undefined,
+      exerciseError: undefined,
+    });
+    expect(
+      fieldProblems({ day: '2026-01-01', today: '2026-12-25', options: [], exercise: '' }).exerciseError,
+    ).toBeUndefined();
   });
 });
