@@ -1,6 +1,7 @@
 import { Button, ListGroup, ListRow } from '../../ui';
 import type { Entry } from './libraryFilter';
 import { useLibraryContext } from './libraryContext';
+import { useRevealCurrent } from './useRevealCurrent';
 import { strings } from './strings';
 import { routeSegment } from '../../shared/route-segment/routeSegment';
 
@@ -17,20 +18,23 @@ export function ExerciseList() {
   const loggedDays = useLibraryContext(s => s.loggedDays);
   const mirrored = useLibraryContext(s => s.mirrored);
   const openId = useLibraryContext(s => s.id);
+  const listRef = useRevealCurrent<HTMLDivElement>(openId, visible.length);
   return (
     <>
-      <ListGroup>
-        {visible.map(entry => (
-          <ListRow
-            key={entry.id}
-            href={`#/exercises/${routeSegment(entry.id)}`}
-            title={entry.e.name + (entry.e.archived ? strings.archivedSuffix : '')}
-            secondary={secondaryOf(entry, loggedDays[entry.id] ?? 0)}
-            current={entry.id === openId}
-            mirrored={mirrored}
-          />
-        ))}
-      </ListGroup>
+      <div ref={listRef}>
+        <ListGroup>
+          {visible.map(entry => (
+            <ListRow
+              key={entry.id}
+              href={`#/exercises/${routeSegment(entry.id)}`}
+              title={entry.e.name + (entry.e.archived ? strings.archivedSuffix : '')}
+              secondary={secondaryOf(entry, loggedDays[entry.id] ?? 0)}
+              current={entry.id === openId}
+              mirrored={mirrored}
+            />
+          ))}
+        </ListGroup>
+      </div>
       {left > 0 && <Button onClick={showMore}>{strings.showMore({ left })}</Button>}
     </>
   );

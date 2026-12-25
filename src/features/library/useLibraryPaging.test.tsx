@@ -14,3 +14,16 @@ describe('useLibraryPaging', () => {
     expect(result.current.visible).toHaveLength(PAGE);
   });
 });
+
+describe('useLibraryPaging keep', () => {
+  it('draws the page that holds the kept item and shrinks back when it is gone', () => {
+    const at = PAGE + 20;
+    const { result, rerender } = renderHook(({ k }) => useLibraryPaging(items, x => x === k), {
+      initialProps: { k: at },
+    });
+    expect(result.current.visible).toHaveLength(PAGE * 2);
+    expect(result.current.visible).toContain(at);
+    rerender({ k: -1 });
+    expect(result.current.visible).toHaveLength(PAGE);
+  });
+});
