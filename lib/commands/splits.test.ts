@@ -3,6 +3,7 @@ import {
   moveSession as moveSessionMd,
   parseProgram,
   setRotation as setRotationMd,
+  removeSession,
   setSession,
   setSplitInfo,
 } from '../program.ts';
@@ -248,10 +249,11 @@ describe('upsert_session', () => {
 });
 
 describe('delete_session', () => {
-  it('removes the session as the screen does, and says the rotation still names it', async () => {
+  it('removes the session and its rotation entries, and says the rotation named it', async () => {
     const { result, changed } = await run(deleteSession, { session: 'push a' });
     expect(result).toMatchObject({ ok: true, value: { session: 'Push A', inRotation: true } });
-    expect(changed).toEqual(await screen((s, a) => s.updateProgram(a, md => setSession(md, 'Push A', null))));
+    expect(changed).toEqual(await screen((s, a) => s.updateProgram(a, md => removeSession(md, 'Push A'))));
+    expect(program({ ...seedFiles(), ...(changed as Record<string, string>) }).rotation).toEqual(['Pull A']);
   });
 
   it('is not_found for an unknown session', async () => {

@@ -4,6 +4,7 @@ import { sessionTile } from './sessionTile';
 import { exerciseCount, exerciseLine } from './splitsModel';
 import { strings } from './strings';
 import { useSplitsContext } from './SplitsContext';
+import { routeSegment } from '../../shared/route-segment/routeSegment';
 
 /** The split's sessions, each a row that opens it. Empty, it asks for the first. */
 export function SessionsGroup() {
@@ -36,7 +37,7 @@ export function SessionsGroup() {
               <SessionGlyph />
             </IconTile>
           }
-          href={`#/splits/${encodeURIComponent(session.name)}`}
+          href={`#/splits/${routeSegment(session.name)}`}
           mirrored={mirrored}
         />
       ))}

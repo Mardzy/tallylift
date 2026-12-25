@@ -2,6 +2,7 @@ import { Button, ListGroup, ListRow } from '../../ui';
 import type { Entry } from './libraryFilter';
 import { useLibraryContext } from './libraryContext';
 import { strings } from './strings';
+import { routeSegment } from '../../shared/route-segment/routeSegment';
 
 const secondaryOf = ({ e }: Entry, days: number) =>
   [e.kit, e.side, [e.equipment, ...(e.primaryMuscles ?? [])].filter(Boolean).join(', '), strings.loggedOn(days)]
@@ -22,7 +23,7 @@ export function ExerciseList() {
         {visible.map(entry => (
           <ListRow
             key={entry.id}
-            href={`#/exercises/${encodeURIComponent(entry.id)}`}
+            href={`#/exercises/${routeSegment(entry.id)}`}
             title={entry.e.name + (entry.e.archived ? strings.archivedSuffix : '')}
             secondary={secondaryOf(entry, loggedDays[entry.id] ?? 0)}
             current={entry.id === openId}

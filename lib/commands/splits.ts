@@ -10,6 +10,7 @@ import {
   NEW_PROGRAM,
   parseProgram,
   setRotation as setRotationMd,
+  removeSession,
   setSession,
   setSplitInfo,
   type Program,
@@ -244,7 +245,7 @@ export const upsertSession = defineCommand({
   },
 });
 
-/** Remove a session from the active split. Like the screen, the rotation is left as it is: `inRotation` says if it named it. */
+/** Remove a session from the active split, and from the rotation too, as the screen does: `inRotation` says if it named it. */
 export const deleteSession = defineCommand({
   name: 'delete_session',
   input: z.strictObject({ session: NAME_QUERY }),
@@ -252,7 +253,7 @@ export const deleteSession = defineCommand({
     const found = await findSession(store, ctx.athlete, input.session);
     if (!found.ok) return found;
     const { session, program } = found.value;
-    await store.updateProgram(ctx.athlete, md => setSession(md, session.name, null));
+    await store.updateProgram(ctx.athlete, md => removeSession(md, session.name));
     return ok({ session: session.name, inRotation: program.rotation.includes(session.name) });
   },
 });

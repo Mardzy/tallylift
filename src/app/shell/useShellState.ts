@@ -2,7 +2,6 @@ import * as React from 'react';
 import { replaceRoute } from '../../shared/forms';
 import { isGitHubDir } from '../../data/github-sync';
 import { itemsForRoute, MORE_ITEMS, useMoreGroups, type MoreItemId } from '../../features/more';
-import { lastMoveWasTraversal } from '../../shared/forms/historyGuard';
 import { useSettingsStore } from '../../shared/settings';
 import type { RouteContext, Tab } from '../../routes';
 import { breakpointLarge, breakpointMedium } from '../../ui';
@@ -21,6 +20,7 @@ import {
   tabFor,
   type NavLayout,
 } from './navModel';
+import { useScrollOnRoute } from './useScrollOnRoute';
 import { useRoute, type ResolvedRoute } from './useRoute';
 
 export interface ShellState {
@@ -69,14 +69,6 @@ export function useShellState(): ShellState {
     }
   }, [route.route, layout]);
 
-  // A screen opened from a link or a tab starts at its top, not at the previous screen's scroll position; Back
-  // and Forward leave the position to the browser, so a list comes back where it was.
-  React.useEffect(() => {
-    if (!lastMoveWasTraversal()) {
-      window.scrollTo(0, 0);
-    }
-  }, [route.route]);
-
   // The tab the person came from, so an exercise opened from Train keeps Train highlighted (adjusting state
   // while rendering, not in an effect).
   const [visit, setVisit] = React.useState<{ route: string; tab: Tab; from: Tab | null }>({
@@ -88,6 +80,7 @@ export function useShellState(): ShellState {
   if (visit.route !== route.route) setVisit({ route: route.route, tab, from: visit.tab });
 
   const back = backFor(route.entry, route.params, route.route, layout, MORE_HREFS);
+  useScrollOnRoute(route.route, back);
   const currentMore = React.useMemo(
     () =>
       itemsForRoute(

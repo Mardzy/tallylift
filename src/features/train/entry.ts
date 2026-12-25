@@ -49,6 +49,9 @@ export const isValidLoad = (load: string): boolean =>
 /** Whole reps. */
 export const isValidReps = (reps: string): boolean => /^\d+$/.test(reps.trim());
 
+/** Reps typed as a whole number but 0: the log format has no such set (Quick add says so before saving). */
+export const isZeroReps = (reps: string): boolean => /^\d+$/.test(reps.trim()) && Number(reps.trim()) < 1;
+
 /** A weight like 62.5 or BW+10 and whole reps. */
 export const isValidEntry = (load: string, reps: string): boolean => isValidLoad(load) && isValidReps(reps);
 

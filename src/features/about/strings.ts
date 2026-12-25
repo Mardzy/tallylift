@@ -42,7 +42,7 @@ export const privacy = {
     },
     github: {
       heading: 'GitHub sync',
-      text: "If you turn on GitHub sync, TallyLift sends your training files, including your profile, bodyweight and measurements, to the GitHub repository you choose, and reads them back. Use a private repository. Anyone who can see the repository can see your data, and GitHub keeps every earlier version in the repository's history, so deleting something in TallyLift does not remove it from GitHub. The token you give TallyLift can read and change that repository; make it for that one repository only. GitHub is a separate company and holds your files under your own account and its terms.",
+      text: "If you turn on GitHub sync, TallyLift sends your training files, including your profile, bodyweight and measurements, to the GitHub repository you choose, and reads them back. Use a private repository. Anyone who can see the repository can see your data, and GitHub keeps every earlier version in the repository's history, so deleting something in TallyLift does not remove it from GitHub. The token you give TallyLift can read and change that repository, and any other repository you let it reach, so limit it to that one repository if you can. GitHub is a separate company and holds your files under your own account and its terms.",
     },
     coach: {
       heading: 'AI coach',

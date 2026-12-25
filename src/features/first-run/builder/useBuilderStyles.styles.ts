@@ -1,5 +1,7 @@
 import { makeResetStyles, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 
+import { phoneLandscape } from '../../../ui/tokens';
+
 export const builderClassNames = { root: 'tl-Builder', footer: 'tl-Builder__footer' };
 
 const useRootBaseClassName = makeResetStyles({
@@ -18,6 +20,13 @@ const useFooterBaseClassName = makeResetStyles({
   flexDirection: 'column',
   backgroundColor: tokens.colorNeutralBackground1,
   paddingBottom: tokens.spacingVerticalM,
+  // Phone landscape is too short for a pinned two-row footer: it scrolls with the page, its rows side by side.
+  [`@media ${phoneLandscape}`]: {
+    position: 'static',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    columnGap: tokens.spacingHorizontalL,
+  },
 });
 
 const useStyles = makeStyles({

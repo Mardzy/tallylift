@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SessionRow } from '../../../lib/types';
-import { bumpValue, isDone, isValidEntry, normLoad, prefill, shownSet, toStoredLoad } from './entry';
+import { bumpValue, isDone, isValidEntry, isZeroReps, normLoad, prefill, shownSet, toStoredLoad } from './entry';
 
 const row = (over: Partial<SessionRow> = {}): SessionRow => ({
   id: 'bench',
@@ -50,6 +50,8 @@ describe('normLoad and isValidEntry', () => {
     expect(isValidEntry('BW+10', '8')).toBe(true);
     expect(isValidEntry('abc', '8')).toBe(false);
     expect(isValidEntry('62.5', '8.5')).toBe(false);
+    expect(isZeroReps('0')).toBe(true);
+    expect(isZeroReps('7')).toBe(false);
   });
 });
 

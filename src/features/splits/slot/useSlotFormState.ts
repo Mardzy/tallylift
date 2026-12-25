@@ -11,6 +11,7 @@ import { parseSlotAddress, slotAtAddress, withSlotSaved } from '../splitsModel';
 import { slotStrings as strings } from '../strings';
 import { useSplitsQuery } from '../useSplitsState';
 import { slotSchema, type SlotValues } from './slotSchema';
+import { routeSegment } from '../../../shared/route-segment/routeSegment';
 
 export interface SlotFormOptions {
   store: WritableStore;
@@ -21,7 +22,7 @@ export interface SlotFormOptions {
 }
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
-const href = (name: string) => `#/splits/${encodeURIComponent(name)}`;
+const href = (name: string) => `#/splits/${routeSegment(name)}`;
 const empty: SlotValues = { exercise: '', sets: '', rpe: '', notes: '' };
 
 /** Add exercise and Edit exercise: one slot of a session, written back to program.md. */

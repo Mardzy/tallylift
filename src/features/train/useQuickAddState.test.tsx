@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import type * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SetRejectedError } from '../../../lib/log-set';
 import { createFsStore, type WritableStore } from '../../../lib/store/fs-store';
 import { memoryFs } from '../../../lib/store/memory-fs';
 import type { ExerciseNames } from '../../../lib/types';
@@ -89,14 +90,56 @@ describe('useQuickAddState', () => {
     expect(sets).toHaveLength(1);
   });
 
-  it('shows why a set was not saved', async () => {
+  it('says a failed save in plain words, not the raw error', async () => {
     const r = setup();
     await ready(r);
     fill(r, '20', '9');
     vi.spyOn(store, 'appendSet').mockRejectedValueOnce(new Error('disk full'));
     act(() => r.result.current.onDay(null, { value: '2026-12-01' }));
     await act(async () => r.result.current.onSave());
-    expect(r.result.current.error).toBe('Not saved: disk full');
+    expect(r.result.current.error).toBe("Couldn't save that set. Try again.");
+  });
+
+  it('words a refused set by its code (#753)', async () => {
+    const r = setup();
+    await ready(r);
+    fill(r, '20', '9');
+    vi.spyOn(store, 'appendSet').mockRejectedValueOnce(
+      new SetRejectedError('reps', 'not a set: reps must be a whole number from 1'),
+    );
+    await act(async () => r.result.current.onSave());
+    expect(r.result.current.error).toBe('Reps must be 1 or more');
+  });
+
+  it('clears the failed-save message when the weight, reps, day or exercise changes (#753)', async () => {
+    const r = setup();
+    await ready(r);
+    fill(r, '20', '9');
+    const append = vi.spyOn(store, 'appendSet');
+    for (const change of [
+      () => r.result.current.setReps('8'),
+      () => r.result.current.setLoad('25'),
+      () => r.result.current.onDay(null, { value: '2026-11-30' }),
+      () => r.result.current.onExercise('Bench'),
+    ]) {
+      append.mockRejectedValueOnce(new Error('disk full'));
+      await act(async () => r.result.current.onSave());
+      expect(r.result.current.error).toBe("Couldn't save that set. Try again.");
+      act(change);
+      expect(r.result.current.error).toBeNull();
+    }
+  });
+
+  it('never sends 0 reps to the store: it says reps must be 1 or more instead (#753)', async () => {
+    const r = setup();
+    await ready(r);
+    fill(r, '60', '0');
+    expect(r.result.current.valid).toBe(false);
+    expect(r.result.current.showZeroReps).toBe(true);
+    expect(r.result.current.showHint).toBe(false);
+    act(() => r.result.current.setReps('7'));
+    expect(r.result.current.valid).toBe(true);
+    expect(r.result.current.showZeroReps).toBe(false);
   });
 });
 

@@ -20,6 +20,7 @@ export function QuickAddForm() {
   const units = useQuickAddContext(s => s.units);
   const valid = useQuickAddContext(s => s.valid);
   const showHint = useQuickAddContext(s => s.showHint);
+  const showZeroReps = useQuickAddContext(s => s.showZeroReps);
   const busy = useQuickAddContext(s => s.busy);
   const cooling = useQuickAddContext(s => s.cooling);
   const error = useQuickAddContext(s => s.error);
@@ -47,6 +48,7 @@ export function QuickAddForm() {
       />
       <EntryField
         label={strings.reps}
+        error={showZeroReps ? strings.repsAtLeastOne : undefined}
         value={reps}
         onChange={setReps}
         step={1}

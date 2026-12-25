@@ -101,7 +101,7 @@ export function githubApi(
     async checkAccess() {
       if (/^ghp_/.test(token))
         throw new Error(
-          "That's a classic token, which can reach every repository you own. Make a fine-grained token (it starts with github_pat_) for this one repository instead.",
+          "That's a classic token, which can reach every repository you own. Make a fine-grained token (it starts with github_pat_) that can reach your repository instead.",
         );
       let repo: RepoInfo;
       try {

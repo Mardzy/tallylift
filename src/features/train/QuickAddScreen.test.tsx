@@ -43,4 +43,16 @@ describe('QuickAddScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save set' }));
     await waitFor(async () => expect((await store.readLogs('paul'))['2026-12-01']?.actual).toHaveLength(1));
   });
+
+  it('says 0 reps in a message linked to the Reps field, gone once the reps are fixed (#753)', async () => {
+    show();
+    const reps = await screen.findByRole('textbox', { name: 'Reps' });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Weight (kg)' }), { target: { value: '60' } });
+    fireEvent.change(reps, { target: { value: '0' } });
+    const message = await screen.findByText('Reps must be 1 or more');
+    expect(reps.getAttribute('aria-describedby')?.split(' ')).toContain(message.id);
+    expect(reps.getAttribute('aria-invalid')).toBe('true');
+    fireEvent.change(reps, { target: { value: '7' } });
+    await waitFor(() => expect(screen.queryByText('Reps must be 1 or more')).toBeNull());
+  });
 });
