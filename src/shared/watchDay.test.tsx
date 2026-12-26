@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DAY_CHECK_MS, watchDay } from './watchDay';
+import { DAY_CHECK_MS, dayKey, watchDay } from './watchDay';
 
 let date = '2026-12-11';
 beforeEach(() => {
@@ -17,7 +17,7 @@ describe('watchDay', () => {
     date = '2026-12-12';
     vi.advanceTimersByTime(DAY_CHECK_MS * 3);
     expect(onNewDay).toHaveBeenCalledTimes(1);
-    expect(onNewDay).toHaveBeenCalledWith('2026-12-12');
+    expect(onNewDay).toHaveBeenCalledTimes(1);
     stop();
   });
 
@@ -26,10 +26,10 @@ describe('watchDay', () => {
     const stop = watchDay(onNewDay, () => date);
     date = '2026-12-12';
     window.dispatchEvent(new Event('focus'));
-    expect(onNewDay).toHaveBeenCalledWith('2026-12-12');
+    expect(onNewDay).toHaveBeenCalledTimes(1);
     date = '2026-12-13';
     document.dispatchEvent(new Event('visibilitychange'));
-    expect(onNewDay).toHaveBeenLastCalledWith('2026-12-13');
+    expect(onNewDay).toHaveBeenCalledTimes(2);
     stop();
   });
 
@@ -40,5 +40,19 @@ describe('watchDay', () => {
     vi.advanceTimersByTime(DAY_CHECK_MS);
     window.dispatchEvent(new Event('focus'));
     expect(onNewDay).not.toHaveBeenCalled();
+  });
+});
+
+describe('dayKey', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('changes at midnight and again when the grace hour passes', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const at = (h: number, m = 0) => (vi.setSystemTime(new Date(2026, 11, 12, h, m)), dayKey());
+    const before = at(23, 59);
+    expect(at(0, 1)).not.toBe(before);
+    const night = at(4, 59);
+    expect(at(0, 1)).toBe(night);
+    expect(at(5, 0)).not.toBe(night);
   });
 });

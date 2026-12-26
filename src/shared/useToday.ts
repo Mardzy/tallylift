@@ -6,7 +6,7 @@ import { watchDay } from './watchDay';
 export function useToday(): string {
   const [today, setToday] = React.useState(todayIso);
   React.useEffect(() => {
-    return watchDay(setToday);
+    return watchDay(() => setToday(todayIso()));
   }, []);
   return today;
 }
