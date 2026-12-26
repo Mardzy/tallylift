@@ -876,6 +876,7 @@ test.describe('Dirty-state guard in a real browser', { tag: '@shell' }, () => {
         files[path] = text.replaceAll('Underhand Lat Pulldown', LONG_NAME).replaceAll('Pull A', LONG_SESSION);
       }
       const program = 'athletes/sam/program.md';
+      expect(files[program]).toContain(LONG_SESSION); // the rename reached the plan, or this test proves nothing
       files[program] = files[program]!.replace('A small demo split with fake data.', `${LONG_URL} ${'d'.repeat(200)}`);
       return files;
     };
@@ -907,6 +908,7 @@ test.describe('Dirty-state guard in a real browser', { tag: '@shell' }, () => {
           await page.goto(`/#/${screen}`);
           await page.reload();
           await expect(page.locator('h1').first()).toBeVisible();
+          await page.waitForTimeout(300); // rows load after the title bar
           const wide = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
           expect(await wide(), screen).toBeLessThanOrEqual(0);
         }

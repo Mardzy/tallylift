@@ -62,6 +62,10 @@ const useStyles = makeStyles({
     display: 'flex',
     flexDirection: 'column',
     flexGrow: '1',
+    // Shrinks to what the trailing buttons leave and breaks a word only when it cannot fit (break-word, not the shell's
+    // anywhere, which would also cut ordinary words short in a tight row) (#823).
+    minWidth: tokens.spacingHorizontalNone,
+    overflowWrap: 'break-word',
     rowGap: tokens.spacingVerticalXXS,
   },
   // Fluent's Text sets its own text-align (start), so a mirrored row sets it on each line: a wrapped line is flush right too.
