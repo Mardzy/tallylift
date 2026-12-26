@@ -639,9 +639,11 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       // An icon, no words, and no href for the accessibility tree to read as the node's text (issue 606).
       await expect(add).toHaveText('');
       await expect(add).not.toHaveAttribute('href', /.*/);
-      // At the end of the title bar, beside the AI coach button, which takes the outermost place.
-      if (side === 'right') expect(b.x + b.width).toBeGreaterThan(220);
-      else expect(b.x).toBeLessThan(140);
+      // At the end of the title bar, next to the AI coach button, which takes the outermost place.
+      const ai = await box(page.getByRole('button', { name: 'AI coach' }));
+      const gap = side === 'right' ? ai.x - (b.x + b.width) : b.x - (ai.x + ai.width);
+      expect(gap).toBeGreaterThanOrEqual(0);
+      expect(gap).toBeLessThanOrEqual(8);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
     };
     for (const [mode, side] of [
