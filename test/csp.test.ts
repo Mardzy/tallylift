@@ -1,5 +1,5 @@
 // The Tauri content security policy: scripts only from the app itself, connections only to what the app calls.
-// Why each source is allowed: src-tauri/README.md#content-security-policy.
+// Why each source is allowed: docs/native/csp.md.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';

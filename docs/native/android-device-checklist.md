@@ -44,7 +44,7 @@ adb shell run-as app.tallylift cat <path printed above>
 
 ## 5. Release build and update over a previous build
 
-Needs the release keystore (#300) in the four `ANDROID_KEY*` variables, see [Release APK](../../src-tauri/README.md#release-apk-signed).
+Needs the release keystore (#300) in the four `ANDROID_KEY*` variables, see [Local signed build](../releasing.md#local-signed-android-build).
 
 - [ ] With no keystore variables set, `pnpm android:build` fails within seconds (before any Rust build) with "Release signing is not configured", not a configuration-cache error, and leaves no APK
 - [ ] With them set, `pnpm android:build` makes `app-universal-release.apk`

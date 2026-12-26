@@ -92,6 +92,25 @@ and *release tag* only prints the `git tag` command to run by hand. Rotate it li
 
 **Seen by users.** The GitHub Release notes come from `CHANGELOG.md`. The app's *What's new* on More > About will read the same file ([#818](https://github.com/Mardzy/tallylift/issues/818), next PR).
 
+## Local signed Android build
+
+The release build is signed with a keystore that is never committed. Provide it through environment variables:
+
+```sh
+export ANDROID_KEYSTORE_PATH=/path/to/tallylift-release.jks
+export ANDROID_KEYSTORE_PASSWORD=...
+export ANDROID_KEY_ALIAS=...
+export ANDROID_KEY_PASSWORD=...
+pnpm android:build
+```
+
+or put `storeFile`, `storePassword`, `keyAlias` and `keyPassword` in `src-tauri/gen/android/keystore.properties`
+(git-ignored; `storeFile` must be an **absolute path**, Gradle would otherwise resolve it relative to `app/`). Without them `pnpm android:build` **fails** at once (`scripts/check-android-signing.ts`, before the Rust build) with "Release signing is not configured"; it never produces an
+unsigned or debug-signed APK. The APK is `src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release.apk`. (The release workflow builds arm64 only, `--target aarch64`, and does not hard-code the path: `scripts/find-apk.ts` finds the one `*-release.apk` and copies it to `TallyLift-<version>.apk`.)
+
+`versionName` and `versionCode` come from the app version (set it with `pnpm version:set x.y.z`, which keeps `package.json`, `tauri.conf.json` and `Cargo.toml` in step, see "One version" above; `versionCode` = major × 1,000,000 +
+minor × 1,000 + patch), so a newer version always installs over an older one. Permissions: only `INTERNET`. `minSdk` is 24. `allowBackup` is off: the app keeps no data worth cloud-restoring (the training data folder is the user's own, the GitHub token must not travel to another device).
+
 ## Bumping by hand
 
 The old way still works for a one-off: `pnpm version:set <x.y.z>`, a PR, and the tag as under "Cutting a release". Prefer the release PR.
