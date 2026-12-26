@@ -1,10 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query';
 import * as React from 'react';
 import { applyBumpMissed } from '../../../lib/commands/plans';
-import { todayIso } from '../../../lib/dates';
 import type { WritableStore } from '../../../lib/store/fs-store';
 import { dataKeys } from '../../data/hooks';
 import { useSettingsStore } from '../../shared/settings';
+import { useToday } from '../../shared/useToday';
 
 /**
  * Missed plans move along by the bump rule (#577) when Train opens: a plan whose day passed unstarted and every later
@@ -14,6 +14,8 @@ import { useSettingsStore } from '../../shared/settings';
 export function useBumpMissedState(store: WritableStore): void {
   const client = useQueryClient();
   const units = useSettingsStore(s => s.units);
+  // Again when the date turns on an open window, so yesterday's unstarted plan moves on (#822).
+  const today = useToday();
   const running = React.useRef(false);
   React.useEffect(() => {
     if (running.current) return;
@@ -21,7 +23,7 @@ export function useBumpMissedState(store: WritableStore): void {
     void (async () => {
       try {
         const athlete = await store.defaultAthlete();
-        const moved = await applyBumpMissed(store, { athlete, units, today: todayIso() });
+        const moved = await applyBumpMissed(store, { athlete, units, today });
         if (moved.length) await client.invalidateQueries({ queryKey: dataKeys.all });
       } catch {
         // Nothing was lost: the same moves are worked out again from the files the next time Train opens.
@@ -29,5 +31,5 @@ export function useBumpMissedState(store: WritableStore): void {
         running.current = false;
       }
     })();
-  }, [store, client, units]);
+  }, [store, client, units, today]);
 }

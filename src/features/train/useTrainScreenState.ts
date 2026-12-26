@@ -7,6 +7,7 @@ import { todayIso } from '../../../lib/dates';
 import type { WritableStore } from '../../../lib/store/fs-store';
 import { dataKeys } from '../../data/hooks';
 import { useSettingsStore } from '../../shared/settings';
+import { useToday } from '../../shared/useToday';
 import { breakpointLarge, phoneLandscape, useMediaQuery } from '../../ui';
 import { upcomingList } from './upcoming';
 import { useBumpMissedState } from './useBumpMissedState';
@@ -65,7 +66,7 @@ export function useTrainScreenState({ store }: TrainScreenOptions) {
     onDone: reset,
   });
   const actions = useSplitActionsState({ store, split, proposal, reset });
-  const today = todayIso();
+  const today = useToday();
   const upcoming = React.useMemo(() => upcomingList(split?.logs, today), [split?.logs, today]);
   const week = weekDays(today, datesUpTo(split?.logs ?? {}, today));
   // The newest day up to today: a plan ahead is not the day the screen is on.

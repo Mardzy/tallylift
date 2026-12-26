@@ -1,0 +1,5 @@
+{
+  "type": "patch",
+  "comment": "fix: A window left open past midnight now logs sets on the new day",
+  "packageName": "tallylift"
+}
