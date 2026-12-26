@@ -1,0 +1,5 @@
+{
+  "type": "patch",
+  "comment": "fix: Session names with commas, brackets, full stops or arrows now stay whole in your rotation",
+  "packageName": "tallylift"
+}

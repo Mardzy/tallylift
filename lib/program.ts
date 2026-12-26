@@ -46,7 +46,19 @@ export interface Program {
 
 export const NEW_PROGRAM = '# Program: My split\n\n## Meta\n- rotation: \n\n## Sessions\n';
 
-const CHAIN = /^(\s*)([^→,.;()]+(?:\s*→\s*[^→,.;()]+)*)/;
+// The rotation chain is session names joined by "→"; the text after it (from the first `,` `.` `;` `(` `)`) is kept as
+// written. A name holding one of those characters, a "→" or a backslash is written with a backslash in front of each
+// (`Legs \(A\)`) and read back without it, so it round-trips. A backslash before any other character is literal.
+// (The one thing this cannot tell apart: a hand-written lone backslash right before one of those characters, `A\, more`.
+// It reads as an escape; nobody writes that, and a name the app writes always round-trips.)
+const SPECIAL = String.raw`\\→,.;()`;
+const ATOM = String.raw`(?:\\[${SPECIAL}]|[^${SPECIAL}]|\\)`;
+const CHAIN = new RegExp(String.raw`^(\s*)(${ATOM}+(?:\s*→\s*${ATOM}+)*)`);
+const CHAIN_ENTRY = new RegExp(String.raw`(?:\\[${SPECIAL}]|[^→\\]|\\)+`, 'g');
+const SPECIAL_CHARS = new RegExp(`[${SPECIAL}]`, 'g');
+const ESCAPED_CHARS = new RegExp(String.raw`\\([${SPECIAL}])`, 'g');
+const escapeEntry = (name: string) => name.replace(SPECIAL_CHARS, '\\$&');
+const unescapeEntry = (entry: string) => entry.replace(ESCAPED_CHARS, '$1');
 const ROTATION_LINE = /^([ \t]*[-*][ \t]*rotation:[ \t]*)(.*)$/im;
 
 const lines = (md: string) => md.replace(/\r\n?/g, '\n').split('\n');
@@ -137,10 +149,7 @@ export function parseProgram(markdown: string): Program {
   const chain = rot.match(CHAIN)?.[2] ?? '';
   const rotation =
     chain.includes('→') || chain.trim()
-      ? chain
-          .split('→')
-          .map(s => s.trim())
-          .filter(Boolean)
+      ? (chain.match(CHAIN_ENTRY) ?? []).map(s => unescapeEntry(s.trim())).filter(Boolean)
       : [];
   const sessions: ProgramSession[] = [];
   const r = range(ls, 'Sessions');
@@ -255,7 +264,7 @@ export function moveSession(markdown: string, name: string, delta: -1 | 1): stri
 }
 
 export function setRotation(markdown: string, rotation: string[]): string {
-  const value = rotation.join(' → ');
+  const value = rotation.map(escapeEntry).join(' → ');
   if (!ROTATION_LINE.test(markdown)) {
     const ls = lines(markdown.replace(/\n+$/, ''));
     const meta = range(ls, 'Meta');
