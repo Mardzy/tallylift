@@ -36,17 +36,19 @@ export const strings = {
     weekdayIndex,
     done,
     planned,
+    missed,
     activity,
   }: {
     day: number;
     weekdayIndex: number;
     done: string | null;
     planned: string | null;
+    missed: boolean;
     activity: boolean;
   }) =>
     // The name starts with what the day shows (number, then session), so voice control can say what it sees.
     `${day}` +
-    (done ? ` ${done} done` : planned ? ` ${planned} planned` : '') +
+    (done ? ` ${done} done` : planned ? ` ${planned} ${missed ? 'not done' : 'planned'}` : '') +
     `, ${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][weekdayIndex]}` +
     (activity ? ', activity' : ''),
   calendarDone: 'Done',

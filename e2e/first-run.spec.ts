@@ -251,6 +251,7 @@ test.describe('First run and wizard', { tag: '@first-run' }, () => {
         /^Results$/,
         /^More$/,
       ]); // two next steps, not four that overlap
+      await expect(page.getByRole('link').first()).toHaveAccessibleName('Calendar');
       await page.getByRole('link', { name: 'Log a workout' }).click();
       await expect(page.locator('header')).toContainText('Log a workout');
       await page.goto('/#/history');

@@ -41,6 +41,24 @@ describe('CalendarScreen', () => {
     expect(within(panel).getByRole('link').getAttribute('href')).toBe('#/history/2026-12-08');
   });
 
+  it('marks an activity on a day that also has a session', async () => {
+    const files = { ...sampleFiles };
+    const path = 'athletes/sam/log/2026-12-08.md';
+    files[path] = `${files[path]}\n## Cardio\n- Hockey 60min\n`;
+    store = createFsStore(memoryFs(files), exercises as ExerciseNames);
+    show();
+    const day = await screen.findByRole('button', { name: '8 Pull A done, Tue, activity' });
+    expect(day.querySelector('[data-mark="activity"]')).toBeTruthy();
+    expect(day.textContent).toContain('Pull A');
+  });
+
+  it('moves a missed plan along, as Train does', async () => {
+    vi.setSystemTime(new Date('2026-12-14T09:00:00'));
+    show();
+    expect(await screen.findByRole('button', { name: '14 Pull A planned, Mon' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '11, Fri' })).toBeTruthy();
+  });
+
   it('changes month, and says when a day has nothing', async () => {
     show();
     fireEvent.click(await screen.findByRole('button', { name: 'Next month' }));

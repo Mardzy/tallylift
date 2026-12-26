@@ -25,7 +25,9 @@ describe('monthDays', () => {
     expect(month.blanks).toBe(1);
     expect(month.days).toHaveLength(31);
     expect(month.days[7]).toMatchObject({ date: '2026-12-08', done: 'Pull A', planned: null });
-    expect(month.days[9]).toMatchObject({ done: null, planned: null });
+    expect(month.days[8]).toMatchObject({ planned: 'Pull A', missed: true });
+    expect(month.days[9]).toMatchObject({ planned: 'Pull A', missed: true }); // skipped
+    expect(month.days[13]).toMatchObject({ missed: false });
     expect(month.days[10]).toMatchObject({ today: true });
     expect(month.days[13]).toMatchObject({ planned: 'Push A', weekdayIndex: 0 });
   });

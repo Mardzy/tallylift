@@ -906,6 +906,23 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
       await expect(filter).toBeHidden();
       expect(page.url()).toBe(url);
     }
+    // A link followed from inside a sheet leaves the sheet's history layer behind. It must not count for the next one.
+    await page.goto('/#/today');
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await page.getByRole('menuitem', { name: 'Plan a session' }).click();
+    const plan = sheet(page, 'Plan a session');
+    await expect(plan).toBeVisible();
+    await plan.evaluate(dialog => {
+      const link = Object.assign(document.createElement('a'), { href: '#/exercises', textContent: 'Go' });
+      dialog.append(link);
+      link.click();
+    });
+    await expect(plan).toBeHidden();
+    await page.getByRole('button', { name: /^Filter/ }).click();
+    await expect(filter).toBeVisible();
+    await page.goBack();
+    await expect(filter).toBeHidden();
+    await expect(page).toHaveURL(/#\/exercises$/);
   });
 
   test('T25 Overview lists every exercise and the rules, and Back returns to Train', async ({ page }) => {

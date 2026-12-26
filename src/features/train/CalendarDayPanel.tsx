@@ -16,6 +16,7 @@ export function CalendarDayPanel() {
     date: formatDate(day.date),
   });
   const link = day.href ? { href: day.href } : {};
+  const activityLink = day.activityHref ? { href: day.activityHref } : {};
   return (
     <section className={c.panel} aria-label={title}>
       <SectionHeader>{title}</SectionHeader>
@@ -36,7 +37,7 @@ export function CalendarDayPanel() {
               title={a.name}
               secondary={strings.calendarFigures({ minutes: a.minutes, calories: a.calories })}
               mirrored={mirrored}
-              {...link}
+              {...activityLink}
             />
           ))}
         </ListGroup>

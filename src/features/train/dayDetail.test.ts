@@ -29,6 +29,9 @@ describe('dayDetail', () => {
       session: 'Push A',
       exercises: ['Cable Curl'],
       href: null,
+      activityHref: null,
     });
+    expect(dayDetail(logs, '2026-12-10', TODAY)).toMatchObject({ state: 'notDone', session: 'Pull A' });
+    expect(dayDetail(logs, TODAY, TODAY).activityHref).toBe(`#/history/${TODAY}`);
   });
 });

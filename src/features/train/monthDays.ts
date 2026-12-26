@@ -13,6 +13,8 @@ export interface CalendarDay {
   done: string | null;
   /** The session planned on this day and not started, or null. */
   planned: string | null;
+  /** The planned session was not done: its day has passed, or it was skipped. */
+  missed: boolean;
   /** The day has an activity (a run, a class). */
   activity: boolean;
 }
@@ -43,13 +45,17 @@ export function weekdayOf(date: string): number {
   return (new Date(y, m - 1, d).getDay() + 6) % 7;
 }
 
-/** Whether a day holds sets, or else a plan that has not been started (a skipped day is neither). */
-export function dayMarks(log: Logs[string] | undefined): Pick<CalendarDay, 'done' | 'planned' | 'activity'> {
+/** Whether a day holds sets, or else a plan that has not been started, and whether that plan was missed. */
+export function dayMarks(
+  log: Logs[string] | undefined,
+  past: boolean,
+): Pick<CalendarDay, 'done' | 'planned' | 'missed' | 'activity'> {
   const started = !!log?.actual.some(a => a.sets.length);
-  const planned = !!log && !started && log.plan.length > 0 && log.status !== 'skipped';
+  const planned = !!log && !started && log.plan.length > 0;
   return {
     done: log && started ? log.session : null,
     planned: planned ? log.session : null,
+    missed: planned && (past || log.status === 'skipped'),
     activity: !!log?.activities?.length,
   };
 }
@@ -60,7 +66,13 @@ export function monthDays(month: string, logs: Logs, today: string): Month {
   const length = new Date(y, m, 0).getDate();
   const days = Array.from({ length }, (_, i): CalendarDay => {
     const date = `${month}-${pad(i + 1)}`;
-    return { date, day: i + 1, weekdayIndex: weekdayOf(date), today: date === today, ...dayMarks(logs[date]) };
+    return {
+      date,
+      day: i + 1,
+      weekdayIndex: weekdayOf(date),
+      today: date === today,
+      ...dayMarks(logs[date], date < today),
+    };
   });
   return { blanks: days[0]!.weekdayIndex, days };
 }
