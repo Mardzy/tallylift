@@ -6,7 +6,7 @@ They become the changelog of the next release ([docs/releasing.md](../docs/relea
 Make one with your PR:
 
 ```sh
-pnpm change --type patch --message "fix: Stopped the rest timer jumping when the screen turns off"
+pnpm run change --type patch --message "fix: Stopped the rest timer jumping when the screen turns off"
 ```
 
 It writes `change/tallylift-<uuid>.json` (a fresh name, so two PRs never collide):

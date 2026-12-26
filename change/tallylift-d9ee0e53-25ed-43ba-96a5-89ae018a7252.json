@@ -1,0 +1,5 @@
+{
+  "type": "minor",
+  "comment": "feat: See what changed in each release under More, About, What's new",
+  "packageName": "tallylift"
+}

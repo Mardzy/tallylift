@@ -7,6 +7,7 @@ import { privacySections } from './privacySections';
 import { privacy, strings } from './strings';
 import { UpdateCheckRow } from './UpdateCheckRow';
 import { UpdateCheckStatus } from './UpdateCheckStatus';
+import { whatsNewStrings } from './whats-new/strings';
 import { useAboutState } from './useAboutState';
 import { useAboutStyles } from './useAboutStyles.styles';
 
@@ -34,6 +35,12 @@ export function AboutScreen({ back, className }: AboutScreenProps) {
           <ListRow title={strings.appName} secondary={strings.appText} mirrored={mirrored} />
           <ListRow title={strings.version({ version: APP_VERSION })} mirrored={mirrored} />
           <UpdateCheckRow update={update} mirrored={mirrored} />
+          <ListRow
+            title={whatsNewStrings.row}
+            secondary={whatsNewStrings.rowText}
+            href="#/more/about/whats-new"
+            mirrored={mirrored}
+          />
           <ListRow
             title={strings.issues}
             secondary={strings.issuesText}

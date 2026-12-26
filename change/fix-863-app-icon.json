@@ -1,0 +1,5 @@
+{
+  "type": "patch",
+  "comment": "fix: New app icon, a tally of five, that is no longer cut off on Android and follows themed icons",
+  "packageName": "tallylift"
+}
