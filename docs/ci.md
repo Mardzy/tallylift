@@ -1,12 +1,15 @@
 # CI
 
-Nine workflows and one shared setup step.
+The workflows and their shared setup step.
 
 | File | Runs | What |
 |---|---|---|
 | `workflows/check.yml` | every PR, every push to `main`, manual | All checks below, each its own job, in parallel |
 | `workflows/tauri.yml` | PRs and pushes to `main` that touch `src-tauri/` (not its markdown files), `package.json` or the lockfile | `cargo check` of the Rust shell for Android (aarch64) and, in `cargo-check-windows` on `windows-latest`, for Windows (x86_64 MSVC); not required, since it doesn't run on every PR |
-| `workflows/release.yml` | a `v*.*.*` tag, manual (dry run) | Lint, typecheck and unit tests, then builds the signed APK and publishes the GitHub Release; a manual run uploads the APK as an artifact and publishes nothing ([docs/releasing.md](releasing.md#cutting-a-release)) |
+| `workflows/release.yml` | a `v*.*.*` tag, manual (dry run) | Tests, builds and publishes the release ([releasing.md](releasing.md#cutting-a-release)) |
+| `workflows/release-pr.yml` | change files landing on `main`, manual | Opens or updates the release PR ([releasing.md](releasing.md#change-files-and-the-changelog)) |
+| `workflows/release-tag.yml` | a version change on `main` | Tags the merged release, which starts `release.yml` |
+| `workflows/updater-manifest.yml` | after a release, manual | Publishes `latest.json`, the desktop update feed ([releasing.md](releasing.md#mac-updates)) |
 | `workflows/auto-revert.yml` | when a `check` run on a push to `main` fails | Re-runs the failed jobs once; if they fail again, `scripts/auto-revert.ts` decides whether to revert and opens a PR that reverts that commit (see [When main goes red](#when-main-goes-red)) |
 | `workflows/agent-guard.yml` | every PR (runs main's copy of the script) | The `protected files` check: fails a PR labelled `automation/agent-pr` that changes a file only a human may change; for other PRs, passes and lists those files ([docs/factory.md](factory.md)) |
 | `workflows/scope.yml` | every PR (runs main's copy of the script) | The `issue scope` check: lists the files a PR changes outside the `## Scope` of the issue it closes; warns only, not required ([docs/conventions.md](conventions.md#guard-rails)) |
@@ -61,11 +64,11 @@ folders that only one silo uses, add it to `SILO_FILES` to get the faster run. `
 | `build` | Vite production build | `pnpm build` |
 | `e2e (group-1)` … `e2e (group-3)` | The silos' end-to-end tests in three jobs (`@train` `@results`; `@shell` `@profile` `@chat`; `@library` `@splits` `@first-run` `@github-sync` and untagged), each silo a separate step in its job, so the log names the silo that failed | `pnpm e2e --grep @train` (any tag) |
 | `smoke` | The core journey on every PR, even a docs-only one: open the demo, log a set, it shows as logged and survives a reload (`e2e/smoke.spec.ts`, `@smoke`) | `pnpm e2e --grep @smoke` |
-| untagged (in `e2e (group-3)`) | Any e2e test without one of those tags or `@smoke`, so a new spec is never skipped | `pnpm e2e --grep-invert "@train\|@shell\|@profile\|@library\|@splits\|@first-run\|@results"` |
-| `visual (phone)` | The phone size's screenshots (every screen) against its baselines, in `mcr.microsoft.com/playwright:v1.66.0-noble`. The only visual job a PR runs | `pnpm exec playwright test --project=visual-phone` (any size), or `pnpm visual` for all; matches CI only inside that image (see below) |
-| accessibility (axe), a step of `visual (phone)` | axe-core on every screen the visual spec opens, in light and dark + left-handed, at phone size (`e2e/a11y/`). **Required**: a red scan fails `visual (phone)`, and so `ci gate`, and leaves a run summary and the `a11y-report` artifact. It adds no job: it shares `visual (phone)`'s image and checkout. A violation not listed in `e2e/a11y/known.ts` fails it, and so does a listed one that no longer fires | `pnpm a11y` (needs the Playwright image's browsers, like `pnpm e2e`) |
+| untagged (in `e2e (group-3)`) | Any e2e test without one of those tags or `@smoke`, so a new spec is never skipped | `pnpm e2e --grep-invert "@train\|@shell\|@profile\|@library\|@splits\|@first-run\|@results\|@github-sync\|@chat\|@smoke"` |
+| `visual (phone)` | Every screen's screenshot at phone size against its baseline, in the Playwright image (below). The only visual job a PR runs | `pnpm exec playwright test --project=visual-phone`, or `pnpm visual` for all sizes; matches CI only inside that image |
+| accessibility (axe), a step of `visual (phone)` | axe-core on every screen the visual spec opens, in light and dark + left-handed, at phone size (`e2e/a11y/`). **Required**: a red scan fails `visual (phone)` and leaves a run summary and the `a11y-report` artifact. A violation not listed in `e2e/a11y/known.ts` fails it, and so does a listed one that no longer fires | `pnpm a11y` (needs the Playwright image's browsers, like `pnpm e2e`) |
 | `visual more (more-1)`, `(more-2)` | The other six sizes against their baselines. Only on pushes to main and manual runs, **advisory** (`continue-on-error`, not part of `ci gate`): a red one means those baselines drifted, refresh them as described under Updating screenshots | `pnpm exec playwright test --project=visual-tablet` (any size) |
-| `launch check` (steps of the release workflow's `windows` and `linux` jobs, dry run and tag run) | The built Windows program and the Linux AppImage each start and stay up for 15 seconds (Linux under `xvfb-run`). A crash at startup turns the job red; it does not click anything. The manual list for what it cannot see is [desktop-smoke.md](native/desktop-smoke.md) | `pnpm tauri build --bundles nsis` (Windows) or `--bundles appimage` (Linux), then `scripts/desktop-launch-check.sh <program> 15` (`xvfb-run -a` in front on Linux) |
+| `launch check` (steps of the release workflow's `windows` and `linux` jobs, dry run and tag run) | The built Windows program and the Linux AppImage each start and stay up for 15 seconds (Linux under `xvfb-run`). A crash at startup turns the job red; it does not click anything. What it cannot see is in [desktop-smoke.md](native/desktop-smoke.md) | `pnpm tauri build --bundles nsis` (Windows) or `--bundles appimage` (Linux), then `scripts/desktop-launch-check.sh <program> 15` (`xvfb-run -a` in front on Linux) |
 | `cargo check` | The Rust shell in `src-tauri` compiles for desktop Linux | `pnpm build && cd src-tauri && cargo check` |
 | `ci gate` | Waits for every job above and fails if one failed or was cancelled (a skipped job is fine). The one check to require | runs on GitHub only |
 
@@ -83,16 +86,10 @@ its core rules, `typescript-eslint` with type information (`no-floating-promises
 `consistent-type-imports`), `react`, `react-hooks` with the React Compiler rules, `jsx-a11y`, and
 `@griffel/eslint-plugin`. Fluent's `ban-context-export` and `no-context-default-value` are copied into
 `eslint-rules/fluentui.js`, because Fluent's plugin is private to its monorepo and the npm copy is for ESLint 8.
-Prettier uses Fluent's settings: 120 columns, single quotes, trailing commas, `x => x` arrows.
+Prettier uses Fluent's settings (`prettier.config.js`).
 
-Two levels, set once:
-
-- **New code** in `src/app/`, `src/ui/`, `src/shared/` and `src/features/` passes every rule from day one, including
-  TallyLift's own: no `style` props, no text in JSX or in text props and `showToast(…)` (it comes from the feature's
-  `strings.ts`), no raw colours or sizes in `*.styles.ts`, `import * as React`, no `forwardRef`, functions under 80
-  lines, and imports that point down (`ui/` never imports `features/`, `shared/`, `app/` or `data/`).
-- **Everything else** (`lib/`, `e2e/`, `test/`, `scripts/` and the few files left directly in `src/`) passes the
-  general rules (`no-shadow`, `dot-notation`, `no-empty-function` and the rest) but not the UI-only ones above.
+Code in `src/app/`, `src/ui/`, `src/shared/` and `src/features/` also passes TallyLift's own UI rules (the
+[Code rules](../AGENTS.md#code-rules)); everything else passes the general rules only.
 
 **Formatting.** Every file is formatted except the generated and third-party paths listed in `.prettierignore`.
 Markdown is not formatted.
@@ -107,8 +104,8 @@ as a peer yet, so they load through `@eslint/compat`'s `fixupPluginRules`.
 Each silo's spec tags its `describe` with its silo (`{ tag: "@train" }`). The `changes` job puts the tags in three
 buckets (`E2E_BUCKETS` in `scripts/ci-affected.ts`) and the `e2e` job runs one bucket per matrix entry, one step
 per silo, so the log names the silo that failed. A spec with none of the tags runs as `untagged` in the third bucket. To
-give a new silo a tag, add it to `E2E_BUCKETS` and to `SILOS` in `check.yml`. `@smoke` is in `SILOS` but not in a bucket: the
-`smoke` step of the `build, format, lint, typecheck + unit` job runs it on every PR. Keep it to one fast test; behaviour detail belongs in the silo specs.
+give a new silo a tag, add it to `E2E_BUCKETS` and to `SILOS` in `check.yml`. `@smoke` is in `SILOS` but not in a bucket (it
+runs on every PR, see above). Keep it to one fast test; behaviour detail belongs in the silo specs.
 
 The e2e and visual jobs run in `mcr.microsoft.com/playwright:v1.66.0-noble`, which ships Chromium and its system
 libraries, so nothing is downloaded or apt-installed per run (the image is the browser cache). When `@playwright/test`
@@ -128,11 +125,9 @@ an intended visual change on a PR:
   text-only change under the comparison tolerance is not kept). `fresh` remakes a size from scratch, dropping
   baselines of removed screens.
 
-A PR updates the **phone** baselines only. The other sizes are compared after a merge by the advisory `visual more`
-jobs, which find a merged UI change has moved their screens. Those jobs show green in the checks list (they are
-advisory), so after a main run look at the run page: a failed `visual more` leaves a warning annotation, a summary that says
-what to do, and a `visual-report-more-N` artifact. Refresh them in one PR when that happens, not
-in every UI PR: run **update screenshots** on a branch with `sizes` = `rest` (all sizes but phone), adopt the scratch
+A PR updates the **phone** baselines only. The advisory `visual more` jobs compare the other sizes after a merge. They
+show green in the checks list, so look at the run page: a failed one leaves a warning, a summary and a
+`visual-report-more-N` artifact. Refresh them in one PR when that happens, not in every UI PR: run **update screenshots** on a branch with `sizes` = `rest` (all sizes but phone), adopt the scratch
 commit, and open the PR. `sizes` = `all` does phone and the rest at once.
 
 The manual run uses the branch's own copy of `screenshots.yml`, so a branch made before the manual trigger
@@ -156,8 +151,7 @@ finds nothing changed deletes the scratch branch, and closing a PR deletes it to
 
 ## Branch protection for `main` (Paul)
 
-This is the target setup. The live settings change only when Paul applies the commands below; until then, check them
-with the read commands at the end of this section.
+Only Paul can change these settings. To check the live ones, use the read commands at the end of this section.
 
 The `Main` ruleset (Settings > Rules > Rulesets > Main) applies to the default branch, with no bypass list, so it
 binds admins too. It:
