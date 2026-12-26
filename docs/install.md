@@ -49,7 +49,7 @@ they appear. It is not made by TallyLift.
 
 **Pick one updater and stay with it.** Android remembers which app installed the version you have now. Updates that
 need no tap only work when Obtainium itself installed the current version. If you switch between installing by hand,
-Obtainium and (later) an updater inside TallyLift, updates ask for a tap again. So choose Obtainium for updates, or
+Obtainium and TallyLift's own **Update now**, updates ask for a tap again. So choose Obtainium for updates, or
 update by hand, but don't mix them.
 
 1. Install Obtainium from [its own page](https://github.com/ImranR98/Obtainium/releases) and open it. Allow it to
@@ -109,7 +109,10 @@ TallyLift downloads an update only when you tap, from this project's GitHub rele
 
 When Check for updates finds a newer release, **Install and restart** downloads it, checks its signature against the key
 built into TallyLift, installs it and restarts the app. On Windows the installer runs in passive mode (a progress bar, no
-questions). A Linux `.deb` or `.rpm` install cannot replace itself: see [Install on Linux](#install-on-linux).
+questions). A Linux `.deb` or `.rpm` install cannot replace itself: see [Updates on Linux](#updates-on-linux).
+
+This works for stable releases only. Testing builds have no update file yet, so **Install and restart** says the file is
+not published: download the new version from the release page and install it over the old one.
 
 ### Android
 
@@ -136,7 +139,7 @@ questions). A Linux `.deb` or `.rpm` install cannot replace itself: see [Install
 | Update over the top (any method) | Kept, including changes still waiting to sync | Untouched |
 | Uninstall on Android | **Deleted** | Untouched |
 | Uninstall on Windows | A folder you picked is **kept**. The app's own `app.tallylift` folder is **not** guaranteed to be kept: export or sync first. | Untouched |
-| Uninstall on Linux or a Mac | A folder you picked is **kept** | Untouched |
+| Uninstall on Linux or a Mac | A folder you picked is **kept**. Removing the app leaves its own folder; Homebrew's `--zap` deletes it. | Untouched |
 | Clear storage in Android settings | **Deleted** | Untouched |
 | Installing a build with a different signing key | Not possible: you must uninstall first (below) | Untouched |
 
@@ -158,7 +161,7 @@ Release builds are signed with the project's release key, and so is the release 
 2. Uninstall the installed TallyLift.
 3. Install the release APK, then connect GitHub sync with the same repository to get your files back. (An export zip is a backup you read on a computer; the app has no import yet.)
 
-## Uninstall
+## Uninstall on Android
 
 Android settings > Apps > TallyLift > **Uninstall**, or press and hold the app icon. This deletes the data stored on
 the phone (see [What survives what](#what-survives-what)), and your token and key with it.
@@ -223,9 +226,10 @@ Turn on [GitHub sync](sync-setup.md) or [export your data](#back-up-without-gith
 
 ### Update and uninstall
 
-- **Update** with [Install and restart](#mac-windows-and-the-linux-appimage), or download the new `x64-setup.exe` and run
+- **Update** with [Install and restart](#mac-windows-and-the-linux-appimage) (stable releases only), or download the new `x64-setup.exe` and run
   it: it installs over the old version.
-- **Uninstall.** Settings > Apps > Installed apps > TallyLift > **Uninstall**.
+- **Uninstall.** Settings > Apps > Installed apps > TallyLift > **Uninstall**. See also
+  [your token and key](#your-github-token-and-ai-coach-key).
 
 ## Install on Linux
 
@@ -268,8 +272,8 @@ or run it without FUSE:
 ./TallyLift-<version>-x86_64.AppImage --appimage-extract-and-run
 ```
 
-To update, use [Install and restart](#mac-windows-and-the-linux-appimage) or replace the old file with the new
-AppImage. To uninstall, delete the file.
+To update, use [Install and restart](#mac-windows-and-the-linux-appimage) (stable releases only) or replace the old file with the new
+AppImage. To uninstall, delete the file (and see [your token and key](#your-github-token-and-ai-coach-key)).
 
 ### Debian, Ubuntu and relatives (.deb)
 
@@ -291,7 +295,7 @@ app's name in lower case; `rpm -qa | grep -i tallylift` shows the exact one.)
 
 ### Updates on Linux
 
-Only the AppImage updates itself. No repository offers TallyLift, so `apt upgrade` and `dnf upgrade` don't see it: for a
+Only the AppImage can update itself, and only between stable releases. No repository offers TallyLift, so `apt upgrade` and `dnf upgrade` don't see it: for a
 `.deb` or `.rpm`, [Check for updates](#check-for-updates), then install the new file as above.
 
 ### Where your data is
@@ -365,15 +369,15 @@ brew uninstall --cask tallylift
 ```
 
 This removes `TallyLift.app`. Your training files stay where you chose to keep them, and your GitHub copy is untouched.
-To also remove the small files the app keeps for itself, such as settings, use `--zap`:
+To also remove what the app keeps for itself, such as settings, use `--zap`:
 
 ```sh
 brew uninstall --cask --zap tallylift
 ```
 
-`--zap` never deletes the folder you picked for your training files, and it leaves your
-[token and key](#your-github-token-and-ai-coach-key). If you don't use GitHub sync,
-[export your data](#back-up-without-github) first.
+`--zap` also deletes the app's own `app.tallylift` folder, including any training data kept there and changes not yet
+synced, so sync or [export your data](#back-up-without-github) first. It never deletes a folder you picked, and it
+leaves your [token and key](#your-github-token-and-ai-coach-key).
 
 ### Without Homebrew
 
@@ -384,8 +388,9 @@ with `brew upgrade --cask tallylift`, not the in-app updater, or Homebrew will s
 ## Your GitHub token and AI coach key
 
 TallyLift keeps them in the device's protected key storage (Android Keystore, macOS Keychain, Windows Credential Manager
-or Linux Secret Service), never in your files. Uninstalling on Android removes them. On a computer, remove them in the app
-first (**More > GitHub sync** and the AI coach settings), or delete the `tallylift` entries in the system's key manager.
+or Linux Secret Service), never in your files. Uninstalling on Android removes them. On a computer, uninstalling may
+leave them: before you uninstall, remove them in the app (**More > GitHub sync > Disconnect**, and **Remove key** in the
+AI coach settings), or delete the `tallylift` entries in the system's key manager.
 
 ## What leaves your device
 
@@ -415,11 +420,12 @@ in Obtainium to see testing builds.
 If you installed or updated TallyLift by hand or with another updater since, update once with Obtainium (tap when it
 asks) and stop using other updaters. A tap on the notification always works.
 
-**Update now says the build is "Signed with a different key".** The installed build (for example a debug build) was
+**Update now says the update is signed with a different key.** The installed build (for example a debug build) was
 signed with another key, so Android won't install over it: see
 [Debug and release builds can't update each other](#debug-and-release-builds-cant-update-each-other).
 
-**Update now says "The update file for this version is not published yet".** Try again in a few minutes.
+**"The update file for this version is not published yet".** On Android, try again in a few minutes. On a computer,
+testing builds have no update file: download the new version from the release page.
 
 **Play Protect asks to scan the app during Update now.** That is Android's own feature, and it may send information about
 an app it does not know to Google. Choose to install anyway if you trust the release.

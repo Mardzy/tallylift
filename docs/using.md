@@ -86,7 +86,8 @@ The AI coach is separate from the coach plugin that writes your program and week
 ## 6. Keep a copy: GitHub sync and backup
 
 Your files are plain markdown, stored on your device. On a phone, **uninstalling the app deletes them**, so set up a
-copy early. Where they are on each system is in [the install guide](install.md#what-survives-what).
+copy early. Where they are kept: [Android](install.md#before-you-start-connect-github-sync),
+[Windows](install.md#where-your-data-is) and [Linux](install.md#where-your-data-is-1).
 
 - **GitHub sync** keeps your files in a private GitHub repository. Start it with **Sync with GitHub** on the first screen,
   or later with **More > GitHub sync**, and follow [the sync setup guide](sync-setup.md). The same screen says
