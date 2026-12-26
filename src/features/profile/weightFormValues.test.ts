@@ -26,6 +26,7 @@ describe('weightFormValues', () => {
     expect(valuesFromWeight(old, 'metric').weight).toBe('90.7');
     const lb = valuesFromWeight({ date: '2026-12-01', kg: 90.68 }, 'imperial');
     expect(weightEntryFrom(lb, 'imperial', old)).toEqual(old);
+    expect(weightEntryFrom({ ...lb, weight: ' 199,9 ' }, 'imperial', old)).toEqual(old);
     expect(weightEntryFrom({ ...lb, weight: '200' }, 'imperial', old).kg).not.toBe(old.kg);
   });
 });

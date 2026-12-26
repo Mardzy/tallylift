@@ -22,6 +22,6 @@ export function valuesFromWeight(entry: WeightEntry | undefined, units: Units): 
  */
 export function weightEntryFrom(values: WeightFormValues, units: Units, old?: WeightEntry): WeightEntry {
   const date = parseDateInput(values.date)!;
-  const untouched = old !== undefined && values.weight.trim() === String(fromKg(old.kg, units));
+  const untouched = old !== undefined && parseNumber(values.weight) === fromKg(old.kg, units);
   return { date, kg: untouched ? old.kg : toKg(parseNumber(values.weight)!, units) };
 }
