@@ -2,8 +2,10 @@
 // (draft, send, stop, status) comes from the chat context; the model name from the AI coach settings.
 import * as React from 'react';
 import { useCoachStore, type ModelId } from '../../shared/coach';
+import { joinDictated, useDictationState, type Dictation, type DictationApi } from '../../shared/dictation';
 import { useChatContext } from './ChatContext';
 import { isSendKey, measuredRows } from './composerRows';
+import { strings } from './strings';
 
 export interface ComposerState {
   draft: string;
@@ -20,9 +22,15 @@ export interface ComposerState {
   onKeyDown: (e: React.KeyboardEvent<HTMLTextAreaElement>) => void;
   /** Send the draft, or stop the turn while it is working. */
   onPress: () => void;
+  /** The line under the pill: what dictation has to say, else the model. */
+  hint: string;
+  /** Dictation (#133): whether to show the mic, and its state. */
+  dictation: Dictation;
+  /** The mic was pressed: start listening, or end it. */
+  onMic: () => void;
 }
 
-export function useComposerState(): ComposerState {
+export function useComposerState(dictationApi?: DictationApi): ComposerState {
   const draft = useChatContext(c => c.draft);
   const status = useChatContext(c => c.status);
   const setDraft = useChatContext(c => c.setDraft);
@@ -57,7 +65,20 @@ export function useComposerState(): ComposerState {
     field.setAttribute('rows', String(next));
   }, [field, draft]);
   const working = status === 'working';
-  const sendDisabled = draft.trim() === '';
+  // What was in the box when listening began: the heard words are added after it, and replace each other as they grow.
+  const typedBefore = React.useRef('');
+  const dictation = useDictationState((text, final) => {
+    setDraft(joinDictated(typedBefore.current, text));
+    // The person reads what was heard before it goes anywhere: it is not sent for them.
+    if (final) field?.focus();
+  }, dictationApi);
+  const onMic = () => {
+    if (!dictation.listening) typedBefore.current = draft;
+    dictation.toggle();
+  };
+  // While listening the box is read-only and Send is off: the heard words replace the box's tail, so a typed edit or a
+  // send would be overwritten or come back. Tap the mic to stop first.
+  const sendDisabled = draft.trim() === '' || dictation.listening;
 
   const submit = () => {
     if (working || sendDisabled) return;
@@ -95,5 +116,15 @@ export function useComposerState(): ComposerState {
     },
     onKeyDown,
     onPress,
+    hint: hintText({ dictation, model }),
+    dictation,
+    onMic,
   };
+}
+
+function hintText({ dictation, model }: { dictation: Dictation; model: ModelId }): string {
+  if (dictation.error) return strings.dictationError[dictation.error];
+  if (dictation.listening) return strings.listening;
+  const name = strings.modelName(model);
+  return dictation.available ? strings.composerHintWithMic({ model: name }) : strings.composerHint({ model: name });
 }

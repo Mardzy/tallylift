@@ -5,7 +5,8 @@ only registers plugins: **dialog** (pick the data folder), **fs** (read and writ
 **persisted-scope** (remember picked folders), **opener** (open https links in the system browser; the capability allows
 https only) and **keyring-store** (secrets, on every platform; see
 [`docs/native/secret-storage.md`](../docs/native/secret-storage.md)). On Android only there is also **update-install**, our own plugin
-([`plugins/update-install/`](plugins/update-install/README.md)) that downloads, checks and installs TallyLift's own updates.
+([`plugins/update-install/`](plugins/update-install/README.md)) that downloads, checks and installs TallyLift's own updates, and **speech**
+([`plugins/speech/`](plugins/speech/)), which listens for one phrase through Android's speech recognizer for the AI coach's mic button.
 
 | Command | What |
 |---|---|
