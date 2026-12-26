@@ -63,11 +63,19 @@ export function useGitHubSetupState({ onConnected, onBack }: GitHubSetupOptions)
     [onConnected, publicRepo],
   );
   const submit = React.useMemo(() => form.handleSubmit(connectNow), [form, connectNow]);
+  /** Every submit starts clean, so a message about an earlier attempt never sits beside a field error. */
+  const submitFresh = React.useCallback(
+    (event: React.BaseSyntheticEvent) => {
+      setError(null);
+      void submit(event);
+    },
+    [submit],
+  );
   return {
     control: form.control,
     busy,
     error,
-    submit: event => void submit(event),
+    submit: submitFresh,
     back: onBack,
     publicRepo,
     mirrored,
