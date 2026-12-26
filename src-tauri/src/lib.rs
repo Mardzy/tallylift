@@ -22,8 +22,9 @@ fn can_self_update() -> bool {
 
 /// The app's own data folder. The web layer calls this and not the path plugin's `appDataDir`: on Android the plugin's
 /// directory commands wait on Kotlin while Tauri holds the global plugin-store lock, and the main thread needs that lock
-/// when a page finishes loading, so a tap soon after a cold start froze the app (#830). An app command runs without it.
-#[tauri::command]
+/// when a page finishes loading, so the two wait on each other and the app freezes (#830). An app command runs without
+/// that lock, and `async` keeps the wait for Kotlin off the IPC thread, which holds wry's own lock while it runs.
+#[tauri::command(async)]
 fn app_data_dir(app: tauri::AppHandle) -> Result<String, String> {
     use tauri::Manager;
     app.path()
