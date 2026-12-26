@@ -246,19 +246,40 @@ const MAX_COMPONENT_LINES = ['error', { max: 150, skipBlankLines: true, skipComm
 const noPathDirs = {
   name: '@tauri-apps/api/path',
   importNames: [
-    ...['appCache', 'appConfig', 'appData', 'appLocalData', 'appLog', 'audio', 'cache', 'config', 'data', 'desktop'],
-    ...['document', 'download', 'executable', 'font', 'home', 'localData', 'picture', 'public', 'resource', 'runtime'],
-    ...['temp', 'template', 'video', 'getExternalFiles'],
-  ].map(folder => `${folder}Dir`),
+    ...[
+      ...['appCache', 'appConfig', 'appData', 'appLocalData', 'appLog', 'audio', 'cache', 'config', 'data', 'desktop'],
+      ...[
+        'document',
+        'download',
+        'executable',
+        'font',
+        'home',
+        'localData',
+        'picture',
+        'public',
+        'resource',
+        'runtime',
+      ],
+      ...['temp', 'template', 'video', 'getExternalFiles'],
+    ].map(folder => `${folder}Dir`),
+    'resolveResource',
+  ],
   message:
     "Import appDataDir from src/data/appDataDir.ts: the path plugin's folder functions can freeze Android (#830).",
 };
+/** The same functions reached through the package root's `path` namespace. */
+const noPathNamespace = {
+  name: '@tauri-apps/api',
+  importNames: ['path'],
+  message: "Import join or dirname from '@tauri-apps/api/path', and appDataDir from src/data/appDataDir.ts (#830).",
+};
+const NO_PATHS = [noPathDirs, noPathNamespace];
 
 /**
  * Boundaries between the new folders: imports point down. That a feature never imports another feature is checked
  * by the boundary unit test, since a relative path alone can't tell which feature it lands in.
  */
-const boundary = (...patterns) => ['error', { paths: [noPathDirs], patterns }];
+const boundary = (...patterns) => ['error', { paths: NO_PATHS, patterns }];
 const noFeatures = { group: ['**/features/**'], message: "Only a feature's own files and app/ import a feature." };
 const noApp = { group: ['**/app/**'], message: 'Nothing imports app/.' };
 const noFluentButton = {
@@ -327,8 +348,8 @@ export default defineConfig(
     rules: { ...jsxA11y.flatConfigs.recommended.rules, ...fluentReactRules },
   },
 
-  // The boundary blocks below replace this rule for their folders, so boundary() carries noPathDirs too.
-  { files: ['**/*.{ts,tsx}'], rules: { 'no-restricted-imports': ['error', { paths: [noPathDirs] }] } },
+  // The boundary blocks below replace this rule for their folders, so boundary() carries NO_PATHS too.
+  { files: ['**/*.{ts,tsx}'], rules: { 'no-restricted-imports': ['error', { paths: NO_PATHS }] } },
 
   { files: NEW_CODE, rules: newCodeRules },
   {

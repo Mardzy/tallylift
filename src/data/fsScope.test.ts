@@ -11,20 +11,42 @@ interface Capability {
 }
 
 const DIR = resolve(import.meta.dirname, '../../src-tauri/capabilities');
-const androidPaths = readdirSync(DIR)
-  .map(file => JSON.parse(readFileSync(resolve(DIR, file), 'utf8')) as Capability)
-  .filter(capability => capability.platforms?.includes('android') ?? true)
-  .flatMap(capability => capability.permissions)
-  .flatMap(p => (typeof p === 'string' ? [] : [...(p.allow ?? []), ...(p.deny ?? [])]))
-  .flatMap(entry => entry.path ?? []);
+const capabilities = readdirSync(DIR).map(file => JSON.parse(readFileSync(resolve(DIR, file), 'utf8')) as Capability);
+
+function permissionsOn(platform: string): Capability['permissions'] {
+  return capabilities.filter(c => c.platforms?.includes(platform) ?? true).flatMap(c => c.permissions);
+}
+
+function pathsOn(platform: string): string[] {
+  return permissionsOn(platform)
+    .flatMap(p => (typeof p === 'string' ? [] : [...(p.allow ?? []), ...(p.deny ?? [])]))
+    .flatMap(entry => entry.path ?? []);
+}
+
+/** fs permissions that only allow a command. The plugin's sets (`fs:default`, `fs:allow-app-*`) bring $APP scopes. */
+const COMMAND_ONLY = ['exists', 'mkdir', 'read-dir', 'read-text-file', 'remove', 'write-file', 'write-text-file'].map(
+  command => `fs:allow-${command}`,
+);
 
 describe('the Android fs scope', () => {
   it('has no path variables', () => {
-    expect(androidPaths.filter(path => path.includes('$'))).toEqual([]);
+    expect(pathsOn('android').filter(path => path.includes('$'))).toEqual([]);
+  });
+
+  it('takes no fs permission that carries a scope of its own', () => {
+    const fs = permissionsOn('android').filter(p => typeof p === 'string' && p.startsWith('fs:'));
+    expect(fs.filter(p => !COMMAND_ONLY.includes(p as string))).toEqual([]);
   });
 
   it("covers the app's data folder for every Android user", () => {
-    expect(androidPaths).toContain('/data/user/*/app.tallylift/**');
-    expect(androidPaths).toContain('/data/data/app.tallylift/**');
+    expect(pathsOn('android')).toContain('/data/user/*/app.tallylift/**');
+    expect(pathsOn('android')).toContain('/data/data/app.tallylift/**');
+  });
+});
+
+describe('the desktop fs scope', () => {
+  it.each(['linux', 'macOS', 'windows'])("covers the app's own folders on %s", platform => {
+    const folders = ['$APPDATA', '$APPLOCALDATA', '$APPCONFIG'];
+    expect(pathsOn(platform)).toEqual(folders.flatMap(folder => [folder, `${folder}/**`]));
   });
 });
