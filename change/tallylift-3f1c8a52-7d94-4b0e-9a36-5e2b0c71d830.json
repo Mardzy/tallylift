@@ -1,0 +1,5 @@
+{
+  "type": "patch",
+  "comment": "fix: Stopped the app freezing when you tap the tabs soon after it opens on Android",
+  "packageName": "tallylift"
+}
