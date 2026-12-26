@@ -48,7 +48,7 @@ For **every** PR into `main`, not only `automation/agent-pr` ones: when the thre
      record shows passed (README, Reviews and pushes). If `review/approved` is on but the record has no `pass` for the
      head, remove the label;
    - the record shows fewer than three `changes` verdicts for P (README, Rework rounds);
-   - the **latest** `ci gate` check run on `<sha>` (`commits/<sha>/check-runs?check_name=ci`, newest `started_at`) is
+   - the **latest** `ci gate` check run on `<sha>` (`commits/<sha>/check-runs?check_name=ci%20gate`, newest `started_at`) is
      `completed` with `success`. A run still queued or in progress, or a re-run under way, means wait: say so and
      dispatch when the author asks again.
 2. Add the reviewer thread to the record, remove `review/changes-needed` if present, add `review/in-progress`, and comment
