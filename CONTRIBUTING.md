@@ -113,7 +113,7 @@ they merge; if one is broken, revert first.
   `pnpm-lock.yaml`, check it is green too.
 - **Name branches and change files by type.** `fix/<issue>-<description>`, `feat/<issue>-<description>`, `docs/<description>`, `ci/<description>`
   (the [Conventional Commits](https://www.conventionalcommits.org) types, as in Fluent UI). A PR users will notice adds a change file with
-  `pnpm change`, whose comment reads `fix: <sentence for the person using the app>` ([change/README.md](change/README.md)). Agent branches keep the
+  `pnpm run change`, whose comment reads `fix: <sentence for the person using the app>` ([change/README.md](change/README.md)). Agent branches keep the
   platform's `claude/...` name.
 - **Squash merge only.** One PR becomes one commit on `main`, titled with the PR title. The branch is deleted after
   merge.

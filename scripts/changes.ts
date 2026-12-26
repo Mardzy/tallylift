@@ -1,5 +1,5 @@
 // Change files and the changelog (docs/releasing.md, "Change files and the changelog").
-//   node scripts/changes.ts add --type patch --message "fix: ..."   write change/tallylift-<uuid>.json (pnpm change)
+//   node scripts/changes.ts add --type patch --message "fix: ..."   write change/tallylift-<uuid>.json (pnpm run change)
 //   node scripts/changes.ts check                       validate every file in change/
 //   node scripts/changes.ts next <stable|beta>          print the version the pending change files lead to
 //   node scripts/changes.ts release <stable|beta> [--version x.y.z [--allow-lower]] [--date YYYY-MM-DD]
@@ -56,7 +56,7 @@ export function parseChange(file: string, content: string): Change {
   try {
     data = JSON.parse(content);
   } catch {
-    throw new Error(`${file}: not valid JSON. Make files with pnpm change`);
+    throw new Error(`${file}: not valid JSON. Make files with pnpm run change`);
   }
   if (typeof data !== 'object' || data === null || Array.isArray(data))
     throw new Error(`${file}: expected a JSON object`);
@@ -86,7 +86,7 @@ export function readChanges(dir = root('change')): Change[] {
     .map(name => parseChange(`change/${name}`, readFileSync(`${dir}/${name}`, 'utf8')));
 }
 
-/** The file `pnpm change` writes: `tallylift-<uuid>.json`, a fresh name so two PRs never collide (as in Fluent UI). */
+/** The file `pnpm run change` writes: `tallylift-<uuid>.json`, a fresh name so two PRs never collide (as in Fluent UI). */
 export function writeChange(type: ChangeType, comment: string, dir = root('change')): Change {
   const name = `tallylift-${randomUUID()}.json`;
   const file = `change/${name}`;
@@ -146,7 +146,7 @@ export function nextVersion(current: string, bump: Bump, channel: Channel): stri
 const HEADER = `# Changelog
 
 What changed in each TallyLift release, in plain language. The newest release is first. Written from the files in
-[change/](change/README.md) when a release is made; to be shown in the app under More > About > What's new.
+[change/](change/README.md) when a release is made; shown in the app under More > About > What's new.
 `;
 
 /** One release's section: "## 0.5.0 - 2026-12-26" and its bullets, grouped by the comment's prefix. `none` changes are left out. */
@@ -236,7 +236,7 @@ function run(args: string[]): void {
   if (command === 'add') {
     const [type, message] = [flag('type'), flag('message')];
     if (!type || !message)
-      throw new Error('Usage: pnpm change --type <patch|minor|major|none> --message "fix: <sentence>"');
+      throw new Error('Usage: pnpm run change --type <patch|minor|major|none> --message "fix: <sentence>"');
     console.log(writeChange(type as ChangeType, message).file);
   } else if (command === 'check') {
     console.log(`${changes.length} change file(s) are valid`);

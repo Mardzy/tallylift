@@ -62,7 +62,7 @@ have a leading zero. `pnpm version:set` rejects what the script cannot place.
 
 Releases are made from change files, the way Fluent UI does it with beachball ([#818](https://github.com/Mardzy/tallylift/issues/818)).
 
-**1. A PR adds a change file.** `pnpm change --type patch --message "fix: Stopped the rest timer jumping"` writes `change/tallylift-<uuid>.json`
+**1. A PR adds a change file.** `pnpm run change --type patch --message "fix: Stopped the rest timer jumping"` writes `change/tallylift-<uuid>.json`
 (format and rules: [change/README.md](../change/README.md)). `type` is `patch`, `minor`, `major` or `none` (nothing a user sees); the comment is
 `<type>: <sentence for the person using the app>` with a Conventional Commits type (`feat`, `fix`, `perf`, ...). Branches use the same types:
 `fix/<issue>-<description>`, `feat/<issue>-<description>`, `docs/<description>`. `pnpm test` fails on a malformed file.
@@ -90,7 +90,7 @@ personal access token made by Paul, repository `Mardzy/tallylift`, permissions C
 stored in Settings > Secrets and variables > Actions. Without it, *release pr* still makes the PR but no checks start on it (close and reopen it),
 and *release tag* only prints the `git tag` command to run by hand. Rotate it like any token; it can create tags, so keep its lifetime short.
 
-**Seen by users.** The GitHub Release notes come from `CHANGELOG.md`. The app's *What's new* on More > About will read the same file ([#818](https://github.com/Mardzy/tallylift/issues/818), next PR).
+**Seen by users.** The GitHub Release notes come from `CHANGELOG.md`. The app's *What's new* (More > About > What's new, `src/features/about/whats-new`) shows the same file, bundled at build time ([#818](https://github.com/Mardzy/tallylift/issues/818)); it says so when there are no release notes yet.
 
 ## Bumping by hand
 
