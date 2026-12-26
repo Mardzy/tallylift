@@ -73,7 +73,8 @@ meanwhile.
 
 **`program.md`**: `# Program: <split name>`, a description, `## Meta` (methodology, rotation), progression and deload
 rules, and `## Sessions` with one `### <session>` table per session (Exercise, Sets x Reps, Target RPE, Notes). See
-[`sample-data/athletes/sam/program.md`](../sample-data/athletes/sam/program.md).
+[`sample-data/athletes/sam/program.md`](../sample-data/athletes/sam/program.md). A description line that starts like
+structure (`#`, `|`, `- rotation:`, `- status:`) is written with a backslash in front (`\# note`) and read back without it.
 
 **`profile.md`**: the app's own fields (birth date, height, goals, dated bodyweight and body measurements) live in one
 block between `<!-- tallylift:profile -->` and `<!-- /tallylift:profile -->`. Everything outside the block (the coach's

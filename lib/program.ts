@@ -52,7 +52,7 @@ const ROTATION_LINE = /^([ \t]*[-*][ \t]*rotation:[ \t]*)(.*)$/im;
 const lines = (md: string) => md.replace(/\r\n?/g, '\n').split('\n');
 // Description text is free text, but a line of it that starts like structure (a heading, a table row, a Meta line)
 // would be read back as structure. On write such a line gets a backslash after its indent; on read one is removed.
-const STRUCTURE = String.raw`(?:[#|]|[-*][ \t]*(?:rotation|status):)`;
+const STRUCTURE = String.raw`(?:#+(?:\s|$)|\||[-*][ \t]*(?:rotation|status):)`;
 const ESCAPE_AT = new RegExp(String.raw`^(\s*)(?=\\*${STRUCTURE})`, 'i');
 const UNESCAPE_AT = new RegExp(String.raw`^(\s*)\\(?=\\*${STRUCTURE})`, 'i');
 /** Description text safe to write into program.md. */
