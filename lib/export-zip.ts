@@ -34,6 +34,7 @@ export interface ExportOptions {
 }
 
 const isData = (path: string) => inDataScope(path) || path.startsWith(`${COPIES}/`);
+const mayHoldData = (dir: string) => /^(athletes|\.tallylift)(\/|$)/.test(dir);
 
 /** Every file under `dir` (forward-slash paths): `list` gives a folder's files, `listDirs` its sub-folders. */
 async function walk(
@@ -50,7 +51,11 @@ async function walk(
     if (isSecret(path)) skipped.push({ path, reason: 'secret' });
     else if (isWanted(path)) out.push(path);
   }
-  for (const name of await fs.listDirs(dir)) await walk(fs, join(name), out, skipped, options);
+  for (const name of await fs.listDirs(dir)) {
+    const sub = join(name);
+    // In the app's own folder, do not even open the web view's folders: one unreadable one would stop the export.
+    if (!options.appFolder || mayHoldData(sub)) await walk(fs, sub, out, skipped, options);
+  }
 }
 
 /* eslint-disable no-bitwise -- CRC-32 is defined in bit operations; this block is the only place that uses them */

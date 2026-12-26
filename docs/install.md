@@ -310,14 +310,14 @@ To update, install the new `.rpm` the same way. To uninstall: `sudo dnf remove t
 
 ### Updates on Linux
 
-The AppImage can update itself: **More > About > Check for updates**, then **Install and restart**. The `.deb` and
-`.rpm` cannot, and no repository offers them (so `apt upgrade` and `dnf upgrade` don't see TallyLift): Check for
+**More > About > Check for updates** tells you there is a newer release. The AppImage is built to install it itself
+with **Install and restart**, but that does not work yet for test (beta) builds: download the new AppImage. The `.deb`
+and `.rpm` never update themselves, and no repository offers them (so `apt upgrade` and `dnf upgrade` don't see TallyLift): Check for
 updates tells you there is a newer release and opens its page.
 
 ### Where your data is
 
-As on Windows, the app's own folder is `app.tallylift`, normally at `~/.local/share/app.tallylift` (not checked on a
-Linux machine yet), or the folder you pick. Removing the package or the AppImage does not touch a folder you picked.
+As on Windows, the app's own folder is `app.tallylift`, normally at `~/.local/share/app.tallylift`, or the folder you pick. Removing the package or the AppImage does not touch a folder you picked.
 Turn on [GitHub sync](sync-setup.md) or **Export my data** for a copy.
 
 ### Your GitHub token and AI coach key

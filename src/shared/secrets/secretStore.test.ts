@@ -24,10 +24,11 @@ describe('secretStore', () => {
 });
 
 describe('isStoreUnavailable', () => {
-  // Both messages were taken from the released Linux build.
+  // The first two were taken from the released Linux build; the last is dbus-broker's wording, not run here.
   it.each([
     'plugin initialization failed: dbus secret service init failed: Platform failure: DBus error: Failed to connect to socket',
     'keyring error: Platform failure: DBus error: The name org.freedesktop.secrets was not provided by any .service files',
+    'keyring error: Platform failure: DBus error: The name is not activatable',
   ])('is true when Linux has no secret service: %s', message => {
     expect(isStoreUnavailable(message)).toBe(true);
   });
