@@ -1,11 +1,11 @@
 # Scope check (#66): lists the files a PR changes outside the Scope of the issue it closes (`Closes #N`), from that
 # issue's `## Scope` section. Warn first, then error: it only warns today. To make it fail, add `--error` to the
-# `node` line below (and, if it should block merging, add `scope` to the Main ruleset's required checks).
+# `node` line below (and, if it should block merging, add `issue scope` to the Main ruleset's required checks).
 #
-# Like agent-guard, it runs main's copy of the script and never checks out or runs the PR's code: it reads the PR's
+# Like `protected files`, it runs main's copy of the script and never checks out or runs the PR's code: it reads the PR's
 # file list and body from the API and the event. A PR that edits the script is checked with the old copy until it
 # merges.
-name: scope
+name: issue scope
 on:
   pull_request:
     types: [opened, edited, synchronize, reopened]
@@ -18,7 +18,7 @@ permissions:
   issues: read
 jobs:
   scope:
-    name: scope
+    name: issue scope
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:

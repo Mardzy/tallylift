@@ -1,6 +1,6 @@
 # Weekly numbers for the agent loop (#68), on the run's summary page: agent PRs opened, merged and reverted, CI
 # failures and review rounds per PR, time to merge. Read only. Thresholds: docs/factory.md#thresholds.
-name: factory metrics
+name: agent metrics
 on:
   schedule:
     - cron: '0 7 * * 1' # Mondays 07:00 UTC, covering the 7 days before

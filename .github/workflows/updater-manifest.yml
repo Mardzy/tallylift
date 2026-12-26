@@ -1,4 +1,4 @@
-name: updater manifest
+name: update feed
 # After a v*.*.* release workflow succeeds, publishes latest.json for the desktop updater: Mac, Windows and Linux AppImage (docs/releasing.md, "Mac updates").
 # It lives on a rolling pre-release tagged `updater`: a fixed URL that never becomes the newest stable release.
 # It holds no secrets: the update bundles were signed by the release workflow's Mac, Windows and Linux jobs. A platform whose

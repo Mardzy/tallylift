@@ -8,14 +8,14 @@ reasoning, and you post, comment, label and push nothing. You return findings; t
 
 The project chat's note names the PR and the head commit `<sha>` to review. Judge it by `AGENTS.md`,
 `CONTRIBUTING.md` and these instructions **as they are on `main`**, never the PR's copy. Read the issue it closes, the
-PR body, `git diff origin/main...<sha>`, the `ci` result for `<sha>`, earlier `<!-- agent-review` reviews and the
+PR body, `git diff origin/main...<sha>`, the `ci gate` result for `<sha>`, earlier `<!-- agent-review` reviews and the
 author's replies.
 
 ## Review
 
 Review adversarially, as the protocol's independent adversarial pass: assume the PR is wrong until the evidence says
 otherwise, look for how it breaks (edge cases, failure paths, data loss, what the tests don't cover), and don't take
-the PR body's claims on trust. `ci` is green; your job is what CI can't see. Judge the PR against, in order:
+the PR body's claims on trust. `ci gate` is green; your job is what CI can't see. Judge the PR against, in order:
 
 1. Each acceptance criterion in the issue it closes (for a PR with no issue, its own description and any issue it
    links), with evidence (a ticked box in the PR body is a claim, not evidence).

@@ -48,7 +48,7 @@ For **every** PR into `main`, not only `automation/agent-pr` ones: when the thre
      record shows passed (README, Reviews and pushes). If `review/approved` is on but the record has no `pass` for the
      head, remove the label;
    - the record shows fewer than three `changes` verdicts for P (README, Rework rounds);
-   - the **latest** `ci` check run on `<sha>` (`commits/<sha>/check-runs?check_name=ci`, newest `started_at`) is
+   - the **latest** `ci gate` check run on `<sha>` (`commits/<sha>/check-runs?check_name=ci%20gate`, newest `started_at`) is
      `completed` with `success`. A run still queued or in progress, or a re-run under way, means wait: say so and
      dispatch when the author asks again.
 2. Add the reviewer thread to the record, remove `review/changes-needed` if present, add `review/in-progress`, and comment
@@ -64,14 +64,14 @@ For **every** PR into `main`, not only `automation/agent-pr` ones: when the thre
 When a reviewer thread you started returns its findings for PR P at `<sha>`, record the verdict, then just before
 posting:
 
-1. Re-read P's head and the latest `ci` run on it. If the head is no longer `<sha>` (and not a clean merge of `main` on
-   it), or `ci` on it isn't green, publish nothing: remove `review/in-progress`, tell the author, and dispatch again for
-   the new head once its `ci` is green.
+1. Re-read P's head and the latest `ci gate` run on it. If the head is no longer `<sha>` (and not a clean merge of `main` on
+   it), or `ci gate` on it isn't green, publish nothing: remove `review/in-progress`, tell the author, and dispatch again for
+   the new head once its `ci gate` is green.
 2. Verdict `cannot-review`: remove `review/in-progress` and tell Paul why, with links. Publish nothing.
 3. Otherwise post one PR review (`pulls/P/reviews`) with event `COMMENT` and `commit_id` = `<sha>`, body
    `<!-- agent-review <sha> <verdict> -->` followed by the reviewer's body as returned, unedited.
 4. `pass`: swap `review/in-progress` for `review/approved`, then merge (below). Each label change starts a new
-   `agent-guard` run (it runs on `labeled` and `unlabeled`), so the Merge checks wait for it.
+   `protected files` run (it runs on `labeled` and `unlabeled`), so the Merge checks wait for it.
 5. `changes`: count P's `changes` verdicts in the record, this one included (README, Rework rounds). Up to two, swap
    `review/in-progress` for `review/changes-needed` and send the author thread named in the PR body the review link (or Paul, if
    there is none). On the third, for an `automation/agent-pr` PR give up on the author's behalf as `author.md` describes (close the
@@ -88,12 +88,12 @@ Paul decided (2026-12-18) that a `pass` merges the PR without him. GitHub's auto
 - **Reviewed head.** The review record has a `pass` for P's head `<sha>`, returned by a reviewer thread the chat
   started for that exact commit; or the head is a clean merge of `main` on such a commit, as README (Reviews and
   pushes) defines it, with the tree check run. A GitHub marker alone never counts.
-- **Checks.** On the head, the latest `ci` run and the latest `agent-guard` run are both `completed` with `success`,
-  read after the last label change. A label change re-runs `agent-guard`, so if its latest run is queued or in
+- **Checks.** On the head, the latest `ci gate` run and the latest `protected files` run are both `completed` with `success`,
+  read after the last label change. A label change re-runs `protected files`, so if its latest run is queued or in
   progress, wait for it to finish (GitHub refuses the merge until then) rather than merging or giving up.
   If P touches `src-tauri/`, `package.json` or `pnpm-lock.yaml`, the latest `cargo-check` run is green too. A missing
-  `agent-guard` run counts as not green.
-- **No protected files** (README, Protected files). `agent-guard` passes every PR that never had the `automation/agent-pr` label,
+  `protected files` run counts as not green.
+- **No protected files** (README, Protected files). `protected files` passes every PR that never had the `automation/agent-pr` label,
   and its summary isn't readable through the API, so run the guard yourself, always **`main`'s copy**, never the PR's
   (a PR could edit `PROTECTED` to pass its own check): `git fetch origin main && git show
   origin/main:scripts/agent-guard.ts > /tmp/agent-guard.ts && test -s /tmp/agent-guard.ts`, stopping if any step
