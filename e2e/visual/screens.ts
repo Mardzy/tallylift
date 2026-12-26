@@ -368,6 +368,10 @@ export const SHOTS: Shot[] = [
       await goto(page, 'more/about/whats-new');
       // The screen is a lazy chunk: wait for it before the picture is taken.
       await expect(page.getByRole('heading', { name: "What's new" })).toBeVisible();
+      // The list is the bundled CHANGELOG.md, which every release changes (and which does not exist before the first one):
+      // a picture of it would fail on every release PR. The page around it is what the picture checks; the list's
+      // rendering is covered by WhatsNewScreen.test.tsx with fixed releases.
+      await page.addStyleTag({ content: '.tl-WhatsNew { display: none; }' });
     },
   },
   {
