@@ -219,8 +219,8 @@ async function nextSession(
 }
 
 /**
- * Add a session to the active split, or change one (its name, description or exercises). The rotation is left as
- * it is: after a rename, `oldInRotation` says whether it still names the old name.
+ * Add a session to the active split, or change one (its name, description or exercises). A rename carries over to
+ * the rotation: `inRotation` says whether a renamed session was in it (false when not renamed).
  */
 export const upsertSession = defineCommand({
   name: 'upsert_session',
@@ -239,9 +239,9 @@ export const upsertSession = defineCommand({
     if (!next.ok) return next;
     await store.updateProgram(ctx.athlete, md => setSession(md, existing?.name ?? null, next.value));
     const renamed = existing !== null && existing.name !== next.value.name;
-    // A rename leaves the rotation naming the old name, as the screen does; say so, so the coach can offer to fix it.
-    const oldInRotation = renamed && parseProgram(markdown).rotation.includes(existing!.name);
-    return ok({ session: next.value.name, added: existing === null, oldInRotation });
+    // The rotation follows a rename, as the screen does (`setSession`); say so, so the coach can tell the person.
+    const inRotation = renamed && parseProgram(markdown).rotation.includes(existing!.name);
+    return ok({ session: next.value.name, added: existing === null, inRotation });
   },
 });
 
