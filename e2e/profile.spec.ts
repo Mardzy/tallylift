@@ -106,7 +106,7 @@ test.describe('Profile, settings and units', { tag: '@profile' }, () => {
           .locator('header a, header button, header select')
           .evaluateAll(els =>
             els
-              .filter(e => !/^(Add |More actions|Calendar)/.test(e.getAttribute('aria-label') ?? ''))
+              .filter(e => !/^(Add |More actions|Calendar|AI coach)/.test(e.getAttribute('aria-label') ?? ''))
               .map(e => ({ y: e.getBoundingClientRect().y, h: e.getBoundingClientRect().height })),
           );
         expect(

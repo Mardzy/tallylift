@@ -1,6 +1,6 @@
 import { Field, Input, Title2, type InputOnChangeData } from '@fluentui/react-components';
 import * as React from 'react';
-import { Button, PRIMARY_ACTION_ATTRIBUTE } from '../../ui';
+import { Button } from '../../ui';
 import { bumpValue } from './entry';
 import { MinusIcon } from './MinusIcon';
 import { PlusIcon } from './PlusIcon';
@@ -51,8 +51,7 @@ export function EntryField(props: EntryFieldProps) {
       className={classes.root}
       {...(props.error && { validationState: 'error' as const, validationMessage: props.error })}
     >
-      {/* The AI coach's button fades while the stepper is under it: it would cover the minus and plus. */}
-      <div className={classes.row} {...{ [PRIMARY_ACTION_ATTRIBUTE]: '' }}>
+      <div className={classes.row}>
         <Button aria-label={decreaseLabel} icon={<MinusIcon />} onClick={less} />
         <Title2 as="span" className={classes.value}>
           <Input
