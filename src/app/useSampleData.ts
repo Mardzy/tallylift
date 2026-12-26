@@ -1,7 +1,7 @@
 import { isTauri } from '@tauri-apps/api/core';
-import { appDataDir } from '@tauri-apps/api/path';
 import { useQuery } from '@tanstack/react-query';
 import { useOnboardingStore } from '../shared/onboarding';
+import { appDataDir } from '../data/appDataDir';
 import { isSampleData } from './dataFolder';
 
 /** Whether the open folder is the bundled sample data (the app's own folder is only known once the device answers). */

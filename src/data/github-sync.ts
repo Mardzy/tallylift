@@ -5,7 +5,7 @@
 // The local copy is app storage in Tauri (Android, desktop) and localStorage in the browser.
 // Sync runs on start, when the app goes to the background, 10 minutes after the last change, and on "Sync now".
 import { isTauri } from '@tauri-apps/api/core';
-import { appDataDir, join } from '@tauri-apps/api/path';
+import { join } from '@tauri-apps/api/path';
 import { create } from 'zustand';
 import type { DataFs } from '../../lib/store/fs-store';
 import { githubApi, type RepoRef } from '../../lib/store/github-api';
@@ -14,6 +14,7 @@ import { syncedFs, type Sync, type SyncState } from '../../lib/store/synced-fs';
 import { getSecretStore, type SecretStore } from '../shared/secrets';
 import { setSyncBeforeInstall, setSyncState, useSyncStore } from '../shared/sync';
 import { checkAfterSync, setUpdateState } from '../shared/updates';
+import { appDataDir } from './appDataDir';
 import { tauriFs } from './tauri-fs';
 
 export interface GitHubConfig extends RepoRef {

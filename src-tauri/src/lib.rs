@@ -20,6 +20,19 @@ fn can_self_update() -> bool {
     }
 }
 
+/// The app's own data folder. The web layer calls this and not the path plugin's `appDataDir`: on Android the plugin's
+/// directory commands wait on Kotlin while Tauri holds the global plugin-store lock, and the main thread needs that lock
+/// when a page finishes loading, so the two wait on each other and the app freezes (#830). An app command runs without
+/// that lock, and `async` keeps the wait for Kotlin off the IPC thread, which holds wry's own lock while it runs.
+#[tauri::command(async)]
+fn app_data_dir(app: tauri::AppHandle) -> Result<String, String> {
+    use tauri::Manager;
+    app.path()
+        .app_data_dir()
+        .map(|dir| dir.to_string_lossy().into_owned())
+        .map_err(|error| error.to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = tauri::Builder::default()
@@ -39,7 +52,7 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init());
     builder
-        .invoke_handler(tauri::generate_handler![can_self_update])
+        .invoke_handler(tauri::generate_handler![can_self_update, app_data_dir])
         .run(tauri::generate_context!())
         .expect("error while running TallyLift");
 }
