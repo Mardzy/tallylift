@@ -41,7 +41,7 @@ Keyring, the GTK file portal, driven through WebKitWebDriver. No real desktop se
 | Keyboard | Tab and Esc work. Alt+Left does nothing; the Back control works. |
 | CSP | No violations or console errors on the screens walked (first load itself not captured). |
 | Packages | The `.deb` and `.rpm` are both named `tally-lift`; the install guide said `tallylift`. Fixed. |
-| Update check | Handles GitHub's rate limit. `latest.json` is not published yet, so **Install and restart** cannot work for any desktop build until a release run succeeds. |
+| Update check | Handles GitHub's rate limit. A beta tag publishes no `latest.json`, so **Install and restart** waits for a stable release. |
 
 ## Read: findings
 
