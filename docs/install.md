@@ -2,8 +2,8 @@
 
 This guide covers [Android](#install-by-hand), [Windows](#install-on-windows), [Linux](#install-on-linux) and [Mac](#install-on-a-mac-with-homebrew).
 
-> **No release exists yet.** The first one comes with the `v0.1.0` tag. Until then the Releases page is empty and
-> this guide describes what you will do. (Remove this note when `v0.1.0` ships.)
+> **Only testing builds exist so far** (marked **Pre-release**), and none has a Mac dmg yet. There is no stable release.
+> (Remove this note when the first stable release ships.)
 
 > **The Windows and Linux builds have never been run.** The release workflow can build them, but nobody has installed
 > one yet. The steps below follow what the installers are set up to do, not what anyone has seen. If a step does not
@@ -91,9 +91,10 @@ Obtainium's own description of when it can update in the background is in its
 Download the new `TallyLift-<version>.apk` from the Releases page and open it, as in [Install by hand](#install-by-hand).
 Android sees the same app id and the same signing key and installs it **over the top**: your data stays.
 
-In the app, **More > About > Check for updates** looks up the newest release on GitHub and tells you if there is a
-newer version than yours. It installs nothing. **Open release page** takes you to the download. The check is the only
-thing it sends: a request to GitHub for the list of releases.
+## Check for updates
+
+On every platform, **More > About > Check for updates** looks up the newest release on GitHub and tells you if it is
+newer than yours. The check installs nothing. **Open release page** takes you to the download.
 
 While GitHub sync is on, the app also looks once after a sync, at most once a day, and shows **Update available** at the
 top of More if there is a newer version (tap it to open the release page). It checks only as part of a sync, never on a
@@ -102,20 +103,19 @@ Update available row goes away; Check for updates in About still works, and a ne
 
 ## Update inside the app
 
-On a Mac, on Windows and in the Linux AppImage, **More > About > Check for updates** shows **Install and restart** when a newer release exists. It downloads the
-update from this project's GitHub releases (github.com and GitHub's own file servers), checks its signature against the
-key built into TallyLift, installs it and restarts the app. It only downloads when you tap it. No training data, keys or tokens are
-sent. On Windows the installer runs in passive mode (a progress bar, no questions), then the app restarts. A Linux `.deb` or `.rpm`
-install cannot replace itself: the same screen shows **Open release page**, and you update with `sudo apt install ./TallyLift-<version>-amd64.deb` (or `sudo dnf install`
-for the rpm). The rest of this section is about Android.
+TallyLift downloads an update only when you tap, from this project's GitHub releases.
 
-On Android, **More > About > Check for updates** finds a newer release, and **Update now** installs it without leaving
-the app.
+### Mac, Windows and the Linux AppImage
 
-- **Update now.** Tap **Update now**. TallyLift downloads `TallyLift-<version>.apk` from this project's GitHub release
-  (github.com and GitHub's own file servers, nowhere else), checks that it is the same app, newer than yours and signed
-  with the same key, and hands it to Android. Android may show its own **Update** prompt; tap it, and that is the only
-  extra tap. Your data stays. If GitHub sync is on, TallyLift first tries to send your waiting changes to GitHub (it
+When Check for updates finds a newer release, **Install and restart** downloads it, checks its signature against the key
+built into TallyLift, installs it and restarts the app. On Windows the installer runs in passive mode (a progress bar, no
+questions). A Linux `.deb` or `.rpm` install cannot replace itself: see [Install on Linux](#install-on-linux).
+
+### Android
+
+- **Update now.** TallyLift downloads `TallyLift-<version>.apk`, checks that it is the same app, newer than yours and
+  signed with the same key, and hands it to Android. Android may show its own **Update** prompt; tap it, and that is the
+  only extra tap. Your data stays. If GitHub sync is on, TallyLift first tries to send your waiting changes to GitHub (it
   waits up to 15 seconds), so a copy exists off your phone. If that fails or is slow, the update goes ahead and the
   changes go out after the restart.
 - **Updates without the prompt (Android 12 and newer, best effort).** TallyLift asks Android to skip the prompt. Android
@@ -123,29 +123,20 @@ the app.
   asks, and it may ask at other times. When it skips the prompt, the app simply closes while it is replaced: open it
   again. That is the update, not a crash.
 - **Allow installs from TallyLift (first time only).** If Android has not allowed it yet, Update now says so and shows
-  **Open settings**. That opens Android's **Install unknown apps** setting for TallyLift. Switch it on, come back and tap
-  **Update now** again. TallyLift uses the permission only to install its own updates and refuses to install anything
-  else. Switch it off again any time; you can still update by hand.
+  **Open settings**. That opens Android's **Install unknown apps** setting for TallyLift (on Android 7, the global
+  **Unknown sources** switch). Switch it on, come back and tap **Update now** again. TallyLift uses the permission only to
+  install its own updates. Switch it off again any time; you can still update by hand.
 - **One updater rule.** Use **either** Update now **or** Obtainium **or** update by hand, not a mix (see
-  [Get updates with Obtainium](#get-updates-with-obtainium)). Android records who installed the app, and mixing makes
-  Obtainium's background updates ask for a tap again.
-- **Nothing from your phone is sent.** The download carries no training data, keys or tokens. GitHub sees your IP
-  address and device type, as with any download. TallyLift only downloads when you tap **Update now**, never in the
-  background.
-- **Troubleshooting.** *Play Protect asks to scan the app:* that is Android's own feature, and it may send information
-  about an app it does not know to Google. Choose to install anyway if you trust the release. *"App not installed":*
-  see [Troubleshooting](#troubleshooting). *"Signed with a different key":* the installed build was signed with a
-  different key (for example a debug build), so Android won't install over it; uninstall it first, after syncing or
-  exporting your data. *"Android needs your permission first":* switch on Install unknown apps for TallyLift, as above.
-  *"The update file for this version is not published yet":* try again in a few minutes. *Android 7:* the setting is
-  Android's global **Unknown sources** switch, not a per-app one.
+  [Get updates with Obtainium](#get-updates-with-obtainium)).
 
 ## What survives what
 
-| | Your data on the phone | Your data on GitHub |
+| | Your data on the device | Your data on GitHub |
 |---|---|---|
-| Update over the top (by hand or Obtainium) | Kept, including changes still waiting to sync | Untouched |
-| Uninstall | **Deleted** | Untouched |
+| Update over the top (any method) | Kept, including changes still waiting to sync | Untouched |
+| Uninstall on Android | **Deleted** | Untouched |
+| Uninstall on Windows | A folder you picked is **kept**. The app's own `app.tallylift` folder is **not** guaranteed to be kept: export or sync first. | Untouched |
+| Uninstall on Linux or a Mac | A folder you picked is **kept** | Untouched |
 | Clear storage in Android settings | **Deleted** | Untouched |
 | Installing a build with a different signing key | Not possible: you must uninstall first (below) | Untouched |
 
@@ -170,8 +161,7 @@ Release builds are signed with the project's release key, and so is the release 
 ## Uninstall
 
 Android settings > Apps > TallyLift > **Uninstall**, or press and hold the app icon. This deletes the data stored on
-the phone (see [What survives what](#what-survives-what)), not your repository, and not the token and key: those are in
-the phone's protected key storage (the Android Keystore) and go with the app.
+the phone (see [What survives what](#what-survives-what)), and your token and key with it.
 
 ## Install on Windows
 
@@ -229,27 +219,13 @@ package-manager install (winget or Scoop), which is planned but does not exist y
 - **In a folder you pick** if you choose **Use an existing data folder** on the first screen. Your files are plain markdown in that
   folder.
 
-### What survives what
-
-| | Your data |
-|---|---|
-| Install a newer version over the old one | Kept |
-| Uninstall | A folder you picked is **kept**. The app's own `app.tallylift` folder is **not** guaranteed to be kept: export or sync first. |
-| GitHub copy | Untouched by all of the above |
-
-Turn on [GitHub sync](sync-setup.md) before you rely on the app, or use **More > Settings > Data > Export my data** to
-save a zip.
+Turn on [GitHub sync](sync-setup.md) or [export your data](#back-up-without-github) before you rely on the app.
 
 ### Update and uninstall
 
-- **Update.** The Windows app does not update itself. **More > About > Check for updates** tells you when there is a
-  newer release and opens its page. Download the new `x64-setup.exe` and run it: it installs over the old version.
+- **Update** with [Install and restart](#mac-windows-and-the-linux-appimage), or download the new `x64-setup.exe` and run
+  it: it installs over the old version.
 - **Uninstall.** Settings > Apps > Installed apps > TallyLift > **Uninstall**.
-
-### Your GitHub token and AI coach key
-
-TallyLift keeps them in Windows Credential Manager, not in your files. Remove them in the app (**More > GitHub sync** and
-the AI coach settings) or in Credential Manager. This has not been tried on a real Windows machine yet.
 
 ## Install on Linux
 
@@ -292,7 +268,8 @@ or run it without FUSE:
 ./TallyLift-<version>-x86_64.AppImage --appimage-extract-and-run
 ```
 
-To update, download the new AppImage and replace the old file. To uninstall, delete the file.
+To update, use [Install and restart](#mac-windows-and-the-linux-appimage) or replace the old file with the new
+AppImage. To uninstall, delete the file.
 
 ### Debian, Ubuntu and relatives (.deb)
 
@@ -314,22 +291,21 @@ app's name in lower case; `rpm -qa | grep -i tallylift` shows the exact one.)
 
 ### Updates on Linux
 
-None of these update themselves, and no repository offers them (so `apt upgrade` and `dnf upgrade` don't see
-TallyLift). **More > About > Check for updates** tells you when there is a newer release and opens its page.
+Only the AppImage updates itself. No repository offers TallyLift, so `apt upgrade` and `dnf upgrade` don't see it: for a
+`.deb` or `.rpm`, [Check for updates](#check-for-updates), then install the new file as above.
 
 ### Where your data is
 
 As on Windows, the app's own folder is `app.tallylift`, normally at `~/.local/share/app.tallylift` (not checked on a
 Linux machine yet), or the folder you pick. Removing the package or the AppImage does not touch a folder you picked.
-Turn on [GitHub sync](sync-setup.md) or **Export my data** for a copy.
+Turn on [GitHub sync](sync-setup.md) or [export your data](#back-up-without-github) for a copy.
 
-### Your GitHub token and AI coach key
+### A keyring must be running
 
-TallyLift keeps them in the Secret Service, the desktop keyring (GNOME Keyring or KWallet). **A Secret Service must be
-running**: most desktop sessions have one, but a minimal window manager or a bare server may not. If none is running,
+Your [token and key](#your-github-token-and-ai-coach-key) need the Secret Service, the desktop keyring (GNOME Keyring or
+KWallet). Most desktop sessions have one, but a minimal window manager or a bare server may not. If none is running,
 TallyLift says so and saves nothing, so GitHub sync and the AI coach cannot be connected until you start one (for example
-install `gnome-keyring` and log in again). Logging, plans and Export work either way. This has not been tried on a real
-Linux machine yet.
+install `gnome-keyring` and log in again). Logging, plans and Export work either way.
 
 ## Install on a Mac with Homebrew
 
@@ -395,10 +371,9 @@ To also remove the small files the app keeps for itself, such as settings, use `
 brew uninstall --cask --zap tallylift
 ```
 
-`--zap` never deletes the folder you picked for your training files. It also leaves your GitHub token and AI coach key,
-which TallyLift keeps in the macOS Keychain. Delete them in Keychain Access (search for `tallylift`), or remove them in
-the app first (**More > GitHub sync** and the AI coach settings). If you don't use GitHub sync, export your data
-first (**More > Settings > Data > Export my data**).
+`--zap` never deletes the folder you picked for your training files, and it leaves your
+[token and key](#your-github-token-and-ai-coach-key). If you don't use GitHub sync,
+[export your data](#back-up-without-github) first.
 
 ### Without Homebrew
 
@@ -406,9 +381,16 @@ Follow [Install a Mac dmg by hand](#install-a-mac-dmg-by-hand). To update, downl
 use **About > Check for updates** in the app. Don't mix this with Homebrew: if Homebrew installed the app, update it
 with `brew upgrade --cask tallylift`, not the in-app updater, or Homebrew will still think the old version is installed.
 
+## Your GitHub token and AI coach key
+
+TallyLift keeps them in the device's protected key storage (Android Keystore, macOS Keychain, Windows Credential Manager
+or Linux Secret Service), never in your files. Uninstalling on Android removes them. On a computer, remove them in the app
+first (**More > GitHub sync** and the AI coach settings), or delete the `tallylift` entries in the system's key manager.
+
 ## What leaves your device
 
-Nothing, unless you turn on GitHub sync or the AI coach, or tap Check for updates, Update now or Install and restart. With GitHub sync on, a sync also asks GitHub for the release list, at most once a day (you can turn that off in Settings). Update now (Android) and Install and restart (Mac, Windows, Linux AppImage) download the new version from this project's GitHub releases, only when you tap them. The full list is in the app under
+Nothing, unless you turn on GitHub sync or the AI coach, or check for or install updates (a sync also checks, at most
+once a day, unless you turn that off). The full list is in the app under
 **More > About > What leaves your device**, and in the [privacy page](privacy.md).
 
 ## Troubleshooting
@@ -429,11 +411,18 @@ Check the SHA-256 first if you are unsure where the file came from: only downloa
 **Obtainium says it found no release.** There may be no stable release yet. Turn on **Include prereleases** for TallyLift
 in Obtainium to see testing builds.
 
-**Obtainium installed it, but asks me to tap every time.** Background installs without a tap are best effort. They need
-Android 12 or newer, background updates turned on in Obtainium, and Obtainium as the app that installed the current
-version. Check each in turn. If you installed or updated TallyLift by hand or with another updater since, Obtainium is
-no longer the installer of record: update once with Obtainium (tap when it asks) and stop using other updaters.
-A tap on the notification always works.
+**Obtainium installed it, but asks me to tap every time.** See [When does an update need a tap?](#when-does-an-update-need-a-tap)
+If you installed or updated TallyLift by hand or with another updater since, update once with Obtainium (tap when it
+asks) and stop using other updaters. A tap on the notification always works.
+
+**Update now says the build is "Signed with a different key".** The installed build (for example a debug build) was
+signed with another key, so Android won't install over it: see
+[Debug and release builds can't update each other](#debug-and-release-builds-cant-update-each-other).
+
+**Update now says "The update file for this version is not published yet".** Try again in a few minutes.
+
+**Play Protect asks to scan the app during Update now.** That is Android's own feature, and it may send information about
+an app it does not know to Google. Choose to install anyway if you trust the release.
 
 **Check for updates says GitHub is limiting requests.** Try again in a few minutes, or on another network.
 

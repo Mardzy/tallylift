@@ -85,16 +85,13 @@ The AI coach is separate from the coach plugin that writes your program and week
 
 ## 6. Keep a copy: GitHub sync and backup
 
-*On Windows and Linux* (see [the install guide](install.md#install-on-windows)): your files are in the app's own folder, `app.tallylift`, or in the folder you chose on the first screen. The window can be resized down to 360 by 560. Your GitHub token and AI coach key are kept in Windows Credential Manager, or on Linux in the Secret Service keyring, which must be running.
+Your files are plain markdown, stored on your device. On a phone, **uninstalling the app deletes them**, so set up a
+copy early. Where they are on each system is in [the install guide](install.md#what-survives-what).
 
-Your files are plain markdown, stored in the app's private space on the phone. **Uninstalling the app deletes them**, so
-set up a copy early.
-
-- **GitHub sync** keeps your files in a GitHub repository: your **Repository**
-  (`owner/training`), a **Branch**, and a **Token** (a fine-grained token that can reach that repository, with Contents: Read and
-  write; see [Sync setup](sync-setup.md)). It stays on the device. **Use a private repository**: your profile, bodyweight and measurements are synced too, and GitHub keeps every earlier version. Start it with **Sync with GitHub** on the first screen, or later with **More > GitHub sync**, which opens the same connect step (the app then shows the repository's data; your current files stay on the device and are not copied to GitHub). Tap **Connect**. The **More > GitHub sync** screen then says **Everything is synced.** when it is up to date,
-  and **Sync now** forces it. If the same lines changed on two devices you get **Keep mine** or **Keep GitHub's**: pick a
-  copy. The click-by-click setup is in [the sync setup guide](sync-setup.md); how it works is in [the GitHub sync guide](github-sync.md).
+- **GitHub sync** keeps your files in a private GitHub repository. Start it with **Sync with GitHub** on the first screen,
+  or later with **More > GitHub sync**, and follow [the sync setup guide](sync-setup.md). The same screen says
+  **Everything is synced.** when it is up to date, and **Sync now** forces it. If the same lines changed on two devices
+  you get **Keep mine** or **Keep GitHub's**: pick a copy.
 - **Export my data** (**More > Settings > Data**) saves everything in your data folder as one zip, named
   `tallylift-YYYY-MM-DD.zip` with today's date, a backup you can open on any computer. A save screen asks where to put it
   (on Android the system's "create document" screen, on desktop a save dialog); closing it saves nothing. A toast says
