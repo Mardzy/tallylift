@@ -1,4 +1,4 @@
-import { Body1, Caption1, Subtitle2, Title2, Title3, tokens } from '@fluentui/react-components';
+import { Body1, Caption1, Subtitle2, Title2, tokens } from '@fluentui/react-components';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import {
   bottomBarHeight,
@@ -68,9 +68,9 @@ const pair = (size: string, line: string) => `${size} / ${line}`;
 
 const TYPE_ROWS: TokenRow[] = [
   {
-    role: <Title3>{text.screenTitle}</Title3>,
-    value: pair(tokens.fontSizeBase600, tokens.lineHeightBase600),
-    name: 'Title3: fontSizeBase600 / lineHeightBase600',
+    role: <Title2>{text.screenTitle}</Title2>,
+    value: pair(tokens.fontSizeHero700, tokens.lineHeightHero700),
+    name: 'Title2: fontSizeHero700 / lineHeightHero700, Barlow Condensed',
   },
   {
     role: <Subtitle2>{text.section}</Subtitle2>,

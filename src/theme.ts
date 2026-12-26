@@ -1,8 +1,8 @@
 // The look of the page as a Fluent UI theme.
 //
 // Fluent UI components read every colour and font from the theme, so this file is
-// the one place to restyle the page: GitHub-style neutrals, one red accent and the
-// fonts (spec: docs/design/flows/README.md, Token plan). Every session uses the same theme.
+// the one place to restyle the page: green-tinted neutrals, one mint/teal accent, a tinted
+// title band and the fonts (spec: docs/design/flows/README.md, Token plan). Every session uses the same theme.
 import { createDarkTheme, createLightTheme } from '@fluentui/react-components';
 import type { BrandVariants, Theme } from '@fluentui/react-components';
 
@@ -39,55 +39,61 @@ function brandRamp(hex: string): BrandVariants {
   return Object.fromEntries(steps.map((step, i) => [step, mix((i - 7) / 9)])) as unknown as BrandVariants;
 }
 
-/** The token values that make the GitHub-style look, for light and dark (spec, Token plan). */
+/** The token values of the look, for light and dark (spec, Token plan). `colorBrandBackground2` is the title band. */
 const LIGHT = {
   colorNeutralBackground1: '#ffffff',
-  colorNeutralBackground2: '#f6f8fa',
-  colorNeutralBackground3: '#f6f8fa',
-  colorNeutralBackground1Hover: '#f0f3f6',
-  colorNeutralBackground1Pressed: '#f0f3f6',
-  colorNeutralForeground1: '#1f2328',
-  colorNeutralForeground2: '#59636e',
-  colorNeutralForeground3: '#656d76',
-  colorNeutralStroke1: '#c8d1da',
-  colorNeutralStroke2: '#e1e6eb',
-  colorBrandBackground: '#c21f26',
+  colorNeutralBackground2: '#f4f9f7',
+  colorNeutralBackground3: '#f4f9f7',
+  colorNeutralBackground1Hover: '#eef6f3',
+  colorNeutralBackground1Pressed: '#eef6f3',
+  colorNeutralForeground1: '#10231e',
+  colorNeutralForeground2: '#4a5e58',
+  colorNeutralForeground3: '#566a64',
+  colorNeutralStroke1: '#c3d3cd',
+  colorNeutralStroke2: '#dfe9e5',
+  colorBrandBackground: '#0b6e58',
   colorNeutralForegroundOnBrand: '#ffffff',
-  colorBrandForeground1: '#b41c22',
-  colorBrandForegroundLink: '#b41c22',
+  colorBrandForeground1: '#0b6e58',
+  colorBrandForegroundLink: '#0b6e58',
   colorStatusSuccessForeground1: '#1a7f37',
   colorStatusWarningForeground1: '#9a6700',
   colorStatusWarningBackground1: '#fff8c5',
   colorStatusDangerForeground1: '#a40e26',
   colorStatusDangerBackground1: '#ffebe9',
-  colorNeutralBackgroundInverted: '#1f2328',
+  colorNeutralBackgroundInverted: '#10231e',
   colorNeutralForegroundInverted: '#ffffff',
   colorStrokeFocus2: '#0969da',
+  colorBrandBackground2: '#d6efe5',
 } satisfies Partial<Theme>;
 
 const DARK = {
-  colorNeutralBackground1: '#0d1117',
-  colorNeutralBackground2: '#010409',
-  colorNeutralBackground3: '#010409',
-  colorNeutralBackground1Hover: '#161b22',
-  colorNeutralBackground1Pressed: '#161b22',
-  colorNeutralForeground1: '#f0f6fc',
-  colorNeutralForeground2: '#9198a1',
-  colorNeutralForeground3: '#7d8590',
-  colorNeutralStroke1: '#3d444d',
-  colorNeutralStroke2: '#262c36',
-  colorBrandBackground: '#c9302c',
-  colorNeutralForegroundOnBrand: '#ffffff',
-  colorBrandForeground1: '#ff8182',
-  colorBrandForegroundLink: '#ff8182',
+  colorNeutralBackground1: '#0b0f17',
+  colorNeutralBackground2: '#070a10',
+  colorNeutralBackground3: '#070a10',
+  colorNeutralBackground1Hover: '#131926',
+  colorNeutralBackground1Pressed: '#131926',
+  colorNeutralForeground1: '#eef1f7',
+  colorNeutralForeground2: '#929bad',
+  colorNeutralForeground3: '#858ea0',
+  colorNeutralStroke1: '#3a4459',
+  colorNeutralStroke2: '#252d3d',
+  colorBrandBackground: '#43d3a4',
+  colorNeutralForegroundOnBrand: '#06130e',
+  colorBrandForeground1: '#43d3a4',
+  colorBrandForegroundLink: '#43d3a4',
   colorStatusSuccessForeground1: '#3fb950',
   colorStatusWarningForeground1: '#d29922',
   colorStatusWarningBackground1: '#2b2111',
   colorStatusDangerForeground1: '#ffa198',
   colorStatusDangerBackground1: '#2d1214',
-  colorNeutralBackgroundInverted: '#f0f6fc',
-  colorNeutralForegroundInverted: '#0d1117',
+  colorNeutralBackgroundInverted: '#eef1f7',
+  colorNeutralForegroundInverted: '#0b0f17',
   colorStrokeFocus2: '#4493f8',
+  colorBrandBackground2: '#1b2742',
+  colorBrandBackgroundHover: '#5bdcb2',
+  colorBrandBackgroundPressed: '#36b78e',
+  // The count badge's fill: it takes the same dark text as the mint buttons, so it is a light red.
+  colorPaletteRedBackground3: '#ff8182',
 } satisfies Partial<Theme>;
 
 /** The dark page background, also painted on `<html>` (`useSettingsStore`, `public/theme-init.js`) so no strip differs from the screens. */
@@ -103,7 +109,7 @@ export function appTheme(dark: boolean): Theme {
   };
 }
 
-/** The theme for one session: the one app theme for every session (the coloured header band is gone). */
+/** The theme for one session: the one app theme for every session (a session never repaints the title band). */
 export function sessionTheme(_title: string | undefined, dark: boolean): Theme {
   return appTheme(dark);
 }

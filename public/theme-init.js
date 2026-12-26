@@ -9,7 +9,7 @@ try {
   r.dataset.hand = s.leftHanded ? 'left' : 'right';
   r.style.colorScheme = d ? 'dark' : 'light';
   // Keep in step with DARK_PAGE_BACKGROUND in src/theme.ts (a test checks it).
-  if (d) r.style.background = '#0d1117';
+  if (d) r.style.background = '#0b0f17';
 } catch {
   // Unreadable settings: keep the defaults.
 }
