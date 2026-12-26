@@ -61,7 +61,7 @@ const type = (text: string) => {
 };
 
 describe('the AI coach when it can not answer', () => {
-  it('without a key shows the pitch, Set up and Not now, and no composer', () => {
+  it('without a key shows the pitch, Set up and Hide the AI button, and no composer', () => {
     useCoachStore.setState({ apiKey: null });
     const { dialog } = openChat([]);
     expect(within(dialog).getByRole('heading', { name: noKeyStrings.heading })).toBeTruthy();
@@ -72,10 +72,10 @@ describe('the AI coach when it can not answer', () => {
     expect(chatStore.getState().isOpen).toBe(false);
   });
 
-  it('Not now closes the chat', () => {
+  it('Hide the AI button closes the chat', () => {
     useCoachStore.setState({ apiKey: null });
     const { dialog } = openChat([]);
-    fireEvent.click(within(dialog).getByRole('button', { name: noKeyStrings.notNow }));
+    fireEvent.click(within(dialog).getByRole('button', { name: noKeyStrings.hide }));
     expect(chatStore.getState().isOpen).toBe(false);
   });
 

@@ -93,7 +93,7 @@ export async function saveKey(key: string): Promise<void> {
   useCoachStore.setState({ apiKey: value || null, keyStatus: 'ready' });
 }
 
-/** Forget the key. The model and the About flag stay. Rejects with a SecretStoreError when the store fails. */
+/** Forget the key, which also hides the AI coach's button. The model and the About flag stay. Rejects with a SecretStoreError when the store fails. */
 export async function removeKey(): Promise<void> {
   changes++;
   intent = null;
@@ -104,5 +104,5 @@ export async function removeKey(): Promise<void> {
     throw error;
   }
   dropLegacyKey();
-  useCoachStore.setState({ apiKey: null, keyStatus: 'ready' });
+  useCoachStore.setState({ apiKey: null, keyStatus: 'ready', buttonDismissed: true });
 }

@@ -1,7 +1,7 @@
 import { FluentProvider, webLightTheme } from '@fluentui/react-components';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { OPEN_COACH_EVENT } from '../../shared/coach';
+import { OPEN_COACH_EVENT, useCoachStore } from '../../shared/coach';
 import { stubNoAnimation } from '../../ui/noAnimation';
 import { layersAre } from '../../ui/useBackToClose/layers';
 import { TrainProvider } from './TrainContext';
@@ -40,6 +40,20 @@ describe('TrainMenu', () => {
     window.removeEventListener(OPEN_COACH_EVENT, listener);
     expect(listener).toHaveBeenCalledOnce();
     expect((listener.mock.calls[0]![0] as CustomEvent).detail.opener).toBe(trigger);
+  });
+
+  it('has no AI coach row once its button is hidden', () => {
+    useCoachStore.setState({ apiKey: null, buttonDismissed: true });
+    render(
+      <FluentProvider theme={webLightTheme}>
+        <TrainProvider value={state}>
+          <TrainMenu />
+        </TrainProvider>
+      </FluentProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    expect(screen.queryByRole('menuitem', { name: 'AI coach' })).toBeNull();
+    useCoachStore.setState({ buttonDismissed: false });
   });
 
   it("closes on Android's Back instead of leaving the app", async () => {

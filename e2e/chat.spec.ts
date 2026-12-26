@@ -619,10 +619,12 @@ test.describe('AI coach button', { tag: '@chat' }, () => {
     await expect(coachButton(page)).toHaveCount(0);
   });
 
-  test('with no key it still shows and opens the AI coach', async ({ page }) => {
+  test('with no key it shows until opened once', async ({ page }) => {
     await tab(page, 'Results').click(); // Train has its steppers under the button at first scroll, so it yields there
     await coachButton(page).click();
     await expect(page.getByRole('dialog', { name: 'AI coach' })).toBeVisible();
+    await page.getByRole('button', { name: 'Close' }).click();
+    await expect(page.locator('.tl-FloatingButton')).toHaveCount(0);
   });
 
   for (const hand of ['right', 'left'] as const) {
@@ -701,7 +703,7 @@ test.describe('AI coach states', { tag: '@chat' }, () => {
     await page.clock.setFixedTime(new Date(`${DAY}T18:00:00`));
   });
 
-  test('with no key: the pitch, no composer, and Set up opens the AI coach screen; Not now closes', async ({
+  test('with no key: the pitch, no composer, and Set up opens the AI coach screen; Hide the AI button closes and keeps it hidden', async ({
     page,
   }) => {
     await mockChat(page, [], { key: false });
@@ -709,10 +711,14 @@ test.describe('AI coach states', { tag: '@chat' }, () => {
     const sheet = page.getByRole('dialog', { name: 'AI coach' });
     await expect(sheet.getByRole('heading', { name: 'Set up the AI coach' })).toBeVisible();
     await expect(sheet.getByRole('textbox')).toHaveCount(0);
-    await sheet.getByRole('button', { name: 'Not now' }).click();
+    await sheet.getByRole('button', { name: 'Hide the AI button' }).click();
     await expect(sheet).toBeHidden();
-    await openChat(page);
-    await page.getByRole('button', { name: 'Set up the AI coach' }).click();
+    await expect(page.locator('.tl-FloatingButton')).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
+    await expect(page.locator('.tl-FloatingButton')).toHaveCount(0);
+    await page.goto('/#/more/coach');
+    await page.getByRole('link', { name: 'Set up the AI coach' }).click();
     await expect(page).toHaveURL(/#\/more\/coach\/(about|key)$/);
     await expect(sheet).toBeHidden();
   });

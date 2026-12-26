@@ -5,6 +5,7 @@ import { act, cleanup, renderHook } from '@testing-library/react';
 import type * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { stubMatchMedia } from '../../ui/ListDetail/stubMatchMedia';
+import { useCoachStore } from '../../shared/coach';
 import { setSettings } from '../../shared/settings';
 import { BROWSER_DIR } from '../dataFolder';
 import { createQueryClient } from '../queryClient';
@@ -45,6 +46,22 @@ describe('useShellState', () => {
       window.dispatchEvent(new HashChangeEvent('hashchange'));
     });
     expect(scrollTo).toHaveBeenCalledWith(0, 0);
+  });
+
+  it("drops the AI coach's button once it is hidden with no key, and brings it back with one", () => {
+    const { result } = shellAt('#/today');
+    expect(result.current.coachButton).toBe(true);
+    act(() => {
+      useCoachStore.setState({ buttonDismissed: true });
+    });
+    expect(result.current.coachButton).toBe(false);
+    act(() => {
+      useCoachStore.setState({ apiKey: 'sk-ant-1' });
+    });
+    expect(result.current.coachButton).toBe(true);
+    act(() => {
+      useCoachStore.setState({ apiKey: null, buttonDismissed: false });
+    });
   });
 
   it('leaves the scroll alone on Back or Forward to an entry already visited', () => {

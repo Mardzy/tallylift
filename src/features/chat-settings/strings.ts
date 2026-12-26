@@ -37,7 +37,8 @@ export const strings = {
   aboutRowHint: 'What it does, what it costs, what it sends',
   separate: 'The AI coach is separate from the coach plugin that writes your program and weekly reviews.',
   removeTitle: 'Remove your API key?',
-  removeText: 'The AI coach stops working until you add a key again. Your training data is not touched.',
+  removeText:
+    'The AI coach stops working, and its button is hidden, until you add a key again. Your training data is not touched.',
   removeCancel: 'Cancel',
   removeConfirm: 'Remove key',
   removedToast: 'Key removed from this device',
