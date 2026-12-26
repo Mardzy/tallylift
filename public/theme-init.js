@@ -1,5 +1,5 @@
 // Runs before first paint so the saved theme, hand and background apply with no flash.
-// A file, not an inline script, so the CSP can keep script-src 'self' (see src-tauri/README.md).
+// A file, not an inline script, so the CSP can keep script-src 'self' (see docs/native/csp.md).
 try {
   const v = JSON.parse(localStorage.getItem('tallylift.settings') || '{}') || {};
   const s = v.state || v;

@@ -65,7 +65,7 @@ Then close and reopen the app and check the set is still there. The [e2e tests](
 this. The full pass to run after any native change (install, log a set, close and reopen, read the file) is
 [`docs/native/android-device-checklist.md`](../docs/native/android-device-checklist.md).
 
-## CI and release
+## More docs
 
 The Rust checks are in [docs/ci.md](../docs/ci.md); signing and releases are in
 [docs/releasing.md](../docs/releasing.md#local-signed-android-build). Content security policy:
@@ -78,7 +78,7 @@ The Rust checks are in [docs/ci.md](../docs/ci.md); signing and releases are in
   `plugins.fs.requireLiteralLeadingDot: false` in `tauri.conf.json` and the explicit app-dir entries in
   `capabilities/default.json`. A folder picked with the dialog is added to the scope at runtime, so the same dotfile
   setting applies on desktop.
-- **Android fs scope.** Picked folders are granted at runtime and persisted-scope restores them. The static scope covers
+- **Android fs scope (background).** Picked folders are granted at runtime and persisted-scope restores them. The static scope covers
   only the app's own folders: `$APPDATA`, `$APPLOCALDATA`, `$APPCONFIG` and the Android app data dirs
   (`/data/user/0/app.tallylift`, `/data/data/app.tallylift`). Android has no user-visible data folder (the picker
   returns `content://` URIs): see [`docs/native/android-folder-access.md`](../docs/native/android-folder-access.md).
