@@ -17,6 +17,11 @@ const useRootBaseClassName = makeResetStyles({
 });
 
 const useStyles = makeStyles({
+  accent: {
+    backgroundColor: tokens.colorBrandBackground2,
+    color: tokens.colorBrandForeground1,
+    borderRadius: tokens.borderRadiusCircular,
+  },
   red: { backgroundColor: iconTileColours.red, color: iconTileGlyphs.red },
   blue: { backgroundColor: iconTileColours.blue, color: iconTileGlyphs.blue },
   green: { backgroundColor: iconTileColours.green, color: iconTileGlyphs.green },
@@ -28,7 +33,7 @@ const useStyles = makeStyles({
   teal: { backgroundColor: iconTileColours.teal, color: iconTileGlyphs.teal },
 });
 
-export function useIconTileStyles(props: { color: IconTileColour; className?: string | undefined }) {
+export function useIconTileStyles(props: { color: IconTileColour | 'accent'; className?: string | undefined }) {
   const base = useRootBaseClassName();
   const classes = useStyles();
   return mergeClasses(iconTileClassNames.root, base, classes[props.color], props.className);

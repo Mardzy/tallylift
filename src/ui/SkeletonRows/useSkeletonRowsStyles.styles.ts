@@ -8,7 +8,7 @@ const useStyles = makeStyles({
     display: 'flex',
     flexDirection: 'column',
     overflow: 'hidden',
-    backgroundColor: tokens.colorNeutralBackground1,
+    backgroundColor: tokens.colorNeutralCardBackground,
     borderRadius: tokens.borderRadius2XLarge,
     borderTopWidth: tokens.strokeWidthThin,
     borderRightWidth: tokens.strokeWidthThin,

@@ -1,4 +1,4 @@
-import { Body1, Caption1, Subtitle2, Title2, tokens } from '@fluentui/react-components';
+import { Body1, Caption1, Subtitle1, Title2, tokens } from '@fluentui/react-components';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import {
   bottomBarHeight,
@@ -42,7 +42,7 @@ const colour = (role: string, token: string): TokenRow => ({ role, value: token 
 
 const COLOUR_ROWS: TokenRow[] = [
   colour('Page background', tokens.colorNeutralBackground2),
-  colour('Surface (cards, list groups, bars)', tokens.colorNeutralBackground1),
+  colour('Card and list group surface', tokens.colorNeutralCardBackground),
   colour('Surface hover', tokens.colorNeutralBackground1Hover),
   colour('Surface pressed', tokens.colorNeutralBackground1Pressed),
   colour('Text', tokens.colorNeutralForeground1),
@@ -73,9 +73,9 @@ const TYPE_ROWS: TokenRow[] = [
     name: 'Title2: fontSizeHero700 / lineHeightHero700, Barlow Condensed',
   },
   {
-    role: <Subtitle2>{text.section}</Subtitle2>,
-    value: pair(tokens.fontSizeBase400, tokens.lineHeightBase400),
-    name: 'Subtitle2: fontSizeBase400 / lineHeightBase400',
+    role: <Subtitle1>{text.section}</Subtitle1>,
+    value: pair(tokens.fontSizeBase500, tokens.lineHeightBase500),
+    name: 'Subtitle1: fontSizeBase500 / lineHeightBase500, Barlow Condensed',
   },
   {
     role: <Body1>{text.body}</Body1>,
