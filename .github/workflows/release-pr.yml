@@ -17,8 +17,12 @@ on:
         options: [beta, stable]
         default: beta
       version:
-        description: 'Optional: force this version, for example 0.1.0-beta.1 for the first release.'
+        description: 'Optional: force this version. It must be higher than the current one.'
         required: false
+      first_release:
+        description: 'Only for the very first release: allow a forced version below the current one (0.1.0 -> 0.1.0-beta.1).'
+        type: boolean
+        default: false
 permissions:
   contents: write
   pull-requests: write
@@ -34,6 +38,7 @@ jobs:
       GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
       CHANNEL: ${{ inputs.channel || vars.RELEASE_CHANNEL || 'beta' }}
       FORCED: ${{ inputs.version }}
+      FIRST: ${{ inputs.first_release }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -45,15 +50,21 @@ jobs:
       - name: Write the release
         id: release
         run: |
-          set -o pipefail
+          # Anything but "stable" means beta: a typo in the variable must never publish a stable release.
+          case "${CHANNEL,,}" in stable) CHANNEL=stable ;; *) CHANNEL=beta ;; esac
+          echo "CHANNEL=$CHANNEL" >> "$GITHUB_ENV"
           args=("$CHANNEL")
           [ -z "$FORCED" ] || args+=(--version "$FORCED")
-          if ! version="$(node scripts/changes.ts release "${args[@]}" 2>&1)"; then
+          [ "$FIRST" != true ] || args+=(--allow-lower)
+          code=0
+          version="$(node scripts/changes.ts release "${args[@]}")" || code=$?
+          if [ "$code" = 3 ]; then
             # Nothing to release (the release PR itself just merged and used the files up, or only `none` changes): not a failure.
-            echo "::notice title=No release PR::$version"
+            echo "::notice title=No release PR::No change file needs a release."
             echo "skip=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          [ "$code" = 0 ] || exit "$code"
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Open or update the PR
         if: steps.release.outputs.skip != 'true'
@@ -66,12 +77,12 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B release/next
-          git add -A
+          git add change CHANGELOG.md package.json src-tauri
           git commit -m "chore(release): $VERSION"
           git push --force origin release/next
           body="Releases **$VERSION** ($CHANNEL channel). Merging this PR makes release-tag.yml tag \`v$VERSION\`, which builds and publishes the release.
 
-          The notes the release will carry are the new section of \`CHANGELOG.md\`. Edit a line there before merging if it reads badly; a change file that is wrong is fixed on its own PR.
+          The notes the release will carry are the new section of \`CHANGELOG.md\`. This branch is rebuilt from main on every change file, so do not edit it by hand: fix a wrong line by editing its change file on main.
 
           Made by the release pr workflow (docs/releasing.md)."
           if [ "$HAS_TOKEN" != true ]; then

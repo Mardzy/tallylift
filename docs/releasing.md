@@ -70,16 +70,15 @@ Releases are made from change files, the way Fluent UI does it with beachball ([
 **2. The release PR maintains itself.** When a change file lands on `main`, `.github/workflows/release-pr.yml` resets the branch `release/next`
 from `main`, runs `node scripts/changes.ts release <channel>` and opens or updates the PR `chore(release): <version>`. The script:
 
-- takes the highest `type` (`major` > `minor` > `patch`; `none` is ignored) to pick the next version, then runs `pnpm version:set` logic, so the four
+- takes the highest `type` (`major` > `minor` > `patch`; `none` is ignored) to pick the next version, then writes the version the way `pnpm version:set` does, so the four
   version files and the `versionCode` rules stay as described above;
 - from a stable `0.4.0`, `minor` gives `0.5.0` (stable channel) or `0.5.0-beta.1` (beta channel). From `0.5.0-beta.N` the target is already chosen:
-  the beta channel gives `-beta.N+1` and the stable channel drops the suffix (`0.5.0`). Force a version with the workflow's *version* input
-  (the first release: `0.1.0-beta.1`);
+  the beta channel gives `-beta.N+1` and the stable channel drops the suffix (`0.5.0`). A version has to rise: to jump higher (a `major` change during the betas of `0.5.0`) force one with the workflow's *version* input; a lower one is refused, except with *first release* ticked (the very first release, `0.1.0` to `0.1.0-beta.1`);
 - writes a section to `CHANGELOG.md` (New for `feat`, Fixes for `fix`, Faster for `perf`, Other changes for the rest), newest first. A testing
   build **keeps** the change files and replaces the earlier betas' sections with a cumulative one; a stable release uses the files up (deletes them),
   so its section lists every change since the last stable release.
 
-The channel is the repository variable `RELEASE_CHANNEL` (`stable`; any other value or none means `beta`). Run *release pr* by hand to pick it for one run.
+The channel is the repository variable `RELEASE_CHANNEL`: `stable` means stable; anything else or nothing means `beta`, so a typo can never publish a stable release. Run *release pr* by hand to pick it for one run.
 
 **3. Merging that PR releases.** `.github/workflows/release-tag.yml` sees `src-tauri/tauri.conf.json` change on `main` and creates the tag
 `v<version>` on the merge commit. The tag starts `release.yml`, whose GitHub Release notes are that version's `CHANGELOG.md` section (a tag with
@@ -91,7 +90,7 @@ personal access token made by Paul, repository `Mardzy/tallylift`, permissions C
 stored in Settings > Secrets and variables > Actions. Without it, *release pr* still makes the PR but no checks start on it (close and reopen it),
 and *release tag* only prints the `git tag` command to run by hand. Rotate it like any token; it can create tags, so keep its lifetime short.
 
-**Seen by users.** The GitHub Release notes, and the app's *What's new* on More > About ([#818](https://github.com/Mardzy/tallylift/issues/818)), both come from `CHANGELOG.md`.
+**Seen by users.** The GitHub Release notes come from `CHANGELOG.md`. The app's *What's new* on More > About will read the same file ([#818](https://github.com/Mardzy/tallylift/issues/818), next PR).
 
 ## Bumping by hand
 

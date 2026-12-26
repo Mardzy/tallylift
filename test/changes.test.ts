@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   addSection,
   highestBump,
+  NothingToRelease,
   nextVersion,
   notesFor,
   parseChange,
@@ -65,9 +66,21 @@ describe('versions', () => {
   });
 
   it('never gives a version Android cannot order', () => {
-    expect(() => nextVersion('0.4.0-beta.98', 'patch', 'beta')).not.toThrow();
-    expect(() => planRelease('0.4.0-beta.98', [change('patch', 'fix: a')], '', 'beta', '2026-01-01')).toThrow(
-      /not a release version/,
+    expect(() => nextVersion('0.4.0-beta.98', 'patch', 'beta')).toThrow(/beta\.98/);
+    expect(nextVersion('0.4.0-beta.98', 'patch', 'stable')).toBe('0.4.0');
+  });
+
+  it('refuses a forced version that does not rise, except for the first release', () => {
+    const files = [change('patch', 'fix: a')];
+    expect(() => planRelease('0.2.0', files, '', 'beta', '2026-01-01', '0.0.5-beta.1')).toThrow(/not higher/);
+    expect(() => planRelease('0.2.0', files, '', 'beta', '2026-01-01', '0.2.0')).toThrow(/not higher/);
+    expect(planRelease('0.2.0', files, '', 'beta', '2026-01-01', '0.3.0').version).toBe('0.3.0');
+    expect(planRelease('0.1.0', files, '', 'beta', '2026-01-01', '0.1.0-beta.1', true).version).toBe('0.1.0-beta.1');
+  });
+
+  it('says nothing to release with its own error, also for none-only changes', () => {
+    expect(() => planRelease('0.2.0', [change('none', 'chore: tests')], '', 'stable', '2026-01-01')).toThrow(
+      NothingToRelease,
     );
   });
 });
@@ -108,10 +121,19 @@ describe('changelog', () => {
     expect(notesFor(log, '0.5.0-beta.2')).toBeUndefined();
   });
 
+  it('after betas that kept the files, the stable release holds every change and uses them up', () => {
+    const files = [change('minor', 'feat: One.'), change('patch', 'fix: Two.')];
+    const beta = planRelease('0.4.0', files, '', 'beta', '2026-01-01');
+    const stable = planRelease(beta.version, files, beta.changelog, 'stable', '2026-01-02');
+    expect(stable).toMatchObject({ version: '0.5.0', consume: true });
+    expect(sections(stable.changelog).map(x => x.version)).toEqual(['0.5.0']);
+    expect(notesFor(stable.changelog, '0.5.0')).toContain('One.');
+  });
+
   it('keeps the change files for a testing build and uses them up for a stable release', () => {
     expect(planRelease('0.4.0', changes, '', 'beta', date).consume).toBe(false);
     expect(planRelease('0.4.0', changes, '', 'stable', date)).toMatchObject({ version: '0.5.0', consume: true });
-    expect(() => planRelease('0.4.0', [], '', 'stable', date)).toThrow(/No change files/);
+    expect(() => planRelease('0.4.0', [], '', 'stable', date)).toThrow(NothingToRelease);
   });
 });
 

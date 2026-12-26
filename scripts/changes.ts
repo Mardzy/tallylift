@@ -1,13 +1,15 @@
 // Change files and the changelog (docs/releasing.md, "Change files and the changelog").
 //   node scripts/changes.ts add --type patch --message "fix: ..."   write change/tallylift-<uuid>.json (pnpm change)
 //   node scripts/changes.ts check                       validate every file in change/
-//   node scripts/changes.ts next [stable|beta]          print the version the pending change files lead to
-//   node scripts/changes.ts release [stable|beta] [--version x.y.z] [--date YYYY-MM-DD]
+//   node scripts/changes.ts next <stable|beta>          print the version the pending change files lead to
+//   node scripts/changes.ts release <stable|beta> [--version x.y.z [--allow-lower]] [--date YYYY-MM-DD]
+//                                                       exits 3 when there is nothing to release
 //                                                       write the version files and CHANGELOG.md, delete the used files
 //   node scripts/changes.ts notes <version>             print that version's changelog section (GitHub Release notes)
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { releaseVersion } from './release-version.ts';
 import { SEMVER, setVersion } from './version-files.ts';
 
 export type Bump = 'patch' | 'minor' | 'major';
@@ -124,7 +126,14 @@ export function baseOf(version: string): string {
  */
 export function nextVersion(current: string, bump: Bump, channel: Channel): string {
   const p = parts(current);
-  if (p.beta !== undefined) return channel === 'beta' ? `${baseOf(current)}-beta.${p.beta + 1}` : baseOf(current);
+  if (p.beta !== undefined) {
+    const next = channel === 'beta' ? `${baseOf(current)}-beta.${p.beta + 1}` : baseOf(current);
+    if (!SEMVER.test(next))
+      throw new Error(
+        `"${next}" is not a release version: a testing build can only go up to -beta.98. Release the stable version`,
+      );
+    return next;
+  }
   const base =
     bump === 'major'
       ? `${p.major + 1}.0.0`
@@ -137,7 +146,7 @@ export function nextVersion(current: string, bump: Bump, channel: Channel): stri
 const HEADER = `# Changelog
 
 What changed in each TallyLift release, in plain language. The newest release is first. Written from the files in
-[change/](change/README.md) when a release is made; shown in the app under More > About > What's new.
+[change/](change/README.md) when a release is made; to be shown in the app under More > About > What's new.
 `;
 
 /** One release's section: "## 0.5.0 - 2026-12-26" and its bullets, grouped by the comment's prefix. `none` changes are left out. */
@@ -181,6 +190,10 @@ export function addSection(changelog: string, version: string, date: string, cha
   return `${HEADER}\n${body.join('\n')}`;
 }
 
+/** Not a failure: the release PR just used the files up, or only `none` changes landed. The CLI exits with NOTHING_TO_RELEASE so a workflow can tell. */
+export class NothingToRelease extends Error {}
+export const NOTHING_TO_RELEASE = 3;
+
 export interface ReleasePlan {
   version: string;
   changelog: string;
@@ -195,30 +208,49 @@ export function planRelease(
   channel: Channel,
   date: string,
   forced?: string,
+  allowLower = false,
 ): ReleasePlan {
   const bump = highestBump(changes);
-  if (!bump) throw new Error('No change files in change/ with a type above none, nothing to release');
+  if (!bump) throw new NothingToRelease('No change files in change/ with a type above none, nothing to release');
   const version = forced ?? nextVersion(current, bump, channel);
   if (!SEMVER.test(version)) throw new Error(`"${version}" is not a release version`);
+  // A version that is not higher would give Android a lower versionCode: an installed app refuses it. Only the very first release may go lower (0.1.0 -> 0.1.0-beta.1).
+  if (!allowLower && releaseVersion(version).versionCode <= releaseVersion(current).versionCode)
+    throw new Error(
+      `${version} is not higher than the current version ${current}. A release must go up (docs/releasing.md)`,
+    );
   return { version, changelog: addSection(changelog, version, date, changes), consume: !version.includes('-') };
 }
 
 function run(args: string[]): void {
   const [command = '', ...rest] = args;
   const flag = (name: string) => (rest.includes(`--${name}`) ? rest[rest.indexOf(`--${name}`) + 1] : undefined);
-  const channel: Channel = rest.includes('beta') ? 'beta' : 'stable';
+  const channelArg = rest.find(a => !a.startsWith('--') && rest[rest.indexOf(a) - 1]?.startsWith('--') !== true);
+  if ((command === 'next' || command === 'release') && channelArg !== 'stable' && channelArg !== 'beta')
+    throw new Error(`Say which channel: "stable" or "beta", got "${channelArg ?? ''}"`);
+  const channel = channelArg as Channel;
   const current = (JSON.parse(readFileSync(root('package.json'), 'utf8')) as { version: string }).version;
   const changelogPath = root('CHANGELOG.md');
   const changelog = existsSync(changelogPath) ? readFileSync(changelogPath, 'utf8') : '';
   const changes = readChanges();
   if (command === 'add') {
-    const type = flag('type') as ChangeType;
-    console.log(writeChange(type, flag('message') ?? '').file);
+    const [type, message] = [flag('type'), flag('message')];
+    if (!type || !message)
+      throw new Error('Usage: pnpm change --type <patch|minor|major|none> --message "fix: <sentence>"');
+    console.log(writeChange(type as ChangeType, message).file);
   } else if (command === 'check') {
     console.log(`${changes.length} change file(s) are valid`);
   } else if (command === 'next' || command === 'release') {
     const date = flag('date') ?? new Date().toISOString().slice(0, 10);
-    const plan = planRelease(current, changes, changelog, channel, date, flag('version'));
+    const plan = planRelease(
+      current,
+      changes,
+      changelog,
+      channel,
+      date,
+      flag('version'),
+      rest.includes('--allow-lower'),
+    );
     if (command === 'next') return void console.log(plan.version);
     setVersion(plan.version);
     writeFileSync(changelogPath, plan.changelog);
@@ -240,6 +272,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     run(process.argv.slice(2));
   } catch (error) {
     console.error(error instanceof Error ? error.message : error);
-    process.exitCode = 1;
+    process.exitCode = error instanceof NothingToRelease ? NOTHING_TO_RELEASE : 1;
   }
 }
