@@ -9,7 +9,7 @@ const useRootBaseClassName = makeResetStyles({
   rowGap: tokens.spacingVerticalM,
   padding: tokens.spacingHorizontalL,
   listStyleType: 'none',
-  backgroundColor: tokens.colorNeutralBackground1,
+  backgroundColor: tokens.colorNeutralCardBackground,
   borderRadius: tokens.borderRadius2XLarge,
   border: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
 });

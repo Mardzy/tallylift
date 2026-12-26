@@ -1,4 +1,4 @@
-import { Body1, Caption1, Subtitle2, Title2, tokens } from '@fluentui/react-components';
+import { Body1, Caption1, Subtitle1, Title2, tokens } from '@fluentui/react-components';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import {
   bottomBarHeight,
@@ -17,32 +17,16 @@ import {
   sidebarWidth,
   tapTarget,
 } from '../tokens';
+import { text } from './tokensText';
 import { TokenTable, type TokenRow } from './TokenTable';
 import { tokenName } from './TokenTable/tokenName';
-
-// Plain story text, in one place: lint keeps literals out of JSX.
-const text = {
-  screenTitle: 'Screen title',
-  section: 'Section header',
-  body: 'Row title, body',
-  caption: 'Row secondary text, hints',
-  number: 'Weight and reps in the entry, timer',
-  headings: { role: 'Role', token: 'Token', value: 'Value' },
-  labels: {
-    colour: 'Colour',
-    type: 'Type',
-    size: 'Size and space',
-    constants: 'Constants',
-    tile: 'Icon tile',
-    glyph: 'Icon glyph',
-  },
-};
 
 const colour = (role: string, token: string): TokenRow => ({ role, value: token });
 
 const COLOUR_ROWS: TokenRow[] = [
   colour('Page background', tokens.colorNeutralBackground2),
-  colour('Surface (cards, list groups, bars)', tokens.colorNeutralBackground1),
+  colour('Surface (bars, content sheet)', tokens.colorNeutralBackground1),
+  colour('Card and list group surface', tokens.colorNeutralCardBackground),
   colour('Surface hover', tokens.colorNeutralBackground1Hover),
   colour('Surface pressed', tokens.colorNeutralBackground1Pressed),
   colour('Text', tokens.colorNeutralForeground1),
@@ -73,9 +57,9 @@ const TYPE_ROWS: TokenRow[] = [
     name: 'Title2: fontSizeHero700 / lineHeightHero700, Barlow Condensed',
   },
   {
-    role: <Subtitle2>{text.section}</Subtitle2>,
-    value: pair(tokens.fontSizeBase400, tokens.lineHeightBase400),
-    name: 'Subtitle2: fontSizeBase400 / lineHeightBase400',
+    role: <Subtitle1>{text.section}</Subtitle1>,
+    value: pair(tokens.fontSizeBase500, tokens.lineHeightBase500),
+    name: 'Subtitle1: fontSizeBase500 / lineHeightBase500, Barlow Condensed',
   },
   {
     role: <Body1>{text.body}</Body1>,

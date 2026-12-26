@@ -14,7 +14,7 @@ export const useCalendarStyles = makeStyles({
   monthBar: { display: 'flex', alignItems: 'center', justifyContent: 'space-between' },
   card: {
     paddingBlock: tokens.spacingVerticalS,
-    backgroundColor: tokens.colorNeutralBackground1,
+    backgroundColor: tokens.colorNeutralCardBackground,
     border: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
     borderRadius: tokens.borderRadius2XLarge,
   },

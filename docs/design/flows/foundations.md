@@ -31,6 +31,9 @@ mode, so the glyph flips with the theme: `colorNeutralForegroundInverted` (white
 glyphs on six of the dark tiles fall under 3:1, and a dark glyph passes on all ten; tokens only, no pinned hex. A unit
 test checks every tile and glyph pair is at least 3:1 in both themes.
 
+The More menu rows do not use these colours: each has a soft accent circle (`colorBrandBackground2`, glyph
+`colorBrandForeground1`), so the menu reads as one list. Colour is kept for what it names, such as a session.
+
 The tiles and their glyph colours are on **Docs > Tokens > Icon tiles**. Which tile each row and session uses:
 
 | Tile | App rows | Sessions (today's `SESSION_COLOUR`) |
@@ -51,7 +54,7 @@ The tiles and their glyph colours are on **Docs > Tokens > Icon tiles**. Which t
 Barlow for text, Barlow Condensed for numbers (weights, reps, timer), both bundled as today. Sizes come from Fluent's
 typography components, never a `fontSize`.
 
-Sizes come from Fluent's typography components: `Title2` in Barlow Condensed for a screen title, `Subtitle2` (in `colorNeutralForeground2`) for a section header, `Body1` and `Body1Strong` for rows, `Caption1` for secondary text, and `Title2` in Barlow Condensed for weight, reps and the timer. The sizes are on **Docs > Tokens > Type**.
+Sizes come from Fluent's typography components: `Title2` in Barlow Condensed for a screen title, `Subtitle1` in Barlow Condensed bold for a section header, `Body1` and `Body1Strong` for rows, `Caption1` for secondary text, and `Title2` in Barlow Condensed for weight, reps and the timer. The sizes are on **Docs > Tokens > Type**.
 
 Reason: Fluent's ramp already has every step the screens need, and the 13 and 15 px sizes in legacy code round to it.
 
