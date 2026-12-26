@@ -24,7 +24,7 @@ describe('useFocusOnRoute', () => {
 
   it('moves focus to the h1 after a navigation', () => {
     const { rerender } = setup('<h1>Today</h1>');
-    document.body.innerHTML = '<a href="#/x">x</a><h1>History</h1>';
+    document.body.innerHTML = '<nav><a href="#/x">x</a></nav><h1>History</h1>';
     document.querySelector('a')!.focus();
     rerender({ route: 'history' });
     expect(document.activeElement?.textContent).toBe('History');
@@ -50,10 +50,36 @@ describe('useFocusOnRoute', () => {
     expect(document.activeElement).toBe(document.body);
   });
 
+  it('leaves focus in a dialog, the chat or a button outside the screen', () => {
+    const { rerender } = setup('<h1>Today</h1>');
+    document.body.innerHTML =
+      '<h1>History</h1><div role="dialog"><button>ok</button></div><aside><button>send</button></aside>';
+    document.querySelector<HTMLElement>('aside button')!.focus();
+    rerender({ route: 'history' });
+    expect(document.activeElement?.textContent).toBe('send');
+    document.querySelector<HTMLElement>('[role=dialog] button')!.focus();
+    rerender({ route: 'more' });
+    expect(document.activeElement?.textContent).toBe('ok');
+  });
+
+  it('stops waiting once the person moves focus themselves', async () => {
+    const { rerender } = setup('<h1>Today</h1>');
+    document.body.innerHTML = '<nav><a href="#/x">x</a></nav>';
+    document.querySelector('a')!.focus();
+    rerender({ route: 'history' });
+    document.body.innerHTML = '<nav><a href="#/x">x</a><button>b</button></nav>';
+    document.querySelector('button')!.focus();
+    await act(async () => {
+      document.body.insertAdjacentHTML('beforeend', '<h1>History</h1>');
+      await Promise.resolve();
+    });
+    expect(document.activeElement?.textContent).toBe('b');
+  });
+
   it('does not take focus from a field being typed in', () => {
     const { rerender } = setup('<h1>Today</h1>');
     document.body.innerHTML = '<h1>History</h1><input />';
-    document.querySelector('input')!.focus();
+    document.querySelector<HTMLElement>('input')!.focus();
     rerender({ route: 'history' });
     expect(document.activeElement?.tagName).toBe('INPUT');
   });
