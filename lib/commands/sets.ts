@@ -15,6 +15,7 @@ import type { WritableStore } from '../store/fs-store.ts';
 import type { LogSet, Logs, ParsedLog } from '../types.ts';
 import { showLoad, storeLoad, type Units } from '../units.ts';
 import { defineCommand, fail, ok, type CommandContext, type CommandFailure } from './define.ts';
+import { pullPlanForward } from './early-plan.ts';
 
 const logPath = (athlete: string, date: string) => `athletes/${athlete}/log/${date}.md`;
 const key = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase();
@@ -238,8 +239,12 @@ export const startSession = defineCommand({
     // Train's Start: the session the split has due, planned with the last weights, never one picked here.
     const plan = program ? planNext(logs, md, day, hour) : null;
     if (!plan) return whyNotDue(logs, ctx.athlete, day, hour);
+    const session = parseLog(plan.text).session;
+    // Only today: a day named by date is filled, never by taking another day's plan.
+    const movedFrom = day === ctx.today ? await pullPlanForward(store, ctx.athlete, session, day) : null;
+    if (movedFrom) return ok({ date: day, session, movedFrom });
     await store.createDay(ctx.athlete, plan.date, plan.text);
-    return ok({ date: day, session: parseLog(plan.text).session });
+    return ok({ date: day, session });
   },
 });
 
@@ -256,6 +261,8 @@ export const swapSession = defineCommand({
     if (!name.ok)
       return name.code === 'not_found' ? fail('not_found', { candidates: program.sessions.map(s => s.name) }) : name;
     const session = program.sessions.find(s => s.name === name.name)!;
+    const movedFrom = day === ctx.today ? await pullPlanForward(store, ctx.athlete, session.name, day) : null;
+    if (movedFrom) return ok({ date: day, session: session.name, was: logs[day]?.session ?? null, movedFrom });
     // Train's "Do a different session": refused once a set is logged that day. The rotation is left as it is.
     if (!(await store.replaceDay(ctx.athlete, day, planText(session, logs, day)))) {
       return fail('already_exists', { path: logPath(ctx.athlete, day) });

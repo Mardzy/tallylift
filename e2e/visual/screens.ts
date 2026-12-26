@@ -128,6 +128,7 @@ export const SHOTS: Shot[] = [
   { name: 'quick-add', tag: '@train', open: go('profile/quick-add') },
   { name: 'log-workout', tag: '@train', open: go('oneoff') },
   { name: 'add-activity', tag: '@train', open: go('activity') },
+  { name: 'calendar', tag: '@train', open: go('today/calendar'), key: true },
   {
     name: 'add-activity-problems',
     tag: '@train',

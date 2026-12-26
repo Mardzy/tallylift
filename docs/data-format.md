@@ -64,6 +64,8 @@ is the same day file the coach reads (`status: planned`, a `## Plan`), with a la
 Train never writes a day just because it was opened: with nothing on today, it shows the split's next session and
 writes the planned day only when you tap **Start**. "Do a different session" changes only `session:` and `## Plan`,
 and keeps the day's cardio, notes and other front matter.
+Doing the session of the nearest plan ahead on a day with nothing planned moves that day file to today instead
+([CONTRACT.md](../lib/store/CONTRACT.md), "Training early").
 
 **Activities** (run, ride, spin, hockey) are lines under `## Cardio` in the same day log, in the coach's own format:
 `- Spin 45min — 520 kcal, hard class` (name, minutes, then an optional note; the app writes calories first in the

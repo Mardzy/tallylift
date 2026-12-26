@@ -244,12 +244,14 @@ test.describe('First run and wizard', { tag: '@first-run' }, () => {
       await page.getByRole('button', { name: 'Start empty' }).click();
       await expect(page.getByText('Nothing planned yet')).toBeVisible();
       await expect(page.getByRole('link')).toHaveText([
+        /^$/, // the title bar's calendar, an icon
         /^Build my split$/,
         /^Log a workout$/,
         /^Train$/,
         /^Results$/,
         /^More$/,
       ]); // two next steps, not four that overlap
+      await expect(page.getByRole('link').first()).toHaveAccessibleName('Calendar');
       await page.getByRole('link', { name: 'Log a workout' }).click();
       await expect(page.locator('header')).toContainText('Log a workout');
       await page.goto('/#/history');

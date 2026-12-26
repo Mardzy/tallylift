@@ -9,6 +9,7 @@
 // to `DataFs`, so a cloud folder or GitHub store can be added later without touching the app.
 import {
   addActivityToLog,
+  planOntoActivities,
   planOverCardio,
   removeActivityFromLog,
   type Activity,
@@ -93,7 +94,7 @@ export interface WritableStore extends TrainingStore {
    * Move a planned day to another date. Refused (nothing written) when `from` has no plan, has sets, cardio or notes (they belong to that date), or `to` has a day.
    * Only `date:` changes; the rest of the file is kept as written.
    */
-  movePlan(athlete: string, from: string, to: string): Promise<PlanChange>;
+  movePlan(athlete: string, from: string, to: string, options?: MoveOptions): Promise<PlanChange>;
   /**
    * Take a plan off a day with no sets. The file is removed when nothing else is in it (no cardio or notes);
    * otherwise only `## Plan` goes and `status:` becomes `done` (cardio) or `skipped` (notes only). Refused (nothing written) when the day has no plan or has sets.
@@ -147,6 +148,11 @@ export interface WritableStore extends TrainingStore {
   updateProfile(athlete: string, change: (markdown: string | null) => string): Promise<string>;
   /** Remove an app-side exercise entry (a custom exercise disappears; a bundled one reverts to its defaults). */
   removeExercise(id: string): Promise<void>;
+}
+
+export interface MoveOptions {
+  /** A target day with only activities takes the plan and keeps them, as `planSession` does (training early, #878). */
+  overActivities?: boolean;
 }
 
 /** What `planSession` did to a day's file: its text before (null when there was none) and as written. */
@@ -369,7 +375,7 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
       });
     },
 
-    async movePlan(athlete, from, to) {
+    async movePlan(athlete, from, to, options) {
       if (!DATE.test(from) || !DATE.test(to)) throw new Error(`bad date "${DATE.test(from) ? to : from}"`);
       const a = `${logDir(athlete)}/${from}.md`;
       const b = `${logDir(athlete)}/${to}.md`;
@@ -385,8 +391,12 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
           if ('refused' in found) return found.refused;
           // Cardio and notes belong to the date they were written on, so a day that has them stays put.
           if (hasCardioOrNotes(found.text)) return 'has_other';
-          if (await fs.exists(b)) return 'exists';
-          await write(b, setPlanDate(found.text, to));
+          const moved = setPlanDate(found.text, to);
+          let next: string | null = moved;
+          if (await fs.exists(b))
+            next = options?.overActivities ? planOntoActivities(await fs.readText(b), moved) : null;
+          if (next === null) return 'exists';
+          await write(b, next);
           await fs.remove(a);
           seen.delete(a);
           return 'done';

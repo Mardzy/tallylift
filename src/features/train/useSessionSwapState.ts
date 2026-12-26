@@ -1,4 +1,6 @@
 import { nextUp, planText } from '../../../lib/active';
+import { pullPlanForward } from '../../../lib/commands/early-plan';
+import { formatDate, todayIso } from '../../../lib/dates';
 import type { WritableStore } from '../../../lib/store/fs-store';
 import { showToast } from '../../toast';
 import { strings } from './strings';
@@ -28,11 +30,13 @@ export function useSessionSwapState({ store, info, date, onClose, onDone }: Opti
   const choose = async (name: string) => {
     const session = program?.sessions.find(s => s.name === name);
     if (!session || !info) return;
-    const ok = await store.replaceDay(info.athlete, date, planText(session, info.logs, date));
-    if (!ok) return showToast(strings.swapFailed);
+    // Training early (#878): the session of the nearest plan ahead brings that plan to today.
+    const from = date === todayIso() ? await pullPlanForward(store, info.athlete, name, date) : null;
+    if (!from && !(await store.replaceDay(info.athlete, date, planText(session, info.logs, date))))
+      return showToast(strings.swapFailed);
     onClose();
     onDone();
-    showToast(strings.swapped(name));
+    showToast(from ? strings.movedEarly({ session: name, date: formatDate(from) }) : strings.swapped(name));
   };
   return { started, sessions, choose };
 }

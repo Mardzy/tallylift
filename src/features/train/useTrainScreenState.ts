@@ -15,9 +15,9 @@ import { useSessionSwapState } from './useSessionSwapState';
 import { useSplitActionsState } from './useSplitActionsState';
 import { useSplitInfoState } from './useSplitInfoState';
 import { useTrainState } from './useTrainState';
-import { datesUpTo, weekDays } from './weekDays';
+import { datesUpTo } from './datesUpTo';
 
-export type TrainSheet = 'week' | 'session' | 'save' | 'plan' | 'upcoming';
+export type TrainSheet = 'session' | 'save' | 'plan' | 'upcoming';
 export type TrainMode = 'loading' | 'error' | 'upnext' | 'nosplit' | 'workout';
 
 export interface TrainScreenOptions {
@@ -53,7 +53,6 @@ export function useTrainScreenState({ store }: TrainScreenOptions) {
   const [sheet, setSheet] = React.useState<TrainSheet | null>(null);
   const closeSheet = React.useCallback(() => setSheet(null), []);
   const onSheetChange = React.useCallback((open: boolean) => setSheet(s => (open ? s : null)), []);
-  const openWeek = React.useCallback(() => setSheet('week'), []);
   const openSession = React.useCallback(() => setSheet('session'), []);
   const openSave = React.useCallback(() => setSheet('save'), []);
   const openPlan = React.useCallback(() => setSheet('plan'), []);
@@ -68,7 +67,6 @@ export function useTrainScreenState({ store }: TrainScreenOptions) {
   const actions = useSplitActionsState({ store, split, proposal, reset });
   const today = useToday();
   const upcoming = React.useMemo(() => upcomingList(split?.logs, today), [split?.logs, today]);
-  const week = weekDays(today, datesUpTo(split?.logs ?? {}, today));
   // The newest day up to today: a plan ahead is not the day the screen is on.
   const newestDay = split ? datesUpTo(split.logs, today).sort().at(-1) : undefined;
   const splitOff = !!split?.program && split.program.status !== 'active' && split.program.sessions.length > 0;
@@ -101,7 +99,6 @@ export function useTrainScreenState({ store }: TrainScreenOptions) {
     sheet,
     closeSheet,
     onSheetChange,
-    openWeek,
     openSession,
     openSave,
     openPlan,
@@ -109,7 +106,6 @@ export function useTrainScreenState({ store }: TrainScreenOptions) {
     upcoming,
     swap,
     actions,
-    week,
   };
 }
 

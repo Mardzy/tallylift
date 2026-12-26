@@ -1,0 +1,25 @@
+import { makeStyles, tokens } from '@fluentui/react-components';
+
+/** Styles for the calendar screen: the month card, its grid and the day panel. */
+export const useCalendarStyles = makeStyles({
+  // Narrow side padding: seven days then stay 48 px wide at 360 px.
+  root: {
+    display: 'flex',
+    flexDirection: 'column',
+    rowGap: tokens.spacingVerticalM,
+    paddingBlock: tokens.spacingVerticalS,
+    paddingInline: tokens.spacingHorizontalS,
+  },
+  month: { display: 'flex', flexDirection: 'column', rowGap: tokens.spacingVerticalS },
+  monthBar: { display: 'flex', alignItems: 'center', justifyContent: 'space-between' },
+  card: {
+    paddingBlock: tokens.spacingVerticalS,
+    backgroundColor: tokens.colorNeutralBackground1,
+    border: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
+    borderRadius: tokens.borderRadius2XLarge,
+  },
+  grid: { display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', rowGap: tokens.spacingVerticalXS },
+  weekday: { textAlign: 'center', color: tokens.colorNeutralForeground3 },
+  panel: { display: 'flex', flexDirection: 'column', rowGap: tokens.spacingVerticalS },
+  muted: { color: tokens.colorNeutralForeground3 },
+});

@@ -8,8 +8,8 @@ Shared rules of the restyle spec ([README.md](README.md)): what the app's screen
 grouped list, as in GitHub's mobile app.
 
 - **Train** (`#/today`): the active workout. A `…` menu on the title bar holds the rarer actions: Different session
-  (only before any set is logged, as today), Log a workout (`#/oneoff`) and Overview. The calendar icon opens a week
-  strip; a past day opens in Results.
+  (only before any set is logged, as today), Log a workout (`#/oneoff`) and Overview. The calendar icon opens the
+  [calendar](train.md#calendar-874); a past day opens in Results.
 - **Results** (`#/history`): logged days and reviews in one list, newest first, grouped by month. **No filter.**
   Reason: reviews are one a week, so they don't crowd the list; add a filter when someone asks for one.
 - **More** (`#/more`): a grouped list. *You*: Profile, Quick add. *Training*: Splits, Exercises. *App*: Settings,
@@ -25,6 +25,7 @@ grouped list, as in GitHub's mobile app.
 | `#/more/settings/developer` | New home of Feature flags; the old path redirects | Follows Settings |
 | `#/more/sync` | New: the GitHub sync screen | Sync needs room for conflicts and set-aside copies |
 | `#/more/coach`, `#/more/coach/about`, `#/more/coach/key` | New: AI coach settings, About the AI coach, the key form (#118) | Setup mirrors GitHub sync; see [coach.md](coach.md#setup-screens) |
+| `#/today/calendar` | New: the calendar (#874) | Days ahead and past in one place |
 | Everything else | Unchanged | Deep links and e2e specs keep working |
 
 Fixed redirects use `REDIRECTS` in the routes table, so Back never lands on an old link. The one redirect that depends
@@ -79,7 +80,7 @@ on width (`#/more` to `#/profile` from 1024 px) lives in the shell and replaces 
   ends there.
 - **Overlays close on the system Back** (Android's button, the browser's Back): a sheet, a dialog or the AI coach over
   the screen closes first and the screen stays (`useBackToClose`). The unsaved-changes dialog keeps its own Back
-  handling. One exception: a link followed from inside an overlay (an answer that opens a day, a day in Pick a day)
+  handling. One exception: a link followed from inside an overlay (an answer that opens a day)
   leaves the overlay's history layer behind, so Back from the new screen takes one extra press that shows the old screen
   again before it goes up.
 - **Edit screens** (`…/edit`, `new`) keep Cancel and Save in the action row; Cancel and Back both go to the parent. Cancel steps back in history when the parent is the entry before the form (`CancelLink`), so the system Back never reopens a cancelled form.
@@ -101,7 +102,7 @@ on width (`#/more` to `#/profile` from 1024 px) lives in the shell and replaces 
 
 | Today (evidence) | Decision | Reason |
 |---|---|---|
-| Past days open inside Train with "Back to today's workout" (`Workout.tsx:319`) | The week strip opens past days at `#/history/:day`; Back goes to Results | One place for the past, and Train only ever shows today |
+| Past days open inside Train with "Back to today's workout" (`Workout.tsx:319`) | The calendar opens past days at `#/history/:day`; Back goes to Results | One place for the past, and Train only ever shows today |
 | Settings at `#/profile/settings` but opened from the menu (`Shell.tsx:31`) | `#/more/settings`, old link redirects | The route matches where you find it |
 | Leaving the sample data means "Change data folder" (`SettingsScreen.tsx`) | While on sample data, Settings shows **Reset sample data** and **Stop using sample data** (confirm, then Welcome) | Says what it does; no folder talk for a demo |
 | A planned day not done shows "planned · 0/2" with nothing to do (`HistoryScreen.tsx`) | It shows **Not done** and offers **Log it now**; no Bump button (see [train.md](train.md#bump-dont-skip-29-no-bump-button)) | Gives the row an action |

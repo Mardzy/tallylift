@@ -10,14 +10,14 @@ export function TrainTitleBar() {
   const title = useTrainScreenContext(s => s.train.title);
   const mirrored = useTrainScreenContext(s => s.mirrored);
   const compact = useTrainScreenContext(s => s.compact);
-  const openWeek = useTrainScreenContext(s => s.openWeek);
   const calendar = (
     <Button
       key="calendar"
+      as="a"
+      href="#/today/calendar"
       appearance="subtle"
       icon={<CalendarIcon />}
-      aria-label={strings.pickDay}
-      onClick={openWeek}
+      aria-label={strings.calendarOpen}
     />
   );
   return (

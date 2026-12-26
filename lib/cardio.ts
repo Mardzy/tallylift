@@ -158,6 +158,60 @@ export function planOverCardio(existing: string, plan: string): string | null {
   return statusPlanned(swapPlan(existing, plan));
 }
 
+/** A day file cut into its front matter (one entry per key, continuation lines kept), opening text and `##` sections. */
+function dayParts(markdown: string) {
+  const lines = toLines(markdown);
+  const close = lines[0] === '---' ? lines.indexOf('---', 1) : -1;
+  const front: { key: string; lines: string[] }[] = [];
+  for (const line of close === -1 ? [] : lines.slice(1, close)) {
+    const key = /^([^\s:#][^:]*):/.exec(line)?.[1];
+    if (key !== undefined || !front.length) front.push({ key: key ?? '', lines: [line] });
+    else front.at(-1)!.lines.push(line);
+  }
+  const opening: string[] = [];
+  const sections: { head: string; body: string[] }[] = [];
+  for (const line of lines.slice(close + 1)) {
+    if (/^## /.test(line)) sections.push({ head: line, body: [] });
+    else (sections.at(-1)?.body ?? opening).push(line);
+  }
+  return { front, opening, sections };
+}
+
+/** Lines without the blank ones around them. */
+const trimmed = (lines: string[]) => {
+  const from = lines.findIndex(l => l.trim());
+  return from === -1 ? [] : lines.slice(from, lines.findLastIndex(l => l.trim()) + 1);
+};
+
+/**
+ * A whole planned day moved onto a day with only activities (training early, #878). Unlike `planOverCardio`, whose
+ * plan is a new one, `plan` is a file being removed, so everything in both is kept: the plan's file, then what the
+ * activity day adds to it. On a front-matter key both have, the activity day's value stays (it is what happened on
+ * that date), except `date`, `session` and `status`, which are the plan's. Null when `existing` is not cardio only.
+ */
+export function planOntoActivities(existing: string, plan: string): string | null {
+  if (!isCardioOnlyLog(parseLog(existing))) return null;
+  const day = dayParts(existing);
+  const moved = dayParts(plan);
+  const ofPlan = ['date', 'session', 'status'];
+  const front = moved.front.map(f => (ofPlan.includes(f.key) ? f : (day.front.find(d => d.key === f.key) ?? f)));
+  front.push(...day.front.filter(d => !moved.front.some(f => f.key === d.key)));
+  const sections = moved.sections.map(x => ({ head: x.head, body: trimmed(x.body) }));
+  for (const added of day.sections) {
+    const body = trimmed(added.body);
+    const match = sections.find(x => x.head.trim().toLowerCase() === added.head.trim().toLowerCase());
+    if (match) match.body.push(...body);
+    else sections.push({ head: added.head, body });
+  }
+  const blocks = [
+    ['---', ...front.flatMap(f => f.lines), '---'],
+    trimmed([...moved.opening, ...day.opening]),
+    ...sections.map(x => [x.head, ...x.body]),
+  ];
+  const lines = blocks.filter(b => b.length).flatMap((b, n) => (n ? ['', ...b] : b));
+  return statusPlanned(fromLines(lines, plan));
+}
+
 /** An activity done before, as the form offers it again: what it was called and what it was last time. */
 export interface RememberedActivity {
   name: string;

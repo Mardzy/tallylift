@@ -36,8 +36,8 @@ it), **Log a workout** records a one-off without touching your split (and can sa
 - **Run it your way.** Sessions, their order, the **rotation** that decides what is up next, add, reorder and remove
   exercises, rename. **Pause** or **End** a split without losing a single logged day, keep several in **Saved
   splits** and bring one back with **Use this split**.
-- **Plan ahead.** Put a session of your split on a day coming up, move it, swap its session or remove it. A week view
-  shows which days are logged. Miss a planned day and the plans move along rather than piling up.
+- **Plan ahead.** Put a session of your split on a day coming up, move it, swap its session or remove it. A calendar
+  shows the month's done, planned and activity days. Miss a planned day and the plans move along rather than piling up.
 - **Activities.** Add a run, a ride or a walk with minutes, calories and a note, on today or a day ahead, next to your lifting.
 
 ### An AI coach that does the logging for you

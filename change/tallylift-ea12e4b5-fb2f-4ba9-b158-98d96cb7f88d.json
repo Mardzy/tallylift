@@ -1,0 +1,5 @@
+{
+  "type": "minor",
+  "comment": "feat: A calendar on Train shows a month of your done, planned and activity days",
+  "packageName": "tallylift"
+}
