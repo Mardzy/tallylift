@@ -220,7 +220,7 @@ async function nextSession(
 
 /**
  * Add a session to the active split, or change one (its name, description or exercises). A rename carries over to
- * the rotation: `inRotation` says whether the session was in it.
+ * the rotation: `inRotation` says whether a renamed session was in it (false when not renamed).
  */
 export const upsertSession = defineCommand({
   name: 'upsert_session',

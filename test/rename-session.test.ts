@@ -27,6 +27,12 @@ describe('setSession rename', () => {
     expect(parseProgram(out).rotation).toEqual(['Pull B', 'Push A', 'Pull B']);
   });
 
+  it('keeps text after the rotation chain', () => {
+    const out = rename(program('Pull A → Push A (every 3 days)'), 'Pull A', 'Pull B');
+    expect(parseProgram(out).rotation).toEqual(['Pull B', 'Push A']);
+    expect(out).toContain('(every 3 days)');
+  });
+
   it('leaves a rotation that does not name the session alone', () => {
     const md = program('Push A');
     expect(parseProgram(rename(md, 'Pull A', 'Pull B')).rotation).toEqual(['Push A']);
