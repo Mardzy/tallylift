@@ -1,0 +1,5 @@
+{
+  "type": "patch",
+  "comment": "fix: Double-clicking Export my data now saves one zip, not two",
+  "packageName": "tallylift"
+}
