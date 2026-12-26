@@ -26,6 +26,8 @@ const useColumnBaseClassName = makeResetStyles({
 });
 
 const useStyles = makeStyles({
+  // The title band runs to the edges of the column, past its side padding.
+  bar: { marginInline: `calc(-1 * ${tokens.spacingHorizontalM})` },
   lead: { color: tokens.colorNeutralForeground2, paddingInline: tokens.spacingHorizontalM },
   tagline: { paddingInline: tokens.spacingHorizontalM },
   mirrored: { textAlign: 'right' },
@@ -38,6 +40,7 @@ export function useFirstRunStyles(props: { mirrored?: boolean; className?: strin
   return {
     root: mergeClasses(firstRunClassNames.root, root, props.className),
     column: mergeClasses(firstRunClassNames.column, column, props.mirrored && s.mirrored),
+    bar: s.bar,
     lead: s.lead,
     tagline: s.tagline,
   };

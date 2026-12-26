@@ -13,7 +13,7 @@ export function StartScreen() {
   const classes = useFirstRunStyles({ mirrored });
   return (
     <>
-      <TitleBar title={strings.startTitle} mirrored={mirrored} />
+      <TitleBar title={strings.startTitle} mirrored={mirrored} className={classes.bar} />
       <Body1 className={classes.lead}>{strings.startLead}</Body1>
       <StartChoices />
       {error && (

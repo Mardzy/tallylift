@@ -11,8 +11,9 @@ const actions: [React.ReactNode, React.ReactNode] = [
 ];
 
 /**
- * The top of every screen: Back when there is a parent, the title (the page's one h1, `Title3`), and up to two
- * 48 px icon actions at the end. An icon-only Back or action button needs an `aria-label`. Compact (one line,
+ * The top of every screen: Back when there is a parent, the title (the page's one h1, `Title2` in
+ * Barlow Condensed), and up to two 48 px icon actions at the end. It sits on the tinted title band, with the content as
+ * a rounded sheet over it. An icon-only Back or action button needs an `aria-label`. Compact (one line,
  * `Subtitle1`) in phone landscape.
  */
 const meta = {

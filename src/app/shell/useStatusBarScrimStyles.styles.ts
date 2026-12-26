@@ -10,7 +10,8 @@ const useScrimBaseClassName = makeResetStyles({
   top: tokens.spacingVerticalNone,
   insetInline: tokens.spacingHorizontalNone,
   height: 'env(safe-area-inset-top)',
-  backgroundColor: tokens.colorNeutralBackground1,
+  // The title band's colour, so the band runs up behind the clock.
+  backgroundColor: tokens.colorBrandBackground2,
   zIndex: statusBarLayer,
   pointerEvents: 'none',
 });

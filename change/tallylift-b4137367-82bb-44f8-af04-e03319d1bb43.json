@@ -1,0 +1,5 @@
+{
+  "type": "minor",
+  "comment": "feat: A new look: screen titles sit on a tinted band, with a green accent in place of red",
+  "packageName": "tallylift"
+}

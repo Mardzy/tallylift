@@ -1,5 +1,5 @@
 import { makeResetStyles, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
-import { tapTarget } from '../tokens';
+import { numberFont, tapTarget } from '../tokens';
 
 export const titleBarClassNames = {
   root: 'tl-TitleBar',
@@ -17,10 +17,27 @@ const useRootBaseClassName = makeResetStyles({
   paddingBottom: tokens.spacingVerticalS,
   paddingInline: tokens.spacingHorizontalS,
   color: tokens.colorNeutralForeground1,
+  // The title band. It reaches the edges of its column.
+  backgroundColor: tokens.colorBrandBackground2,
 });
 
 const useStyles = makeStyles({
   mirrored: { flexDirection: 'row-reverse' },
+  // The content starts as a rounded sheet over the bottom of the band. Not in compact, where the height is precious.
+  sheet: {
+    position: 'relative',
+    paddingBottom: `calc(${tokens.spacingVerticalS} + ${tokens.borderRadius4XLarge})`,
+    '::after': {
+      content: '""',
+      position: 'absolute',
+      insetInline: tokens.spacingHorizontalNone,
+      bottom: tokens.spacingVerticalNone,
+      height: tokens.borderRadius4XLarge,
+      backgroundColor: tokens.colorNeutralBackground1,
+      borderTopLeftRadius: tokens.borderRadius4XLarge,
+      borderTopRightRadius: tokens.borderRadius4XLarge,
+    },
+  },
   back: { flexShrink: '0', minWidth: tapTarget, minHeight: tapTarget },
   title: {
     // Focused by script when the screen appears, not a control: no focus ring.
@@ -30,6 +47,7 @@ const useStyles = makeStyles({
     paddingInline: tokens.spacingHorizontalS,
   },
   titleMirrored: { textAlign: 'right' },
+  titleLarge: { fontFamily: numberFont, fontWeight: tokens.fontWeightBold },
   titleCompact: { overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' },
   actions: {
     display: 'flex',
@@ -44,13 +62,19 @@ export function useTitleBarStyles(props: { compact: boolean; mirrored: boolean; 
   const base = useRootBaseClassName();
   const classes = useStyles();
   return {
-    root: mergeClasses(titleBarClassNames.root, base, props.mirrored && classes.mirrored, props.className),
+    root: mergeClasses(
+      titleBarClassNames.root,
+      base,
+      !props.compact && classes.sheet,
+      props.mirrored && classes.mirrored,
+      props.className,
+    ),
     back: mergeClasses(titleBarClassNames.back, classes.back),
     title: mergeClasses(
       titleBarClassNames.title,
       classes.title,
       props.mirrored && classes.titleMirrored,
-      props.compact && classes.titleCompact,
+      props.compact ? classes.titleCompact : classes.titleLarge,
     ),
     actions: mergeClasses(titleBarClassNames.actions, classes.actions, props.mirrored && classes.actionsMirrored),
   };
