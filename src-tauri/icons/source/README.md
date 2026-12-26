@@ -4,7 +4,7 @@ The mark is a tally of five whose strike rises. Edit the SVGs here, then regener
 
 ```sh
 pnpm tauri icon src-tauri/icons/source/manifest.json
-python3 src-tauri/icons/source/legacy.py   # Android 7 icons, with their own padding
+python3 src-tauri/icons/source/legacy.py   # Android 7 icons, with their own padding (needs Pillow)
 rm -rf src-tauri/icons/ios                 # there is no iOS app
 ```
 
