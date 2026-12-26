@@ -2,7 +2,17 @@ import { describe, expect, it, vi } from 'vitest';
 import { NAMES } from '../../test/store-helpers.ts';
 import { createFsStore } from '../store/fs-store.ts';
 import { memoryFs } from '../store/memory-fs.ts';
-import { applyBumpMissed, makeRoomForActivity, changePlanSession, movePlan, planSession, removePlan } from './plans.ts';
+import {
+  applyBumpMissed,
+  makeRoomForActivity,
+  changePlanSession,
+  movePlan,
+  planSession,
+  planWeeksCommand,
+  planWeeksWithUndo,
+  removePlan,
+  undoPlanWeeks,
+} from './plans.ts';
 import { SAMPLE_CTX, runCommand, sampleFiles } from './test-helpers.ts';
 
 const DAY = 'athletes/sam/log/2026-12-11.md';
@@ -467,5 +477,84 @@ describe('makeRoomForActivity (#572)', () => {
     const room = await makeRoomForActivity(s, CTX, '2026-12-13');
     expect(room).toMatchObject({ ok: false, moves: [{ from: '2026-12-15' }] });
     expect(spy).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('plan_weeks', () => {
+  const path = (date: string) => `athletes/sam/log/${date}.md`;
+  // 2026-12-14 is a Monday. Sample's rotation is Push A → Pull A, and nothing is done yet that week.
+  const input = { weekdays: [1, 4], weeks: 2 as const, start: '2026-12-14', session: 'push' };
+  const DATES = ['2026-12-14', '2026-12-17', '2026-12-21', '2026-12-24'];
+
+  it('writes each day as plan_session does, and only those files', async () => {
+    const { result, changed } = await runCommand(planWeeksCommand, input);
+    expect(result).toMatchObject({ ok: true, value: { skipped: [] } });
+    expect(Object.keys(changed).sort()).toEqual(DATES.map(path));
+    const single = await runCommand(planSession, { date: DATES[0], session: 'Push A' });
+    expect(changed[path(DATES[0]!)]).toBe(single.changed[path(DATES[0]!)]);
+    expect(changed[path(DATES[1]!)]).toContain('session: Pull A');
+    expect(changed[path(DATES[2]!)]).toContain('session: Push A');
+  });
+
+  it('skips a day with a plan, leaving it as it is, and plans over a day with only activities', async () => {
+    const cardio = `---\ndate: ${DATES[1]}\nsession: Cardio\nstatus: done\n---\n\n## Cardio\n- Run 30min\n`;
+    const taken = sampleFiles()[DAY]!.replace('2026-12-11', DATES[0]!);
+    const seed = { ...sampleFiles(), [path(DATES[0]!)]: taken, [path(DATES[1]!)]: cardio };
+    const { result, changed } = await runCommand(planWeeksCommand, input, SAMPLE_CTX, seed);
+    expect(result).toMatchObject({ ok: true, value: { skipped: [DATES[0]] } });
+    expect(Object.keys(changed).sort()).toEqual(DATES.slice(1).map(path));
+    expect(changed[path(DATES[1]!)]).toContain('session: Push A');
+    expect(changed[path(DATES[1]!)]).toContain('## Cardio\n- Run 30min');
+  });
+
+  it('refuses a past start, a paused split, an unknown session and input out of range', async () => {
+    const early = await runCommand(planWeeksCommand, { ...input, start: '2026-12-11' });
+    expect(early.result).toMatchObject({ ok: false, code: 'invalid_input', detail: { reason: 'past' } });
+    const files = sampleFiles();
+    const md = files['athletes/sam/program.md']!.replace('## Meta\n', '## Meta\n- status: paused\n');
+    const paused = await runCommand(planWeeksCommand, input, SAMPLE_CTX, { ...files, 'athletes/sam/program.md': md });
+    expect(paused.result).toMatchObject({ ok: false, detail: { reason: 'program_not_active' } });
+    const unknown = await runCommand(planWeeksCommand, { ...input, session: 'Legs' });
+    expect(unknown.result).toMatchObject({ ok: false, code: 'not_found' });
+    for (const bad of [{ weekdays: [] }, { weekdays: [0] }, { weeks: 8 }]) {
+      const r = await runCommand(planWeeksCommand, { ...input, ...bad });
+      expect(r.result).toMatchObject({ ok: false, code: 'invalid_input' });
+      expect(r.changed).toEqual({});
+    }
+    for (const r of [early, paused, unknown]) expect(r.changed).toEqual({});
+  });
+
+  it('stops at a day taken meanwhile and reports what was written', async () => {
+    const { fs, store: s } = store(sampleFiles());
+    const real = s.planSession.bind(s);
+    vi.spyOn(s, 'planSession').mockImplementation(async (athlete, date, text) =>
+      date === DATES[2] ? false : real(athlete, date, text),
+    );
+    const { outcome, written } = await planWeeksWithUndo(s, SAMPLE_CTX, input);
+    expect(outcome).toMatchObject({ ok: false, code: 'already_exists', detail: { path: path(DATES[2]!) } });
+    expect(written.map(w => w.date)).toEqual(DATES.slice(0, 2));
+    expect(fs.files[path(DATES[3]!)]).toBeUndefined();
+  });
+
+  it('undo gives the folder back, keeping a day’s activities', async () => {
+    const cardio = `---\ndate: ${DATES[1]}\nsession: Cardio\nstatus: done\n---\n\n## Cardio\n- Run 30min\n`;
+    const seed = { ...sampleFiles(), [path(DATES[1]!)]: cardio };
+    const { fs, store: s } = store(seed);
+    const { written } = await planWeeksWithUndo(s, SAMPLE_CTX, input);
+    expect(await undoPlanWeeks(s, SAMPLE_CTX, written)).toEqual({ removed: [...DATES].reverse(), left: [] });
+    expect(fs.files).toEqual(seed);
+  });
+
+  it('undo leaves a day with new sets, other weights or no plan any more', async () => {
+    const { fs, store: s } = store(sampleFiles());
+    const { written } = await planWeeksWithUndo(s, SAMPLE_CTX, input);
+    fs.files[path(DATES[0]!)] = withSets(fs.files[path(DATES[0]!)]!);
+    const rewritten = fs.files[path(DATES[1]!)]!.replace(/\d+ x /, '999 x ');
+    fs.files[path(DATES[1]!)] = rewritten;
+    delete fs.files[path(DATES[2]!)];
+    const undone = await undoPlanWeeks(s, SAMPLE_CTX, written);
+    expect(undone).toEqual({ removed: [DATES[3]], left: [DATES[2], DATES[1], DATES[0]] });
+    expect(fs.files[path(DATES[0]!)]).toContain('## Plan');
+    expect(fs.files[path(DATES[1]!)]).toBe(rewritten);
   });
 });

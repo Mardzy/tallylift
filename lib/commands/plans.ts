@@ -1,12 +1,13 @@
 // Dated plans (#574, part of #31): put a session on a date, move it, take it off.
 //
 // A planned date is the day file the coach plugin already reads (`status: planned` and a `## Plan`), so these
-// commands write nothing new (lib/store/CONTRACT.md, "Upcoming plans"). All three refuse a day that has sets.
+// commands write nothing new (lib/store/CONTRACT.md, "Upcoming plans"). All of them leave a day that has sets alone.
 import { z } from 'zod';
-import { planText } from '../active.ts';
-import { bumpForActivity, bumpMissed, type PlanMove } from '../plans.ts';
-import { parseProgram } from '../program.ts';
+import { planText, rotationList } from '../active.ts';
+import { bumpForActivity, bumpMissed, hasExercises, planWeeks, type DatedSession, type PlanMove } from '../plans.ts';
+import { parseProgram, type Program, type ProgramSession } from '../program.ts';
 import type { PlanChange, WritableStore } from '../store/fs-store.ts';
+import type { Logs } from '../types.ts';
 import { defineCommand, fail, ok, type CommandContext, type CommandFailure, type CommandOutcome } from './define.ts';
 import { resolveName } from './sets.ts';
 
@@ -24,21 +25,40 @@ const refused = (change: Exclude<PlanChange, 'done'>, athlete: string, where: st
 const past = (field: string): CommandFailure =>
   fail('invalid_input', { issues: [{ path: [field], code: 'too_small' }], reason: 'past' });
 
+/** The session a typed name means among `sessions`; `not_found` lists their names, each once. */
+function pickSession(
+  typed: string,
+  sessions: ProgramSession[],
+): { ok: true; session: ProgramSession } | CommandFailure {
+  const known = new Map(sessions.map(s => [s.name.trim().replace(/\s+/g, ' ').toLowerCase(), s.name]));
+  const name = resolveName(typed, known);
+  if (!name.ok)
+    return name.code === 'not_found' ? fail('not_found', { candidates: [...new Set(known.values())] }) : name;
+  return { ok: true, session: sessions.find(s => s.name === name.name)! };
+}
+
+/** The split to plan from, refused when there is none or it is paused or ended. */
+async function activeProgram(
+  store: WritableStore,
+  athlete: string,
+): Promise<{ ok: true; program: Program } | CommandFailure> {
+  const md = await store.readProgramMd(athlete);
+  const program = md ? parseProgram(md) : null;
+  if (!program?.sessions.length) return fail('not_found');
+  if (program.status !== 'active') return fail('not_found', { reason: 'program_not_active' });
+  return { ok: true, program };
+}
+
 export const planSession = defineCommand({
   name: 'plan_session',
   input: z.strictObject({ date: dayField, session: z.string().min(1) }),
   run: async (store, ctx, input) => {
     if (input.date < ctx.today) return past('date');
-    const md = await store.readProgramMd(ctx.athlete);
-    const program = md ? parseProgram(md) : null;
-    if (!program?.sessions.length) return fail('not_found');
-    if (program.status !== 'active') return fail('not_found', { reason: 'program_not_active' });
-    // Only sessions with exercises: a plan with no exercise lines would be an empty `## Plan` nobody can see or remove.
-    const usable = program.sessions.filter(s => s.sections.some(x => x.slots.length));
-    const known = new Map(usable.map(s => [s.name.trim().replace(/\s+/g, ' ').toLowerCase(), s.name]));
-    const name = resolveName(input.session, known);
-    if (!name.ok) return name.code === 'not_found' ? fail('not_found', { candidates: usable.map(s => s.name) }) : name;
-    const session = usable.find(s => s.name === name.name)!;
+    const active = await activeProgram(store, ctx.athlete);
+    if (!active.ok) return active;
+    const picked = pickSession(input.session, active.program.sessions.filter(hasExercises));
+    if (!picked.ok) return picked;
+    const { session } = picked;
     const text = planText(session, await store.readLogs(ctx.athlete), input.date);
     if (!(await store.planSession(ctx.athlete, input.date, text)))
       return fail('already_exists', { path: logPath(ctx.athlete, input.date), reason: 'taken' });
@@ -75,16 +95,11 @@ export async function changePlanWithUndo(
 ): Promise<{ outcome: CommandOutcome<{ date: string; session: string }>; previous: string | null }> {
   const none = (outcome: CommandOutcome<{ date: string; session: string }>) => ({ outcome, previous: null });
   if (input.date < ctx.today) return none(past('date'));
-  const md = await store.readProgramMd(ctx.athlete);
-  const program = md ? parseProgram(md) : null;
-  if (!program?.sessions.length) return none(fail('not_found'));
-  if (program.status !== 'active') return none(fail('not_found', { reason: 'program_not_active' }));
-  const usable = program.sessions.filter(s => s.sections.some(x => x.slots.length));
-  const known = new Map(usable.map(s => [s.name.trim().replace(/\s+/g, ' ').toLowerCase(), s.name]));
-  const name = resolveName(input.session, known);
-  if (!name.ok)
-    return none(name.code === 'not_found' ? fail('not_found', { candidates: usable.map(s => s.name) }) : name);
-  const session = usable.find(s => s.name === name.name)!;
+  const active = await activeProgram(store, ctx.athlete);
+  if (!active.ok) return none(active);
+  const picked = pickSession(input.session, active.program.sessions.filter(hasExercises));
+  if (!picked.ok) return none(picked);
+  const { session } = picked;
   const text = planText(session, await store.readLogs(ctx.athlete), input.date);
   const { change, previous } = await store.changePlan(ctx.athlete, input.date, text, input.expected);
   if (change === 'stale') return none(fail('stale', { path: logPath(ctx.athlete, input.date) }));
@@ -144,4 +159,83 @@ export async function makeRoomForActivity(
   return { ok: true, moves: done };
 }
 
-export const PLAN_COMMANDS = [planSession, movePlan, changePlanSession, removePlan];
+const weeksInput = z.strictObject({
+  /** ISO weekdays: 1 Monday to 7 Sunday. */
+  weekdays: z.array(z.int().min(1).max(7)).min(1),
+  weeks: z.union([z.literal(2), z.literal(4)]),
+  start: dayField,
+  /** The first session, one of the rotation's. */
+  session: z.string().min(1),
+});
+
+/** A day `plan_weeks` wrote, with what it held right after: Undo removes only a plan that still reads like that. */
+export interface WrittenPlan extends DatedSession {
+  snapshot: string;
+}
+
+type WeeksOutcome = CommandOutcome<{ plans: DatedSession[]; skipped: string[] }>;
+
+const snapshotOf = (log: Logs[string] | undefined) => JSON.stringify([log?.session, log?.plan]);
+
+/**
+ * Plan 2 or 4 weeks (`planWeeks`), one day at a time, each with the text and the refusals `plan_session` has. A day
+ * that got a file since the days were laid out stops the run with `already_exists`: what was written is a valid set
+ * of plans. `written` lists it, on success and on refusal, for `undoPlanWeeks`.
+ */
+export async function planWeeksWithUndo(
+  store: WritableStore,
+  ctx: CommandContext,
+  input: z.output<typeof weeksInput>,
+): Promise<{ outcome: WeeksOutcome; written: WrittenPlan[] }> {
+  const none = (outcome: WeeksOutcome) => ({ outcome, written: [] });
+  if (input.start < ctx.today) return none(past('start'));
+  const active = await activeProgram(store, ctx.athlete);
+  if (!active.ok) return none(active);
+  const rotation = rotationList(active.program).filter(hasExercises);
+  const picked = pickSession(input.session, rotation);
+  if (!picked.ok) return none(picked);
+  const logs = await store.readLogs(ctx.athlete);
+  // `picked` is from the rotation, so there is always a layout.
+  const layout = planWeeks(active.program, logs, { ...input, first: picked.session.name })!;
+  const done: DatedSession[] = [];
+  let failure: CommandFailure | null = null;
+  for (const plan of layout.plans) {
+    const session = rotation.find(s => s.name === plan.session)!;
+    if (!(await store.planSession(ctx.athlete, plan.date, planText(session, logs, plan.date)))) {
+      failure = fail('already_exists', { path: logPath(ctx.athlete, plan.date), reason: 'taken' });
+      break;
+    }
+    done.push(plan);
+  }
+  const after = done.length ? await store.readLogs(ctx.athlete) : {};
+  const written = done.map(p => ({ ...p, snapshot: snapshotOf(after[p.date]) }));
+  return { outcome: failure ?? ok({ plans: done, skipped: layout.skipped }), written };
+}
+
+export const planWeeksCommand = defineCommand({
+  name: 'plan_weeks',
+  input: weeksInput,
+  run: async (store, ctx, input) => (await planWeeksWithUndo(store, ctx, input)).outcome,
+});
+
+/**
+ * Take back what `planWeeksWithUndo` wrote, last day first, each as `remove_plan` does. A day changed since (another
+ * session or other weights, a logged set, the plan already gone) is left as it is. Returns the dates of both.
+ */
+export async function undoPlanWeeks(
+  store: WritableStore,
+  ctx: CommandContext,
+  written: WrittenPlan[],
+): Promise<{ removed: string[]; left: string[] }> {
+  const logs = await store.readLogs(ctx.athlete);
+  const removed: string[] = [];
+  const left: string[] = [];
+  for (const { date, snapshot } of [...written].reverse()) {
+    const unchanged = snapshotOf(logs[date]) === snapshot;
+    const result = unchanged ? await removePlan.run(store, ctx, { date }) : null;
+    (result?.ok ? removed : left).push(date);
+  }
+  return { removed, left };
+}
+
+export const PLAN_COMMANDS = [planSession, movePlan, changePlanSession, removePlan, planWeeksCommand];

@@ -78,6 +78,15 @@ today out, so a plan ahead never replaces the day in progress or hides Next up. 
 newest-day check ignore days after today too. A day after today that already has sets is real data (a wrong date, a
 coach log): it stays a planned day and shows as the day in progress. The format does not change.
 
+**Several weeks at once (#876).** `planWeeks(program, logs, …)` (`lib/plans.ts`, pure) lays the rotation over chosen
+weekdays in the 2 or 4 weeks from a start date, beginning with a chosen session; `plan_weeks` (`lib/commands/plans.ts`)
+writes each day as `plan_session` does, so there is no new format. A day takes a plan when it has no file or only
+activities; any other day is skipped, never overwritten, and its session goes to the next free day. Sessions with no
+exercises are passed over, and a paused or ended split is refused. A day taken between the layout and its write stops
+the run (`already_exists`); the plans written stay. `undoPlanWeeks` removes them as `remove_plan` does, leaving any day
+whose session or plan changed since or that has a set. A day with only activities keeps them after Undo, as with
+`remove_plan`.
+
 **Missed plans move along ("bump, don't skip", #577).** A dated plan is *missed* when its date is before today, it is
 `status: planned` with a `## Plan`, and it has no set, no `## Cardio` and no `## Notes` (those belong to their date, so
 such a day is left alone). When Train opens, `bumpMissed(logs, today)` (`lib/plans.ts`, pure) lists the moves and
