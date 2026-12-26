@@ -16,6 +16,8 @@ export interface CoachState {
   model: ModelId;
   /** About the AI coach was opened through Get started once, so the key form no longer sends the person there first. */
   aboutSeen: boolean;
+  /** With no key, the AI coach's button is gone: the person has seen the setup offer, or removed their key. */
+  buttonDismissed: boolean;
   /** Where to go after a key is checked (the screen the person started from). Memory only; null means AI coach settings. */
   returnTo: string | null;
   /** The key flow started in the chat: open it again on return. Memory only. */
@@ -30,6 +32,7 @@ export function toCoachState(saved: unknown): Omit<CoachState, 'returnTo' | 'reo
     apiKey: key || null,
     model: MODELS.find(m => m === s.model) ?? DEFAULT_MODEL,
     aboutSeen: s.aboutSeen === true,
+    buttonDismissed: s.buttonDismissed === true,
   };
 }
 
@@ -75,7 +78,7 @@ export const useCoachStore = create<CoachState>()(
       name: COACH_KEY,
       version: 1,
       storage: createJSONStorage(() => coachStorage),
-      partialize: ({ model, aboutSeen }) => ({ model, aboutSeen }),
+      partialize: ({ model, aboutSeen, buttonDismissed }) => ({ model, aboutSeen, buttonDismissed }),
       // The key is not read from here: an older build's copy is moved to the secret store by loadCoachKey.
       merge: (saved, current) => ({ ...current, ...toCoachState(saved), apiKey: current.apiKey }),
     },
@@ -88,6 +91,19 @@ export function setModel(model: ModelId): void {
 
 export function markAboutSeen(): void {
   useCoachStore.setState({ aboutSeen: true });
+}
+
+/** Hide the AI coach's button until a key is added. */
+export function dismissCoachButton(): void {
+  useCoachStore.setState({ buttonDismissed: true });
+}
+
+/**
+ * Whether the ways into the AI coach outside More show (the floating button and Train's menu row): always with a key,
+ * and without one until the person has been offered setup once.
+ */
+export function useCoachButtonVisible(): boolean {
+  return useCoachStore(s => s.apiKey !== null || !s.buttonDismissed);
 }
 
 /** Set by the chat's "Set up the AI coach" with the hash it started from, so a checked key returns there. */

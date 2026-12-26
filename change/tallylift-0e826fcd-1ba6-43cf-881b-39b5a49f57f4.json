@@ -1,0 +1,5 @@
+{
+  "type": "none",
+  "comment": "docs: Trimmed the install and sync guides so each fact is in one place, and corrected what they said about releases and desktop updates",
+  "packageName": "tallylift"
+}

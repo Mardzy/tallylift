@@ -1,0 +1,5 @@
+{
+  "type": "minor",
+  "comment": "feat: The AI button now stays hidden unless you add an API key; open it once to set up the AI coach or hide it",
+  "packageName": "tallylift"
+}
