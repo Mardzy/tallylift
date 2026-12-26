@@ -84,7 +84,7 @@ jobs:
         shell: bash
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          git diff --name-status --no-renames HEAD^1 HEAD | node scripts/changes.ts require
+          git -c core.quotepath=false diff --name-status --no-renames HEAD^1 HEAD | node scripts/changes.ts require
       # Size and style metrics for src/ on the run's summary page. Information only.
       - name: code metrics
         if: ${{ !cancelled() }}

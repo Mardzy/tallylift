@@ -55,7 +55,7 @@ have a leading zero. `pnpm version:set` rejects what the script cannot place.
 (Normally the release PR does this: see "Change files and the changelog".)
 
 1. `pnpm version:set <x.y.z>` (or `<x.y.z-beta.N>`) with a version higher than the last release.
-2. `git diff` shows four files, one line each.
+2. `git diff` shows four files, one line each. Add a change file (`pnpm run change --type none --message "chore: ..."`).
 3. Commit, and open the PR. `package.json` is protected, so Paul merges it.
 
 ## Change files and the changelog
@@ -73,7 +73,7 @@ from `main`, runs `node scripts/changes.ts release <channel>` and opens or updat
 - takes the highest `type` (`major` > `minor` > `patch`; `none` is ignored) to pick the next version, then writes the version the way `pnpm version:set` does, so the four
   version files and the `versionCode` rules stay as described above;
 - from a stable `0.4.0`, `minor` gives `0.5.0` (stable channel) or `0.5.0-beta.1` (beta channel). From `0.5.0-beta.N` the target is already chosen:
-  the beta channel gives `-beta.N+1` and the stable channel drops the suffix (`0.5.0`). A version has to rise: to jump higher (a `major` change during the betas of `0.5.0`) force one with the workflow's *version* input; a lower one is refused, except with *first release* ticked (the very first release, `0.1.0` to `0.1.0-beta.1`);
+  the beta channel gives `-beta.N+1` (only when users would see something new in the notes) and the stable channel drops the suffix (`0.5.0`). A version has to rise: to jump higher (a `major` change during the betas of `0.5.0`) force one with the workflow's *version* input; a lower one is refused, except with *first release* ticked (the very first release, `0.1.0` to `0.1.0-beta.1`);
 - writes a section to `CHANGELOG.md` (New for `feat`, Fixes for `fix`, Faster for `perf`, Other changes for the rest), newest first. A testing
   build **keeps** the change files and replaces the earlier betas' sections with a cumulative one; a stable release uses the files up (deletes them),
   so its section lists every change since the last stable release.
@@ -94,7 +94,7 @@ and *release tag* only prints the `git tag` command to run by hand. Rotate it li
 
 ## Bumping by hand
 
-The old way still works for a one-off: `pnpm version:set <x.y.z>`, a PR, and the tag as under "Cutting a release". Prefer the release PR.
+The old way still works for a one-off: `pnpm version:set <x.y.z>`, a PR with a `none` change file, and the tag as under "Cutting a release". Prefer the release PR.
 
 ## Local signed Android build
 

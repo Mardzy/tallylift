@@ -99,19 +99,20 @@ export function writeChange(type: ChangeType, comment: string, dir = root('chang
 }
 
 const CHANGE_FILE = /^change\/[^/]+\.json$/;
-/** Tests and screenshots: a PR that changes nothing else needs no change file. A README under e2e/ is docs, so it does. */
-const NO_CHANGE_FILE_NEEDED = [/^test\//, /^e2e\/(?!.*\.md$)/, /^(?:src|lib)\/.*\.test\.tsx?$/, /^docs\/screenshots\//];
+/** Tests and screenshots: a PR that changes nothing else needs no change file. A README under test/ or e2e/ is docs, so it does. */
+const NO_CHANGE_FILE_NEEDED = [/^(?:test|e2e)\/(?!.*\.md$)/, /^(?:src|lib)\/.*\.test\.tsx?$/, /^docs\/screenshots\//];
 
 /**
  * The files of a `git diff --name-status --no-renames` that call for a change file (code, CI, docs) when the diff adds
- * none. Empty when the diff is fine: it adds one, or touches only tests, screenshots and existing change files.
+ * none. Empty when the diff is fine: it adds one, deletes one (reverting a change takes its file with it), or touches
+ * only tests, screenshots and existing change files.
  */
 export function filesWithoutChangeFile(diff: string): string[] {
   const entries = diff
     .split('\n')
     .filter(line => line.includes('\t'))
     .map(line => ({ status: line.slice(0, line.indexOf('\t')), file: line.slice(line.indexOf('\t') + 1).trim() }));
-  if (entries.some(e => e.status === 'A' && CHANGE_FILE.test(e.file))) return [];
+  if (entries.some(e => (e.status === 'A' || e.status === 'D') && CHANGE_FILE.test(e.file))) return [];
   return entries.map(e => e.file).filter(f => !CHANGE_FILE.test(f) && !NO_CHANGE_FILE_NEEDED.some(r => r.test(f)));
 }
 
@@ -238,6 +239,11 @@ export function planRelease(
     throw new Error(
       `${version} is not higher than the current version ${current}. A release must go up (docs/releasing.md)`,
     );
+  // A testing build keeps the change files, so a later `none` file alone would otherwise cut a beta with the same notes.
+  const section = renderSection(version, date, changes);
+  const notes = section.slice(section.indexOf('\n')).trim();
+  if (!forced && channel === 'beta' && notesFor(changelog, current) === notes)
+    throw new NothingToRelease(`Nothing new for users since ${current}`);
   return { version, changelog: addSection(changelog, version, date, changes), consume: !version.includes('-') };
 }
 

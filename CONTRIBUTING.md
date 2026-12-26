@@ -143,7 +143,7 @@ The types are the [Conventional Commits](https://www.conventionalcommits.org) se
 | `chore` | other upkeep |
 | `revert` | undoing an earlier change |
 
-`release/next` belongs to the release workflow.
+Automation names its own branches: `release/next`, `revert/<sha>`, `screenshots/<branch>` and `dependabot/...`.
 
 ## Data
 

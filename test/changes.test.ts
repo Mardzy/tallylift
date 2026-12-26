@@ -138,6 +138,22 @@ describe('changelog', () => {
   });
 });
 
+describe('a beta with only none changes since the last one', () => {
+  const files = [change('minor', 'feat: One.')];
+  const first = planRelease('0.4.0', files, '', 'beta', '2026-01-01');
+  const later = [...files, change('none', 'ci: Two.')];
+
+  it('is not released, but the stable release still is', () => {
+    expect(() => planRelease(first.version, later, first.changelog, 'beta', '2026-01-02')).toThrow(NothingToRelease);
+    expect(planRelease(first.version, later, first.changelog, 'stable', '2026-01-02').version).toBe('0.5.0');
+  });
+
+  it('is released when something users see was added', () => {
+    const more = [...later, change('patch', 'fix: Three.')];
+    expect(planRelease(first.version, more, first.changelog, 'beta', '2026-01-02').version).toBe('0.5.0-beta.2');
+  });
+});
+
 describe('filesWithoutChangeFile', () => {
   const diff = (...lines: string[]) => lines.map(l => l.replace(' ', '\t')).join('\n');
 
@@ -145,6 +161,10 @@ describe('filesWithoutChangeFile', () => {
     'asks for one when %s changes',
     file => expect(filesWithoutChangeFile(diff(`M ${file}`))).toEqual([file]),
   );
+
+  it('lets a revert through, which deletes the change file it undoes', () => {
+    expect(filesWithoutChangeFile(diff('M lib/store.ts', 'D change/a.json'))).toEqual([]);
+  });
 
   it('is satisfied by an added change file, not by an edited one', () => {
     expect(filesWithoutChangeFile(diff('M lib/store.ts', 'A change/a.json'))).toEqual([]);
@@ -154,6 +174,7 @@ describe('filesWithoutChangeFile', () => {
   it('needs none for tests, screenshots or change files alone', () => {
     const lines = diff(
       'M test/changes.test.ts',
+      'M test/fixtures/a.json',
       'A src/app/App.test.tsx',
       'M e2e/train.spec.ts',
       'M e2e/visual/shots.spec.ts-snapshots/train.png',
