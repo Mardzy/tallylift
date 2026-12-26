@@ -11,6 +11,8 @@ export const MODES = {
 
 /** Frozen clock on the sample data's planned day, so "today" never moves. */
 export const NOW = new Date('2026-12-11T09:00:00');
+/** A planned day a few days after NOW. Fixed text, not `Date.now()` (real time, outside the page's fixed clock): the sheet says "in N days", so a moving day moved the screenshot every day. */
+const UPCOMING_DAY = '2026-12-30';
 
 /**
  * `full`: capture the whole scrolled page, not just the first screen. `part`: capture only this element.
@@ -180,7 +182,7 @@ export const SHOTS: Shot[] = [
       await page.getByRole('button', { name: 'More actions' }).click();
       await page.getByRole('menuitem', { name: 'Plan a session' }).click();
       const plan = page.getByRole('dialog', { name: 'Plan a session' });
-      await plan.getByLabel('Day').fill(new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10));
+      await plan.getByLabel('Day').fill(UPCOMING_DAY);
       await plan.getByRole('button', { name: 'Plan it' }).click();
       await expect(plan).toBeHidden();
       await page.getByRole('button', { name: 'More actions' }).click();
@@ -196,7 +198,7 @@ export const SHOTS: Shot[] = [
       await page.getByRole('button', { name: 'More actions' }).click();
       await page.getByRole('menuitem', { name: 'Plan a session' }).click();
       const plan = page.getByRole('dialog', { name: 'Plan a session' });
-      await plan.getByLabel('Day').fill(new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10));
+      await plan.getByLabel('Day').fill(UPCOMING_DAY);
       await plan.getByRole('button', { name: 'Plan it' }).click();
       await expect(plan).toBeHidden();
       await page.getByRole('button', { name: 'More actions' }).click();
@@ -213,7 +215,7 @@ export const SHOTS: Shot[] = [
       await page.getByRole('button', { name: 'More actions' }).click();
       await page.getByRole('menuitem', { name: 'Plan a session' }).click();
       const plan = page.getByRole('dialog', { name: 'Plan a session' });
-      await plan.getByLabel('Day').fill(new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10));
+      await plan.getByLabel('Day').fill(UPCOMING_DAY);
       await plan.getByRole('button', { name: 'Plan it' }).click();
       await expect(plan).toBeHidden();
       await page.getByRole('button', { name: 'More actions' }).click();
