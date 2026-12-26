@@ -1,0 +1,5 @@
+{
+  "type": "none",
+  "comment": "ci: Releases are built from change files and a changelog",
+  "packageName": "tallylift"
+}

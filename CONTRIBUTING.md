@@ -111,6 +111,10 @@ they merge; if one is broken, revert first.
   merges himself. The PR body names its author thread (`Author thread: <link>`). Never skip, disable or loosen a test to get green.
   The Android `cargo-check` (`tauri.yml`) is outside the gate: on a PR that touches `src-tauri/`, `package.json` or
   `pnpm-lock.yaml`, check it is green too.
+- **Name branches and change files by type.** `fix/<issue>-<description>`, `feat/<issue>-<description>`, `docs/<description>`, `ci/<description>`
+  (the [Conventional Commits](https://www.conventionalcommits.org) types, as in Fluent UI). A PR users will notice adds a change file with
+  `pnpm change`, whose comment reads `fix: <sentence for the person using the app>` ([change/README.md](change/README.md)). Agent branches keep the
+  platform's `claude/...` name.
 - **Squash merge only.** One PR becomes one commit on `main`, titled with the PR title. The branch is deleted after
   merge.
 - **Revert first when `main` breaks.** If something on `main` is broken (CI red, the app broken on the phone), revert

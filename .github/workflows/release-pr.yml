@@ -1,0 +1,89 @@
+name: release pr
+# Keeps one release PR (branch release/next) up to date. When a change file lands on main (change/*.json), this works out the next
+# version from the highest `type`, runs `node scripts/changes.ts release` (version files + CHANGELOG.md, change files deleted for a
+# stable release) and opens or updates the PR. Merging it is what releases: release-tag.yml tags the merge commit.
+# Channel: a push uses the repository variable RELEASE_CHANNEL (`beta` unless set to `stable`); Actions > release pr > Run workflow picks one, and can force a version.
+# docs/releasing.md, "Change files and the changelog".
+# RELEASE_TOKEN (a secret of Paul's, see docs/releasing.md) lets the PR start CI. With only GITHUB_TOKEN the PR is made, but GitHub starts no checks on it.
+on:
+  push:
+    branches: [main]
+    paths: ['change/*.json']
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: 'beta: a testing build (-beta.N). stable: the plain version.'
+        type: choice
+        options: [beta, stable]
+        default: beta
+      version:
+        description: 'Optional: force this version, for example 0.1.0-beta.1 for the first release.'
+        required: false
+permissions:
+  contents: write
+  pull-requests: write
+concurrency:
+  group: release-pr
+  cancel-in-progress: false
+jobs:
+  release-pr:
+    name: update the release PR
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+      CHANNEL: ${{ inputs.channel || vars.RELEASE_CHANNEL || 'beta' }}
+      FORCED: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          token: ${{ secrets.RELEASE_TOKEN || github.token }}
+      - uses: ./.github/actions/setup
+      - name: Check the change files
+        run: node scripts/changes.ts check
+      - name: Write the release
+        id: release
+        run: |
+          set -o pipefail
+          args=("$CHANNEL")
+          [ -z "$FORCED" ] || args+=(--version "$FORCED")
+          if ! version="$(node scripts/changes.ts release "${args[@]}" 2>&1)"; then
+            # Nothing to release (the release PR itself just merged and used the files up, or only `none` changes): not a failure.
+            echo "::notice title=No release PR::$version"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Open or update the PR
+        if: steps.release.outputs.skip != 'true'
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+          REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          HAS_TOKEN: ${{ secrets.RELEASE_TOKEN != '' }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B release/next
+          git add -A
+          git commit -m "chore(release): $VERSION"
+          git push --force origin release/next
+          body="Releases **$VERSION** ($CHANNEL channel). Merging this PR makes release-tag.yml tag \`v$VERSION\`, which builds and publishes the release.
+
+          The notes the release will carry are the new section of \`CHANGELOG.md\`. Edit a line there before merging if it reads badly; a change file that is wrong is fixed on its own PR.
+
+          Made by the release pr workflow (docs/releasing.md)."
+          if [ "$HAS_TOKEN" != true ]; then
+            body="$body
+
+          > **No RELEASE_TOKEN secret is set**, so GitHub started no checks on this PR. Close and reopen it to start them, or add the secret (docs/releasing.md)."
+          fi
+          number="$(gh api "repos/$REPO/pulls?head=$OWNER:release/next&state=open" --jq '.[0].number // empty')"
+          if [ -n "$number" ]; then
+            gh api -X PATCH "repos/$REPO/pulls/$number" -f title="chore(release): $VERSION" -f body="$body" --silent
+          else
+            number="$(gh api "repos/$REPO/pulls" -f title="chore(release): $VERSION" -f head=release/next -f base=main -f body="$body" --jq .number)"
+            gh api "repos/$REPO/issues/$number/labels" -f 'labels[]=kind/chore' -f 'labels[]=area/release' --silent
+          fi
+          echo "Release PR #$number for $VERSION"

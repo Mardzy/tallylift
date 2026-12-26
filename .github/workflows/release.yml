@@ -166,14 +166,19 @@ jobs:
           PRERELEASE: ${{ needs.verify.outputs.prerelease }}
         run: |
           flags=""
-          if [ "$PRERELEASE" = true ]; then
-            flags="--prerelease"
+          [ "$PRERELEASE" != true ] || flags="--prerelease"
+          # The notes are the version's CHANGELOG.md section, written from the change files (docs/releasing.md, "Change files and the changelog").
+          # A tag with no such section (a hand-made release) falls back to the notes GitHub generates from the PR titles.
+          if node scripts/changes.ts notes "$VERSION" > "$RUNNER_TEMP/notes.md" 2>/dev/null; then
+            gh release create "$TAG" release/* --verify-tag --title "TallyLift $VERSION" --notes-file "$RUNNER_TEMP/notes.md" $flags
           else
-            # A stable release's notes run from the previous stable release, not from the last beta tag.
-            previous="$(gh release list --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // empty')"
-            [ -z "$previous" ] || flags="--notes-start-tag $previous"
+            if [ "$PRERELEASE" != true ]; then
+              # A stable release's notes run from the previous stable release, not from the last beta tag.
+              previous="$(gh release list --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // empty')"
+              [ -z "$previous" ] || flags="$flags --notes-start-tag $previous"
+            fi
+            gh release create "$TAG" release/* --verify-tag --title "TallyLift $VERSION" --generate-notes $flags
           fi
-          gh release create "$TAG" release/* --verify-tag --title "TallyLift $VERSION" --generate-notes $flags
   macos:
     name: build the Mac dmg
     needs: [verify, release]
