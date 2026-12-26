@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="1024" height="1024">
+  <!-- Adaptive icon foreground and themed (monochrome) layer. Stays inside the 66dp safe circle. -->
+  <mask id="gap">
+    <rect width="108" height="108" fill="#fff"/>
+    <line x1="27" y1="66" x2="81" y2="42" stroke="#000" stroke-width="12" stroke-linecap="round"/>
+  </mask>
+  <g stroke="#fff" stroke-width="7" stroke-linecap="round">
+    <path d="M36 35V73M48 35V73M60 35V73M72 35V73" mask="url(#gap)"/>
+    <path d="M27 66L81 42"/>
+  </g>
+</svg>
