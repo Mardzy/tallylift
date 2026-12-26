@@ -7,16 +7,16 @@ import type { Units } from '../../../lib/units';
 import { showToast } from '../../toast';
 import { strings } from './strings';
 import type { SplitInfo } from './useSplitInfoState';
-import type { UpcomingPlan } from './upcoming';
+import type { DayPlan } from './dayDetail';
 
 interface Options {
-  /** Whether the Upcoming plans sheet is showing: closing it forgets a half-done change. */
-  open: boolean;
   store: WritableStore;
   info: SplitInfo | null;
   units: Units;
   /** Tell Train a plan moved (the lists are read again). */
   onDone: () => void;
+  /** The day the plan is on now, after a move or its Undo. */
+  onMoved: (date: string) => void;
 }
 
 export type MoveError = keyof typeof strings.moveErrors;
@@ -31,21 +31,15 @@ function errorOf(code: string, reason?: string): MoveError {
   return 'other';
 }
 
-/** "Change day" on an upcoming plan: the plan being moved, the new day and the write (#576). */
-export function useMovePlanState({ open, store, info, units, onDone }: Options) {
-  const [plan, setPlan] = React.useState<UpcomingPlan | null>(null);
+/** "Change day" on a planned day: the plan being moved, the new day and the write, with Undo (#576, #875). */
+export function useMovePlanState({ store, info, units, onDone, onMoved }: Options) {
+  const [plan, setPlan] = React.useState<DayPlan | null>(null);
   const [date, setDate] = React.useState('');
   const [error, setError] = React.useState<MoveError | null>(null);
   const [busy, setBusy] = React.useState(false);
   // Two taps in one tick both see busy as false: the ref is the guard, busy only disables the button.
   const saving = React.useRef(false);
-  // Closed: start over next time. Adjusting state while rendering, not in an effect.
-  if (!open && (plan || date || error)) {
-    setPlan(null);
-    setDate('');
-    setError(null);
-  }
-  const start = (picked: UpcomingPlan) => {
+  const start = (picked: DayPlan) => {
     setPlan(picked);
     setDate('');
     setError(null);
@@ -57,6 +51,20 @@ export function useMovePlanState({ open, store, info, units, onDone }: Options) 
   const changeDate = (value: string) => {
     setDate(value);
     setError(null);
+  };
+  /** Put the plan back on its old day; refused like any move once that day has something or the plan has sets. */
+  const undoer = (athlete: string, from: string, to: string, label: { session: string; date: string }) => {
+    return async () => {
+      try {
+        const ctx = { athlete, units, today: todayIso() };
+        const back = await movePlan.run(store, ctx, { from: to, to: from });
+        onDone();
+        if (back.ok) onMoved(from);
+        showToast(back.ok ? strings.moveUndone(label) : strings.moveErrors.undo);
+      } catch {
+        showToast(strings.moveErrors.undo);
+      }
+    };
   };
   const save = async () => {
     if (!info || !plan || saving.current) return;
@@ -73,7 +81,10 @@ export function useMovePlanState({ open, store, info, units, onDone }: Options) 
       setPlan(null);
       setDate('');
       onDone();
-      showToast(strings.moveDone({ session: plan.session || strings.movePlanFallback, date: formatDate(date) }));
+      onMoved(date);
+      const session = plan.session || strings.movePlanFallback;
+      const run = undoer(info.athlete, plan.date, date, { session, date: formatDate(plan.date) });
+      showToast(strings.moveDone({ session, date: formatDate(date) }), { label: strings.undo, run });
     } catch (thrown) {
       setError(thrown instanceof StaleLogError ? 'stale' : 'other');
     } finally {

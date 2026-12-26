@@ -27,13 +27,11 @@ beforeEach(() => {
 
 function setup() {
   const onDone = vi.fn();
-  const onClose = vi.fn();
   const r = renderHook(
-    ({ open }) =>
-      useChangeSessionState({ open, store, info: useSplitInfoState(store), units: 'metric', onClose, onDone }),
-    { wrapper: queryWrapper(), initialProps: { open: true } },
+    () => useChangeSessionState({ store, info: useSplitInfoState(store), units: 'metric', onDone }),
+    { wrapper: queryWrapper() },
   );
-  return { ...r, onDone, onClose };
+  return { ...r, onDone };
 }
 const plan = () => ({ date: iso(3), session: 'Push A' });
 
@@ -46,7 +44,7 @@ describe('useChangeSessionState', () => {
   });
 
   it('changes the session, keeps the cardio, says so and offers Undo that puts the old one back', async () => {
-    const { result, onDone, onClose } = setup();
+    const { result, onDone } = setup();
     await waitFor(() => expect(result.current.sessions.length).toBeGreaterThan(1));
     act(() => result.current.start(plan()));
     act(() => result.current.choose('Pull A'));
@@ -57,7 +55,6 @@ describe('useChangeSessionState', () => {
     expect(logs[iso(3)]?.session).toBe('Pull A');
     expect(logs[iso(3)]?.activities).toHaveLength(1);
     expect(result.current.plan).toBeNull();
-    expect(onClose).toHaveBeenCalledTimes(1);
     const [message, action] = vi.mocked(showToast).mock.calls[0]!;
     expect(message).toBe(`Changed to Pull A on ${formatDate(iso(3))}`);
     await act(async () => action?.run());
@@ -91,13 +88,6 @@ describe('useChangeSessionState', () => {
     await waitFor(() => expect(result.current.error).toBe('gone'));
     act(() => result.current.choose('Push A'));
     expect(result.current.error).toBeNull();
-  });
-
-  it('forgets a half-done change when the sheet closes', async () => {
-    const { result, rerender } = setup();
-    act(() => result.current.start(plan()));
-    rerender({ open: false });
-    expect(result.current.plan).toBeNull();
   });
 
   it('Undo leaves a day alone that was changed to another session after this change', async () => {

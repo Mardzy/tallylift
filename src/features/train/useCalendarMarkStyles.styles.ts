@@ -4,6 +4,8 @@ import { makeStyles, tokens } from '@fluentui/react-components';
 export const useCalendarMarkStyles = makeStyles({
   day: { minWidth: tokens.spacingHorizontalNone, paddingInline: tokens.spacingHorizontalNone },
   selected: {
+    // The grey of a selected day is too close to the default number colour in dark.
+    color: tokens.colorNeutralForeground1,
     backgroundColor: tokens.colorNeutralBackground1Selected,
     outline: `${tokens.strokeWidthThick} solid ${tokens.colorBrandStroke1}`,
     outlineOffset: `calc(-1 * ${tokens.strokeWidthThick})`,

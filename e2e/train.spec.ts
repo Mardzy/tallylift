@@ -46,6 +46,25 @@ import { chip, filterSheet, more, openEx, heading, setRow, sheet, appHooks, pick
 //  T36 Starting a session early moves its planned day to today (#878)
 appHooks();
 
+/** A day after the frozen "today" (Fri 11 Dec), as the calendar names it: Wed 16 Dec. */
+const AHEAD = { date: '2026-12-16', name: '16, Wed' };
+
+/** Open the calendar from Train, pick a day ahead and plan `session` on it in one tap (#875). */
+async function planFromCalendar(page: Page, session: string) {
+  await page.getByRole('link', { name: 'Calendar' }).click();
+  await page.getByRole('button', { name: AHEAD.name }).click();
+  await page.getByRole('button', { name: `Plan ${session}` }).click();
+  await expect(page.getByRole('button', { name: `16 ${session} planned, Wed` })).toBeVisible();
+  return AHEAD.date;
+}
+
+/** A day's log file in the browser demo, or '' when there is none. */
+const dayFile = (page: Page, date: string) =>
+  page.evaluate(d => {
+    const all = JSON.parse(localStorage.getItem('tallylift.demoFiles') ?? '{}') as Record<string, string>;
+    return all[Object.keys(all).find(k => k.endsWith(`/log/${d}.md`)) ?? ''] ?? '';
+  }, date);
+
 /**
  * The `## Actual` section of the sample session's day, as written to the browser demo's files. The sample plan is dated
  * 2026-12-11; on the real clock that date has passed, so Train moves the plan to today (#577): the day is the newest
@@ -619,7 +638,7 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     await expect(page).toHaveURL(/#\/history$/);
   });
 
-  test('T23 the title bar names the session and has a calendar; the … menu holds Different session, Plan a session, Log a workout, Add activity, Overview and AI coach', async ({
+  test('T23 the title bar names the session and has a calendar; the … menu holds Different session, Log a workout, Add activity, Overview and AI coach', async ({
     page,
   }) => {
     await expect(page.locator('header h1')).toHaveText('Pull A');
@@ -627,7 +646,6 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     await page.getByRole('button', { name: 'More actions' }).click();
     await expect(page.getByRole('menuitem')).toHaveText([
       'Do a different session',
-      'Plan a session',
       'Log a workout',
       'Add activity',
       'Overview',
@@ -644,118 +662,76 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     await expect(page.locator('header h1')).toHaveText('Push A');
   });
 
-  test('T30 Plan a session puts a session on a later day and leaves Train as it was (#575)', async ({ page }) => {
-    await page.getByRole('button', { name: 'More actions' }).click();
-    await page.getByRole('menuitem', { name: 'Plan a session' }).click();
-    const plan = sheet(page, 'Plan a session');
-    await plan.getByRole('button', { name: 'Plan it' }).click();
-    await expect(plan.getByText('Pick a day')).toBeVisible();
-    const later = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);
-    await plan.getByLabel('Day').fill(later);
-    await plan.getByRole('radio', { name: 'Push A' }).check();
-    await plan.getByRole('button', { name: 'Plan it' }).click();
-    await expect(plan).toBeHidden();
+  test('T30 the calendar plans a later day in one tap and leaves Train as it was (#575, #875)', async ({ page }) => {
+    const later = await planFromCalendar(page, 'Push A');
+    await expect(page.locator('.fui-ToastTitle', { hasText: /^Push A planned for/ })).toBeVisible();
+    expect(await dayFile(page, later)).toContain('status: planned');
+    await page.goto('/#/today');
     await expect(page.locator('header h1')).toHaveText('Pull A');
-    const planned = await page.evaluate(
-      d =>
-        Object.entries(JSON.parse(localStorage.getItem('tallylift.demoFiles') ?? '{}')).find(([k]) =>
-          k.endsWith(`/log/${d}.md`),
-        )?.[1] as string,
-      later,
-    );
-    expect(planned).toContain('status: planned');
+  });
+
+  test('T30f with no workout open, planning from the calendar works, and today planned shows on Train (#875)', async ({
+    page,
+  }) => {
+    // Remove the sample's plan: Train then only proposes the next session.
+    await page.getByRole('link', { name: 'Calendar' }).click();
+    await page.getByRole('button', { name: 'Remove plan' }).click();
+    await page.goto('/#/today');
+    await expect(page.getByRole('button', { name: /^Start / })).toBeVisible();
+    await page.getByRole('link', { name: 'Calendar' }).click();
+    await page.getByRole('button', { name: 'Plan Push A' }).click();
+    await expect(page.getByRole('button', { name: '11 Push A planned, Fri' })).toBeVisible();
+    await page.goto('/#/today');
+    await expect(page.locator('header h1')).toHaveText('Push A');
   });
 
   test('T35 an activity on a day with a planned session moves that session along, and today stays as it was (#572)', async ({
     page,
   }) => {
-    const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
-    await page.getByRole('button', { name: 'More actions' }).click();
-    await page.getByRole('menuitem', { name: 'Plan a session' }).click();
-    const plan = sheet(page, 'Plan a session');
-    await plan.getByLabel('Day').fill(day(5));
-    await plan.getByRole('radio', { name: 'Push A' }).check();
-    await plan.getByRole('button', { name: 'Plan it' }).click();
-    await expect(plan).toBeHidden();
-    await page.goto('/#/activity');
-    await page.getByLabel('Day', { exact: true }).fill(day(5));
+    await planFromCalendar(page, 'Push A');
+    // Add activity from the day opens with that day filled in (#875).
+    await page.getByRole('link', { name: 'Add activity' }).click();
+    await expect(page.getByLabel('Day', { exact: true })).toHaveValue(AHEAD.date);
     await expect(page.getByText(/Push A is planned for .* moves it and every later plan/)).toBeVisible();
     await page.getByRole('textbox', { name: 'Activity' }).fill('Spin');
     await page.getByRole('textbox', { name: 'Minutes' }).fill('45');
     await page.getByRole('button', { name: 'Save' }).click();
-    await expect(page).toHaveURL(/#\/today$/);
+    await expect(page).toHaveURL(/#\/today\/calendar\/2026-12-16$/);
     await expect(page.getByText('Spin added. Push A moved along.').first()).toBeVisible();
     const files = () =>
       page.evaluate(() => JSON.parse(localStorage.getItem('tallylift.demoFiles') ?? '{}') as Record<string, string>);
     const byDay = async (d: string) => Object.entries(await files()).find(([k]) => k.endsWith(`/log/${d}.md`))?.[1];
-    const activityDay = (await byDay(day(5)))!;
+    const activityDay = (await byDay(AHEAD.date))!;
     expect(activityDay).toContain('- Spin 45min');
     expect(activityDay).not.toContain('## Plan');
-    expect(await byDay(day(6))).toContain('session: Push A');
+    expect(await byDay('2026-12-17')).toContain('session: Push A');
   });
 
-  test('T30b Upcoming plans lists a planned day, and the row is not in the menu with nothing planned (#576)', async ({
-    page,
-  }) => {
-    await page.getByRole('button', { name: 'More actions' }).click();
-    await expect(page.getByRole('menuitem', { name: 'Upcoming plans' })).toHaveCount(0);
-    await page.getByRole('menuitem', { name: 'Plan a session' }).click();
-    const plan = sheet(page, 'Plan a session');
-    const later = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);
-    await plan.getByLabel('Day').fill(later);
-    await plan.getByRole('radio', { name: 'Push A' }).check();
-    await plan.getByRole('button', { name: 'Plan it' }).click();
-    await expect(plan).toBeHidden();
-    await page.getByRole('button', { name: 'More actions' }).click();
-    await page.getByRole('menuitem', { name: 'Upcoming plans' }).click();
-    const upcoming = sheet(page, 'Upcoming plans');
-    await expect(upcoming.getByRole('listitem')).toHaveCount(1);
-    await expect(upcoming.getByRole('listitem')).toContainText('Push A');
-  });
-
-  test('T30c Upcoming plans: Change day moves the plan to another day (#576)', async ({ page }) => {
-    const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
-    await page.getByRole('button', { name: 'More actions' }).click();
-    await page.getByRole('menuitem', { name: 'Plan a session' }).click();
-    const plan = sheet(page, 'Plan a session');
-    await plan.getByLabel('Day').fill(day(5));
-    await plan.getByRole('radio', { name: 'Push A' }).check();
-    await plan.getByRole('button', { name: 'Plan it' }).click();
-    await expect(plan).toBeHidden();
-    await page.getByRole('button', { name: 'More actions' }).click();
-    await page.getByRole('menuitem', { name: 'Upcoming plans' }).click();
-    await page.getByRole('button', { name: /^Change day of Push A/ }).click();
+  test('T30c a planned day: Change day moves it, and Undo moves it back (#576, #875)', async ({ page }) => {
+    const later = await planFromCalendar(page, 'Push A');
+    await page.getByRole('button', { name: 'Change day' }).click();
     const change = sheet(page, 'Change day');
     await change.getByRole('button', { name: 'Move it' }).click();
     await expect(change.getByText('Pick a day')).toBeVisible();
-    await change.getByLabel('New day').fill(day(8));
+    const after = new Date(Date.parse(later) + 3 * 86_400_000).toISOString().slice(0, 10);
+    await change.getByLabel('New day').fill(after);
     await change.getByRole('button', { name: 'Move it' }).click();
     await expect(change).toBeHidden();
-    const files = await page.evaluate(() => JSON.parse(localStorage.getItem('tallylift.demoFiles') ?? '{}'));
-    const has = (d: string) => Object.keys(files).some(k => k.endsWith(`/log/${d}.md`));
-    expect(has(day(8))).toBe(true);
-    expect(has(day(5))).toBe(false);
+    await expect.poll(() => dayFile(page, after)).toContain('session: Push A');
+    expect(await dayFile(page, later)).toBe('');
+    await page
+      .locator('.fui-Toast', { hasText: /^Push A moved to/ })
+      .getByText('Undo')
+      .click();
+    await expect.poll(() => dayFile(page, later)).toContain('session: Push A');
+    expect(await dayFile(page, after)).toBe('');
   });
 
-  test('T30e Upcoming plans: Change session puts another session on the day and Undo puts it back (#659)', async ({
+  test('T30e a planned day: Change session puts another session on it and Undo puts it back (#659, #875)', async ({
     page,
   }) => {
-    const later = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);
-    const file = () =>
-      page.evaluate(d => {
-        const all = JSON.parse(localStorage.getItem('tallylift.demoFiles') ?? '{}') as Record<string, string>;
-        return all[Object.keys(all).find(k => k.endsWith(`/log/${d}.md`)) ?? ''] ?? '';
-      }, later);
-    await page.getByRole('button', { name: 'More actions' }).click();
-    await page.getByRole('menuitem', { name: 'Plan a session' }).click();
-    const plan = sheet(page, 'Plan a session');
-    await plan.getByLabel('Day').fill(later);
-    await plan.getByRole('radio', { name: 'Push A' }).check();
-    await plan.getByRole('button', { name: 'Plan it' }).click();
-    await expect(plan).toBeHidden();
-    await page.getByRole('button', { name: 'More actions' }).click();
-    await page.getByRole('menuitem', { name: 'Upcoming plans' }).click();
-    await page.getByRole('button', { name: /^Change session of Push A/ }).click();
+    const later = await planFromCalendar(page, 'Push A');
+    await page.getByRole('button', { name: 'Change session' }).click();
     const change = sheet(page, 'Change session');
     await change.getByRole('button', { name: 'Change it' }).click();
     await expect(change.getByText('That session is already planned. Pick another')).toBeVisible();
@@ -763,40 +739,26 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     await change.getByRole('button', { name: 'Change it' }).click();
     await expect(change).toBeHidden();
     await expect(page.locator('.fui-ToastTitle', { hasText: /^Changed to Pull A on/ })).toBeVisible();
-    expect(await file()).toContain('session: Pull A');
+    expect(await dayFile(page, later)).toContain('session: Pull A');
     await page
       .locator('.fui-Toast', { hasText: /^Changed to Pull A on/ })
       .getByText('Undo')
       .click();
     await expect(page.locator('.fui-ToastTitle', { hasText: /^Push A is back on/ })).toBeVisible();
-    expect(await file()).toContain('session: Push A');
+    expect(await dayFile(page, later)).toContain('session: Push A');
   });
 
-  test('T30d Upcoming plans: Remove takes the plan off its day and Undo puts it back (#576)', async ({ page }) => {
-    const later = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);
-    const files = () =>
-      page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('tallylift.demoFiles') ?? '{}')) as string[]);
-    await page.getByRole('button', { name: 'More actions' }).click();
-    await page.getByRole('menuitem', { name: 'Plan a session' }).click();
-    const plan = sheet(page, 'Plan a session');
-    await plan.getByLabel('Day').fill(later);
-    await plan.getByRole('radio', { name: 'Push A' }).check();
-    await plan.getByRole('button', { name: 'Plan it' }).click();
-    await expect(plan).toBeHidden();
-    await page.getByRole('button', { name: 'More actions' }).click();
-    await page.getByRole('menuitem', { name: 'Upcoming plans' }).click();
-    await sheet(page, 'Upcoming plans')
-      .getByRole('button', { name: /^Remove Push A/ })
-      .click();
+  test('T30d a planned day: Remove plan takes it off and Undo puts it back (#576, #875)', async ({ page }) => {
+    const later = await planFromCalendar(page, 'Push A');
+    await page.getByRole('button', { name: 'Remove plan' }).click();
     await expect(page.locator('.fui-ToastTitle', { hasText: /^Push A removed from/ })).toBeVisible();
-    expect((await files()).some(k => k.endsWith(`/log/${later}.md`))).toBe(false);
-    // The sheet closes on Remove (its backdrop would sit on the toast), so Undo can be tapped.
+    expect(await dayFile(page, later)).toBe('');
     await page
       .locator('.fui-Toast', { hasText: /^Push A removed from/ })
       .getByText('Undo')
       .click();
     await expect(page.locator('.fui-ToastTitle', { hasText: /^Push A is back on/ })).toBeVisible();
-    expect((await files()).some(k => k.endsWith(`/log/${later}.md`))).toBe(true);
+    expect(await dayFile(page, later)).toContain('session: Push A');
   });
 
   test('T34 a plan whose day passed moves to today when Train opens, with its content kept (#577)', async ({
@@ -854,8 +816,8 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
   test('an open sheet covers the fixed rail at 820 px: the rail is not drawn above it (#589)', async ({ page }) => {
     await page.setViewportSize({ width: 820, height: 1180 });
     await page.getByRole('button', { name: 'More actions' }).click();
-    await page.getByRole('menuitem', { name: 'Plan a session' }).click();
-    await expect(sheet(page, 'Plan a session')).toBeVisible();
+    await page.getByRole('menuitem', { name: 'Do a different session' }).click();
+    await expect(sheet(page, 'Do a different session')).toBeVisible();
     const rail = (await page.getByRole('navigation', { name: 'Main' }).boundingBox())!;
     const topIsRail = await page.evaluate(
       ([x, y]) => !!document.elementFromPoint(x!, y!)?.closest('nav[aria-label="Main"]'),
@@ -941,15 +903,15 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     // A link followed from inside a sheet leaves the sheet's history layer behind. It must not count for the next one.
     await page.goto('/#/today');
     await page.getByRole('button', { name: 'More actions' }).click();
-    await page.getByRole('menuitem', { name: 'Plan a session' }).click();
-    const plan = sheet(page, 'Plan a session');
-    await expect(plan).toBeVisible();
-    await plan.evaluate(dialog => {
+    await page.getByRole('menuitem', { name: 'Do a different session' }).click();
+    const picker = sheet(page, 'Do a different session');
+    await expect(picker).toBeVisible();
+    await picker.evaluate(dialog => {
       const link = Object.assign(document.createElement('a'), { href: '#/exercises', textContent: 'Go' });
       dialog.append(link);
       link.click();
     });
-    await expect(plan).toBeHidden();
+    await expect(picker).toBeHidden();
     await page.getByRole('button', { name: /^Filter/ }).click();
     await expect(filter).toBeVisible();
     await page.goBack();

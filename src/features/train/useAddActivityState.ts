@@ -3,6 +3,7 @@
 import { useEventCallback } from '@fluentui/react-components';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as React from 'react';
+import { z } from 'zod';
 import { formatActivity, rememberedActivities, type ActivityInput, type RememberedActivity } from '../../../lib/cardio';
 import { makeRoomForActivity } from '../../../lib/commands/plans';
 import { formatDate, todayIso } from '../../../lib/dates';
@@ -17,10 +18,20 @@ export interface AddActivityOptions {
   store: WritableStore;
   /** Where Back goes. */
   back: string | null;
+  /** The day to start on (from the calendar); saving then goes back there. A past or unreadable day means today. */
+  day?: string;
 }
 
 const TODAY = '#/today';
+/** Where a save goes: Train, or the calendar on the day saved, in place of this form, so Back does not reopen it. */
+const leave = (day: string | undefined, date: string) => {
+  if (day) location.replace(`#/today/calendar/${date}`);
+  else location.hash = TODAY;
+};
 const text = strings.addActivity;
+
+const startDay = (day: string | undefined) =>
+  z.iso.date().safeParse(day).success && day! >= todayIso() ? day! : todayIso();
 
 /** The session on `date` that an activity there would move along (a day after today, a plan nobody started), if any. */
 function usePlannedOn(store: WritableStore, date: string): string | null {
@@ -44,7 +55,7 @@ async function writeActivity(store: WritableStore, date: string, activity: Activ
   return moved ? text.savedMoved({ name: activity.name, session: planned }) : text.saved(activity.name);
 }
 
-export function useAddActivityState({ store, back }: AddActivityOptions) {
+export function useAddActivityState({ store, back, day }: AddActivityOptions) {
   const mirrored = useSettingsStore(s => s.leftHanded);
   const client = useQueryClient();
   // The names used before, read from the logs' own Cardio lines. Starts with `data`, so a save reads them again.
@@ -52,7 +63,7 @@ export function useAddActivityState({ store, back }: AddActivityOptions) {
     queryKey: ['data', 'rememberedActivities'],
     queryFn: async () => rememberedActivities(await store.readLogs(await store.defaultAthlete())),
   });
-  const [date, setDate] = React.useState(todayIso);
+  const [date, setDate] = React.useState(() => startDay(day));
   const [form, setForm] = React.useState<ActivityForm>(EMPTY_FORM);
   const [problems, setProblems] = React.useState<ActivityProblem[]>([]);
   const [error, setError] = React.useState<string | null>(null);
@@ -98,7 +109,7 @@ export function useAddActivityState({ store, back }: AddActivityOptions) {
       await client.invalidateQueries({ queryKey: ['data'] });
       if (!saved) return setError(text.roomRefused);
       showToast(saved);
-      location.hash = TODAY;
+      leave(day, date);
     } catch (e) {
       setError(strings.notSaved(e instanceof Error ? e.message : String(e)));
     } finally {
