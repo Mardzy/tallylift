@@ -19,6 +19,8 @@
     "check": "pnpm typecheck && pnpm test",
     "flags": "node scripts/flags.ts",
     "version:set": "node scripts/set-version.ts",
+    "change": "node scripts/changes.ts add",
+    "changes:check": "node scripts/changes.ts check",
     "tauri": "tauri",
     "e2e": "playwright test --project=e2e",
     "web": "vite",

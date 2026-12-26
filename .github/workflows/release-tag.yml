@@ -1,0 +1,46 @@
+name: release tag
+# When the release PR (or any PR that sets a new app version) merges to main, tags the merge commit v<version>. The tag push starts release.yml,
+# which builds and publishes. Only a push made with RELEASE_TOKEN starts other workflows, and only the repository admin role may create v* tags
+# (the `Release tags` ruleset), so the token has to be Paul's: a fine-grained token with Contents: write on this repository. Without it this
+# workflow only prints the command to run by hand. docs/releasing.md, "Change files and the changelog".
+on:
+  push:
+    branches: [main]
+    paths: ['src-tauri/tauri.conf.json']
+permissions:
+  contents: read
+concurrency:
+  group: release-tag
+  cancel-in-progress: false
+jobs:
+  tag:
+    name: tag a new version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+      BEFORE: ${{ github.event.before }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - name: Tag when the version changed
+        run: |
+          version="$(node -p "require('./src-tauri/tauri.conf.json').version")"
+          previous="$(git show "$BEFORE:src-tauri/tauri.conf.json" 2>/dev/null | node -p "JSON.parse(require('fs').readFileSync(0,'utf8')).version" 2>/dev/null || true)"
+          if [ "$version" = "$previous" ]; then
+            echo "Version is still $version: nothing to tag."
+            exit 0
+          fi
+          tag="v$version"
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null 2>&1; then
+            echo "::warning title=Tag exists::$tag already exists, so it is not made again. Never reuse a version number (docs/releasing.md)."
+            exit 0
+          fi
+          if [ -z "$RELEASE_TOKEN" ]; then
+            echo "::warning title=No RELEASE_TOKEN secret::Version $version is on main but no tag was made. Tag it by hand: git fetch origin && git tag $tag ${GITHUB_SHA} && git push origin $tag"
+            exit 0
+          fi
+          GH_TOKEN="$RELEASE_TOKEN" gh api "repos/$REPO/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA" --silent
+          echo "Tagged $tag at $GITHUB_SHA; release.yml takes it from here."

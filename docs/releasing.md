@@ -52,9 +52,49 @@ have a leading zero. `pnpm version:set` rejects what the script cannot place.
 
 ## Bumping
 
+(Normally the release PR does this: see "Change files and the changelog".)
+
 1. `pnpm version:set <x.y.z>` (or `<x.y.z-beta.N>`) with a version higher than the last release.
 2. `git diff` shows four files, one line each.
 3. Commit, and open the PR. `package.json` is protected, so Paul merges it.
+
+## Change files and the changelog
+
+Releases are made from change files, the way Fluent UI does it with beachball ([#818](https://github.com/Mardzy/tallylift/issues/818)).
+
+**1. A PR adds a change file.** `pnpm change --type patch --message "fix: Stopped the rest timer jumping"` writes `change/tallylift-<uuid>.json`
+(format and rules: [change/README.md](../change/README.md)). `type` is `patch`, `minor`, `major` or `none` (nothing a user sees); the comment is
+`<type>: <sentence for the person using the app>` with a Conventional Commits type (`feat`, `fix`, `perf`, ...). Branches use the same types:
+`fix/<issue>-<description>`, `feat/<issue>-<description>`, `docs/<description>`. `pnpm test` fails on a malformed file.
+
+**2. The release PR maintains itself.** When a change file lands on `main`, `.github/workflows/release-pr.yml` resets the branch `release/next`
+from `main`, runs `node scripts/changes.ts release <channel>` and opens or updates the PR `chore(release): <version>`. The script:
+
+- takes the highest `type` (`major` > `minor` > `patch`; `none` is ignored) to pick the next version, then writes the version the way `pnpm version:set` does, so the four
+  version files and the `versionCode` rules stay as described above;
+- from a stable `0.4.0`, `minor` gives `0.5.0` (stable channel) or `0.5.0-beta.1` (beta channel). From `0.5.0-beta.N` the target is already chosen:
+  the beta channel gives `-beta.N+1` and the stable channel drops the suffix (`0.5.0`). A version has to rise: to jump higher (a `major` change during the betas of `0.5.0`) force one with the workflow's *version* input; a lower one is refused, except with *first release* ticked (the very first release, `0.1.0` to `0.1.0-beta.1`);
+- writes a section to `CHANGELOG.md` (New for `feat`, Fixes for `fix`, Faster for `perf`, Other changes for the rest), newest first. A testing
+  build **keeps** the change files and replaces the earlier betas' sections with a cumulative one; a stable release uses the files up (deletes them),
+  so its section lists every change since the last stable release.
+
+The channel is the repository variable `RELEASE_CHANNEL`: `stable` means stable; anything else or nothing means `beta`, so a typo can never publish a stable release. Run *release pr* by hand to pick it for one run.
+
+**3. Merging that PR releases.** `.github/workflows/release-tag.yml` sees `src-tauri/tauri.conf.json` change on `main` and creates the tag
+`v<version>` on the merge commit. The tag starts `release.yml`, whose GitHub Release notes are that version's `CHANGELOG.md` section (a tag with
+no section falls back to the notes GitHub generates from PR labels, see "Release notes"). Nothing releases on an ordinary merge.
+
+**Why a token is needed.** The `Release tags` ruleset lets only the admin role create `v*` tags, and a tag or PR made with the built-in
+`GITHUB_TOKEN` never starts other workflows (a GitHub rule against loops). So both workflows use the secret **`RELEASE_TOKEN`**: a fine-grained
+personal access token made by Paul, repository `Mardzy/tallylift`, permissions Contents: Read and write, Pull requests: Read and write,
+stored in Settings > Secrets and variables > Actions. Without it, *release pr* still makes the PR but no checks start on it (close and reopen it),
+and *release tag* only prints the `git tag` command to run by hand. Rotate it like any token; it can create tags, so keep its lifetime short.
+
+**Seen by users.** The GitHub Release notes come from `CHANGELOG.md`. The app's *What's new* on More > About will read the same file ([#818](https://github.com/Mardzy/tallylift/issues/818), next PR).
+
+## Bumping by hand
+
+The old way still works for a one-off: `pnpm version:set <x.y.z>`, a PR, and the tag as under "Cutting a release". Prefer the release PR.
 
 ## App size
 
