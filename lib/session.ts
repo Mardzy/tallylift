@@ -131,9 +131,9 @@ export function upcomingPlans(logs: Logs, today: string): string[] {
     .sort();
 }
 
-/** Days with sets but no plan (a set from Quick add on a day with no file, #821), oldest first. Past or today only. */
-export function unplannedDates(logs: Logs, today: string): string[] {
+/** Days with sets but no plan (a set from Quick add on a day with no file, #821), oldest first. A day dated ahead with sets is real data too, as in `plannedDates`. */
+export function unplannedDates(logs: Logs): string[] {
   return Object.keys(logs)
-    .filter(d => d <= today && !logs[d]!.plan.length && hasSets(logs[d]))
+    .filter(d => !logs[d]!.plan.length && hasSets(logs[d]))
     .sort();
 }

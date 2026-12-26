@@ -61,7 +61,7 @@ export function sessionIndex(
   }
   // Days with sets and no plan can be opened from Results, but are never the day Train opens on (#821).
   const plannedDays = [...index.dates];
-  for (const d of unplannedDates(logs, today)) {
+  for (const d of unplannedDates(logs)) {
     try {
       buildSession(logs, names, d);
       index.dates.push(d);

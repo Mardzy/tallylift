@@ -188,6 +188,10 @@ describe('buildSession', () => {
     expect(index.dates).toEqual(['2026-12-02', '2026-12-08']);
     expect(index.initialDate).toBe('2026-12-08');
     expect(sessionIndex({ '2026-12-02': free['2026-12-02'] }, exercises, {}, '2026-12-10').initialDate).toBeNull();
+    // A day dated ahead with sets is real data as well; an exercise missing from the catalogue still shows, by its id.
+    const ahead = { '2027-01-01': log('Session', '## Actual\n- Mystery Press: 40x8\n') };
+    expect(sessionIndex(ahead, exercises, {}, '2026-12-10').dates).toEqual(['2027-01-01']);
+    expect(buildSession(ahead, exercises, '2027-01-01').rows[0]).toMatchObject({ name: 'Mystery Press' });
   });
 });
 
