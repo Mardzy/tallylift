@@ -38,7 +38,7 @@ export interface ShellState {
   leaving: boolean;
   /** Where the shell's Back goes: null on a destination, from 1024 px on a sidebar item, and on a screen with its own. */
   back: string | null;
-  /** The AI coach's floating button is shown: not on the AI coach's own screens. */
+  /** The AI coach's button is shown: not on the AI coach's own screens. */
   coachButton: boolean;
   /** Everything the open screen is rendered from. */
   screen: {

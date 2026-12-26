@@ -34,8 +34,6 @@ export const breakpointWide = '1440px';
 export const chatPanelWidth = '400px';
 /** The AI coach's drawers sit above the bottom bar, which has its own layer until the new shell (#85) lands. */
 export const chatLayer = 100;
-/** The AI coach's floating button: above the screens, below the bottom bar and the AI coach's own surface. */
-export const floatingButtonLayer = 50;
 export const contentMaxWidth = '720px';
 /** Under this width an action row stacks its buttons. */
 export const compactActionRowMax = '420px';

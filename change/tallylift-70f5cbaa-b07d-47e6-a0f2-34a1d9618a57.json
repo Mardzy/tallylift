@@ -1,0 +1,5 @@
+{
+  "type": "minor",
+  "comment": "fix: The AI coach button moved into the title bar, so it no longer covers rows at the bottom of screens",
+  "packageName": "tallylift"
+}

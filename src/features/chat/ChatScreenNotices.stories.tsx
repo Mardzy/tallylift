@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { coachPlay } from '../../../.storybook/scene/chatScreen';
 import { withScreen } from '../../../.storybook/scene/screen';
 import { oneSetLogged } from '../../../.storybook/scene/screenData';
-import { FloatingButton } from './FloatingButton';
+import { CoachButton } from './CoachButton';
 
 const LAT_PULLDOWN = 'Underhand Lat Pulldown';
 
@@ -15,7 +15,7 @@ const meta = {
   title: 'Screens/AI coach notices',
   parameters: { layout: 'fullscreen', docs: { disable: true } },
   tags: ['!autodocs'],
-  render: () => <FloatingButton bar={false} mirrored={false} />,
+  render: () => <CoachButton />,
 } satisfies Meta;
 export default meta;
 type Story = StoryObj<typeof meta>;

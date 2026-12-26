@@ -2,6 +2,7 @@ import { Button, FluentProvider, webLightTheme } from '@fluentui/react-component
 import { render, screen, cleanup } from '@testing-library/react';
 import { describe, expect, it, afterEach } from 'vitest';
 import { TitleBar, type TitleBarProps } from './TitleBar';
+import { TitleBarGlobalAction } from './titleBarContext';
 
 afterEach(cleanup);
 
@@ -33,6 +34,20 @@ describe('TitleBar', () => {
     bar({ title: 'Splits', actions: [<Button key="a">Add</Button>, <Button key="b">Sort</Button>] });
     expect(screen.getByRole('button', { name: 'Add' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Sort' })).toBeTruthy();
+  });
+
+  it('puts the app-wide action after its own, and only beside the page h1', () => {
+    const both = (level: 'h1' | 'h2') =>
+      render(
+        <TitleBarGlobalAction action={<Button>Coach</Button>}>
+          <TitleBar title={level} level={level} actions={[<Button key="a">Add</Button>]} />
+        </TitleBarGlobalAction>,
+      );
+    both('h1');
+    expect(screen.getAllByRole('button').map(b => b.textContent)).toEqual(['Add', 'Coach']);
+    cleanup();
+    both('h2');
+    expect(screen.queryByRole('button', { name: 'Coach' })).toBeNull();
   });
 
   it('compact and mirrored change the look but keep the h1', () => {

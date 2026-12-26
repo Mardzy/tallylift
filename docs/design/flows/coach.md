@@ -13,7 +13,7 @@ wide panel sizes are in the project files, `tallylift/chat/`.
 
 ## Names: AI coach and the coach plugin
 
-- **The person only ever sees "AI coach"**, two words, never "coach" or "chat" alone: the More row, the floating
+- **The person only ever sees "AI coach"**, two words, never "coach" or "chat" alone: the More row, the
   button's accessible name, the panel title, About the AI coach, Set up the AI coach. Code keeps `chat` (`src/features/chat/`,
   `e2e/chat.spec.ts`, `@chat`). Reason: "coach" alone already means the coach plugin in this app.
 - **The coach plugin's things are named for what they are**, never "the coach": Results says **Weekly review**
@@ -26,35 +26,29 @@ wide panel sizes are in the project files, `tallylift/chat/`.
 
 ## Ways in
 
-- **The floating button**: the text **AI** followed by a chat icon, 48 px tall, `aria-label` "AI coach" (Paul,
+- **The AI coach button**: the text **AI** followed by a chat icon, 48 px tall, `aria-label` "AI coach" (Paul,
   2026-12-20: short enough not to crowd the screen; screen readers still hear the full name), on every screen inside
   the shell; not in first run and not on the AI coach's own settings screens.
 - **Who sees the button** (Paul, 2026-12-26): with a saved key, always. With no key, only until the AI coach is first
   opened: the no-key sheet offers **Hide the AI button**, and leaving without adding a key hides it too. It comes back
   when a key is added; removing the key hides it again. Train's **AI coach** row follows the same rule. More → AI
   coach is always there.
-- **Train's `…` menu** (button "More actions" in the title bar) also has an **AI coach** row, because the button yields to Log set and the weight and reps steppers on Train (below).
+- **Train's `…` menu** (button "More actions" in the title bar) also has an **AI coach** row.
 - **More → AI coach** (`#/more/coach`), in the *App* group after GitHub sync, before About; from 1024 px it is a
   sidebar item in the same place. Its secondary text is the status: **Not set up**, or **Ready · <model>**.
-- Not in first run (it stays short). Settings is not the AI coach's own screens, so the floating button shows there too.
+- Not in first run (it stays short). Settings is not the AI coach's own screens, so the button shows there too.
 
-## The floating button
+## The AI coach button
 
-| Layout | Position |
-|---|---|
-| Bottom bar (under 600 px) | 16 px above the bar and 16 px from the right edge (`spacingHorizontalL`) |
-| Rail and sidebar (600 px and up) | The content area's bottom-right corner, 24 px in (`spacingHorizontalXXL`), never over the rail or sidebar |
-| Left-handed | Mirrored: bottom-left of the content area |
+A pill at the end of the screen's title bar, after the screen's own actions (Paul, 2026-12-26, #885: the floating
+button covered rows). Left-handed mode mirrors it to the left end with the other actions.
 
-- **Surface, not accent**: `colorNeutralBackground1` with a `colorNeutralStroke2` border and `shadow8`, the glyph in the
-  AI coach's tile colour (lavender). Reason: the accent is kept for each screen's one primary action.
-- **It never covers a primary action.** While a primary button (Train's Log set or Next, a form's Save) or Train's weight and reps steppers are under it,
-  it fades out (`durationFast`; instant under `prefers-reduced-motion`) and leaves the tab order; it comes back when
-  that row scrolls clear. Reason: under 420 px Log set is full width, so a fixed button would sit on it; a stray tap
-  mid-set costs more than a short scroll, and Train's `…` menu has the same way in.
-- **Content scrolls clear of it**: screens inside the shell get bottom padding of the button's lane (button + two
-  gaps, plus the bar under 600 px), so the last row can always scroll out from under it.
-- Hidden while the AI coach is open and while the on-screen keyboard is up (it would sit on the keyboard's edge).
+- **One per screen**: only the title bar holding the page's h1 shows it, so two panes side by side have one, and the
+  exercise peek has none.
+- **Surface, not accent**: `colorNeutralBackground1` with a `colorNeutralStroke2` border and `shadow2`, so it stands off
+  the title band without competing with the screen's primary action.
+- It never covers content, so it has no yielding rules and screens leave no extra room at the bottom for it. It
+  scrolls away with the title.
 
 ## Sheet and side panel
 
@@ -193,7 +187,7 @@ For #84 or the chat build issues; all generic except the chat's own.
 
 | Component | Fluent base | Owner |
 |---|---|---|
-| `FloatingButton` (short label, icon, accessible name, yields to a primary action) | `Button` | #130 |
+| `CoachButton` (short label, icon, accessible name; in the title bar) | `Button` | #130 |
 | `ChatSurface` (bottom sheet, overlay or inline panel by width; not `Sheet`, which becomes a centred dialog from 600 px) | `OverlayDrawer`, `InlineDrawer` | #128 |
 | Chat transcript, message, composer, working line | `Textarea`, `Button` | #128 |
 | `ActionLine` (what changed, Undo) and `ConfirmCard` (Apply or Delete, Cancel) | `Card`, `Button` | #129 |
@@ -205,8 +199,7 @@ From #118; the build issues #127 to #131 check their part against these.
 
 - Every journey below is in the prototype for every form factor, with entry, steps, branches and exit.
 - Each AI coach surface (sheet, side panel, setup screens) has its empty, streaming, error and confirm states.
-- The floating button's position is set for bar, rail and sidebar layouts, and at 360 px it never covers Log set or
-  the bar.
+- The AI coach button is in the title bar in the bar, rail and sidebar layouts, and covers no content.
 - It uses the README's tokens and components (48 px buttons, cards, sheets); new components are listed above with
   their owning issue.
 - This file answers, for each build issue in #117, every layout and behaviour question it would otherwise ask.
@@ -219,7 +212,7 @@ From #118; the build issues #127 to #131 check their part against these.
 
 | Journey | Entry | Steps | Branches | Exit |
 |---|---|---|---|---|
-| AI coach: open and close | The button on any screen, or Train's `…` menu | Sheet (phone), side panel over (600 to 1439 px) or beside (1440 px up); the same empty chat everywhere | Button yields to Log set; left-handed mirror | Close: the same screen and scroll. Story: `screens-ai-coach--empty` |
+| AI coach: open and close | The button on any screen, or Train's `…` menu | Sheet (phone), side panel over (600 to 1439 px) or beside (1440 px up); the same empty chat everywhere | Left-handed mirror | Close: the same screen and scroll. Story: `screens-ai-coach--empty` |
 | AI coach: log sets | Any screen, mid-workout | "50 for 10, then 50 for 7" lands on the first exercise with sets left today; action lines with Undo | Numbers not typed this turn: confirm card | Close: Train shows the sets and rest timer. Stories (`screens-ai-coach--`): `action-line`, `confirm-card`, `answer` |
 | AI coach: correct, delete, undo | Any screen, mid-workout | "The second set was 8", Undo, "Delete the last set" | Delete card, Cancel | Action line with Undo, or Undone. Stories (`screens-ai-coach--`): `corrected-set`, `delete-card` |
 | AI coach: today's session | Train, up next | Start (applies), do another (confirm card) | Sets already logged: refused with Log a workout; skip: explained, swap offered | Train on the chosen session |

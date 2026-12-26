@@ -48,8 +48,8 @@ export const emptyChatStrings = {
   chipHistory: 'What did I lift last Push day?',
 };
 
-/** The floating button (#130). The text is short so it doesn't crowd the screen; the name is what a screen reader says. */
-export const floatingButtonStrings = {
+/** The AI coach's button (#130). The text is short so it doesn't crowd the title; the name is what a screen reader says. */
+export const coachButtonStrings = {
   text: 'AI',
   label: 'AI coach',
 };

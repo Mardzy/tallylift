@@ -1,6 +1,7 @@
 import { FluentProvider } from '@fluentui/react-components';
-import { FloatingButton } from '../../features/chat';
+import { CoachButton } from '../../features/chat';
 import { appTheme } from '../../theme';
+import { TitleBarGlobalAction } from '../../ui';
 import { CrashBoundary, CrashScreen } from '../crash';
 import { BackBar } from './BackBar';
 import { DisclaimerUpdate } from './DisclaimerUpdate';
@@ -12,6 +13,8 @@ import { ScreenOutlet } from './ScreenOutlet';
 import { useShellContext } from './shellContext';
 import { useShellGlobalStyles, useShellStyles } from './useShellStyles.styles';
 
+const coach = <CoachButton />;
+
 const renderCrash = (error: Error) => <CrashScreen error={error} />;
 
 /** The app's frame: the bottom bar, the rail or the sidebar for this width, and the open screen beside or above it. */
@@ -22,7 +25,7 @@ export function ShellLayout({ className }: { className?: string }) {
   const coachButton = useShellContext(s => s.coachButton);
   const routePath = useShellContext(s => s.screen.entry.path);
   useShellGlobalStyles();
-  const classes = useShellStyles({ layout, mirrored: leftHanded, coachButton, className });
+  const classes = useShellStyles({ layout, mirrored: leftHanded, className });
   return (
     <FluentProvider theme={appTheme(dark)}>
       {/* Inside the provider: the peek's portal must sit under the theme. */}
@@ -33,12 +36,14 @@ export function ShellLayout({ className }: { className?: string }) {
           {layout === 'sidebar' && <NavSidebar />}
           <div className={classes.content}>
             <BackBar />
-            <CrashBoundary resetKey={routePath} fallback={renderCrash}>
-              <ScreenOutlet />
-            </CrashBoundary>
+            {/* Around the screens only: the exercise peek's title bar, above, gets no AI coach button. */}
+            <TitleBarGlobalAction action={coachButton ? coach : null}>
+              <CrashBoundary resetKey={routePath} fallback={renderCrash}>
+                <ScreenOutlet />
+              </CrashBoundary>
+            </TitleBarGlobalAction>
           </div>
           {layout === 'bar' && <NavBar />}
-          {coachButton && <FloatingButton bar={layout === 'bar'} mirrored={leftHanded} />}
           <DisclaimerUpdate />
         </div>
       </ExercisePeekHost>
