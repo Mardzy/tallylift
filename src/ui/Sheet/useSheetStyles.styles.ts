@@ -9,6 +9,9 @@ const useStyles = makeStyles({
     // Fluent sizes a bottom drawer at 100vw, which includes a classic scrollbar: fill the page instead.
     width: '100%',
     maxHeight: sheetMaxHeight,
+    // The buttons stay above the gesture bar (#871).
+    boxSizing: 'border-box',
+    paddingBottom: 'env(safe-area-inset-bottom)',
     borderTopLeftRadius: tokens.borderRadius3XLarge,
     borderTopRightRadius: tokens.borderRadius3XLarge,
     boxShadow: tokens.shadow16,

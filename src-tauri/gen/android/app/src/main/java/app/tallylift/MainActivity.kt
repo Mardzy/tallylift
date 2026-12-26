@@ -4,15 +4,30 @@ import android.app.Activity
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
+import android.view.View
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import androidx.activity.enableEdgeToEdge
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 
 class MainActivity : TauriActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
+    keepAboveKeyboard(findViewById(android.R.id.content))
+  }
+
+  // Edge to edge, the keyboard only shrinks what the WebView shows, so the page scrolls up and pushes its top (the AI
+  // coach's header) under the status bar (#871). Padding the content by the keyboard's height resizes the page instead.
+  private fun keepAboveKeyboard(content: View) {
+    ViewCompat.setOnApplyWindowInsetsListener(content) { view, insets ->
+      val keyboard = WindowInsetsCompat.Type.ime()
+      view.setPadding(0, 0, 0, insets.getInsets(keyboard).bottom)
+      WindowInsetsCompat.Builder(insets).setInsets(keyboard, Insets.NONE).build()
+    }
   }
 
   // The page calls window.TallyLiftSystemBars.setDark(dark) whenever the app's theme changes (src/app/systemBars.ts).

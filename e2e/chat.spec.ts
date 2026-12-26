@@ -336,7 +336,7 @@ test.describe('AI coach conversation', { tag: '@chat' }, () => {
     await expect(sheet.getByRole('button', { name: 'New conversation' })).toHaveCount(0);
   });
 
-  test('the composer field is one button tall and centred with the buttons, and grows a line at a time', async ({
+  test('the composer has the field above its buttons, one button tall, and grows a line at a time', async ({
     page,
   }) => {
     await mockChat(page, []);
@@ -344,30 +344,24 @@ test.describe('AI coach conversation', { tag: '@chat' }, () => {
     const sheet = page.getByRole('dialog', { name: 'AI coach' });
     const field = sheet.getByRole('textbox', { name: 'Message the AI coach' });
     const plus = sheet.getByRole('button', { name: 'Add to message' });
-    // Both boxes are read in one page call, so nothing moves between them.
-    const boxes = () =>
-      field.evaluate(el => {
-        const pill = el.closest('div') as HTMLElement;
-        const mid = (r: DOMRect) => r.top + r.height / 2;
-        const button = pill.querySelector('button') as HTMLElement;
-        return {
-          field: el.getBoundingClientRect().height,
-          pill: pill.getBoundingClientRect().height,
-          offset: Math.abs(mid(el.getBoundingClientRect()) - mid(button.getBoundingClientRect())),
-        };
-      });
     await expect(plus).toBeVisible();
+    const height = () => field.evaluate(el => el.getBoundingClientRect().height);
     for (const draft of ['', 'hi']) {
       await field.fill(draft);
-      // A pill is 48 px field + 4 px padding and 1 px border each side, with the field centred on the buttons.
-      expect(await boxes()).toEqual({ field: 48, pill: 58, offset: 0 });
+      expect(await height()).toBe(48);
+      // Both boxes are read in one page call, so nothing moves between them.
+      const gap = await field.evaluate(el => {
+        const button = document.querySelector('[aria-label="Add to message"]') as HTMLElement;
+        return button.getBoundingClientRect().top - el.getBoundingClientRect().bottom;
+      });
+      expect(gap).toBeGreaterThanOrEqual(0);
     }
     await field.fill('a long message that wraps onto a second line because the field is narrow here');
-    const wrapped = (await boxes()).field;
+    const wrapped = await height();
     expect(wrapped).toBeGreaterThan(48);
     expect((wrapped - 48) % 20).toBe(0);
     await field.fill('1\n2\n3');
-    expect((await boxes()).field).toBe(48 + 2 * 20);
+    expect(await height()).toBe(48 + 2 * 20);
   });
 
   test('a read-only question shows the streamed reply and writes nothing', async ({ page }) => {

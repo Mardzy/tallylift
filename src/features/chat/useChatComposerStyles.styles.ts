@@ -6,42 +6,44 @@ export const chatComposerClassNames = { root: 'tl-ChatComposer' };
 const useRootStyles = makeResetStyles({
   display: 'flex',
   flexDirection: 'column',
-  gap: tokens.spacingVerticalXS,
   paddingInline: tokens.spacingHorizontalL,
   paddingBlock: tokens.spacingVerticalS,
-  borderTop: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
 });
 
 const useStyles = makeStyles({
-  pill: {
+  // One rounded box holds the field and the buttons. Its corner is concentric with the round buttons in it.
+  box: {
     display: 'flex',
-    alignItems: 'flex-end',
-    gap: tokens.spacingHorizontalXS,
+    flexDirection: 'column',
     padding: tokens.spacingHorizontalXS,
     border: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke1}`,
     borderRadius: composerRadius,
     backgroundColor: tokens.colorNeutralBackground1,
-    // The ring shows for the field only, not for Send or the plus. The foreground colour is at least 3:1 on the page.
+    // The box shows the focus of the field by darkening its one border, to at least 3:1 on the page.
     ':has(textarea:focus-visible)': {
-      outlineStyle: 'solid',
-      outlineWidth: tokens.strokeWidthThick,
-      outlineColor: tokens.colorNeutralForeground1,
+      borderTopColor: tokens.colorNeutralForeground3,
+      borderRightColor: tokens.colorNeutralForeground3,
+      borderBottomColor: tokens.colorNeutralForeground3,
+      borderLeftColor: tokens.colorNeutralForeground3,
     },
   },
-  mirrored: { flexDirection: 'row-reverse' },
+  row: { display: 'flex', alignItems: 'center', gap: tokens.spacingHorizontalXS },
+  rowMirrored: { flexDirection: 'row-reverse' },
+  model: { flex: 'auto', display: 'flex', minWidth: tokens.spacingHorizontalNone },
+  modelMirrored: { justifyContent: 'flex-end' },
   round: { borderRadius: tokens.borderRadiusCircular },
-  // The pill draws the border and the focus ring, so Fluent's own are switched off. The field is as tall as a button
-  // and centres its text with it; more rows grow it from there.
+  // The box draws the only border, so all of Fluent's are switched off, in every state.
   field: {
-    flex: 'auto',
     minWidth: tokens.spacingHorizontalNone,
     minHeight: tapTarget,
-    alignSelf: 'center',
     // Fluent reserves 2 px under the field for its accent line, which is switched off here.
     paddingBottom: tokens.spacingVerticalNone,
     display: 'flex',
     alignItems: 'center',
-    border: 'none',
+    borderTopStyle: 'none',
+    borderRightStyle: 'none',
+    borderBottomStyle: 'none',
+    borderLeftStyle: 'none',
     backgroundColor: 'transparent',
     '::after': { display: 'none' },
     ':focus-within': {
@@ -49,6 +51,7 @@ const useStyles = makeStyles({
       borderRightStyle: 'none',
       borderBottomStyle: 'none',
       borderLeftStyle: 'none',
+      outlineStyle: 'none',
     },
     ':focus-within::after': { display: 'none' },
   },
@@ -58,10 +61,11 @@ const useStyles = makeStyles({
     display: 'block',
     minHeight: tokens.spacingVerticalNone,
     paddingBlock: `calc((${tapTarget} - ${tokens.lineHeightBase300}) / 2)`,
-    paddingInline: tokens.spacingHorizontalXS,
+    paddingInline: tokens.spacingHorizontalM,
   },
-  hint: { color: tokens.colorNeutralForeground3 },
-  hintMirrored: { textAlign: 'right' },
+  // Empty, it takes no room: it stays mounted so that what dictation says is announced.
+  status: { color: tokens.colorNeutralForeground3, paddingInline: tokens.spacingHorizontalM },
+  statusMirrored: { textAlign: 'right' },
 });
 
 export function useChatComposerStyles(props: { mirrored: boolean; className?: string | undefined }) {
@@ -69,10 +73,12 @@ export function useChatComposerStyles(props: { mirrored: boolean; className?: st
   const classes = useStyles();
   return {
     root: mergeClasses(chatComposerClassNames.root, root, props.className),
-    pill: mergeClasses(classes.pill, props.mirrored && classes.mirrored),
+    box: classes.box,
+    row: mergeClasses(classes.row, props.mirrored && classes.rowMirrored),
+    model: mergeClasses(classes.model, props.mirrored && classes.modelMirrored),
     round: classes.round,
     field: classes.field,
     text: classes.text,
-    hint: mergeClasses(classes.hint, props.mirrored && classes.hintMirrored),
+    status: mergeClasses(classes.status, props.mirrored && classes.statusMirrored),
   };
 }

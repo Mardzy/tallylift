@@ -17,6 +17,8 @@ const useStyles = makeStyles({
       maxWidth: '100%',
       marginTop: 'auto',
       marginBottom: tokens.spacingVerticalNone,
+      // The content ends above the gesture bar (#871).
+      paddingBottom: 'env(safe-area-inset-bottom)',
       borderBottomLeftRadius: tokens.borderRadiusNone,
       borderBottomRightRadius: tokens.borderRadiusNone,
     },
@@ -27,6 +29,9 @@ const useStyles = makeStyles({
     maxHeight: sheetMaxHeight,
     minHeight: tokens.spacingVerticalNone,
     padding: tokens.spacingVerticalNone,
+    [`@media (max-width: calc(${breakpointMedium} - 1px))`]: {
+      maxHeight: `calc(${sheetMaxHeight} - env(safe-area-inset-bottom))`,
+    },
     rowGap: tokens.spacingVerticalNone,
   },
   header: {

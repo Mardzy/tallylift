@@ -13,9 +13,6 @@ export const strings = {
   send: 'Send',
   stop: 'Stop',
   modelName: (model: ModelId) => MODEL_NAMES[model],
-  composerHint: ({ model }: { model: string }) => `${model} · dictate with your keyboard's mic`,
-  /** On Android the composer has its own mic (#133), so the hint no longer points to the keyboard's. */
-  composerHintWithMic: ({ model }: { model: string }) => `${model} · tap the mic to dictate`,
   dictate: 'Dictate',
   stopDictating: 'Stop dictating',
   listening: 'Listening… tap the mic when you are done',

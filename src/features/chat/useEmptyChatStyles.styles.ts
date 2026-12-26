@@ -8,7 +8,7 @@ const useRootStyles = makeResetStyles({
   alignItems: 'center',
   rowGap: tokens.spacingVerticalM,
   paddingBlock: tokens.spacingVerticalXXL,
-  paddingInline: tokens.spacingHorizontalXL,
+  paddingInline: tokens.spacingHorizontalL,
   textAlign: 'center',
   color: tokens.colorNeutralForeground1,
   '& > h3': { margin: tokens.spacingVerticalNone },
