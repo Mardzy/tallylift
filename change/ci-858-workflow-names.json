@@ -1,0 +1,5 @@
+{
+  "type": "none",
+  "comment": "ci: Gave the CI workflows and required checks plain names",
+  "packageName": "tallylift"
+}

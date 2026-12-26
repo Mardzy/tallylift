@@ -62,10 +62,10 @@ have a leading zero. `pnpm version:set` rejects what the script cannot place.
 
 Releases are made from change files, the way Fluent UI does it with beachball ([#818](https://github.com/Mardzy/tallylift/issues/818)).
 
-**1. A PR adds a change file.** `pnpm run change --type patch --message "fix: Stopped the rest timer jumping"` writes `change/tallylift-<uuid>.json`
+**1. A PR adds a change file.** Every PR that changes code, CI or docs does; CI fails without it ([change/README.md](../change/README.md)). `pnpm run change --type patch --message "fix: Stopped the rest timer jumping"` writes `change/tallylift-<uuid>.json`
 (format and rules: [change/README.md](../change/README.md)). `type` is `patch`, `minor`, `major` or `none` (nothing a user sees); the comment is
-`<type>: <sentence for the person using the app>` with a Conventional Commits type (`feat`, `fix`, `perf`, ...). Branches use the same types:
-`fix/<issue>-<description>`, `feat/<issue>-<description>`, `docs/<description>`. `pnpm test` fails on a malformed file.
+`<type>: <sentence for the person using the app>` with a Conventional Commits type (`feat`, `fix`, `perf`, ...). Branches use the same types
+([CONTRIBUTING.md](../CONTRIBUTING.md#branch-names)). `pnpm test` fails on a malformed file.
 
 **2. The release PR maintains itself.** When a change file lands on `main`, `.github/workflows/release-pr.yml` resets the branch `release/next`
 from `main`, runs `node scripts/changes.ts release <channel>` and opens or updates the PR `chore(release): <version>`. The script:

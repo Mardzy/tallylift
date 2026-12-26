@@ -1,0 +1,5 @@
+{
+  "type": "none",
+  "comment": "ci: Pull requests that change code, CI or docs now need a change file",
+  "packageName": "tallylift"
+}

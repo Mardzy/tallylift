@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   addSection,
+  filesWithoutChangeFile,
   highestBump,
   NothingToRelease,
   nextVersion,
@@ -134,6 +135,33 @@ describe('changelog', () => {
     expect(planRelease('0.4.0', changes, '', 'beta', date).consume).toBe(false);
     expect(planRelease('0.4.0', changes, '', 'stable', date)).toMatchObject({ version: '0.5.0', consume: true });
     expect(() => planRelease('0.4.0', [], '', 'stable', date)).toThrow(NothingToRelease);
+  });
+});
+
+describe('filesWithoutChangeFile', () => {
+  const diff = (...lines: string[]) => lines.map(l => l.replace(' ', '\t')).join('\n');
+
+  it.each(['src/app/App.tsx', '.github/workflows/check.yml', 'docs/ci.md', 'e2e/README.md', '.changeset/a.md'])(
+    'asks for one when %s changes',
+    file => expect(filesWithoutChangeFile(diff(`M ${file}`))).toEqual([file]),
+  );
+
+  it('is satisfied by an added change file, not by an edited one', () => {
+    expect(filesWithoutChangeFile(diff('M lib/store.ts', 'A change/a.json'))).toEqual([]);
+    expect(filesWithoutChangeFile(diff('M lib/store.ts', 'M change/a.json'))).toEqual(['lib/store.ts']);
+  });
+
+  it('needs none for tests, screenshots or change files alone', () => {
+    const lines = diff(
+      'M test/changes.test.ts',
+      'A src/app/App.test.tsx',
+      'M e2e/train.spec.ts',
+      'M e2e/visual/shots.spec.ts-snapshots/train.png',
+      'A docs/screenshots/x/after.png',
+      'M change/a.json',
+      'D change/b.json',
+    );
+    expect(filesWithoutChangeFile(lines)).toEqual([]);
   });
 });
 

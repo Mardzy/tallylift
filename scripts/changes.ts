@@ -1,6 +1,8 @@
 // Change files and the changelog (docs/releasing.md, "Change files and the changelog").
 //   node scripts/changes.ts add --type patch --message "fix: ..."   write change/tallylift-<uuid>.json (pnpm run change)
 //   node scripts/changes.ts check                       validate every file in change/
+//   git diff --name-status --no-renames <base> HEAD | node scripts/changes.ts require
+//                                                       fail when the diff needs a change file and adds none
 //   node scripts/changes.ts next <stable|beta>          print the version the pending change files lead to
 //   node scripts/changes.ts release <stable|beta> [--version x.y.z [--allow-lower]] [--date YYYY-MM-DD]
 //                                                       exits 3 when there is nothing to release
@@ -94,6 +96,23 @@ export function writeChange(type: ChangeType, comment: string, dir = root('chang
   mkdirSync(dir, { recursive: true });
   writeFileSync(`${dir}/${name}`, `${JSON.stringify({ type, comment, packageName: 'tallylift' }, null, 2)}\n`);
   return change;
+}
+
+const CHANGE_FILE = /^change\/[^/]+\.json$/;
+/** Tests and screenshots: a PR that changes nothing else needs no change file. A README under e2e/ is docs, so it does. */
+const NO_CHANGE_FILE_NEEDED = [/^test\//, /^e2e\/(?!.*\.md$)/, /^(?:src|lib)\/.*\.test\.tsx?$/, /^docs\/screenshots\//];
+
+/**
+ * The files of a `git diff --name-status --no-renames` that call for a change file (code, CI, docs) when the diff adds
+ * none. Empty when the diff is fine: it adds one, or touches only tests, screenshots and existing change files.
+ */
+export function filesWithoutChangeFile(diff: string): string[] {
+  const entries = diff
+    .split('\n')
+    .filter(line => line.includes('\t'))
+    .map(line => ({ status: line.slice(0, line.indexOf('\t')), file: line.slice(line.indexOf('\t') + 1).trim() }));
+  if (entries.some(e => e.status === 'A' && CHANGE_FILE.test(e.file))) return [];
+  return entries.map(e => e.file).filter(f => !CHANGE_FILE.test(f) && !NO_CHANGE_FILE_NEEDED.some(r => r.test(f)));
 }
 
 export function highestBump(changes: Change[]): Bump | undefined {
@@ -240,6 +259,13 @@ function run(args: string[]): void {
     console.log(writeChange(type as ChangeType, message).file);
   } else if (command === 'check') {
     console.log(`${changes.length} change file(s) are valid`);
+  } else if (command === 'require') {
+    const missing = filesWithoutChangeFile(readFileSync(0, 'utf8'));
+    if (missing.length)
+      throw new Error(
+        `This PR changes code, CI or docs but adds no change file. Run: pnpm run change --type <patch|minor|major|none> --message "fix: <sentence>" (change/README.md). Files that need one:\n${missing.map(f => `- ${f}`).join('\n')}`,
+      );
+    console.log('No change file is missing');
   } else if (command === 'next' || command === 'release') {
     const date = flag('date') ?? new Date().toISOString().slice(0, 10);
     const plan = planRelease(
@@ -262,7 +288,7 @@ function run(args: string[]): void {
     console.log(notes);
   } else {
     throw new Error(
-      'Usage: node scripts/changes.ts add --type <type> --message <text> | check | next [stable|beta] | release [stable|beta] | notes <version>',
+      'Usage: node scripts/changes.ts add --type <type> --message <text> | check | require | next [stable|beta] | release [stable|beta] | notes <version>',
     );
   }
 }

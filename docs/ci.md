@@ -54,6 +54,7 @@ folders that only one silo uses, add it to `SILO_FILES` to get the faster run. `
 
 | Check (step of the `build, format, lint, typecheck + unit` job, or job name) | What it catches | Run it locally |
 |---|---|---|
+| `change file` (PRs only) | A PR that changes code, CI or docs and adds no file in `change/` ([change/README.md](../change/README.md)). Skipped for the release PR and Dependabot | `git diff --name-status --no-renames origin/main... \| node scripts/changes.ts require` |
 | `lint` | ESLint rules and Prettier formatting. Also writes the size and style metrics for `src/` (`scripts/code-metrics.ts`) and feature flags older than 60 days (`scripts/flags.ts`, as warnings) to the run's summary page | `pnpm lint` and `pnpm format:check` (`pnpm format` fixes formatting, `pnpm lint --fix` fixes what ESLint can) |
 | `typecheck` | Type errors | `pnpm typecheck` |
 | `unit` | Vitest tests in `test/` and next to the code in `src/` and `lib/` | `pnpm test` |
