@@ -135,7 +135,7 @@ jobs:
           EXPECTED_CERT_SHA256: ${{ vars.ANDROID_CERT_SHA256 || 'D7:01:81:1E:6E:4F:19:76:EA:A7:1E:C1:81:F9:A0:67:B0:30:27:4E:02:93:D6:10:40:35:5C:26:06:66:8D:49' }}
         run: |
           mkdir -p release
-          cp src-tauri/gen/android/app/build/outputs/apk/arm64/release/app-arm64-release.apk "release/TallyLift-$VERSION.apk"
+          cp src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release.apk "release/TallyLift-$VERSION.apk"
           apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)"
           "$apksigner" verify --print-certs "release/TallyLift-$VERSION.apk" > "$RUNNER_TEMP/certs.txt"
           cat "$RUNNER_TEMP/certs.txt"
