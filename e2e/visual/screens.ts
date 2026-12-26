@@ -39,6 +39,11 @@ export type Shot = {
   full?: boolean;
   part?: (page: Page) => Locator;
   key?: true;
+  /**
+   * A selector the visual spec hides (display: none) before the picture, for content that changes without a code change: the What's new
+   * list is the bundled CHANGELOG.md, which every release changes. The accessibility scan still sees it; WhatsNewScreen.test.tsx covers its rendering.
+   */
+  hideForShot?: string;
   /** Skip at this width and wider, where the screen is never shown (More, from 1024 px, is the sidebar). */
   skipFrom?: number;
 };
@@ -364,6 +369,7 @@ export const SHOTS: Shot[] = [
   {
     name: 'about-whats-new',
     tag: '@shell',
+    hideForShot: '.tl-WhatsNew',
     open: async page => {
       await goto(page, 'more/about/whats-new');
       // The screen is a lazy chunk: wait for it before the picture is taken.
