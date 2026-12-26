@@ -40,3 +40,5 @@ strip. Reason: planning ahead (#873) needs days after today, and one screen for 
   an activity, so no mark depends on colour alone.
 - The selected day is shown under the month, beside it from 1024 px. Today opens Train, a past day opens in Results; a
   plan ahead is shown and opens nothing.
+- A missed or skipped day keeps the dashed mark; its name and the day panel say "Not done".
+- An activity opens its day in Results, today's too, because Train does not list activities.

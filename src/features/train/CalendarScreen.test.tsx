@@ -52,6 +52,26 @@ describe('CalendarScreen', () => {
     expect(day.textContent).toContain('Pull A');
   });
 
+  it('opens an activity from today in its day page, since Train does not list it', async () => {
+    const files = { ...sampleFiles };
+    const path = 'athletes/sam/log/2026-12-11.md';
+    files[path] = `${files[path]}\n## Cardio\n- Hockey 60min\n`;
+    store = createFsStore(memoryFs(files), exercises as ExerciseNames);
+    show();
+    const hockey = await screen.findByRole('link', { name: /Hockey/ });
+    expect(hockey.getAttribute('href')).toBe('#/history/2026-12-11');
+  });
+
+  it('names a past plan that was skipped as not done', async () => {
+    const files = { ...sampleFiles };
+    const path = 'athletes/sam/log/2026-12-11.md';
+    files[path] = files[path]!.replace('status: planned', 'status: skipped');
+    vi.setSystemTime(new Date('2026-12-12T09:00:00'));
+    store = createFsStore(memoryFs(files), exercises as ExerciseNames);
+    show();
+    expect(await screen.findByRole('button', { name: '11 Pull A not done, Fri' })).toBeTruthy();
+  });
+
   it('moves a missed plan along, as Train does', async () => {
     vi.setSystemTime(new Date('2026-12-14T09:00:00'));
     show();
