@@ -9,11 +9,13 @@ export function SessionNameField({ index, name }: { index: number; name: string 
   const rename = useBuilderContext(s => s.renameSession);
   const change = React.useCallback((_: unknown, data: InputOnChangeData) => rename(index, data.value), [rename, index]);
   const repeated = useBuilderContext(s => s.repeatedNames.includes(index));
+  const invalid = useBuilderContext(s => s.invalidNames.includes(index));
+  const message = invalid ? strings.sessionNameChars : repeated ? (formMessage('form.session.nameTaken') ?? null) : null;
   return (
     <Field
       label={strings.sessionName({ n: index + 1 })}
-      validationMessage={repeated ? (formMessage('form.session.nameTaken') ?? null) : null}
-      validationState={repeated ? 'error' : 'none'}
+      validationMessage={message}
+      validationState={invalid || repeated ? 'error' : 'none'}
     >
       <Input value={name} onChange={change} />
     </Field>

@@ -1,0 +1,5 @@
+{
+  "type": "patch",
+  "comment": "fix: the split builder now flags a session name with | # → or a line break on the sessions step",
+  "packageName": "tallylift"
+}

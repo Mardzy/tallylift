@@ -16,6 +16,7 @@ export const builderStrings = {
   sessionsLabel: 'Sessions',
   fewerSessions: 'Fewer sessions',
   moreSessions: 'More sessions',
+  sessionNameChars: "A name can't contain | # → or line breaks",
   sessionName: ({ n }: { n: number }) => `Session ${n} name`,
   sessionsOutro: 'You pick the exercises, sets and reps on the next step.',
   splitName: 'Split name',

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { freshDraft } from '../../../shared/onboarding';
-import { canGoNext, choose, move, renameAt, repeatedNames, resizeNames, startOptions } from './builderSteps';
+import { canGoNext, choose, invalidNames, move, renameAt, repeatedNames, resizeNames, startOptions } from './builderSteps';
 
 describe('choose', () => {
   it('own goes on to the session names', () => {
@@ -75,6 +75,18 @@ describe('repeated session names (#759)', () => {
   });
   it('blocks Next on the sessions step until the names differ', () => {
     const own = { ...choose(freshDraft(), 'own'), customNames: ['Push', 'push', 'Legs'] };
+    expect(canGoNext(own)).toBe(false);
+    expect(canGoNext({ ...own, customNames: ['Push', 'Pull', 'Legs'] })).toBe(true);
+  });
+});
+
+describe('session names with forbidden characters (#825)', () => {
+  it('flags names holding | # → or a line break', () => {
+    expect(invalidNames(['Push/Pull #1 %20', 'Pull', 'a|b', 'c→d', 'e\nf'])).toEqual([0, 2, 3, 4]);
+    expect(invalidNames(['Push', 'Pull'])).toEqual([]);
+  });
+  it('blocks Next on the sessions step', () => {
+    const own = { ...choose(freshDraft(), 'own'), customNames: ['Push #1', 'Pull', 'Legs'] };
     expect(canGoNext(own)).toBe(false);
     expect(canGoNext({ ...own, customNames: ['Push', 'Pull', 'Legs'] })).toBe(true);
   });
