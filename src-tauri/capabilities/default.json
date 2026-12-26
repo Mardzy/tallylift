@@ -19,41 +19,6 @@
     "fs:allow-read-text-file",
     "fs:allow-remove",
     "fs:allow-write-file",
-    "fs:allow-write-text-file",
-    {
-      "identifier": "fs:scope",
-      "allow": [
-        {
-          "path": "$APPDATA"
-        },
-        {
-          "path": "$APPDATA/**"
-        },
-        {
-          "path": "$APPLOCALDATA"
-        },
-        {
-          "path": "$APPLOCALDATA/**"
-        },
-        {
-          "path": "$APPCONFIG"
-        },
-        {
-          "path": "$APPCONFIG/**"
-        },
-        {
-          "path": "/data/user/0/app.tallylift"
-        },
-        {
-          "path": "/data/user/0/app.tallylift/**"
-        },
-        {
-          "path": "/data/data/app.tallylift"
-        },
-        {
-          "path": "/data/data/app.tallylift/**"
-        }
-      ]
-    }
+    "fs:allow-write-text-file"
   ]
 }
