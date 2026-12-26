@@ -53,9 +53,9 @@ function previous(logs: Logs, date: string, exercise: string): { date: string; s
 export function buildSession(logs: Logs, exercises: ExerciseNames, date: string): SessionData {
   const log = logs[date];
   if (!log) throw new Error(`no log file for ${date}; plan the session first`);
-  if (!log.plan.length) throw new Error(`${date} has no "## Plan" lines`);
+  if (!log.plan.length && !hasSets(log)) throw new Error(`${date} has no "## Plan" lines`);
 
-  const rows = log.plan.map(({ exercise, sets }): SessionRow => {
+  const planned = log.plan.map(({ exercise, sets }): SessionRow => {
     const shown = exercises[exercise];
     if (!shown) throw new Error(`"${exercise}" is not in coach-ui/exercises.json`);
     const last = previous(logs, date, exercise);
@@ -72,6 +72,25 @@ export function buildSession(logs: Logs, exercises: ExerciseNames, date: string)
     };
   });
 
+  // Sets logged for an exercise the plan does not have (Quick add, #821) get a row of their own, after the plan's.
+  const inPlan = new Set(log.plan.map(p => p.exercise));
+  const extra = [...new Set(log.actual.filter(a => a.sets.length).map(a => a.exercise))]
+    .filter(id => !inPlan.has(id))
+    .map((id): SessionRow => {
+      const shown = exercises[id];
+      const last = previous(logs, date, id);
+      return {
+        id,
+        name: shown?.name ?? id,
+        kit: shown?.kit || '',
+        side: shown?.side || '',
+        previous: last ? last.sets.map(fmt) : [],
+        previousDate: last ? shortDate(last.date) : '',
+        goals: [],
+        did: setsOf(log.actual, id).map(fmt),
+      };
+    });
+  const rows = [...planned, ...extra];
   const setCount = rows.some(r => r.goals.length > 2) ? 3 : 2;
   return { date, title: log.session, longDate: longDate(date), rows, setCount };
 }
@@ -109,5 +128,12 @@ export function upcomingPlans(logs: Logs, today: string): string[] {
       const log = logs[d];
       return d > today && !!log && log.plan.length > 0 && log.status === 'planned' && !hasSets(log);
     })
+    .sort();
+}
+
+/** Days with sets but no plan (a set from Quick add on a day with no file, #821), oldest first. Past or today only. */
+export function unplannedDates(logs: Logs, today: string): string[] {
+  return Object.keys(logs)
+    .filter(d => d <= today && !logs[d]!.plan.length && hasSets(logs[d]))
     .sort();
 }

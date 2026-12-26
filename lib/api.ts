@@ -9,7 +9,7 @@
 import { isAbandoned } from './active.ts';
 import { nowHour, todayIso } from './dates.ts';
 import { buildReview } from './review.ts';
-import { buildSession, plannedDates } from './session.ts';
+import { buildSession, plannedDates, unplannedDates } from './session.ts';
 import type { TrainingStore } from './store/types.ts';
 import type { ExerciseNames, Logs, ReviewData, Reviews, SessionIndex } from './types.ts';
 
@@ -59,9 +59,20 @@ export function sessionIndex(
       index.errors[d] = message(e);
     }
   }
+  // Days with sets and no plan can be opened from Results, but are never the day Train opens on (#821).
+  const plannedDays = [...index.dates];
+  for (const d of unplannedDates(logs, today)) {
+    try {
+      buildSession(logs, names, d);
+      index.dates.push(d);
+    } catch (e) {
+      index.errors[d] = message(e);
+    }
+  }
+  index.dates.sort();
   // Open on the newest day that builds.
   // An abandoned half-finished day (#762) stays listed but is not the day Train opens on.
-  index.initialDate = index.dates.filter(d => !isAbandoned(logs, d, today, hour)).at(-1) ?? null;
+  index.initialDate = plannedDays.filter(d => !isAbandoned(logs, d, today, hour)).at(-1) ?? null;
   return index;
 }
 

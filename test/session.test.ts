@@ -157,8 +157,37 @@ describe('buildSession', () => {
     expect(() => buildSession(bad, exercises, '2026-12-08')).toThrow(
       /"Mystery Press" is not in coach-ui\/exercises.json/,
     );
-    expect(() => buildSession(logs, exercises, '2026-11-21')).toThrow(/no "## Plan" lines/);
+    const empty = { '2026-11-21': log('Session', '## Cardio\n- Run 30min\n') };
+    expect(() => buildSession(empty, exercises, '2026-11-21')).toThrow(/no "## Plan" lines/);
     expect(() => buildSession(logs, exercises, '2026-12-07')).toThrow(/no log file/);
+  });
+
+  test('sets for an exercise outside the plan get a row of their own (#821)', () => {
+    const quick = {
+      '2026-12-08': log(
+        'Pull A',
+        `${plan}\n## Actual\n- Underhand Lat Pulldown: 85x9\n- Barbell Curl: 20x5, 20x4\n`,
+        'planned',
+      ),
+    };
+    const { rows } = buildSession(quick, exercises, '2026-12-08');
+    expect(rows.map(r => r.id)).toEqual(['Underhand Lat Pulldown', 'Hand-Height Bayesian Curl', 'Barbell Curl']);
+    expect(rows[2]).toMatchObject({ name: 'Barbell Curl', goals: [], did: ['20 × 5', '20 × 4'] });
+  });
+
+  test('a day with sets and no plan builds from its sets, and the index lists it but never opens on it (#821)', () => {
+    const free = {
+      '2026-12-02': log('Session', '## Actual\n- Barbell Curl: 20x5\n'),
+      '2026-12-08': log('Pull A', plan, 'planned'),
+    };
+    expect(buildSession(free, exercises, '2026-12-02')).toMatchObject({
+      title: 'Session',
+      rows: [{ did: ['20 × 5'] }],
+    });
+    const index = sessionIndex(free, exercises, {}, '2026-12-10');
+    expect(index.dates).toEqual(['2026-12-02', '2026-12-08']);
+    expect(index.initialDate).toBe('2026-12-08');
+    expect(sessionIndex({ '2026-12-02': free['2026-12-02'] }, exercises, {}, '2026-12-10').initialDate).toBeNull();
   });
 });
 
