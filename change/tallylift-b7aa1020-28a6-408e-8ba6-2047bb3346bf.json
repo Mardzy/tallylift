@@ -1,0 +1,5 @@
+{
+  "type": "patch",
+  "comment": "fix: Renaming a session now renames it in your rotation too, so Next up no longer says it is outside the rotation",
+  "packageName": "tallylift"
+}

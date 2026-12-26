@@ -148,14 +148,17 @@ describe('upsert_session', () => {
     );
   });
 
-  it('says when a rename leaves the rotation naming the old name', async () => {
+  it('says when a renamed session was in the rotation, which follows the new name', async () => {
     expect((await run(upsertSession, { session: 'Push A', name: 'Push B' })).result).toMatchObject({
       ok: true,
-      value: { oldInRotation: true },
+      value: { inRotation: true },
     });
+    const { changed } = await run(upsertSession, { session: 'Push A', name: 'Push B' });
+    expect(parseProgram(changed[PROGRAM]!).rotation).toContain('Push B');
+    expect(parseProgram(changed[PROGRAM]!).rotation).not.toContain('Push A');
     expect((await run(upsertSession, { session: 'Push A', name: 'Push A' })).result).toMatchObject({
       ok: true,
-      value: { oldInRotation: false },
+      value: { inRotation: false },
     });
   });
 
