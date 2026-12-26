@@ -6,6 +6,8 @@ import { dataKeys } from '../../data/hooks';
 export interface SplitsData {
   athlete: string;
   program: Program;
+  /** The data folder has a program file with content; without it there is no split to show. */
+  hasProgram: boolean;
   names: ExerciseNames;
   saved: SavedSplit[];
 }

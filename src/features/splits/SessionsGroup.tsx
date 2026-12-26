@@ -11,8 +11,7 @@ export function SessionsGroup() {
   const program = useSplitsContext(s => s.program);
   const names = useSplitsContext(s => s.names);
   const mirrored = useSplitsContext(s => s.mirrored);
-  if (!program) return null;
-  if (!program.sessions.length)
+  if (!program?.sessions.length)
     return (
       <EmptyState
         title={strings.noSessionsTitle}
