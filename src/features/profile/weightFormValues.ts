@@ -16,7 +16,12 @@ export function valuesFromWeight(entry: WeightEntry | undefined, units: Units): 
     : { date: formatDateInput(todayIso()), weight: '' };
 }
 
-/** What goes into profile.md for a valid form: the ISO date and the weight in kg. */
-export function weightEntryFrom(values: WeightFormValues, units: Units): WeightEntry {
-  return { date: parseDateInput(values.date)!, kg: toKg(parseNumber(values.weight)!, units) };
+/**
+ * What goes into profile.md for a valid form: the ISO date and the weight in kg. When the weight text is still the
+ * one shown for `old`, the stored kg is kept, so saving an unchanged entry in the other unit does not round it.
+ */
+export function weightEntryFrom(values: WeightFormValues, units: Units, old?: WeightEntry): WeightEntry {
+  const date = parseDateInput(values.date)!;
+  const untouched = old !== undefined && values.weight.trim() === String(fromKg(old.kg, units));
+  return { date, kg: untouched ? old.kg : toKg(parseNumber(values.weight)!, units) };
 }

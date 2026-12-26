@@ -20,4 +20,12 @@ describe('weightFormValues', () => {
       kg: 79.38,
     });
   });
+
+  it('keeps the stored kg when the weight text is the one shown for the entry', () => {
+    const old = { date: '2026-12-01', kg: 90.68 };
+    expect(valuesFromWeight(old, 'metric').weight).toBe('90.7');
+    const lb = valuesFromWeight({ date: '2026-12-01', kg: 90.68 }, 'imperial');
+    expect(weightEntryFrom(lb, 'imperial', old)).toEqual(old);
+    expect(weightEntryFrom({ ...lb, weight: '200' }, 'imperial', old).kg).not.toBe(old.kg);
+  });
 });

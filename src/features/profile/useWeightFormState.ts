@@ -67,7 +67,7 @@ export function useWeightFormState({ store, date }: WeightFormOptions): WeightFo
       setSaving(true);
       setFailure(null);
       try {
-        const entry = weightEntryFrom(values, units);
+        const entry = weightEntryFrom(values, units, old);
         await store.updateProfile(athlete, md => {
           const cur = parseProfile(md);
           return setProfile(md, { ...cur, weights: [...cur.weights.filter(w => w.date !== date), entry] });
@@ -81,7 +81,7 @@ export function useWeightFormState({ store, date }: WeightFormOptions): WeightFo
         setSaving(false);
       }
     },
-    [athlete, units, store, client, guard, date, editing],
+    [athlete, units, store, client, guard, date, editing, old],
   );
   const submit = React.useMemo(() => form.handleSubmit(save), [form, save]);
 
