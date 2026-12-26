@@ -1,0 +1,5 @@
+{
+  "type": "patch",
+  "comment": "fix: Sets saved with Quick add now show in the day view, on days with a session and on days without one",
+  "packageName": "tallylift"
+}
