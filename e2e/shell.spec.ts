@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { stripTypeScriptTypes } from 'node:module';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { DISCLAIMER_VERSION } from '../src/shared/storage/disclaimerAck';
-import { appHooks, clearErrors, forceCrash, more, heading, openEx } from './helpers';
+import { APP_VERSION, appHooks, clearErrors, forceCrash, more, heading, openEx } from './helpers';
 
 type BoundingBox = NonNullable<Awaited<ReturnType<Locator['boundingBox']>>>;
 /** A visible element's box. `boundingBox()` alone is null while the layout is still settling after a resize or reload. */
@@ -263,7 +263,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       await page.route('https://api.github.com/repos/Mardzy/tallylift/releases**', route => {
         requests.push(route.request().url());
         if (mode === 'down') return route.abort('internetdisconnected');
-        const tag = mode === 'newer' ? 'v99.0.0' : 'v0.1.0';
+        const tag = mode === 'newer' ? 'v99.0.0' : `v${APP_VERSION}`;
         return route.fulfill({
           json: [{ tag_name: tag, html_url: `https://github.com/Mardzy/tallylift/releases/tag/${tag}`, draft: false }],
         });
@@ -280,7 +280,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       expect(requests).toEqual(['https://api.github.com/repos/Mardzy/tallylift/releases?per_page=20']);
       mode = 'same';
       await row.click();
-      await expect(page.getByText('You have the latest version (0.1.0)')).toBeVisible();
+      await expect(page.getByText(`You have the latest version (${APP_VERSION})`)).toBeVisible();
       mode = 'down';
       await row.click();
       await expect(page.getByText(/Couldn't reach GitHub/)).toBeVisible();

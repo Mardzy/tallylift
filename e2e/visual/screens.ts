@@ -2,7 +2,21 @@
 // settings each is shown in. Add a screen here and both specs pick it up.
 import { expect, type Locator, type Page } from '@playwright/test';
 import { mockChat } from '../chat-mock';
-import { filterSheet, forceCrash } from '../helpers';
+import { APP_VERSION, filterSheet, forceCrash } from '../helpers';
+
+/** The version every screenshot shows, whatever the app's real version is, so a release PR (which only changes the version) never changes a screenshot. */
+export const SHOT_VERSION = '0.1.0';
+
+/** Replace the app's version, wherever it is written on the page, with SHOT_VERSION. Call after the screen is open, before the picture. */
+export const pinVersion = (page: Page) =>
+  page.evaluate(
+    ([real, pinned]) => {
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode())
+        if (node.nodeValue?.includes(real!)) node.nodeValue = node.nodeValue.split(real!).join(pinned!);
+    },
+    [APP_VERSION, SHOT_VERSION],
+  );
 
 export const MODES = {
   light: {},
