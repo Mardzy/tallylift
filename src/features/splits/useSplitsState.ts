@@ -28,7 +28,7 @@ export function useSplitsQuery(store: WritableStore) {
         store.readExerciseNames(),
         store.listSplits(athlete),
       ]);
-      return { athlete, program: md?.trim() ? parseProgram(md) : null, names, saved: toSaved(files) };
+      return { athlete, program: parseProgram(md ?? ''), hasProgram: Boolean(md?.trim()), names, saved: toSaved(files) };
     },
   });
 }
@@ -46,7 +46,7 @@ export function useSplitsState({ store, back }: SplitsOptions) {
   const data = query.data;
   const close = React.useCallback(() => setConfirming(null), []);
   const actions = useSplitsActionsState(store, data, close);
-  const program = data?.program ?? null;
+  const program = data?.hasProgram ? data.program : null;
   return {
     status: query.isError ? ('failed' as const) : data ? ('ready' as const) : ('loading' as const),
     loadError: query.error ? strings.loadFailed({ message: query.error.message }) : null,
