@@ -6,8 +6,7 @@ import { z } from 'zod';
 import { planText, rotationList } from '../active.ts';
 import { bumpForActivity, bumpMissed, hasExercises, planWeeks, type DatedSession, type PlanMove } from '../plans.ts';
 import { parseProgram, type Program, type ProgramSession } from '../program.ts';
-import type { PlanChange, WritableStore } from '../store/fs-store.ts';
-import type { Logs } from '../types.ts';
+import type { PlanChange, PlannedDay, WritableStore } from '../store/fs-store.ts';
 import { defineCommand, fail, ok, type CommandContext, type CommandFailure, type CommandOutcome } from './define.ts';
 import { resolveName } from './sets.ts';
 
@@ -168,19 +167,26 @@ const weeksInput = z.strictObject({
   session: z.string().min(1),
 });
 
-/** A day `plan_weeks` wrote, with what it held right after: Undo removes only a plan that still reads like that. */
-export interface WrittenPlan extends DatedSession {
-  snapshot: string;
-}
+/** A day `plan_weeks` wrote, with the file before and after: Undo puts back only a file that still reads as written. */
+export type WrittenPlan = DatedSession & PlannedDay;
 
 type WeeksOutcome = CommandOutcome<{ plans: DatedSession[]; skipped: string[] }>;
 
-const snapshotOf = (log: Logs[string] | undefined) => JSON.stringify([log?.session, log?.plan]);
+/** Writing a day threw partway. `written` is what is on disk, for `undoPlanWeeks`; the error is `cause`. */
+export class PlanWeeksError extends Error {
+  constructor(
+    readonly written: WrittenPlan[],
+    options: { cause: unknown },
+  ) {
+    super('planning several weeks threw', options);
+    this.name = 'PlanWeeksError';
+  }
+}
 
 /**
  * Plan 2 or 4 weeks (`planWeeks`), one day at a time, each with the text and the refusals `plan_session` has. A day
  * that got a file since the days were laid out stops the run with `already_exists`: what was written is a valid set
- * of plans. `written` lists it, on success and on refusal, for `undoPlanWeeks`.
+ * of plans. `written` lists it, on success and on refusal; a write that throws becomes a `PlanWeeksError` with it.
  */
 export async function planWeeksWithUndo(
   store: WritableStore,
@@ -197,19 +203,22 @@ export async function planWeeksWithUndo(
   const logs = await store.readLogs(ctx.athlete);
   // `picked` is from the rotation, so there is always a layout.
   const layout = planWeeks(active.program, logs, { ...input, first: picked.session.name })!;
-  const done: DatedSession[] = [];
-  let failure: CommandFailure | null = null;
+  const written: WrittenPlan[] = [];
   for (const plan of layout.plans) {
     const session = rotation.find(s => s.name === plan.session)!;
-    if (!(await store.planSession(ctx.athlete, plan.date, planText(session, logs, plan.date)))) {
-      failure = fail('already_exists', { path: logPath(ctx.athlete, plan.date), reason: 'taken' });
-      break;
+    try {
+      const day = await store.planSession(ctx.athlete, plan.date, planText(session, logs, plan.date));
+      if (!day) {
+        const failure = fail('already_exists', { path: logPath(ctx.athlete, plan.date), reason: 'taken' });
+        return { outcome: failure, written };
+      }
+      written.push({ ...plan, ...day });
+    } catch (cause) {
+      throw new PlanWeeksError(written, { cause });
     }
-    done.push(plan);
   }
-  const after = done.length ? await store.readLogs(ctx.athlete) : {};
-  const written = done.map(p => ({ ...p, snapshot: snapshotOf(after[p.date]) }));
-  return { outcome: failure ?? ok({ plans: done, skipped: layout.skipped }), written };
+  const plans = written.map(({ date, session }) => ({ date, session }));
+  return { outcome: ok({ plans, skipped: layout.skipped }), written };
 }
 
 export const planWeeksCommand = defineCommand({
@@ -219,22 +228,19 @@ export const planWeeksCommand = defineCommand({
 });
 
 /**
- * Take back what `planWeeksWithUndo` wrote, last day first, each as `remove_plan` does. A day changed since (another
- * session or other weights, a logged set, the plan already gone) is left as it is. Returns the dates of both.
+ * Take back what `planWeeksWithUndo` wrote, last day first, each file exactly as it was before. A day changed in any
+ * way since (a set, a note, other weights, another session, the plan already gone) is left as it is. Returns the
+ * dates of both.
  */
 export async function undoPlanWeeks(
   store: WritableStore,
   ctx: CommandContext,
   written: WrittenPlan[],
 ): Promise<{ removed: string[]; left: string[] }> {
-  const logs = await store.readLogs(ctx.athlete);
   const removed: string[] = [];
   const left: string[] = [];
-  for (const { date, snapshot } of [...written].reverse()) {
-    const unchanged = snapshotOf(logs[date]) === snapshot;
-    const result = unchanged ? await removePlan.run(store, ctx, { date }) : null;
-    (result?.ok ? removed : left).push(date);
-  }
+  for (const day of [...written].reverse())
+    ((await store.revertPlan(ctx.athlete, day.date, day)) ? removed : left).push(day.date);
   return { removed, left };
 }
 

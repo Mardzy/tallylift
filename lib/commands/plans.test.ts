@@ -8,6 +8,7 @@ import {
   changePlanSession,
   movePlan,
   planSession,
+  PlanWeeksError,
   planWeeksCommand,
   planWeeksWithUndo,
   removePlan,
@@ -74,7 +75,7 @@ describe('plan_session on a day with only activities', () => {
         '2026-12-12',
         '---\ndate: 2026-12-12\nsession: Push A\nstatus: planned\n---\n\n## Plan\n- Bench: 3x8\n',
       ),
-    ).toBe(true);
+    ).toMatchObject({ before: original });
     expect(fs.files[TODAY]).toContain('## Plan');
     expect(await s.removePlan('sam', '2026-12-12')).toBe('done');
     expect(fs.files[TODAY]).toBe(original);
@@ -260,7 +261,7 @@ describe('store.takePlan', () => {
     const taken = await st.takePlan('sam', '2026-12-15');
     expect(taken).toEqual({ change: 'done', restore: planned });
     expect(await fs.exists(AHEAD)).toBe(false);
-    expect(await st.planSession('sam', '2026-12-15', taken.restore!)).toBe(true);
+    expect(await st.planSession('sam', '2026-12-15', taken.restore!)).toMatchObject({ before: null });
     expect(await fs.readText(AHEAD)).toBe(planned);
   });
 
@@ -545,16 +546,45 @@ describe('plan_weeks', () => {
     expect(fs.files).toEqual(seed);
   });
 
-  it('undo leaves a day with new sets, other weights or no plan any more', async () => {
+  it('undo leaves every day changed since in any way, also one changed while it runs', async () => {
     const { fs, store: s } = store(sampleFiles());
     const { written } = await planWeeksWithUndo(s, SAMPLE_CTX, input);
-    fs.files[path(DATES[0]!)] = withSets(fs.files[path(DATES[0]!)]!);
-    const rewritten = fs.files[path(DATES[1]!)]!.replace(/\d+ x /, '999 x ');
-    fs.files[path(DATES[1]!)] = rewritten;
-    delete fs.files[path(DATES[2]!)];
+    const edits = [
+      withSets(fs.files[path(DATES[0]!)]!),
+      `${fs.files[path(DATES[1]!)]}Warm up the elbow first\n`,
+      fs.files[path(DATES[2]!)]!.replace('status: planned', 'status: skipped'),
+    ];
+    edits.slice(1).forEach((text, i) => (fs.files[path(DATES[i + 1]!)] = text));
+    const remove = fs.remove.bind(fs);
+    vi.spyOn(fs, 'remove').mockImplementationOnce(async p => {
+      fs.files[path(DATES[0]!)] = edits[0]!; // changed while the last day is being removed
+      await remove(p);
+    });
     const undone = await undoPlanWeeks(s, SAMPLE_CTX, written);
     expect(undone).toEqual({ removed: [DATES[3]], left: [DATES[2], DATES[1], DATES[0]] });
-    expect(fs.files[path(DATES[0]!)]).toContain('## Plan');
-    expect(fs.files[path(DATES[1]!)]).toBe(rewritten);
+    expect(DATES.slice(0, 3).map(d => fs.files[path(d)])).toEqual(edits);
+  });
+
+  it('a write that throws partway still says what was written, so it can be undone', async () => {
+    const { fs, store: s } = store(sampleFiles());
+    const real = s.planSession.bind(s);
+    vi.spyOn(s, 'planSession').mockImplementation(async (athlete, date, text) => {
+      if (date === DATES[2]) throw new Error('disk');
+      return real(athlete, date, text);
+    });
+    const error = await planWeeksWithUndo(s, SAMPLE_CTX, input).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(PlanWeeksError);
+    await undoPlanWeeks(s, SAMPLE_CTX, (error as InstanceType<typeof PlanWeeksError>).written);
+    expect(fs.files).toEqual(sampleFiles());
+  });
+
+  it('never overwrites a hand-written plan on a day with activities', async () => {
+    const physio = `---\ndate: ${DATES[0]}\nsession: Mobility\nstatus: planned\n---\n\n## Plan\nPhysio, 20 min\n\n## Cardio\n- Run 30min\n`;
+    const seed = { ...sampleFiles(), [path(DATES[0]!)]: physio };
+    const { result, changed } = await runCommand(planWeeksCommand, input, SAMPLE_CTX, seed);
+    expect(result).toMatchObject({ ok: true, value: { skipped: [DATES[0]] } });
+    expect(changed[path(DATES[0]!)]).toBeUndefined();
+    const single = await runCommand(planSession, { date: DATES[0], session: 'Push A' }, SAMPLE_CTX, seed);
+    expect(single.result).toMatchObject({ ok: false, code: 'already_exists' });
   });
 });
