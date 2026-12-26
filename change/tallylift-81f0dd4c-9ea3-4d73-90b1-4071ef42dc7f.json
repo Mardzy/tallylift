@@ -1,0 +1,5 @@
+{
+  "type": "patch",
+  "comment": "fix: move keyboard focus to the new screen's heading after a tab or link navigation",
+  "packageName": "tallylift"
+}

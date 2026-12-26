@@ -22,7 +22,13 @@ const useRootBaseClassName = makeResetStyles({
 const useStyles = makeStyles({
   mirrored: { flexDirection: 'row-reverse' },
   back: { flexShrink: '0', minWidth: tapTarget, minHeight: tapTarget },
-  title: { flexGrow: '1', margin: tokens.spacingVerticalNone, paddingInline: tokens.spacingHorizontalS },
+  title: {
+    // Focused by script when the screen appears, not a control: no focus ring.
+    outlineStyle: 'none',
+    flexGrow: '1',
+    margin: tokens.spacingVerticalNone,
+    paddingInline: tokens.spacingHorizontalS,
+  },
   titleMirrored: { textAlign: 'right' },
   titleCompact: { overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' },
   actions: {
