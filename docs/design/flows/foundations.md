@@ -25,7 +25,7 @@ Fluent token names are the contract; the values are the look. Role by role, the 
 
 ### Icon tiles
 
-Ten tile colours from Fluent's palette: nine are in `iconTileColours` today, and lavender is specified here and not yet in the code. The tile is `colorPalette<Name>BorderActive`, which Fluent lightens in dark
+Nine tile colours from Fluent's palette, in `iconTileColours`. The tile is `colorPalette<Name>BorderActive`, which Fluent lightens in dark
 mode, so the glyph flips with the theme: `colorNeutralForegroundInverted` (white in light, `#0b0f17` in dark, set in
 `appTheme`). Marigold is light in both themes, so its glyph is always `colorNeutralForeground1Static`. Reason: white
 glyphs on six of the dark tiles fall under 3:1, and a dark glyph passes on all ten; tokens only, no pinned hex. A unit
