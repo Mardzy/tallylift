@@ -6,6 +6,7 @@
 // $GITHUB_OUTPUT and the "Jobs this PR runs" summary (summary) to $GITHUB_STEP_SUMMARY. Without it nothing else
 // changes: the workflow runs the base branch's copy, so open PRs keep calling it the old way until #114.
 // - Docs and editor config (markdown, docs/, .claude/) need nothing beyond lint.
+// - Release plumbing (release.yml, updater-manifest.yml and their scripts) runs typecheck, unit and build, no e2e.
 // - A file owned by one silo runs that silo's e2e job, plus @shell (navigation crosses every screen) and visual.
 //   Only files used inside their own silo are listed (test/ci-affected.test.ts checks the imports); a file other
 //   silos import, such as routes.tsx or settings.ts, is shared.
@@ -100,6 +101,17 @@ const isDocs = (f: string) =>
 // Only the lint job reads it.
 const isLintConfig = (f: string) =>
   f === 'eslint.config.js' || f.startsWith('eslint-rules/') || f === 'prettier.config.js' || f === '.prettierignore';
+// Release plumbing: the release and updater-manifest workflows and the scripts only they call. No app code imports
+// them (scripts/changes.ts imports release-version.ts, and that is tooling), so unit tests are all they need.
+const RELEASE_ONLY = [
+  '.github/workflows/release.yml',
+  '.github/workflows/updater-manifest.yml',
+  'scripts/find-apk.ts',
+  'scripts/apk-signer.ts',
+  'scripts/release-version.ts',
+  'scripts/updater-manifest.ts',
+];
+const isReleaseOnly = (f: string) => RELEASE_ONLY.includes(f);
 const isCargo = (f: string) => f.startsWith('src-tauri/') || f === 'scripts/with-cargo.sh';
 const isUnitOnly = (f: string) => f.startsWith('test/');
 // The accessibility scan (e2e/a11y/) runs as a step of the visual job, so it goes with it.
@@ -128,6 +140,9 @@ export function affected(files: string[]): Affected {
       why(f, 'docs or editor config, lint only');
     } else if (isLintConfig(f)) {
       why(f, 'lint config, lint only');
+    } else if (isReleaseOnly(f)) {
+      out.app = true;
+      why(f, 'release plumbing, typecheck/unit/build');
     } else if (isEverything(f)) {
       all = true;
       out.cargo = true;

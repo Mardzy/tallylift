@@ -116,6 +116,23 @@ describe('which CI jobs a PR needs', () => {
     }
   });
 
+  it('release plumbing: typecheck, unit and build only, no e2e or visual', () => {
+    for (const f of [
+      '.github/workflows/release.yml',
+      '.github/workflows/updater-manifest.yml',
+      'scripts/find-apk.ts',
+      'scripts/apk-signer.ts',
+      'scripts/release-version.ts',
+      'scripts/updater-manifest.ts',
+    ]) {
+      expect(affected([f]), f).toMatchObject({ app: true, e2e: [], visual: false, cargo: false });
+    }
+  });
+
+  it('a docs file under src-tauri/ is lint only, not cargo', () => {
+    expect(affected(['src-tauri/README.md'])).toMatchObject({ app: false, e2e: [], visual: false, cargo: false });
+  });
+
   it('native shell: cargo only', () => {
     expect(affected(['src-tauri/src/lib.rs'])).toMatchObject({ app: false, e2e: [], visual: false, cargo: true });
   });

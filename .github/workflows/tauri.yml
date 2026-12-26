@@ -11,6 +11,7 @@ on:
     paths:
       [
         src-tauri/**,
+        '!src-tauri/**/*.md',
         src/**,
         scripts/with-cargo.sh,
         scripts/check-android-signing.ts,
@@ -26,6 +27,7 @@ on:
     paths:
       [
         src-tauri/**,
+        '!src-tauri/**/*.md',
         src/**,
         scripts/with-cargo.sh,
         scripts/check-android-signing.ts,
