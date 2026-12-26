@@ -29,6 +29,14 @@ export const routes: Route[] = [
     render: c => <CalendarScreen store={c.store} back={c.back ?? '#/today'} />,
   },
   {
+    // The calendar on a given day, after adding an activity there.
+    path: 'today/calendar/:date',
+    tab: 'today',
+    titled: true,
+    parent: () => '#/today',
+    render: c => <CalendarScreen key={c.params.date} store={c.store} back="#/today" day={c.params.date!} />,
+  },
+  {
     path: 'oneoff',
     tab: 'today',
     titled: true,

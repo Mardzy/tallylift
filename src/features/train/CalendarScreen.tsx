@@ -9,9 +9,9 @@ import { useCalendarState, type CalendarOptions } from './useCalendarState';
 import { useCalendarStyles } from './useCalendarStyles.styles';
 
 /** Train's calendar, at #/today/calendar: a month of done and planned days, and the selected day under or beside it. */
-export function CalendarScreen({ store, back }: CalendarOptions & { back: string }) {
+export function CalendarScreen({ store, back, day }: CalendarOptions & { back: string }) {
   const c = useCalendarStyles();
-  const state = useCalendarState({ store });
+  const state = useCalendarState({ store, ...(day ? { day } : {}) });
   return (
     <CalendarProvider value={state}>
       <main>

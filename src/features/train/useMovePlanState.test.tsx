@@ -83,7 +83,7 @@ describe('useMovePlanState', () => {
     const [, action] = vi.mocked(showToast).mock.calls[0]!;
     await act(async () => action?.run());
     expect((await store.readLogs('sam'))[iso(6)]?.status).toBe('planned');
-    expect(showToast).toHaveBeenLastCalledWith("Couldn't move the plan back: that day has a workout or a plan now");
+    expect(showToast).toHaveBeenLastCalledWith("Couldn't move the plan back: one of the two days changed since");
   });
 
   it('wants a day, and refuses a day before today or one that is taken', async () => {

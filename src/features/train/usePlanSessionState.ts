@@ -14,8 +14,8 @@ interface Options {
   store: WritableStore;
   info: SplitInfo | null;
   units: Units;
-  /** Tell the screens a plan came or went (the lists are read again). */
-  onDone: () => void;
+  /** Tell the screens a plan came or went; settles once the lists are read again. */
+  onDone: () => unknown;
 }
 
 type PlanError = keyof typeof strings.planErrors;
@@ -25,7 +25,6 @@ function errorOf(code: string, reason?: string): PlanError {
   if (reason === 'past') return 'past';
   if (code === 'already_exists') return 'taken';
   if (code === 'not_found') return 'noSession';
-  if (code === 'stale') return 'stale';
   return 'other';
 }
 
@@ -62,16 +61,22 @@ export function usePlanSessionState({ store, info, units, onDone }: Options) {
       const { outcome, planned } = await planSessionWithUndo(store, ctx, parsed.input);
       if (!outcome.ok) return showToast(strings.planErrors[errorOf(outcome.code, outcome.detail?.reason)]);
       const label = { session, date: formatDate(date) };
-      onDone();
       showToast(
         strings.planDone(label),
         planned ? { label: strings.undo, run: undoer(info.athlete, date, planned, label) } : undefined,
       );
+      // Still guarded: the Plan rows stay up until the plan is read, and a second tap must not replace the Undo.
+      await onDone();
     } catch {
       showToast(strings.planErrors.other);
     } finally {
       saving.current = false;
     }
   };
-  return { sessions, next, plan: (date: string, session: string) => void plan(date, session) };
+  return {
+    sessions,
+    none: info !== null && !sessions.length,
+    next,
+    plan: (date: string, session: string) => void plan(date, session),
+  };
 }

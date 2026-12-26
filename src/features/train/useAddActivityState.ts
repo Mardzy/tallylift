@@ -3,6 +3,7 @@
 import { useEventCallback } from '@fluentui/react-components';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as React from 'react';
+import { z } from 'zod';
 import { formatActivity, rememberedActivities, type ActivityInput, type RememberedActivity } from '../../../lib/cardio';
 import { makeRoomForActivity } from '../../../lib/commands/plans';
 import { formatDate, todayIso } from '../../../lib/dates';
@@ -22,10 +23,15 @@ export interface AddActivityOptions {
 }
 
 const TODAY = '#/today';
+/** Where a save goes: Train, or the calendar on the day saved, in place of this form, so Back does not reopen it. */
+const leave = (day: string | undefined, date: string) => {
+  if (day) location.replace(`#/today/calendar/${date}`);
+  else location.hash = TODAY;
+};
 const text = strings.addActivity;
 
 const startDay = (day: string | undefined) =>
-  day && /^\d{4}-\d{2}-\d{2}$/.test(day) && day >= todayIso() ? day : todayIso();
+  z.iso.date().safeParse(day).success && day! >= todayIso() ? day! : todayIso();
 
 /** The session on `date` that an activity there would move along (a day after today, a plan nobody started), if any. */
 function usePlannedOn(store: WritableStore, date: string): string | null {
@@ -103,7 +109,7 @@ export function useAddActivityState({ store, back, day }: AddActivityOptions) {
       await client.invalidateQueries({ queryKey: ['data'] });
       if (!saved) return setError(text.roomRefused);
       showToast(saved);
-      location.hash = day ? (back ?? TODAY) : TODAY;
+      leave(day, date);
     } catch (e) {
       setError(strings.notSaved(e instanceof Error ? e.message : String(e)));
     } finally {

@@ -16,13 +16,14 @@ export function useDayPlanState({ store, onMoved }: { store: WritableStore; onMo
   // As Train does after a write: drop its proposal at once, then read everything again.
   const onDone = () => {
     client.setQueryData(dataKeys.proposal(), null);
-    void client.invalidateQueries({ queryKey: dataKeys.all });
+    return client.invalidateQueries({ queryKey: dataKeys.all });
   };
+  const refresh = () => void onDone();
   return {
     add: usePlanSessionState({ store, info, units, onDone }),
-    change: useChangeSessionState({ store, info, units, onDone }),
-    move: useMovePlanState({ store, info, units, onDone, onMoved }),
-    remove: useRemovePlanState({ store, info, onDone }).remove,
+    change: useChangeSessionState({ store, info, units, onDone: refresh }),
+    move: useMovePlanState({ store, info, units, onDone: refresh, onMoved }),
+    remove: useRemovePlanState({ store, info, onDone: refresh }).remove,
   };
 }
 

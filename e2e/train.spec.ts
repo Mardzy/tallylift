@@ -670,6 +670,21 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     await expect(page.locator('header h1')).toHaveText('Pull A');
   });
 
+  test('T30f with no workout open, planning from the calendar works, and today planned shows on Train (#875)', async ({
+    page,
+  }) => {
+    // Remove the sample's plan: Train then only proposes the next session.
+    await page.getByRole('link', { name: 'Calendar' }).click();
+    await page.getByRole('button', { name: 'Remove plan' }).click();
+    await page.goto('/#/today');
+    await expect(page.getByRole('button', { name: /^Start / })).toBeVisible();
+    await page.getByRole('link', { name: 'Calendar' }).click();
+    await page.getByRole('button', { name: 'Plan Push A' }).click();
+    await expect(page.getByRole('button', { name: '11 Push A planned, Fri' })).toBeVisible();
+    await page.goto('/#/today');
+    await expect(page.locator('header h1')).toHaveText('Push A');
+  });
+
   test('T35 an activity on a day with a planned session moves that session along, and today stays as it was (#572)', async ({
     page,
   }) => {
@@ -681,7 +696,7 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     await page.getByRole('textbox', { name: 'Activity' }).fill('Spin');
     await page.getByRole('textbox', { name: 'Minutes' }).fill('45');
     await page.getByRole('button', { name: 'Save' }).click();
-    await expect(page).toHaveURL(/#\/today\/calendar$/);
+    await expect(page).toHaveURL(/#\/today\/calendar\/2026-12-16$/);
     await expect(page.getByText('Spin added. Push A moved along.').first()).toBeVisible();
     const files = () =>
       page.evaluate(() => JSON.parse(localStorage.getItem('tallylift.demoFiles') ?? '{}') as Record<string, string>);

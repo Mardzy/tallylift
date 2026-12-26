@@ -107,18 +107,35 @@ describe('CalendarScreen', () => {
     fireEvent.click(await screen.findByRole('button', { name: '15, Tue' }));
     fireEvent.click(await screen.findByRole('button', { name: /Plan Push A/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Change session' }));
-    const change = await screen.findByRole('dialog', { name: 'Change session' });
-    fireEvent.click(within(change).getByRole('radio', { name: 'Pull A' }));
-    fireEvent.click(within(change).getByRole('button', { name: 'Change it' }));
+    // Fluent can mark a sheet aria-hidden until focus lands in it, which jsdom does late under load (#218).
+    const change = await screen.findByRole('dialog', { name: 'Change session', hidden: true });
+    fireEvent.click(await within(change).findByRole('radio', { name: 'Pull A', hidden: true }));
+    fireEvent.click(await within(change).findByRole('button', { name: 'Change it', hidden: true }));
     expect(await screen.findByRole('button', { name: '15 Pull A planned, Tue' })).toBeTruthy();
     fireEvent.click(await screen.findByRole('button', { name: 'Change day' }));
-    const move = await screen.findByRole('dialog', { name: 'Change day' });
-    fireEvent.change(within(move).getByLabelText('New day'), { target: { value: '2027-01-05' } });
-    fireEvent.click(within(move).getByRole('button', { name: 'Move it' }));
+    const move = await screen.findByRole('dialog', { name: 'Change day', hidden: true });
+    fireEvent.change(await within(move).findByLabelText('New day'), { target: { value: '2027-01-05' } });
+    fireEvent.click(within(move).getByRole('button', { name: 'Move it', hidden: true }));
     const moved = await screen.findByRole('button', { name: '5 Pull A planned, Tue' });
     expect(moved.getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(await screen.findByRole('button', { name: 'Remove plan' }));
     expect(await screen.findByRole('button', { name: '5, Tue' })).toBeTruthy();
+  });
+
+  it('says why an empty day offers no plan, and offers no other session, with the split paused', async () => {
+    await store.setSplitStatus('sam', 'paused');
+    show();
+    expect(await screen.findByRole('button', { name: 'Remove plan' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Change session' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '15, Tue' }));
+    expect(screen.getByText('Your split has no session with exercises to plan')).toBeTruthy();
+  });
+
+  it('removes and re-plans today from the calendar', async () => {
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove plan' }));
+    fireEvent.click(await screen.findByRole('button', { name: /Plan Push A/ }));
+    expect(await screen.findByRole('button', { name: '11 Push A planned, Fri' })).toBeTruthy();
   });
 
   it('offers no actions on a past day', async () => {

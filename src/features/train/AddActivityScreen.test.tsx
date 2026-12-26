@@ -43,10 +43,13 @@ describe('AddActivityScreen', () => {
     type('Activity', 'Run');
     type('Minutes', '30');
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(location.hash).toBe('#/today/calendar'));
+    await waitFor(() => expect(location.hash).toBe('#/today/calendar/2099-03-04'));
     expect(Object.keys(fs.files).some(f => f.endsWith('/log/2099-03-04.md'))).toBe(true);
     cleanup();
     show({}, '2020-01-01');
+    expect(screen.getByDisplayValue(todayIso())).toBeTruthy();
+    cleanup();
+    show({}, '2099-13-45');
     expect(screen.getByDisplayValue(todayIso())).toBeTruthy();
   });
 
