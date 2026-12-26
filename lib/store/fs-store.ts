@@ -9,6 +9,7 @@
 // to `DataFs`, so a cloud folder or GitHub store can be added later without touching the app.
 import {
   addActivityToLog,
+  planOntoActivities,
   planOverCardio,
   removeActivityFromLog,
   type Activity,
@@ -366,7 +367,8 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
           if (hasCardioOrNotes(found.text)) return 'has_other';
           const moved = setPlanDate(found.text, to);
           let next: string | null = moved;
-          if (await fs.exists(b)) next = options?.overActivities ? planOverCardio(await fs.readText(b), moved) : null;
+          if (await fs.exists(b))
+            next = options?.overActivities ? planOntoActivities(await fs.readText(b), moved) : null;
           if (next === null) return 'exists';
           await write(b, next);
           await fs.remove(a);

@@ -100,8 +100,9 @@ plan ahead and today free it takes that plan's date, not today.
 the one in the *nearest* upcoming plan, that plan moves to today before the workout starts (`earlyPlanDate`,
 `pullPlanForward`): Train's **Start** and **Do a different session**, and the AI coach's `start_session` and
 `swap_session` for today. It is a `movePlan`, so only `date:` and the file name change, and a plan with cardio or notes
-on it stays. One difference from `move_plan`: a today with only activities takes the plan and keeps them
-(`status: planned`, as `planSession` does). Another session, or a match that is not the nearest plan, moves nothing.
+on it stays. One difference from `move_plan`: a today with only activities takes the plan (`planOntoActivities`,
+`status: planned`). Nothing from either file is dropped: the activity day's sections and front matter are added to the
+moved file, and on a key both have, its value stays, except `date`, `session` and `status`. Another session, or a match that is not the nearest plan, moves nothing.
 Other plans stay on their dates. Train says so in a toast. Log a workout, Quick add and a day chosen by date move
 nothing.
 

@@ -41,6 +41,7 @@ describe('useSplitActionsState', () => {
   });
 
   it('moves the plan ahead for that session to today instead of writing a new day (#878)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-20T18:00:00') });
     const ahead = text.replace('2026-12-20', '2026-12-22').replace('2 x 8', '3 x 9');
     await store.planSession('sam', '2026-12-22', ahead);
     const reset = vi.fn();
@@ -61,6 +62,7 @@ describe('useSplitActionsState', () => {
     expect(logs['2026-12-22']).toBeUndefined();
     expect(logs['2026-12-20']?.plan[0]?.sets).toEqual([{ load: '3', reps: '9' }]);
     expect(showToast).toHaveBeenCalledWith(expect.stringMatching(/^Push A moved from .* to today$/));
+    vi.useRealTimers();
   });
 
   it('puts a paused split back to active on Resume', async () => {

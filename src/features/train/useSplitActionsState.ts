@@ -1,7 +1,7 @@
 import { useEventCallback } from '@fluentui/react-components';
 import * as React from 'react';
 import { pullPlanForward } from '../../../lib/commands/early-plan';
-import { formatDate } from '../../../lib/dates';
+import { formatDate, todayIso } from '../../../lib/dates';
 import { parseLog } from '../../../lib/parse-log';
 import type { WritableStore } from '../../../lib/store/fs-store';
 import { showToast } from '../../toast';
@@ -34,7 +34,8 @@ export function useSplitActionsState({ store, split, proposal, reset }: Options)
   // Training early (#878): the plan ahead for this session comes to today instead of a new day being written.
   const startDay = async (athlete: string, day: { date: string; text: string }) => {
     const { session } = parseLog(day.text);
-    const from = await pullPlanForward(store, athlete, session, day.date);
+    // A proposal left over from before midnight must not take today's plan back to yesterday.
+    const from = day.date === todayIso() ? await pullPlanForward(store, athlete, session, day.date) : null;
     if (from) return showToast(strings.movedEarly({ session, date: formatDate(from) }));
     await store.createDay(athlete, day.date, day.text);
   };

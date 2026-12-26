@@ -40,6 +40,19 @@ describe('pullPlanForward (#878)', () => {
     expect(await read(TODAY)).toContain('- Run 30min');
   });
 
+  it('keeps everything in both files when today has an activity', async () => {
+    const ahead =
+      '---\ndate: 2026-12-16\nsession: Push A\nstatus: planned\nweek: 3\nfeel: -\n---\n\nDeload week.\n\n' +
+      '## Plan\n- Cable Curl: 15 x 8\n\n## Warmup\n- Bike 5 minutes\n\n## Actual\n- Cable Curl:\n';
+    const today = RUN.replace('status: done', 'status: done\nfeel: good\nduration_min: 30') + '\n## Sleep\n- 8h\n';
+    const { read } = await run({ '2026-12-16': ahead, [TODAY]: today });
+    expect(await read(TODAY)).toBe(
+      '---\ndate: 2026-12-15\nsession: Push A\nstatus: planned\nweek: 3\nfeel: good\nduration_min: 30\n---\n\n' +
+        'Deload week.\n\n## Plan\n- Cable Curl: 15 x 8\n\n## Warmup\n- Bike 5 minutes\n\n## Actual\n- Cable Curl:\n\n' +
+        '## Cardio\n- Run 30min\n\n## Sleep\n- 8h\n',
+    );
+  });
+
   it.each([
     ['nothing is planned ahead', {}],
     ['the nearest plan is another session', { '2026-12-16': plan('2026-12-16', 'Pull A') }],

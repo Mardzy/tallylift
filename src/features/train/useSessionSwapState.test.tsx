@@ -59,6 +59,7 @@ describe('useSessionSwapState', () => {
   });
 
   it('brings the plan ahead for the chosen session to today (#878)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-20T18:00:00') });
     const ahead = '---\ndate: 2026-12-22\nsession: Push A\nstatus: planned\n---\n\n## Plan\n- Cable Curl: 15 x 8\n';
     await store.planSession('sam', '2026-12-22', ahead);
     const { result, onDone } = setup('2026-12-20');
@@ -69,6 +70,7 @@ describe('useSessionSwapState', () => {
     expect(logs['2026-12-22']).toBeUndefined();
     expect(logs['2026-12-20']?.session).toBe('Push A');
     expect(showToast).toHaveBeenCalledWith(expect.stringMatching(/^Push A moved from .* to today$/));
+    vi.useRealTimers();
   });
 
   it('tells you when the day already has sets, and changes nothing', async () => {
