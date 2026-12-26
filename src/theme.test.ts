@@ -89,6 +89,8 @@ const TEXT_PAIRS: [keyof Theme, keyof Theme][] = [
   ['colorNeutralForegroundOnBrand', 'colorBrandBackgroundPressed'],
   ['colorNeutralForeground1', 'colorBrandBackground2'],
   ['colorBrandForeground1', 'colorBrandBackground2'],
+  // The count badge (Fluent's filled danger badge).
+  ['colorNeutralForegroundOnBrand', 'colorPaletteRedBackground3'],
   ['colorBrandForeground1', 'colorNeutralBackground1'],
   ['colorBrandForeground1', 'colorNeutralBackground2'],
   ['colorStatusSuccessForeground1', 'colorStatusSuccessBackground1'],

@@ -5,7 +5,7 @@ Shared rules of the restyle spec ([README.md](README.md)): the token plan and th
 ## Token plan
 
 All colours are set once, in `src/theme.ts`, as values of Fluent v9 tokens; components only ever use `tokens.*`. The page background is also set on `colorNeutralBackground3`, so legacy pages match.
-Fluent token names are the contract; the GitHub-like values are the look. Role by role, the colours are on the Tokens page (**Docs > Tokens > Colour**).
+Fluent token names are the contract; the values are the look. Role by role, the colours are on the Tokens page (**Docs > Tokens > Colour**).
 
 ### Colour
 

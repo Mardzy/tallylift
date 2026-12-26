@@ -92,6 +92,8 @@ const DARK = {
   colorBrandBackground2: '#1b2742',
   colorBrandBackgroundHover: '#5bdcb2',
   colorBrandBackgroundPressed: '#36b78e',
+  // The count badge's fill: it takes the same dark text as the mint buttons, so it is a light red.
+  colorPaletteRedBackground3: '#ff8182',
 } satisfies Partial<Theme>;
 
 /** The dark page background, also painted on `<html>` (`useSettingsStore`, `public/theme-init.js`) so no strip differs from the screens. */
@@ -107,7 +109,7 @@ export function appTheme(dark: boolean): Theme {
   };
 }
 
-/** The theme for one session: the one app theme for every session (the coloured header band is gone). */
+/** The theme for one session: the one app theme for every session (a session never repaints the title band). */
 export function sessionTheme(_title: string | undefined, dark: boolean): Theme {
   return appTheme(dark);
 }
