@@ -44,7 +44,9 @@ if (process.argv[1]?.endsWith('check-android-signing.ts')) {
     console.error(
       `Release signing is not configured. Refusing to build an unsigned release.\n- ${problems.join('\n- ')}`,
     );
-    console.error('See docs/releasing.md#local-signed-android-build. For a debug build use `pnpm android:build:debug`.');
+    console.error(
+      'See docs/releasing.md#local-signed-android-build. For a debug build use `pnpm android:build:debug`.',
+    );
     process.exitCode = 1;
   }
 }
