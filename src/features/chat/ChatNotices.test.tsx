@@ -77,6 +77,7 @@ describe('the AI coach when it can not answer', () => {
     const { dialog } = openChat([]);
     fireEvent.click(within(dialog).getByRole('button', { name: noKeyStrings.hide }));
     expect(chatStore.getState().isOpen).toBe(false);
+    expect(useCoachStore.getState().buttonDismissed).toBe(true);
   });
 
   it('shows a refused reply as a notice with no button', async () => {

@@ -56,6 +56,15 @@ describe('the coach key', () => {
     expect(useCoachStore.getState().buttonDismissed).toBe(true);
   });
 
+  it('brings the button back with a saved key, so a later keystore failure does not hide it', async () => {
+    useCoachStore.setState({ buttonDismissed: true });
+    await saveKey('sk-ant-one');
+    expect(useCoachStore.getState().buttonDismissed).toBe(false);
+    useCoachStore.setState({ buttonDismissed: true });
+    await loadCoachKey();
+    expect(useCoachStore.getState().buttonDismissed).toBe(false);
+  });
+
   it('keeps an old key in localStorage through other changes until it has moved', async () => {
     localStorage.setItem(COACH_KEY, JSON.stringify({ state: { apiKey: 'sk-ant-old' }, version: 1 }));
     useCoachStore.setState({ aboutSeen: true });
