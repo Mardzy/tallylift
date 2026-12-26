@@ -1,0 +1,5 @@
+{
+  "type": "patch",
+  "comment": "fix: On Linux, Export my data holds only your training files, and a missing keyring is now named",
+  "packageName": "tallylift"
+}

@@ -5,6 +5,7 @@ import { exerciseNames as exercises } from '../../lib/exercise-catalog';
 import { exportZip } from '../../lib/export-zip';
 import { createFsStore } from '../../lib/store/fs-store';
 import type { ExerciseNames } from '../../lib/types';
+import { isAppDataDir } from '../data/appDataDir';
 import { saveExportFile, type ExportResult } from '../data/save-export';
 import { invalidateAll, invalidateForPath } from '../data/hooks';
 import { sampleFiles } from '../data/sample';
@@ -68,10 +69,10 @@ export function useStoreProviderState() {
     void invalidateAll(client);
   });
 
-  /** Zip every file of the data folder and let the person save it; null when they cancel the save screen. */
+  /** Zip the data folder's files and let the person save it; null when they cancel the save screen. */
   const exportData = useEventCallback(async (): Promise<ExportResult | null> => {
-    if (!fs) throw new Error('no data folder is open');
-    const { name, bytes, skipped } = await exportZip(fs);
+    if (!fs || !dir) throw new Error('no data folder is open');
+    const { name, bytes, skipped } = await exportZip(fs, new Date(), { appFolder: await isAppDataDir(dir) });
     return (await saveExportFile(name, bytes)) ? { name, skipped } : null;
   });
 

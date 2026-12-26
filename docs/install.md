@@ -5,9 +5,9 @@ This guide covers [Android](#install-by-hand), [Windows](#install-on-windows), [
 > **Only testing builds exist so far** (marked **Pre-release**), and none has a Mac dmg yet. There is no stable release.
 > (Remove this note when the first stable release ships.)
 
-> **The Windows and Linux builds have never been run.** The release workflow can build them, but nobody has installed
-> one yet. The steps below follow what the installers are set up to do, not what anyone has seen. If a step does not
-> match what you see, trust your screen and [open an issue](https://github.com/Mardzy/tallylift/issues/new/choose).
+> **The Windows build has never been run, and Linux only in a test container.** The steps below follow what the
+> installers are set up to do. If a step does not match what you see, trust your screen and
+> [open an issue](https://github.com/Mardzy/tallylift/issues/new/choose).
 > (Remove this note after someone has followed the Windows and Linux sections on a real machine.)
 
 TallyLift for Android is not on Google Play. Each version is a signed APK on the
@@ -282,7 +282,7 @@ sudo apt install ./TallyLift-<version>-amd64.deb
 ```
 
 Keep the `./`: it tells `apt` this is a file. To update, install the new `.deb` the same way. To uninstall:
-`sudo apt remove tallylift`.
+`sudo apt remove tally-lift` (the package name has a hyphen).
 
 ### Fedora and relatives (.rpm)
 
@@ -290,8 +290,7 @@ Keep the `./`: it tells `apt` this is a file. To update, install the new `.deb` 
 sudo dnf install ./TallyLift-<version>-x86_64.rpm
 ```
 
-To update, install the new `.rpm` the same way. To uninstall: `sudo dnf remove tallylift`. (The package name is the
-app's name in lower case; `rpm -qa | grep -i tallylift` shows the exact one.)
+To update, install the new `.rpm` the same way. To uninstall: `sudo dnf remove tally-lift`. (The package name has a hyphen.)
 
 ### Updates on Linux
 
@@ -300,8 +299,7 @@ Only the AppImage can update itself, and only between stable releases. No reposi
 
 ### Where your data is
 
-As on Windows, the app's own folder is `app.tallylift`, normally at `~/.local/share/app.tallylift` (not checked on a
-Linux machine yet), or the folder you pick. Removing the package or the AppImage does not touch a folder you picked.
+As on Windows, the app's own folder is `app.tallylift`, normally at `~/.local/share/app.tallylift`, or the folder you pick. Removing the package or the AppImage does not touch a folder you picked.
 Turn on [GitHub sync](sync-setup.md) or [export your data](#back-up-without-github) for a copy.
 
 ### A keyring must be running

@@ -68,6 +68,22 @@ describe('exportZip', () => {
     expect(Object.keys(back).some(p => p.includes('/log/'))).toBe(true);
   });
 
+  test("the app's own folder: only data files, not the web view files that share it on Linux and Android", async () => {
+    const data = ['.coach.json', 'exercises.md', 'exercises.app.json', 'gym.md', 'athletes/sam/log/2026-12-26.md'];
+    const copy = '.tallylift/conflicts/2026-12-26T10-00-00Z__exercises.md';
+    const webView = [
+      'localstorage/tauri_localhost_0.localstorage',
+      'WebKitCache/Version 17/salt',
+      'hsts-storage.sqlite',
+      'shared_prefs/keystore.xml',
+      'github/me/log/main/athletes/sam/program.md',
+    ];
+    const fs = memoryFs(Object.fromEntries([...data, copy, ...webView].map(p => [p, 'x'])));
+    const { bytes, skipped } = await exportZip(filesOnly(fs), new Date(), { appFolder: true });
+    expect(Object.keys(unzip(bytes)).sort()).toEqual([...data, copy].sort());
+    expect(skipped).toEqual([]);
+  });
+
   test('reports what it left out instead of dropping it silently', async () => {
     const fs = memoryFs({ 'a.md': 'x', '.tallylift/github-token': 't', 'notes/token-ring.md': 'about tokens' });
     const gone = {

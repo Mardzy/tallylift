@@ -1,7 +1,7 @@
 // Export my data (#307): every file of the data folder in one zip, as a second backup next to GitHub sync.
 // A "stored" (uncompressed) zip, written by hand so the app needs no new dependency.
 import type { DataFs } from './store/fs-store.ts';
-import { COPIES } from './store/synced-fs.ts';
+import { COPIES, inDataScope } from './store/synced-fs.ts';
 
 /** The app's local-only folder; only its set-aside sync conflict copies go in the zip. */
 const APP_DIR = '.tallylift';
@@ -25,15 +25,37 @@ export interface SkippedFile {
   reason: 'secret' | 'unreadable';
 }
 
+export interface ExportOptions {
+  /**
+   * The folder is the app's own. On Linux and Android the web view keeps its storage and caches there too, so only
+   * the data files and the conflict copies go in the zip. A folder the person picked is exported whole.
+   */
+  appFolder?: boolean;
+}
+
+const isData = (path: string) => inDataScope(path) || path.startsWith(`${COPIES}/`);
+const mayHoldData = (dir: string) => /^(athletes|\.tallylift)(\/|$)/.test(dir);
+
 /** Every file under `dir` (forward-slash paths): `list` gives a folder's files, `listDirs` its sub-folders. */
-async function walk(fs: DataFs, dir: string, out: string[], skipped: SkippedFile[]): Promise<void> {
+async function walk(
+  fs: DataFs,
+  dir: string,
+  out: string[],
+  skipped: SkippedFile[],
+  options: ExportOptions,
+): Promise<void> {
   const join = (name: string) => (dir ? `${dir}/${name}` : name);
   for (const name of await fs.list(dir)) {
     const path = join(name);
+    if (options.appFolder && !isData(path)) continue;
     if (isSecret(path)) skipped.push({ path, reason: 'secret' });
     else if (isWanted(path)) out.push(path);
   }
-  for (const name of await fs.listDirs(dir)) await walk(fs, join(name), out, skipped);
+  for (const name of await fs.listDirs(dir)) {
+    const sub = join(name);
+    // In the app's own folder, do not even open the web view's folders: one unreadable one would stop the export.
+    if (!options.appFolder || mayHoldData(sub)) await walk(fs, sub, out, skipped, options);
+  }
 }
 
 /* eslint-disable no-bitwise -- CRC-32 is defined in bit operations; this block is the only place that uses them */
@@ -57,10 +79,11 @@ const UTF8_FLAG = 0x0800;
 export async function exportZip(
   fs: DataFs,
   at: Date = new Date(),
+  options: ExportOptions = {},
 ): Promise<{ name: string; bytes: Uint8Array; skipped: SkippedFile[] }> {
   const paths: string[] = [];
   const skipped: SkippedFile[] = [];
-  await walk(fs, '', paths, skipped);
+  await walk(fs, '', paths, skipped, options);
   paths.sort();
   const enc = new TextEncoder();
   const time = at.getHours() * 2048 + at.getMinutes() * 32 + Math.floor(at.getSeconds() / 2);
