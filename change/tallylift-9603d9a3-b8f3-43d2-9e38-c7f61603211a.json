@@ -1,0 +1,5 @@
+{
+  "type": "patch",
+  "comment": "fix: Splits no longer shows an active split with Pause and End buttons when the data folder has no program",
+  "packageName": "tallylift"
+}

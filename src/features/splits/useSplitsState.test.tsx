@@ -37,6 +37,19 @@ describe('useSplitsState', () => {
     expect(result.current.inactive).toBe(false);
   });
 
+  it('has no split when the folder has no program file', async () => {
+    store.readProgramMd = () => Promise.resolve(null);
+    const { result } = await ready();
+    expect(result.current.program).toBeNull();
+    expect(result.current.inactive).toBe(false);
+  });
+
+  it('has no split when the program file is blank', async () => {
+    store.readProgramMd = () => Promise.resolve('  \n');
+    const { result } = await ready();
+    expect(result.current.program).toBeNull();
+  });
+
   it('says so when the file cannot be read', async () => {
     store.readProgramMd = () => Promise.reject(new Error('disk gone'));
     const { result } = renderHook(() => useSplitsState({ store, back: null }), { wrapper: withClient });
