@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { freshDraft } from '../../../shared/onboarding';
-import { canGoNext, choose, invalidNames, move, renameAt, repeatedNames, resizeNames, startOptions } from './builderSteps';
+import {
+  canGoNext,
+  choose,
+  invalidNames,
+  move,
+  renameAt,
+  repeatedNames,
+  resizeNames,
+  startOptions,
+} from './builderSteps';
 
 describe('choose', () => {
   it('own goes on to the session names', () => {

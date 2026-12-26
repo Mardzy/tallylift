@@ -46,7 +46,12 @@ export function invalidNames(names: string[]): number[] {
 /** Next waits for a choice, for names that differ and hold no forbidden character on the sessions step, and on the edit step for a plan without problems. */
 export function canGoNext(d: Draft): boolean {
   if (d.from === null) return false;
-  if (d.step === 'sessions' && d.from === 'own' && (repeatedNames(d.customNames).length > 0 || invalidNames(d.customNames).length > 0)) return false;
+  if (
+    d.step === 'sessions' &&
+    d.from === 'own' &&
+    (repeatedNames(d.customNames).length > 0 || invalidNames(d.customNames).length > 0)
+  )
+    return false;
   return d.step !== 'edit' || !d.plan || validatePlan(d.plan).length === 0;
 }
 
