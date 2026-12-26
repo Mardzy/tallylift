@@ -8,6 +8,7 @@ import { breakpointLarge, useMediaQuery } from '../../ui';
 import { dayDetail } from './dayDetail';
 import { monthDays, monthOf, shiftMonth } from './monthDays';
 import { useBumpMissedState } from './useBumpMissedState';
+import { useDayPlanState } from './useDayPlanState';
 
 export interface CalendarOptions {
   store: WritableStore;
@@ -33,7 +34,15 @@ export function useCalendarState({ store }: CalendarOptions) {
   const logs = query.data ?? {};
   const select = React.useCallback((date: string) => setPicked(date), []);
   const step = React.useCallback((by: number) => setMonth(m => shiftMonth(m ?? monthOf(today), by)), [today]);
+  // A moved plan stays selected, in its new month.
+  const follow = React.useCallback((date: string) => {
+    setPicked(date);
+    setMonth(monthOf(date));
+  }, []);
+  const plans = useDayPlanState({ store, onMoved: follow });
   return {
+    today,
+    plans,
     loading: query.isLoading,
     error: query.error,
     mirrored,

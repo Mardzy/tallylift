@@ -1,16 +1,18 @@
 import { FluentProvider, webLightTheme } from '@fluentui/react-components';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import exercises from '../../../exercises.json';
 import { createFsStore, type WritableStore } from '../../../lib/store/fs-store';
 import { memoryFs } from '../../../lib/store/memory-fs';
 import type { ExerciseNames } from '../../../lib/types';
 import { sampleFiles } from '../../data/sample';
 import { useSettingsStore } from '../../shared/settings';
+import { stubNoAnimation } from '../../ui/noAnimation';
 import { CalendarScreen } from './CalendarScreen';
 
 let store: WritableStore;
+beforeAll(stubNoAnimation);
 beforeEach(() => {
   useSettingsStore.setState({ units: 'metric', leftHanded: false });
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-11T09:00:00') });
@@ -84,5 +86,46 @@ describe('CalendarScreen', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Next month' }));
     expect(screen.getByRole('heading', { name: 'January 2027' })).toBeTruthy();
     expect(screen.getByText('Nothing on this day.')).toBeTruthy();
+  });
+
+  it('plans an empty day in one tap, marking the next session of the rotation', async () => {
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: '15, Tue' }));
+    const panel = screen.getByRole('region', { name: "Tue Dec. 15 '26" });
+    expect(within(panel).getByRole('button', { name: /Next in your rotation/ })).toBeTruthy();
+    expect(within(panel).getByRole('link', { name: 'Add activity' }).getAttribute('href')).toBe(
+      '#/activity/2026-12-15',
+    );
+    fireEvent.click(within(panel).getByRole('button', { name: /Plan Push A/ }));
+    expect(await screen.findByRole('button', { name: '15 Push A planned, Tue' })).toBeTruthy();
+    expect(within(panel).getByRole('button', { name: 'Change session' })).toBeTruthy();
+    expect(within(panel).queryByRole('button', { name: /^Plan / })).toBeNull();
+  });
+
+  it('changes, moves and removes a planned day', async () => {
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: '15, Tue' }));
+    fireEvent.click(await screen.findByRole('button', { name: /Plan Push A/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Change session' }));
+    const change = await screen.findByRole('dialog', { name: 'Change session' });
+    fireEvent.click(within(change).getByRole('radio', { name: 'Pull A' }));
+    fireEvent.click(within(change).getByRole('button', { name: 'Change it' }));
+    expect(await screen.findByRole('button', { name: '15 Pull A planned, Tue' })).toBeTruthy();
+    fireEvent.click(await screen.findByRole('button', { name: 'Change day' }));
+    const move = await screen.findByRole('dialog', { name: 'Change day' });
+    fireEvent.change(within(move).getByLabelText('New day'), { target: { value: '2027-01-05' } });
+    fireEvent.click(within(move).getByRole('button', { name: 'Move it' }));
+    const moved = await screen.findByRole('button', { name: '5 Pull A planned, Tue' });
+    expect(moved.getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove plan' }));
+    expect(await screen.findByRole('button', { name: '5, Tue' })).toBeTruthy();
+  });
+
+  it('offers no actions on a past day', async () => {
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: '9, Wed' }));
+    const panel = screen.getByRole('region', { name: "Wed Dec. 9 '26" });
+    expect(within(panel).queryByRole('button')).toBeNull();
+    expect(within(panel).queryByRole('link')).toBeNull();
   });
 });

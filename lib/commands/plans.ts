@@ -48,21 +48,34 @@ async function activeProgram(
   return { ok: true, program };
 }
 
+const planInput = z.strictObject({ date: dayField, session: z.string().min(1) });
+
+/**
+ * Plan a session on a day. Also hands back the day's file before and after (`planned`) for the app's exact Undo
+ * (`store.revertPlan`); the command itself returns only codes and values, so that text never reaches the chat agent.
+ */
+export async function planSessionWithUndo(
+  store: WritableStore,
+  ctx: CommandContext,
+  input: z.output<typeof planInput>,
+): Promise<{ outcome: CommandOutcome<{ date: string; session: string }>; planned: PlannedDay | null }> {
+  const none = (outcome: CommandOutcome<{ date: string; session: string }>) => ({ outcome, planned: null });
+  if (input.date < ctx.today) return none(past('date'));
+  const active = await activeProgram(store, ctx.athlete);
+  if (!active.ok) return none(active);
+  const picked = pickSession(input.session, active.program.sessions.filter(hasExercises));
+  if (!picked.ok) return none(picked);
+  const { session } = picked;
+  const text = planText(session, await store.readLogs(ctx.athlete), input.date);
+  const planned = await store.planSession(ctx.athlete, input.date, text);
+  if (!planned) return none(fail('already_exists', { path: logPath(ctx.athlete, input.date), reason: 'taken' }));
+  return { outcome: ok({ date: input.date, session: session.name }), planned };
+}
+
 export const planSession = defineCommand({
   name: 'plan_session',
-  input: z.strictObject({ date: dayField, session: z.string().min(1) }),
-  run: async (store, ctx, input) => {
-    if (input.date < ctx.today) return past('date');
-    const active = await activeProgram(store, ctx.athlete);
-    if (!active.ok) return active;
-    const picked = pickSession(input.session, active.program.sessions.filter(hasExercises));
-    if (!picked.ok) return picked;
-    const { session } = picked;
-    const text = planText(session, await store.readLogs(ctx.athlete), input.date);
-    if (!(await store.planSession(ctx.athlete, input.date, text)))
-      return fail('already_exists', { path: logPath(ctx.athlete, input.date), reason: 'taken' });
-    return ok({ date: input.date, session: session.name });
-  },
+  input: planInput,
+  run: async (store, ctx, input) => (await planSessionWithUndo(store, ctx, input)).outcome,
 });
 
 export const movePlan = defineCommand({

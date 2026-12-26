@@ -40,5 +40,9 @@ strip. Reason: planning ahead (#873) needs days after today, and one screen for 
   an activity, so no mark depends on colour alone.
 - The selected day is shown under the month, beside it from 1024 px. Today opens Train, a past day opens in Results; a
   plan ahead is shown and opens nothing.
+- **Planning starts from a day (#875).** A day from today on with no session lists the split's sessions, the next in
+  rotation marked: one tap plans it, with Undo. A planned day offers Change session, Change day and Remove plan. Add
+  activity opens with the day filled in. These replace Train's Plan a session and Upcoming plans menu rows, so planning
+  also works on a day with no workout open.
 - A missed or skipped day keeps the dashed mark; its name and the day panel say "Not done".
 - An activity opens its day in Results, today's too, because Train does not list activities.

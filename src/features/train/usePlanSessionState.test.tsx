@@ -1,7 +1,8 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import exercises from '../../../exercises.json';
-import { createFsStore, StaleLogError, type WritableStore } from '../../../lib/store/fs-store';
+import { formatDate } from '../../../lib/dates';
+import { createFsStore, type WritableStore } from '../../../lib/store/fs-store';
 import { memoryFs } from '../../../lib/store/memory-fs';
 import type { ExerciseNames } from '../../../lib/types';
 import { queryWrapper } from '../../../test/query-wrapper';
@@ -13,117 +14,95 @@ import { useSplitInfoState } from './useSplitInfoState';
 vi.mock('../../toast', () => ({ showToast: vi.fn() }));
 
 let store: WritableStore;
+let files: Record<string, string>;
 beforeEach(() => {
-  store = createFsStore(memoryFs({ ...sampleFiles }), exercises as ExerciseNames);
+  const fs = memoryFs({ ...sampleFiles });
+  files = fs.files;
+  store = createFsStore(fs, exercises as ExerciseNames);
   vi.mocked(showToast).mockClear();
 });
 
-function setup() {
-  const onClose = vi.fn();
+async function setup() {
   const onDone = vi.fn();
-  const r = renderHook(
-    ({ open }) =>
-      usePlanSessionState({ open, store, info: useSplitInfoState(store), units: 'metric', onClose, onDone }),
-    { wrapper: queryWrapper(), initialProps: { open: true } },
-  );
-  return { ...r, onClose, onDone };
+  const r = renderHook(() => usePlanSessionState({ store, info: useSplitInfoState(store), units: 'metric', onDone }), {
+    wrapper: queryWrapper(),
+  });
+  await waitFor(() => expect(r.result.current.sessions).toHaveLength(2));
+  return { ...r, onDone };
 }
 const later = () => new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
+const lastToast = () => vi.mocked(showToast).mock.calls.at(-1)!;
 
 describe('usePlanSessionState', () => {
-  it("lists the sessions and starts on the rotation's next one", async () => {
-    const { result } = setup();
-    await waitFor(() => expect(result.current.sessions).toEqual(['Pull A', 'Push A']));
-    expect(result.current.sessions).toContain(result.current.session);
+  it("lists the sessions and marks the rotation's next one", async () => {
+    const { result } = await setup();
+    expect(result.current.sessions).toEqual(['Pull A', 'Push A']);
+    expect(result.current.sessions).toContain(result.current.next);
   });
 
-  it('wants a day first', async () => {
-    const { result, onDone } = setup();
-    await waitFor(() => expect(result.current.sessions.length).toBe(2));
-    act(() => result.current.save());
-    await waitFor(() => expect(result.current.error).toBe('dateMissing'));
-    expect(onDone).not.toHaveBeenCalled();
+  it('offers nothing when the split is paused', async () => {
+    const path = 'athletes/sam/program.md';
+    await store.setSplitStatus('sam', 'paused');
+    expect(files[path]).toContain('paused');
+    const r = renderHook(
+      () => {
+        const info = useSplitInfoState(store);
+        return { info, ...usePlanSessionState({ store, info, units: 'metric', onDone: vi.fn() }) };
+      },
+      { wrapper: queryWrapper() },
+    );
+    await waitFor(() => expect(r.result.current.info).not.toBeNull());
+    expect(r.result.current.sessions).toEqual([]);
   });
 
-  it('plans the picked session, then closes and says so; a second plan on that day is refused', async () => {
-    const { result, onClose, onDone } = setup();
-    await waitFor(() => expect(result.current.sessions.length).toBe(2));
+  it('plans the day in one call, says so, and Undo takes the plan off again', async () => {
+    const { result, onDone } = await setup();
     const date = later();
-    act(() => {
-      result.current.changeDate(date);
-      result.current.changeSession('Push A');
-    });
-    act(() => result.current.save());
-    await waitFor(() => expect(onDone).toHaveBeenCalled());
-    expect(onClose).toHaveBeenCalled();
-    expect(showToast).toHaveBeenCalledOnce();
-    expect((await store.readLogs('sam'))[date]?.status).toBe('planned');
-    act(() => result.current.save());
-    await waitFor(() => expect(result.current.error).toBe('taken'));
+    act(() => result.current.plan(date, 'Push A'));
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
+    expect((await store.readLogs('sam'))[date]?.session).toBe('Push A');
+    const [message, action] = lastToast();
+    expect(message).toBe(`Push A planned for ${formatDate(date)}`);
+    await act(async () => action?.run());
+    expect((await store.readLogs('sam'))[date]).toBeUndefined();
+    expect(lastToast()[0]).toBe(`Push A is off ${formatDate(date)} again`);
   });
 
-  it('refuses a day before today', async () => {
-    const { result } = setup();
-    await waitFor(() => expect(result.current.sessions.length).toBe(2));
-    act(() => result.current.changeDate('2020-01-01'));
-    act(() => result.current.save());
-    await waitFor(() => expect(result.current.error).toBe('past'));
+  it('Undo leaves a plan that changed since', async () => {
+    const { result } = await setup();
+    const date = later();
+    act(() => result.current.plan(date, 'Push A'));
+    await waitFor(() => expect(showToast).toHaveBeenCalledTimes(1));
+    const path = `athletes/sam/log/${date}.md`;
+    files[path] += '\n## Notes\n- by hand\n';
+    const [, action] = lastToast();
+    await act(async () => action?.run());
+    expect(files[path]).toContain('by hand');
+    expect(lastToast()[0]).toBe("Couldn't take the plan back: that day changed since");
   });
 
-  it('clears the error when the day or the session changes', async () => {
-    const { result } = setup();
-    await waitFor(() => expect(result.current.sessions.length).toBe(2));
-    act(() => result.current.save());
-    await waitFor(() => expect(result.current.error).toBe('dateMissing'));
-    act(() => result.current.changeDate(later()));
-    expect(result.current.error).toBeNull();
-    act(() => result.current.changeDate('2020-01-01'));
-    act(() => result.current.save());
-    await waitFor(() => expect(result.current.error).toBe('past'));
-    act(() => result.current.changeSession('Pull A'));
-    expect(result.current.error).toBeNull();
+  it('refuses a taken day and a day before today', async () => {
+    const { result } = await setup();
+    const date = later();
+    act(() => result.current.plan(date, 'Push A'));
+    await waitFor(() => expect(showToast).toHaveBeenCalledTimes(1));
+    act(() => result.current.plan(date, 'Pull A'));
+    await waitFor(() => expect(lastToast()[0]).toBe('That day already has a workout or a plan'));
+    act(() => result.current.plan('2020-01-01', 'Pull A'));
+    await waitFor(() => expect(lastToast()[0]).toBe('Pick today or a later day'));
   });
 
-  it('forgets the day, session and error when the sheet closes', async () => {
-    const { result, rerender } = setup();
-    await waitFor(() => expect(result.current.sessions.length).toBe(2));
-    act(() => {
-      result.current.changeDate('2020-01-01');
-      result.current.changeSession('Pull A');
-    });
-    act(() => result.current.save());
-    await waitFor(() => expect(result.current.error).toBe('past'));
-    rerender({ open: false });
-    expect(result.current.date).toBe('');
-    expect(result.current.error).toBeNull();
-    expect(result.current.session).toBe('Push A');
-  });
-
-  it('writes once when Plan it is tapped twice in one tick', async () => {
-    const { result, onDone } = setup();
-    await waitFor(() => expect(result.current.sessions.length).toBe(2));
-    act(() => result.current.changeDate(later()));
+  it('writes once when tapped twice in one tick, and reports a throw', async () => {
+    const { result, onDone } = await setup();
     const planned = vi.spyOn(store, 'planSession');
     act(() => {
-      result.current.save();
-      result.current.save();
+      result.current.plan(later(), 'Push A');
+      result.current.plan(later(), 'Push A');
     });
     await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
     expect(planned).toHaveBeenCalledTimes(1);
-    expect(result.current.error).toBeNull();
-  });
-
-  it('says so when the write throws: a stale day, or anything else', async () => {
-    const { result, onDone } = setup();
-    await waitFor(() => expect(result.current.sessions.length).toBe(2));
-    act(() => result.current.changeDate(later()));
-    const planned = vi.spyOn(store, 'planSession').mockRejectedValueOnce(new StaleLogError('a/log/x.md', 'Row'));
-    act(() => result.current.save());
-    await waitFor(() => expect(result.current.error).toBe('stale'));
     planned.mockRejectedValueOnce(new Error('disk full'));
-    act(() => result.current.save());
-    await waitFor(() => expect(result.current.error).toBe('other'));
-    expect(result.current.busy).toBe(false);
-    expect(onDone).not.toHaveBeenCalled();
+    act(() => result.current.plan('2099-01-01', 'Push A'));
+    await waitFor(() => expect(lastToast()[0]).toBe("Couldn't plan the session"));
   });
 });

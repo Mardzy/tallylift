@@ -7,16 +7,12 @@ import type { Units } from '../../../lib/units';
 import { showToast } from '../../toast';
 import { strings } from './strings';
 import type { SplitInfo } from './useSplitInfoState';
-import type { UpcomingPlan } from './upcoming';
+import type { DayPlan } from './dayDetail';
 
 interface Options {
-  /** Whether the Upcoming plans sheet is showing: closing it forgets a half-done change. */
-  open: boolean;
   store: WritableStore;
   info: SplitInfo | null;
   units: Units;
-  /** Close the sheet: its backdrop would sit on the Undo button of the toast. */
-  onClose: () => void;
   /** Tell Train a plan changed (the lists are read again). */
   onDone: () => void;
 }
@@ -31,9 +27,9 @@ function errorOf(code: string, reason?: string): SessionError {
   return 'other';
 }
 
-/** "Change session" on an upcoming plan: the plan, the session picked and the write, with Undo (#659). */
-export function useChangeSessionState({ open, store, info, units, onClose, onDone }: Options) {
-  const [plan, setPlan] = React.useState<UpcomingPlan | null>(null);
+/** "Change session" on a planned day: the plan, the session picked and the write, with Undo (#659). */
+export function useChangeSessionState({ store, info, units, onDone }: Options) {
+  const [plan, setPlan] = React.useState<DayPlan | null>(null);
   const [picked, setPicked] = React.useState<string | null>(null);
   const [error, setError] = React.useState<SessionError | null>(null);
   const [busy, setBusy] = React.useState(false);
@@ -44,14 +40,8 @@ export function useChangeSessionState({ open, store, info, units, onClose, onDon
     () => (info?.program?.sessions ?? []).filter(s => s.sections.some(x => x.slots.length)).map(s => s.name),
     [info],
   );
-  // Closed: start over next time. Adjusting state while rendering, not in an effect.
-  if (!open && (plan || picked || error)) {
-    setPlan(null);
-    setPicked(null);
-    setError(null);
-  }
   const session = picked ?? plan?.session ?? '';
-  const start = (chosen: UpcomingPlan) => {
+  const start = (chosen: DayPlan) => {
     setPlan(chosen);
     setPicked(null);
     setError(null);
@@ -86,7 +76,6 @@ export function useChangeSessionState({ open, store, info, units, onClose, onDon
       const label = { session, date: formatDate(plan.date) };
       setPlan(null);
       setPicked(null);
-      onClose();
       onDone();
       const undo = async () => {
         try {

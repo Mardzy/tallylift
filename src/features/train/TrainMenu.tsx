@@ -8,12 +8,9 @@ import { MoreIcon } from './MoreIcon';
 import { strings } from './strings';
 import { useTrainScreenContext } from './TrainContext';
 
-/** Train's `…` menu: Different session (not once a set is logged), Plan a session, Upcoming plans (only when there are some), Log a workout, Add activity, Overview and the AI coach (with a key, or until setup was offered). */
+/** Train's `…` menu: Different session (not once a set is logged), Log a workout, Add activity, Overview and the AI coach (with a key, or until setup was offered). */
 export function TrainMenu() {
   const started = useTrainScreenContext(s => s.swap.started);
-  const openPlan = useTrainScreenContext(s => s.openPlan);
-  const hasUpcoming = useTrainScreenContext(s => s.upcoming.length > 0);
-  const openUpcoming = useTrainScreenContext(s => s.openUpcoming);
   const openSession = useTrainScreenContext(s => s.openSession);
   const coach = useCoachButtonVisible();
   const trigger = React.useRef<HTMLButtonElement>(null);
@@ -36,8 +33,6 @@ export function TrainMenu() {
           <MenuItem disabled={started} onClick={openSession}>
             {strings.menuDifferent}
           </MenuItem>
-          <MenuItem onClick={openPlan}>{strings.menuPlan}</MenuItem>
-          {hasUpcoming && <MenuItem onClick={openUpcoming}>{strings.menuUpcoming}</MenuItem>}
           <MenuItemLink href="#/oneoff" onClick={go('#/oneoff')}>
             {strings.menuLogWorkout}
           </MenuItemLink>

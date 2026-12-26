@@ -2,6 +2,7 @@ import { MessageBar, MessageBarBody } from '@fluentui/react-components';
 import { ListDetail, SkeletonRows, TitleBar } from '../../ui';
 import { CalendarDayPanel } from './CalendarDayPanel';
 import { CalendarMonth } from './CalendarMonth';
+import { CalendarPlanSheet } from './CalendarPlanSheet';
 import { CalendarProvider } from './calendarContext';
 import { strings } from './strings';
 import { useCalendarState, type CalendarOptions } from './useCalendarState';
@@ -41,6 +42,7 @@ export function CalendarScreen({ store, back }: CalendarOptions & { back: string
             </>
           )}
         </div>
+        <CalendarPlanSheet />
       </main>
     </CalendarProvider>
   );

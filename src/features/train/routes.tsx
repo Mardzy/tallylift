@@ -43,6 +43,14 @@ export const routes: Route[] = [
     render: c => <AddActivityScreen store={c.store} back={c.back} />,
   },
   {
+    // Add activity with the day filled in, from the calendar.
+    path: 'activity/:date',
+    tab: 'today',
+    titled: true,
+    parent: () => '#/today/calendar',
+    render: c => <AddActivityScreen key={c.params.date} store={c.store} back={c.back} day={c.params.date!} />,
+  },
+  {
     path: 'profile/quick-add',
     tab: 'more',
     titled: true,

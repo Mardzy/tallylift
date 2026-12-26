@@ -1,6 +1,7 @@
 import { Body1 } from '@fluentui/react-components';
 import { formatDate } from '../../../lib/dates';
 import { ListGroup, ListRow, SectionHeader } from '../../ui';
+import { CalendarDayActions } from './CalendarDayActions';
 import { useCalendarContext } from './calendarContext';
 import { weekdayOf } from './monthDays';
 import { strings } from './strings';
@@ -44,6 +45,7 @@ export function CalendarDayPanel() {
       ) : (
         <Body1 className={c.muted}>{strings.calendarEmpty}</Body1>
       )}
+      <CalendarDayActions />
     </section>
   );
 }

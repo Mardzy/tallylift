@@ -1,4 +1,5 @@
 import { makeStyles, tokens } from '@fluentui/react-components';
+import { tapTarget } from '../../ui/tokens';
 
 /** Styles for the calendar screen: the month card, its grid and the day panel. */
 export const useCalendarStyles = makeStyles({
@@ -21,5 +22,11 @@ export const useCalendarStyles = makeStyles({
   grid: { display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', rowGap: tokens.spacingVerticalXS },
   weekday: { textAlign: 'center', color: tokens.colorNeutralForeground3 },
   panel: { display: 'flex', flexDirection: 'column', rowGap: tokens.spacingVerticalS },
+  actions: { display: 'flex', flexWrap: 'wrap', columnGap: tokens.spacingHorizontalS, rowGap: tokens.spacingVerticalS },
+  action: { flexGrow: '1' },
+  wideAction: { width: '100%' },
+  form: { display: 'flex', flexDirection: 'column', rowGap: tokens.spacingVerticalM },
+  text: { margin: tokens.spacingHorizontalNone },
+  control: { minHeight: tapTarget },
   muted: { color: tokens.colorNeutralForeground3 },
 });

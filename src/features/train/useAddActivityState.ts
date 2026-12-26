@@ -17,10 +17,15 @@ export interface AddActivityOptions {
   store: WritableStore;
   /** Where Back goes. */
   back: string | null;
+  /** The day to start on (from the calendar); saving then goes back there. A past or unreadable day means today. */
+  day?: string;
 }
 
 const TODAY = '#/today';
 const text = strings.addActivity;
+
+const startDay = (day: string | undefined) =>
+  day && /^\d{4}-\d{2}-\d{2}$/.test(day) && day >= todayIso() ? day : todayIso();
 
 /** The session on `date` that an activity there would move along (a day after today, a plan nobody started), if any. */
 function usePlannedOn(store: WritableStore, date: string): string | null {
@@ -44,7 +49,7 @@ async function writeActivity(store: WritableStore, date: string, activity: Activ
   return moved ? text.savedMoved({ name: activity.name, session: planned }) : text.saved(activity.name);
 }
 
-export function useAddActivityState({ store, back }: AddActivityOptions) {
+export function useAddActivityState({ store, back, day }: AddActivityOptions) {
   const mirrored = useSettingsStore(s => s.leftHanded);
   const client = useQueryClient();
   // The names used before, read from the logs' own Cardio lines. Starts with `data`, so a save reads them again.
@@ -52,7 +57,7 @@ export function useAddActivityState({ store, back }: AddActivityOptions) {
     queryKey: ['data', 'rememberedActivities'],
     queryFn: async () => rememberedActivities(await store.readLogs(await store.defaultAthlete())),
   });
-  const [date, setDate] = React.useState(todayIso);
+  const [date, setDate] = React.useState(() => startDay(day));
   const [form, setForm] = React.useState<ActivityForm>(EMPTY_FORM);
   const [problems, setProblems] = React.useState<ActivityProblem[]>([]);
   const [error, setError] = React.useState<string | null>(null);
@@ -98,7 +103,7 @@ export function useAddActivityState({ store, back }: AddActivityOptions) {
       await client.invalidateQueries({ queryKey: ['data'] });
       if (!saved) return setError(text.roomRefused);
       showToast(saved);
-      location.hash = TODAY;
+      location.hash = day ? (back ?? TODAY) : TODAY;
     } catch (e) {
       setError(strings.notSaved(e instanceof Error ? e.message : String(e)));
     } finally {
