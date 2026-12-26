@@ -362,6 +362,15 @@ export const SHOTS: Shot[] = [
     },
   },
   {
+    name: 'about-whats-new',
+    tag: '@shell',
+    open: async page => {
+      await goto(page, 'more/about/whats-new');
+      // The screen is a lazy chunk: wait for it before the picture is taken.
+      await expect(page.getByRole('heading', { name: "What's new" })).toBeVisible();
+    },
+  },
+  {
     name: 'crash',
     key: true,
     tag: '@shell',
