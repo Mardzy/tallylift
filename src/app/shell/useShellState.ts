@@ -21,6 +21,7 @@ import {
   type NavLayout,
 } from './navModel';
 import { useDocumentTitle } from './useDocumentTitle';
+import { useFocusOnRoute } from './useFocusOnRoute';
 import { useScrollOnRoute } from './useScrollOnRoute';
 import { useRoute, type ResolvedRoute } from './useRoute';
 
@@ -83,6 +84,7 @@ export function useShellState(): ShellState {
   const back = backFor(route.entry, route.params, route.route, layout, MORE_HREFS);
   useScrollOnRoute(route.route, back);
   useDocumentTitle(route.route);
+  useFocusOnRoute(route.route);
   const currentMore = React.useMemo(
     () =>
       itemsForRoute(
