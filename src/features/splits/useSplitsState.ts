@@ -28,7 +28,13 @@ export function useSplitsQuery(store: WritableStore) {
         store.readExerciseNames(),
         store.listSplits(athlete),
       ]);
-      return { athlete, program: parseProgram(md ?? ''), hasProgram: Boolean(md?.trim()), names, saved: toSaved(files) };
+      return {
+        athlete,
+        program: parseProgram(md ?? ''),
+        hasProgram: Boolean(md?.trim()),
+        names,
+        saved: toSaved(files),
+      };
     },
   });
 }
