@@ -12,7 +12,7 @@ export function WelcomeScreen() {
   const classes = useFirstRunStyles({ mirrored });
   return (
     <>
-      <TitleBar title={strings.appName} mirrored={mirrored} />
+      <TitleBar title={strings.appName} mirrored={mirrored} className={classes.bar} />
       <Title2 as="p" className={classes.tagline}>
         {strings.tagline}
       </Title2>

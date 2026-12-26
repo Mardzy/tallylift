@@ -1,4 +1,4 @@
-import { Subtitle1, Title3 } from '@fluentui/react-components';
+import { Subtitle1, Title2 } from '@fluentui/react-components';
 import type * as React from 'react';
 import { Button } from '../Button';
 import { ChevronIcon } from '../ChevronIcon';
@@ -20,7 +20,7 @@ export type TitleBarProps = Back & {
   className?: string;
 };
 
-/** The top of a screen: Back when there is a parent, the title, and up to two actions. */
+/** The top of a screen, on the tinted title band: Back when there is a parent, the title, and up to two actions. */
 export function TitleBar({
   title,
   level = 'h1',
@@ -32,7 +32,7 @@ export function TitleBar({
   className,
 }: TitleBarProps) {
   const classes = useTitleBarStyles({ compact, mirrored, className });
-  const Heading = compact ? Subtitle1 : Title3;
+  const Heading = compact ? Subtitle1 : Title2;
   return (
     <header className={classes.root}>
       {backHref !== undefined && (

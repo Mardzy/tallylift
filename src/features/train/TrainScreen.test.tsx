@@ -205,10 +205,10 @@ describe('TrainScreen', () => {
     expect(title.className).toContain('fui-Subtitle1');
   });
 
-  it('in portrait the title bar is the large Title3', async () => {
+  it('in portrait the title bar is the large Title2', async () => {
     sizeWindow(390, 800);
     show();
     const title = await screen.findByRole('heading', { level: 1 });
-    expect(title.className).toContain('fui-Title3');
+    expect(title.className).toContain('fui-Title2');
   });
 });

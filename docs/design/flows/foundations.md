@@ -5,15 +5,15 @@ Shared rules of the restyle spec ([README.md](README.md)): the token plan and th
 ## Token plan
 
 All colours are set once, in `src/theme.ts`, as values of Fluent v9 tokens; components only ever use `tokens.*`. The page background is also set on `colorNeutralBackground3`, so legacy pages match.
-Fluent token names are the contract; the GitHub-like values are the look. Role by role, the colours are on the Tokens page (**Docs > Tokens > Colour**).
+Fluent token names are the contract; the values are the look. Role by role, the colours are on the Tokens page (**Docs > Tokens > Colour**).
 
 ### Colour
 
-- **One accent, TallyLift red**, a little darker than today's `#d7262d` (4.99:1 with white) for margin: 5.97:1 light,
-  5.33:1 dark. Reason: one accent is the GitHub look, and today each session repaints the whole header.
-- **Session colours become icon-tile colours**; the coloured header band goes. `sessionTheme()` returns the one app
-  theme for every session. Reason: the colour still identifies the session, without repainting the screen.
-- **Danger is darker than the accent and always has an icon**, so an error never reads as the accent.
+- **One accent, green**: deep teal (`#0b6e58`) in light, mint (`#43d3a4`) in dark, with dark text on the mint. Reason:
+  Paul picked this look on 2026-12-26 (#885).
+- **The screen title sits on a tinted band** (`colorBrandBackground2`: soft mint in light, navy in dark), and the
+  content is a rounded sheet over it. The light theme has no dark header. Reason: it gives every screen a clear top.
+- **Danger is red and always has an icon**, so an error never reads as the accent.
 - **Strokes are for dividers.** `colorNeutralStroke1` is 1.55:1 on white, so an input's boundary also uses Fluent's
   own input styling (underline and fill), never the stroke alone.
 - **Selected segments are neutral**, not the accent. Reason: the accent is kept for the one primary action.
@@ -26,7 +26,7 @@ Fluent token names are the contract; the GitHub-like values are the look. Role b
 ### Icon tiles
 
 Ten tile colours from Fluent's palette: nine are in `iconTileColours` today, and lavender (the AI coach's) is specified here and not yet in the code. The tile is `colorPalette<Name>BorderActive`, which Fluent lightens in dark
-mode, so the glyph flips with the theme: `colorNeutralForegroundInverted` (white in light, `#0d1117` in dark, set in
+mode, so the glyph flips with the theme: `colorNeutralForegroundInverted` (white in light, `#0b0f17` in dark, set in
 `appTheme`). Marigold is light in both themes, so its glyph is always `colorNeutralForeground1Static`. Reason: white
 glyphs on six of the dark tiles fall under 3:1, and a dark glyph passes on all ten; tokens only, no pinned hex. A unit
 test checks every tile and glyph pair is at least 3:1 in both themes.
@@ -51,7 +51,7 @@ The tiles and their glyph colours are on **Docs > Tokens > Icon tiles**. Which t
 Barlow for text, Barlow Condensed for numbers (weights, reps, timer), both bundled as today. Sizes come from Fluent's
 typography components, never a `fontSize`.
 
-Sizes come from Fluent's typography components: `Title3` for a screen title, `Subtitle2` (in `colorNeutralForeground2`) for a section header, `Body1` and `Body1Strong` for rows, `Caption1` for secondary text, and `Title2` in Barlow Condensed for weight, reps and the timer. The sizes are on **Docs > Tokens > Type**.
+Sizes come from Fluent's typography components: `Title2` in Barlow Condensed for a screen title, `Subtitle2` (in `colorNeutralForeground2`) for a section header, `Body1` and `Body1Strong` for rows, `Caption1` for secondary text, and `Title2` in Barlow Condensed for weight, reps and the timer. The sizes are on **Docs > Tokens > Type**.
 
 Reason: Fluent's ramp already has every step the screens need, and the 13 and 15 px sizes in legacy code round to it.
 

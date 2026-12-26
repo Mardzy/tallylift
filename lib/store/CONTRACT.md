@@ -106,6 +106,16 @@ both days; the next open then treats both as plans and shifts them like any othe
 The person removes the extra copy. A missed plan goes onto the next *planned* date, so with a
 plan ahead and today free it takes that plan's date, not today.
 
+**Training early (#878).** When today has nothing planned (no file, or activities only) and the session being done is
+the one in the *nearest* upcoming plan, that plan moves to today before the workout starts (`earlyPlanDate`,
+`pullPlanForward`): Train's **Start** and **Do a different session**, and the AI coach's `start_session` and
+`swap_session` for today. It is a `movePlan`, so only `date:` and the file name change, and a plan with cardio or notes
+on it stays. One difference from `move_plan`: a today with only activities takes the plan (`planOntoActivities`,
+`status: planned`). The activity day's sections and front matter are added to the moved file, so nothing is dropped
+except one of two values for a key both have: the activity day's wins, except for `date`, `session` and `status`. Another session, or a match that is not the nearest plan, moves nothing.
+Other plans stay on their dates. Train says so in a toast. Log a workout, Quick add and a day chosen by date move
+nothing.
+
 **An activity on a day with a planned session (#572).** Add activity takes a day, today or later. For a day *after
 today* that holds an unstarted plan (`status: planned`, a `## Plan`, no set, no cardio or notes), `bumpForActivity`
 (`lib/plans.ts`, pure) lists the moves and `makeRoomForActivity` (`lib/commands/plans.ts`) runs them through

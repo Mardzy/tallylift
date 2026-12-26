@@ -36,12 +36,12 @@ export const deleteSetTool = writeTool(deleteSet, {
 
 export const startSessionTool = writeTool(startSession, {
   tier: 'apply',
-  description: `Start the session the split has due, as Train's Start does. Only the due one: for any other session use swap_session. already_exists means that day (or an earlier unfinished one) already has a workout. ${DATE}`,
+  description: `Start the session the split has due, as Train's Start does. Only the due one: for any other session use swap_session. already_exists means that day (or an earlier unfinished one) already has a workout. Today, when the nearest plan ahead is for this session, that plan moves to today (movedFrom): say so. ${DATE}`,
 });
 
 export const swapSessionTool = writeTool(swapSession, {
   tier: 'confirm',
-  description: `Do a different session of the split on a day (the person confirms first). The rotation is not changed: the due session stays next up. Refused with already_exists once a set is logged that day; then suggest logging a workout instead. There is no skip: to skip the due session, offer this. ${DATE}`,
+  description: `Do a different session of the split on a day (the person confirms first). The rotation is not changed: the due session stays next up. Refused with already_exists once a set is logged that day; then suggest logging a workout instead. There is no skip: to skip the due session, offer this. Today, choosing the session of the nearest plan ahead moves that plan to today (movedFrom): say so. ${DATE}`,
 });
 
 export const SET_TOOLS = [logSetsTool, editSetTool, deleteSetTool, startSessionTool, swapSessionTool];
