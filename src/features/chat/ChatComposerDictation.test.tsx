@@ -64,10 +64,10 @@ async function setup(api: DictationApi) {
 }
 
 describe('ChatComposer dictation (#133)', () => {
-  it('has no mic where the phone has no recogniser, and keeps the keyboard hint', async () => {
+  it('has no mic where the phone has no recogniser, and says nothing', async () => {
     await setup({ ...mic().api, available: async () => false });
     expect(screen.queryByRole('button', { name: 'Dictate' })).toBeNull();
-    expect(screen.getByRole('status').textContent).toContain("dictate with your keyboard's mic");
+    expect(screen.getByRole('status').textContent).toBe('');
   });
 
   it('shows the words as they come after what was typed, and does not send them', async () => {

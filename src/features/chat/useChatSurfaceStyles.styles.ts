@@ -18,17 +18,32 @@ const useStyles = makeStyles({
   sheet: {
     zIndex: chatLayer,
     height: sheetMaxHeight,
+    // The drawer is outside the body, so it leaves its own room for the gesture bar (#871).
+    boxSizing: 'border-box',
+    paddingBottom: 'env(safe-area-inset-bottom)',
     borderTopLeftRadius: tokens.borderRadius3XLarge,
     borderTopRightRadius: tokens.borderRadius3XLarge,
     boxShadow: tokens.shadow16,
   },
-  panel: { '--fui-Drawer--size': chatPanelWidth, zIndex: chatLayer, boxShadow: tokens.shadow16 },
+  // A side panel reaches from the status bar to the gesture bar, and on a phone held sideways to a navigation bar.
+  panel: {
+    '--fui-Drawer--size': chatPanelWidth,
+    zIndex: chatLayer,
+    boxShadow: tokens.shadow16,
+    boxSizing: 'border-box',
+    paddingTop: 'env(safe-area-inset-top)',
+    paddingBottom: 'env(safe-area-inset-bottom)',
+  },
+  // Physical sides on purpose: the insets are the screen's, whatever the text direction.
+  panelEnd: { paddingRight: 'env(safe-area-inset-right)' },
+  panelStart: { paddingLeft: 'env(safe-area-inset-left)' },
   inline: {
     '--fui-Drawer--size': chatPanelWidth,
     position: 'sticky',
-    top: tokens.spacingVerticalNone,
+    // Beside the content it is inside the padded body: it sticks below the status bar and ends above the gesture bar.
+    top: 'env(safe-area-inset-top)',
     alignSelf: 'flex-start',
-    height: '100dvh',
+    height: 'calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))',
   },
   // The conversation (#174) fills the host that moves in here, so the composer stays at the bottom of the sheet.
   content: {
@@ -39,13 +54,18 @@ const useStyles = makeStyles({
   },
 });
 
-export function useChatSurfaceStyles(props: { className?: string | undefined }) {
+export function useChatSurfaceStyles(props: { side: 'start' | 'end'; className?: string | undefined }) {
   const body = useBodyStyles();
   const classes = useStyles();
   return {
     provider: classes.provider,
     sheet: mergeClasses(chatSurfaceClassNames.root, classes.sheet, props.className),
-    panel: mergeClasses(chatSurfaceClassNames.root, classes.panel, props.className),
+    panel: mergeClasses(
+      chatSurfaceClassNames.root,
+      classes.panel,
+      props.side === 'end' ? classes.panelEnd : classes.panelStart,
+      props.className,
+    ),
     inline: mergeClasses(chatSurfaceClassNames.root, classes.inline, props.className),
     body: mergeClasses(chatSurfaceClassNames.body, body),
     content: classes.content,

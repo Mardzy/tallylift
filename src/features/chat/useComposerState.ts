@@ -22,8 +22,8 @@ export interface ComposerState {
   onKeyDown: (e: React.KeyboardEvent<HTMLTextAreaElement>) => void;
   /** Send the draft, or stop the turn while it is working. */
   onPress: () => void;
-  /** The line under the pill: what dictation has to say, else the model. */
-  hint: string;
+  /** What dictation has to say (listening, or why nothing came); empty otherwise. */
+  status: string;
   /** Dictation (#133): whether to show the mic, and its state. */
   dictation: Dictation;
   /** The mic was pressed: start listening, or end it. */
@@ -116,15 +116,13 @@ export function useComposerState(dictationApi?: DictationApi): ComposerState {
     },
     onKeyDown,
     onPress,
-    hint: hintText({ dictation, model }),
+    status: statusText(dictation),
     dictation,
     onMic,
   };
 }
 
-function hintText({ dictation, model }: { dictation: Dictation; model: ModelId }): string {
+function statusText(dictation: Dictation): string {
   if (dictation.error) return strings.dictationError[dictation.error];
-  if (dictation.listening) return strings.listening;
-  const name = strings.modelName(model);
-  return dictation.available ? strings.composerHintWithMic({ model: name }) : strings.composerHint({ model: name });
+  return dictation.listening ? strings.listening : '';
 }

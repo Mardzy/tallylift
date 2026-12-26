@@ -191,12 +191,12 @@ describe('ChatComposer', () => {
     expect(field.value).toBe('next thing');
   });
 
-  it('names the model under the field and follows the model setting', () => {
+  it('names the model beside the buttons and follows the model setting', () => {
     setup(fakeClient([]).client);
-    expect(screen.getByText("Opus 5.5 · dictate with your keyboard's mic")).toBeTruthy();
+    expect(screen.getByText('Opus 5.5')).toBeTruthy();
     act(() => {
       useCoachStore.setState({ model: 'claude-haiku-5-5' });
     });
-    expect(screen.getByText("Haiku 5.5 · dictate with your keyboard's mic")).toBeTruthy();
+    expect(screen.getByText('Haiku 5.5')).toBeTruthy();
   });
 });

@@ -27,7 +27,7 @@ const noop = () => undefined;
  */
 export function ChatSurface({ children, hasMessages = false, onNewConversation = noop, className }: ChatSurfaceProps) {
   const { isOpen, mode, mirrored, close, onOpenChange } = useChatSurfaceState();
-  const classes = useChatSurfaceStyles({ className });
+  const classes = useChatSurfaceStyles({ side: mirrored ? 'start' : 'end', className });
   // Beside the content (inline) it is a page region, not an overlay: Back leaves the page.
   useBackToClose(isOpen && mode !== 'inline', close);
   const dark = useDarkMode();

@@ -41,8 +41,11 @@ export const contentMaxWidth = '720px';
 export const compactActionRowMax = '420px';
 /** The display face for numbers and headlines. */
 export const numberFont = '"Barlow Condensed", sans-serif';
-/** The tallest a bottom sheet or sheet dialog grows. */
-export const sheetMaxHeight = '95dvh';
+/** The tallest a bottom sheet grows: never into the status bar (#871). Its gesture bar padding is inside this. */
+export const sheetMaxHeight = 'min(95dvh, calc(100dvh - env(safe-area-inset-top)))';
+/** The tallest a centred dialog grows. Centring splits the spare height evenly, so both sides need the larger inset. */
+export const dialogMaxHeight =
+  'min(95dvh, calc(100dvh - 2 * max(env(safe-area-inset-top), env(safe-area-inset-bottom))))';
 /** The tallest the AI coach's split card's list of sessions grows before it scrolls inside the card. */
 export const splitCardMaxHeight = '40dvh';
 /** The tallest the AI coach's batch card's list of changes grows before it scrolls inside the card. */

@@ -1,5 +1,5 @@
 import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
-import { sheetMaxHeight } from '../tokens';
+import { dialogMaxHeight, sheetMaxHeight } from '../tokens';
 
 export const sheetClassNames = { root: 'tl-Sheet' };
 
@@ -9,6 +9,9 @@ const useStyles = makeStyles({
     // Fluent sizes a bottom drawer at 100vw, which includes a classic scrollbar: fill the page instead.
     width: '100%',
     maxHeight: sheetMaxHeight,
+    // The buttons stay above the gesture bar (#871).
+    boxSizing: 'border-box',
+    paddingBottom: 'env(safe-area-inset-bottom)',
     borderTopLeftRadius: tokens.borderRadius3XLarge,
     borderTopRightRadius: tokens.borderRadius3XLarge,
     boxShadow: tokens.shadow16,
@@ -16,13 +19,13 @@ const useStyles = makeStyles({
   dialog: {
     borderRadius: tokens.borderRadius3XLarge,
     boxShadow: tokens.shadow16,
-    maxHeight: sheetMaxHeight,
+    maxHeight: dialogMaxHeight,
     // The sticky action row has a square background: clip it to the rounded corners.
     overflow: 'hidden',
     // The body owns the padding, so it can fill the dialog's height and scroll inside it.
     padding: tokens.spacingVerticalNone,
   },
-  dialogBody: { maxHeight: sheetMaxHeight },
+  dialogBody: { maxHeight: dialogMaxHeight },
   body: {
     display: 'flex',
     flexDirection: 'column',

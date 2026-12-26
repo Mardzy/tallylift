@@ -1,0 +1,5 @@
+{
+  "type": "patch",
+  "comment": "fix: The AI coach's message box is now one box like the Claude app's, and the coach and bottom sheets no longer run under the phone's status bar, gesture bar or keyboard",
+  "packageName": "tallylift"
+}

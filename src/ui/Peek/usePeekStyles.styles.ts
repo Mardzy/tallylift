@@ -1,5 +1,5 @@
 import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
-import { breakpointMedium, sheetMaxHeight } from '../tokens';
+import { breakpointMedium, dialogMaxHeight, sheetMaxHeight } from '../tokens';
 
 export const peekClassNames = { root: 'tl-Peek' };
 
@@ -8,15 +8,18 @@ const useStyles = makeStyles({
     // The surface owns no padding: the header and the scrolling body do.
     padding: tokens.spacingVerticalNone,
     overflow: 'hidden',
-    maxHeight: sheetMaxHeight,
+    maxHeight: dialogMaxHeight,
     boxShadow: tokens.shadow16,
     borderRadius: tokens.borderRadius3XLarge,
     // Under 600 px it is a bottom sheet: full width, stuck to the bottom, square at the bottom edge.
     [`@media (max-width: calc(${breakpointMedium} - 1px))`]: {
       width: '100%',
       maxWidth: '100%',
+      maxHeight: sheetMaxHeight,
       marginTop: 'auto',
       marginBottom: tokens.spacingVerticalNone,
+      // The content ends above the gesture bar (#871).
+      paddingBottom: 'env(safe-area-inset-bottom)',
       borderBottomLeftRadius: tokens.borderRadiusNone,
       borderBottomRightRadius: tokens.borderRadiusNone,
     },
@@ -24,9 +27,12 @@ const useStyles = makeStyles({
   body: {
     display: 'flex',
     flexDirection: 'column',
-    maxHeight: sheetMaxHeight,
+    maxHeight: dialogMaxHeight,
     minHeight: tokens.spacingVerticalNone,
     padding: tokens.spacingVerticalNone,
+    [`@media (max-width: calc(${breakpointMedium} - 1px))`]: {
+      maxHeight: `calc(${sheetMaxHeight} - env(safe-area-inset-bottom))`,
+    },
     rowGap: tokens.spacingVerticalNone,
   },
   header: {
