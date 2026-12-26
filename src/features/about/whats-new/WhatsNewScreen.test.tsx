@@ -1,5 +1,5 @@
 import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setSettings } from '../../../shared/settings';
 import type { Release } from './changelog';
 import { WhatsNewScreen } from './WhatsNewScreen';
@@ -27,6 +27,19 @@ describe('WhatsNewScreen', () => {
     expect(screen.getByText('Swipe a set to delete it.')).toBeTruthy();
     expect(screen.getByText('Fixes')).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Back' })).toBeNull();
+  });
+
+  it('renders two identical entries without a duplicate key warning', () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const same: Release = {
+      version: '0.6.0',
+      date: '2026-12-26',
+      entries: Array(2).fill({ group: 'Fixes', text: 'Same.' }),
+    };
+    render(<WhatsNewScreen back={null} releases={[same]} />);
+    expect(screen.getAllByText('Same.')).toHaveLength(2);
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
   });
 
   it('says so when there are no release notes yet', () => {
