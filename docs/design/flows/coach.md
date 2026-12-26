@@ -29,6 +29,10 @@ wide panel sizes are in the project files, `tallylift/chat/`.
 - **The floating button**: the text **AI** followed by a chat icon, 48 px tall, `aria-label` "AI coach" (Paul,
   2026-12-20: short enough not to crowd the screen; screen readers still hear the full name), on every screen inside
   the shell; not in first run and not on the AI coach's own settings screens.
+- **Who sees the button** (Paul, 2026-12-26): with a saved key, always. With no key, only until the AI coach is first
+  opened: the no-key sheet offers **Hide the AI button**, and leaving without adding a key hides it too. It comes back
+  when a key is added; removing the key hides it again. Train's **AI coach** row follows the same rule. More → AI
+  coach is always there.
 - **Train's `…` menu** (button "More actions" in the title bar) also has an **AI coach** row, because the button yields to Log set and the weight and reps steppers on Train (below).
 - **More → AI coach** (`#/more/coach`), in the *App* group after GitHub sync, before About; from 1024 px it is a
   sidebar item in the same place. Its secondary text is the status: **Not set up**, or **Ready · <model>**.
@@ -47,7 +51,7 @@ wide panel sizes are in the project files, `tallylift/chat/`.
 - **It never covers a primary action.** While a primary button (Train's Log set or Next, a form's Save) or Train's weight and reps steppers are under it,
   it fades out (`durationFast`; instant under `prefers-reduced-motion`) and leaves the tab order; it comes back when
   that row scrolls clear. Reason: under 420 px Log set is full width, so a fixed button would sit on it; a stray tap
-  mid-set costs more than a short scroll, and Train's `…` menu is always there.
+  mid-set costs more than a short scroll, and Train's `…` menu has the same way in.
 - **Content scrolls clear of it**: screens inside the shell get bottom padding of the button's lane (button + two
   gaps, plus the bar under 600 px), so the last row can always scroll out from under it.
 - Hidden while the AI coach is open and while the on-screen keyboard is up (it would sit on the keyboard's edge).
@@ -130,9 +134,9 @@ wide panel sizes are in the project files, `tallylift/chat/`.
 - **Ready, no messages**: the same on every screen: the AI coach tile, "What did you do, or what do you need?", one
   line on the confirm rule, and three fixed suggestion chips ("50 for 10, then 50 for 7", "Weighed 82.4 this
   morning", "What did I lift last Push day?"). A chip fills the composer; it does not send.
-- **No key**: the button still shows on every screen. The sheet shows the tile, a two-line pitch ("Log and change
+- **No key**: the button shows until the AI coach has been opened once (see Ways in). The sheet shows the tile, a two-line pitch ("Log and change
   things by typing… It uses your own Anthropic API key, billed to you."), **Set up the AI coach** (primary, full
-  width) and **Not now**. No composer.
+  width), **Hide the AI button** and a line saying a key can be added later in More → AI coach. No composer.
 
 ## Setup screens
 
@@ -205,7 +209,7 @@ From #118; the build issues #127 to #131 check their part against these.
 - It uses the README's tokens and components (48 px buttons, cards, sheets); new components are listed above with
   their owning issue.
 - This file answers, for each build issue in #117, every layout and behaviour question it would otherwise ask.
-- Both ways into About and the key form (the button with no key, More → AI coach) work, return to the starting
+- Both ways into About and the key form (the button before it is hidden, More → AI coach) work, return to the starting
   screen, and Back goes up from each.
 - Screenshots at 360 px in light and dark + left-handed, plus the wide panels, are in project files
   (`tallylift/chat/`) and Paul has signed off on them.
@@ -222,7 +226,7 @@ From #118; the build issues #127 to #131 check their part against these.
 | AI coach: edit structure | Splits, a session | Session diff card, rotation card | Delete split (red), Cancel | Action line with Open |
 | AI coach: bodyweight and measurements | Profile | "Weighed 82.4, waist 86", "That was 82.1" | Delete an entry (red card) | Action lines with Undo |
 | AI coach: ask | Any screen | Question, answer from the log | none | **Open Wed 16 Dec**: Results day (sheet closes on a phone) |
-| AI coach: first use and the key | The button with no key, or More → AI coach | No-key sheet, About, key form, Check and save | Wrong key format (nothing sent), bad key, offline; Back goes up into More | The starting screen with the AI coach open; Remove key (confirm). Story: `screens-ai-coach--no-key`; the key check calls Anthropic, so no story runs it |
+| AI coach: first use and the key | The button (first time, no key), or More → AI coach | No-key sheet, About, key form, Check and save | Wrong key format (nothing sent), bad key, offline; Back goes up into More | The starting screen with the AI coach open; Remove key (confirm). Story: `screens-ai-coach--no-key`; the key check calls Anthropic, so no story runs it |
 | AI coach: errors | A message | `bad_key`, `no_credit`, `offline`, `rate_limited`, `overloaded`, `refused`, `too_long`, `unknown`, `step_limit`, `not_found`, `stale`; past 20 writes | Fix the key; Try again; New conversation; a candidate chip; the rest on one confirm card | The conversation, nothing half written. Stories (`screens-ai-coach--`): `bad-key`, `no-credit`, `offline`, `overloaded`, `rate-limited`, `refused`, `too-long`, `over-twenty-writes`; `unknown`, `step-limit`, `stale` and `not-found` are in `screens-ai-coach-notices--` |
 
 ## Route coverage

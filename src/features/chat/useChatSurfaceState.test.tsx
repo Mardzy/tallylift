@@ -1,5 +1,6 @@
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { toCoachState, useCoachStore } from '../../shared/coach';
 import { setSettings } from '../../shared/settings';
 import { stubMatchMedia } from '../../ui/ListDetail/stubMatchMedia';
 import { chatStore } from './useChatStore';
@@ -22,6 +23,39 @@ describe('useChatSurfaceState', () => {
     expect(result.current.mode).toBe('panel');
     act(() => media.setWidth(1440));
     expect(result.current.mode).toBe('inline');
+  });
+
+  it('hides the button once opened with no key, and not while the key is still being read', () => {
+    stubMatchMedia(360);
+    useCoachStore.setState({ ...toCoachState(null), keyStatus: 'loading' });
+    renderHook(() => useChatSurfaceState());
+    act(() => chatStore.getState().open());
+    expect(useCoachStore.getState().buttonDismissed).toBe(false);
+    act(() => {
+      useCoachStore.setState({ keyStatus: 'ready' });
+    });
+    expect(useCoachStore.getState().buttonDismissed).toBe(true);
+  });
+
+  it('leaves the button alone when there is a key', () => {
+    stubMatchMedia(360);
+    useCoachStore.setState({ ...toCoachState({ apiKey: 'sk-ant-1' }), keyStatus: 'ready' });
+    renderHook(() => useChatSurfaceState());
+    act(() => chatStore.getState().open());
+    expect(useCoachStore.getState().buttonDismissed).toBe(false);
+  });
+
+  it('focuses the screen heading when what opened it is gone', () => {
+    vi.useFakeTimers();
+    stubMatchMedia(360);
+    const heading = document.body.appendChild(document.createElement('h1'));
+    renderHook(() => useChatSurfaceState());
+    act(() => chatStore.getState().open());
+    act(() => chatStore.setState({ opener: document.createElement('button') }));
+    act(() => chatStore.getState().close());
+    act(() => void vi.runAllTimers());
+    expect(document.activeElement).toBe(heading);
+    heading.remove();
   });
 
   it('mirrors in left-handed mode', () => {

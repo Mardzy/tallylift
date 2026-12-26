@@ -64,7 +64,8 @@ export async function loadCoachKey(): Promise<void> {
       key = legacy;
     }
     dropLegacyKey();
-    useCoachStore.setState({ apiKey: key, keyStatus: 'ready' });
+    // A key brings the button back for good, so a later launch whose keystore fails still shows it.
+    useCoachStore.setState({ apiKey: key, keyStatus: 'ready', ...(key ? { buttonDismissed: false } : {}) });
   } catch {
     if (changes === startedAt) useCoachStore.setState({ keyStatus: 'error' });
   } finally {
@@ -90,10 +91,10 @@ export async function saveKey(key: string): Promise<void> {
   }
   // Whatever load failed earlier, an old copy must not come back on the next launch.
   dropLegacyKey();
-  useCoachStore.setState({ apiKey: value || null, keyStatus: 'ready' });
+  useCoachStore.setState({ apiKey: value || null, keyStatus: 'ready', buttonDismissed: !value });
 }
 
-/** Forget the key. The model and the About flag stay. Rejects with a SecretStoreError when the store fails. */
+/** Forget the key, which also hides the AI coach's button. The model and the About flag stay. Rejects with a SecretStoreError when the store fails. */
 export async function removeKey(): Promise<void> {
   changes++;
   intent = null;
@@ -104,5 +105,5 @@ export async function removeKey(): Promise<void> {
     throw error;
   }
   dropLegacyKey();
-  useCoachStore.setState({ apiKey: null, keyStatus: 'ready' });
+  useCoachStore.setState({ apiKey: null, keyStatus: 'ready', buttonDismissed: true });
 }

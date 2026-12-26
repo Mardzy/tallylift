@@ -1,15 +1,18 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_MODEL } from '../../../lib/agent/client';
 import { removeKey, saveKey } from './coachKey';
 import { getSecretStore } from '../secrets';
 import {
   COACH_KEY,
+  dismissCoachButton,
   getApiKey,
   keyEnding,
   markAboutSeen,
   setModel,
   setReturnTo,
   toCoachState,
+  useCoachButtonVisible,
   useCoachStore,
 } from './useCoachStore';
 
@@ -20,7 +23,12 @@ beforeEach(() => {
 
 describe('toCoachState', () => {
   it('defaults to no key, the default model and About unread', () => {
-    expect(toCoachState(null)).toEqual({ apiKey: null, model: DEFAULT_MODEL, aboutSeen: false });
+    expect(toCoachState(null)).toEqual({
+      apiKey: null,
+      model: DEFAULT_MODEL,
+      aboutSeen: false,
+      buttonDismissed: false,
+    });
     expect(toCoachState('junk')).toEqual(toCoachState(undefined));
   });
   it('keeps a valid saved state and drops what it does not know', () => {
@@ -28,6 +36,7 @@ describe('toCoachState', () => {
       apiKey: 'sk-ant-1',
       model: 'claude-haiku-5-5',
       aboutSeen: true,
+      buttonDismissed: false,
     });
     expect(toCoachState({ apiKey: '  ', model: 'gpt', aboutSeen: 'yes' })).toEqual(toCoachState(null));
   });
@@ -50,7 +59,7 @@ describe('the coach store', () => {
     await saveKey('sk-ant-one');
     setReturnTo('#/today');
     const saved = JSON.parse(localStorage.getItem(COACH_KEY)!) as { state: Record<string, unknown> };
-    expect(saved.state).toEqual({ model: DEFAULT_MODEL, aboutSeen: false });
+    expect(saved.state).toEqual({ model: DEFAULT_MODEL, buttonDismissed: false, aboutSeen: false });
     expect(await getSecretStore().get('anthropicKey')).toBe('sk-ant-one');
   });
 
@@ -66,5 +75,29 @@ describe('keyEnding', () => {
   it('is the last four characters, or nothing', () => {
     expect(keyEnding('sk-ant-api03-abcdx7Qa')).toBe('x7Qa');
     expect(keyEnding(null)).toBe('');
+  });
+});
+
+describe('the AI coach button', () => {
+  afterEach(() => useCoachStore.setState({ apiKey: null, buttonDismissed: false }));
+
+  it('shows with no key until dismissed, and always with a key', () => {
+    const { result } = renderHook(() => useCoachButtonVisible());
+    expect(result.current).toBe(true);
+    act(() => {
+      dismissCoachButton();
+    });
+    expect(result.current).toBe(false);
+    act(() => {
+      useCoachStore.setState({ apiKey: 'sk-ant-test' });
+    });
+    expect(result.current).toBe(true);
+  });
+
+  it('keeps the dismissal across launches', () => {
+    dismissCoachButton();
+    expect(localStorage.getItem(COACH_KEY)).toContain('"buttonDismissed":true');
+    expect(toCoachState({ buttonDismissed: true }).buttonDismissed).toBe(true);
+    expect(toCoachState({}).buttonDismissed).toBe(false);
   });
 });

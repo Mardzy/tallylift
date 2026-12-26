@@ -1,4 +1,6 @@
 import * as React from 'react';
+import { dismissCoachButton, useCoachStore } from '../../shared/coach';
+import { focusHeading } from '../../shared/focus';
 import { useSettings } from '../../shared/settings';
 import { breakpointMedium, breakpointWide, useMediaQuery } from '../../ui';
 import { surfaceMode, type SurfaceMode } from './surfaceMode';
@@ -20,6 +22,11 @@ export function useChatSurfaceState(): ChatSurfaceState {
   const medium = useMediaQuery(`(min-width: ${breakpointMedium})`);
   const wide = useMediaQuery(`(min-width: ${breakpointWide})`);
   const { leftHanded } = useSettings();
+  const noKey = useCoachStore(s => s.keyStatus === 'ready' && s.apiKey === null);
+  // Opened with no key, the setup offer has been made: the button stays away from now on unless a key is added.
+  React.useEffect(() => {
+    if (isOpen && noKey) dismissCoachButton();
+  }, [isOpen, noKey]);
   const wasOpen = React.useRef(false);
   React.useEffect(() => {
     if (isOpen) {
@@ -30,7 +37,8 @@ export function useChatSurfaceState(): ChatSurfaceState {
     wasOpen.current = false;
     const { opener } = chatStore.getState();
     // After the drawer has unmounted and released its focus trap.
-    const timer = setTimeout(() => opener?.focus(), 0);
+    // With no key the floating button that opened it is gone by now: focus the screen's heading instead.
+    const timer = setTimeout(() => (opener && !opener.isConnected ? focusHeading() : opener?.focus()), 0);
     return () => clearTimeout(timer);
   }, [isOpen]);
   // Escape closes it wherever focus is: beside the content, or on the screen behind a side panel.

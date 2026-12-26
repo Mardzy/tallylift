@@ -33,7 +33,11 @@ describe('the coach key', () => {
     expect(getApiKey()).toBe('sk-ant-old');
     expect(await getSecretStore().get('anthropicKey')).toBe('sk-ant-old');
     expect(localStorage.getItem(COACH_KEY)).not.toContain('sk-ant-old');
-    expect(JSON.parse(localStorage.getItem(COACH_KEY)!).state).toEqual({ model: 'claude-haiku-5-5', aboutSeen: true });
+    expect(JSON.parse(localStorage.getItem(COACH_KEY)!).state).toEqual({
+      model: 'claude-haiku-5-5',
+      aboutSeen: true,
+      buttonDismissed: false,
+    });
   });
 
   it('prefers a key already in the secret store over an old one', async () => {
@@ -48,6 +52,17 @@ describe('the coach key', () => {
     await saveKey('sk-ant-one');
     await removeKey();
     expect(await getSecretStore().get('anthropicKey')).toBeNull();
+    // Removing the key also hides the AI coach's button.
+    expect(useCoachStore.getState().buttonDismissed).toBe(true);
+  });
+
+  it('brings the button back with a saved key, so a later keystore failure does not hide it', async () => {
+    useCoachStore.setState({ buttonDismissed: true });
+    await saveKey('sk-ant-one');
+    expect(useCoachStore.getState().buttonDismissed).toBe(false);
+    useCoachStore.setState({ buttonDismissed: true });
+    await loadCoachKey();
+    expect(useCoachStore.getState().buttonDismissed).toBe(false);
   });
 
   it('keeps an old key in localStorage through other changes until it has moved', async () => {

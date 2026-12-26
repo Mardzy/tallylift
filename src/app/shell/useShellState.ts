@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { useCoachButtonVisible } from '../../shared/coach';
 import { replaceRoute } from '../../shared/forms';
 import { isGitHubDir } from '../../data/github-sync';
 import { itemsForRoute, MORE_ITEMS, useMoreGroups, type MoreItemId } from '../../features/more';
@@ -115,6 +116,7 @@ export function useShellState(): ShellState {
     };
   }, [route.entry, route.params, store, dir, source, changeFolder, sampleData, resetSampleData, exportData, back]);
   const leaving = leavesMore(route.route, layout);
+  const coachVisible = useCoachButtonVisible();
   return {
     layout,
     leftHanded,
@@ -123,7 +125,7 @@ export function useShellState(): ShellState {
     currentMore,
     leaving,
     back,
-    coachButton: showsCoachButton(route.route),
+    coachButton: showsCoachButton(route.route) && coachVisible,
     screen,
   };
 }
