@@ -157,10 +157,14 @@ describe('a beta with only none changes since the last one', () => {
 describe('filesWithoutChangeFile', () => {
   const diff = (...lines: string[]) => lines.map(l => l.replace(' ', '\t')).join('\n');
 
-  it.each(['src/app/App.tsx', '.github/workflows/check.yml', 'docs/ci.md', 'e2e/README.md', '.changeset/a.md'])(
-    'asks for one when %s changes',
-    file => expect(filesWithoutChangeFile(diff(`M ${file}`))).toEqual([file]),
-  );
+  it.each([
+    'src/app/App.tsx',
+    '.github/workflows/check.yml',
+    'docs/ci.md',
+    'e2e/README.md',
+    'test/README.md',
+    '.changeset/a.md',
+  ])('asks for one when %s changes', file => expect(filesWithoutChangeFile(diff(`M ${file}`))).toEqual([file]));
 
   it('lets a revert through, which deletes the change file it undoes', () => {
     expect(filesWithoutChangeFile(diff('M lib/store.ts', 'D change/a.json'))).toEqual([]);
@@ -174,7 +178,7 @@ describe('filesWithoutChangeFile', () => {
   it('needs none for tests, screenshots or change files alone', () => {
     const lines = diff(
       'M test/changes.test.ts',
-      'M test/fixtures/a.json',
+      'M test/fixtures/log/2026-12-08.md',
       'A src/app/App.test.tsx',
       'M e2e/train.spec.ts',
       'M e2e/visual/shots.spec.ts-snapshots/train.png',

@@ -100,7 +100,11 @@ export function writeChange(type: ChangeType, comment: string, dir = root('chang
 
 const CHANGE_FILE = /^change\/[^/]+\.json$/;
 /** Tests and screenshots: a PR that changes nothing else needs no change file. A README under test/ or e2e/ is docs, so it does. */
-const NO_CHANGE_FILE_NEEDED = [/^(?:test|e2e)\/(?!.*\.md$)/, /^(?:src|lib)\/.*\.test\.tsx?$/, /^docs\/screenshots\//];
+const NO_CHANGE_FILE_NEEDED = [
+  /^(?:test|e2e)\/(?!(?:.*\/)?README\.md$)/,
+  /^(?:src|lib)\/.*\.test\.tsx?$/,
+  /^docs\/screenshots\//,
+];
 
 /**
  * The files of a `git diff --name-status --no-renames` that call for a change file (code, CI, docs) when the diff adds
@@ -242,7 +246,7 @@ export function planRelease(
   // A testing build keeps the change files, so a later `none` file alone would otherwise cut a beta with the same notes.
   const section = renderSection(version, date, changes);
   const notes = section.slice(section.indexOf('\n')).trim();
-  if (!forced && channel === 'beta' && notesFor(changelog, current) === notes)
+  if (!forced && channel === 'beta' && current.includes('-') && notesFor(changelog, current) === notes)
     throw new NothingToRelease(`Nothing new for users since ${current}`);
   return { version, changelog: addSection(changelog, version, date, changes), consume: !version.includes('-') };
 }

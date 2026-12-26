@@ -4,7 +4,7 @@ One small file per change, the same idea and shape as Fluent UI's [beachball cha
 They become the changelog of the next release ([docs/releasing.md](../docs/releasing.md#change-files-and-the-changelog)).
 
 Every PR that changes code, CI or docs adds one, and CI's `change file` step fails without it. A PR that changes only
-tests (`test/` and `e2e/` apart from their markdown, `*.test.ts(x)` under `src/` and `lib/`) or screenshots needs none, and
+tests (`test/` and `e2e/` apart from their READMEs, `*.test.ts(x)` under `src/` and `lib/`) or screenshots needs none, and
 neither do the release PR and Dependabot's PRs. A revert that deletes the change file it undoes passes; if that file was
 already released, add one that says what users lose.
 When nothing reaches the people using the app, the `type` is `none`.
