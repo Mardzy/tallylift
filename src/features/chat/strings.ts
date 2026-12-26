@@ -90,7 +90,7 @@ export const noKeyStrings = {
     'Log and change things by typing. It uses your own Anthropic API key, billed to you, and your key stays on this device and is sent only to Anthropic, to use the AI coach.',
   setUp: 'Set up the AI coach',
   hide: 'Hide the AI button',
-  hideNote: 'Without a key the button stays hidden. You can add one any time in More → AI coach.',
+  hideNote: 'Without a key the button stays hidden. You can add a key any time in More → AI coach.',
 };
 
 /** The action line and the Undone line (#175). Parts of a line come from `actionText.ts`. */

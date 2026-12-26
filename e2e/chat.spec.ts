@@ -520,6 +520,7 @@ test.describe('AI coach button', { tag: '@chat' }, () => {
 
   for (const screen of ['Train', 'Results', 'More']) {
     test(`on ${screen} it opens the AI coach, and closing returns to the same scroll position`, async ({ page }) => {
+      await mockChat(page, []); // with a key: without one the button is gone once the AI coach has been opened
       await tab(page, screen).click();
       await page.setViewportSize({ width: 360, height: 500 });
       // The list fills in after the tab opens and the page grows: wait for its height to settle before scrolling.
