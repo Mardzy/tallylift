@@ -1,0 +1,5 @@
+{
+  "type": "none",
+  "comment": "ci: Release-only and docs-only changes skip the e2e, visual and native CI jobs",
+  "packageName": "tallylift"
+}
