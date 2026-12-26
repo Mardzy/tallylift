@@ -1,4 +1,4 @@
-import { Body1, Subtitle2 } from '@fluentui/react-components';
+import { Body1, mergeClasses, Subtitle2 } from '@fluentui/react-components';
 import { nextUp, rotationList } from '../../../lib/active';
 import { Button } from '../../ui';
 import { SaveAsSessionSheet } from './SaveAsSessionSheet';
@@ -20,7 +20,7 @@ export function RotationCard() {
   const inSplit = program.sessions.some(s => s.name.toLowerCase() === title.toLowerCase());
   const count = rotationList(program).length;
   return (
-    <section className={c.card} aria-label={strings.rotation}>
+    <section className={mergeClasses(c.card, c.featured)} aria-label={strings.rotation}>
       <Subtitle2 as="h2" className={c.title}>
         {strings.nextUp(after?.name ?? strings.none)}
       </Subtitle2>

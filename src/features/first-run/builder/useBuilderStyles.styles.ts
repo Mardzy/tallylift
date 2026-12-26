@@ -18,7 +18,7 @@ const useFooterBaseClassName = makeResetStyles({
   zIndex: tokens.zIndexContent,
   display: 'flex',
   flexDirection: 'column',
-  backgroundColor: tokens.colorNeutralCardBackground,
+  backgroundColor: tokens.colorNeutralBackground1,
   paddingBottom: tokens.spacingVerticalM,
   // Phone landscape is too short for a pinned two-row footer: it scrolls with the page, its rows side by side.
   [`@media ${phoneLandscape}`]: {

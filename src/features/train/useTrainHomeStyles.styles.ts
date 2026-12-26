@@ -13,9 +13,9 @@ export const useTrainHomeStyles = makeStyles({
     backgroundColor: tokens.colorNeutralCardBackground,
     borderRadius: tokens.borderRadius2XLarge,
     border: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
-    borderTopWidth: tokens.strokeWidthThickest,
-    borderTopColor: tokens.colorBrandStroke1,
   },
+  /** Added to `card` for what is next: an accent top edge. */
+  featured: { borderTopWidth: tokens.strokeWidthThickest, borderTopColor: tokens.colorBrandStroke1 },
   hint: {
     margin: tokens.spacingHorizontalNone,
     padding: tokens.spacingHorizontalM,

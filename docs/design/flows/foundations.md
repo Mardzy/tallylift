@@ -25,7 +25,7 @@ Fluent token names are the contract; the values are the look. Role by role, the 
 
 ### Icon tiles
 
-Ten tile colours from Fluent's palette: nine are in `iconTileColours` today, and lavender (the AI coach's) is specified here and not yet in the code. The tile is `colorPalette<Name>BorderActive`, which Fluent lightens in dark
+Ten tile colours from Fluent's palette: nine are in `iconTileColours` today, and lavender is specified here and not yet in the code. The tile is `colorPalette<Name>BorderActive`, which Fluent lightens in dark
 mode, so the glyph flips with the theme: `colorNeutralForegroundInverted` (white in light, `#0b0f17` in dark, set in
 `appTheme`). Marigold is light in both themes, so its glyph is always `colorNeutralForeground1Static`. Reason: white
 glyphs on six of the dark tiles fall under 3:1, and a dark glyph passes on all ten; tokens only, no pinned hex. A unit
@@ -34,20 +34,16 @@ test checks every tile and glyph pair is at least 3:1 in both themes.
 The More menu rows do not use these colours: each has a soft accent circle (`colorBrandBackground2`, glyph
 `colorBrandForeground1`), so the menu reads as one list. Colour is kept for what it names, such as a session.
 
-The tiles and their glyph colours are on **Docs > Tokens > Icon tiles**. Which tile each row and session uses:
+The tiles and their glyph colours are on **Docs > Tokens > Icon tiles**. Which tile each session uses:
 
-| Tile | App rows | Sessions (today's `SESSION_COLOUR`) |
-|---|---|---|
-| red | Train | Pull A, unknown sessions |
-| blue | Profile | Push A |
-| green | Results | Push B |
-| orange | Exercises | Legs |
-| purple | Splits | |
-| yellow | Quick add | Pull B |
-| slate | Settings | Reviews |
-| pink | About | |
-| teal | GitHub sync | |
-| lavender (not yet in `iconTileColours`) | AI coach (4.63:1 light, 7.81:1 dark) | |
+| Tile | Sessions (today's `SESSION_COLOUR`) |
+|---|---|
+| red | Pull A, unknown sessions |
+| blue | Push A |
+| green | Push B |
+| orange | Legs |
+| yellow | Pull B |
+| slate | Reviews |
 
 ### Type
 

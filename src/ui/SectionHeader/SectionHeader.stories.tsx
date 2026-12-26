@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { SectionHeader } from '.';
 
 /**
- * A small heading (`Subtitle2`, 16/22, `colorNeutralForeground2`) above a group of rows. Used in lists, Settings
+ * A heading (`Subtitle1` in Barlow Condensed bold, 20/28, `colorNeutralForeground1`) above a group of rows. Used in lists, Settings
  * and Profile, usually as the `header` of a `ListGroup`.
  */
 const meta = {
