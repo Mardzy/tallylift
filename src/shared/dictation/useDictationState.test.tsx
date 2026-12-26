@@ -96,4 +96,14 @@ describe('useDictationState', () => {
     unmount();
     expect(api.cancel).not.toHaveBeenCalled();
   });
+
+  it('ignores a partial that arrives after the result', async () => {
+    const { api, say, finish } = fakeApi();
+    const heard: [string, boolean][] = [];
+    const { result } = renderHook(() => useDictationState((t, f) => heard.push([t, f]), api));
+    act(() => result.current.toggle());
+    await act(async () => finish('80 for 8'));
+    act(() => say('80 for'));
+    expect(heard).toEqual([['80 for 8', true]]);
+  });
 });

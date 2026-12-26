@@ -43,6 +43,8 @@ export function useDictationState(
   const [listening, setListening] = React.useState(false);
   const [error, setError] = React.useState<DictationErrorCode | null>(null);
   const live = React.useRef(false);
+  /** Which listening this is: a late partial or result from an earlier one is ignored. */
+  const session = React.useRef(0);
   const latest = React.useRef(onText);
   React.useLayoutEffect(() => {
     latest.current = onText;
@@ -69,17 +71,23 @@ export function useDictationState(
 
   const begin = () => {
     live.current = true;
+    const id = ++session.current;
     setError(null);
     setListening(true);
     api
-      .start(text => latest.current(text, false))
+      .start(text => {
+        // A late partial after the result (or after a newer listening began) must not overwrite it.
+        if (id === session.current && live.current) latest.current(text, false);
+      })
       .then(
         text => {
+          if (id !== session.current) return;
           live.current = false;
           setListening(false);
           latest.current(text, true);
         },
         (reason: unknown) => {
+          if (id !== session.current) return;
           live.current = false;
           setListening(false);
           const code = dictationErrorCode(reason);

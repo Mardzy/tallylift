@@ -38,9 +38,17 @@ class SpeechPlugin(private val activity: Activity) : Plugin(activity) {
     /** Touched on the main thread only (the recognizer requires it). */
     private var recognizer: SpeechRecognizer? = null
     private var running: Invoke? = null
+    /** The words heard so far: what the watchdog returns if the recognizer never delivers a final result. */
+    private var lastPartial: String? = null
+    /** A call waiting for the person to answer Android's microphone prompt. Stop and cancel end it too. */
+    @Volatile
+    private var awaitingPermission: Invoke? = null
     private val handler = Handler(Looper.getMainLooper())
     /** Some phones never call back (service gone, app in the background): this ends the call so the mic is not stuck. */
-    private val giveUp = Runnable { finish(SpeechError.Unknown, null) }
+    private val giveUp = Runnable {
+        val heard = lastPartial
+        if (heard != null) finish(null, heard) else finish(SpeechError.NoSpeech, null)
+    }
 
     @Command
     fun canDictate(invoke: Invoke) {
@@ -52,12 +60,16 @@ class SpeechPlugin(private val activity: Activity) : Plugin(activity) {
         if (getPermissionState("microphone") == PermissionState.GRANTED) {
             listen(invoke)
         } else {
+            awaitingPermission = invoke
             requestPermissionForAlias("microphone", invoke, "afterMicrophonePrompt")
         }
     }
 
     @PermissionCallback
     fun afterMicrophonePrompt(invoke: Invoke) {
+        // Stop, cancel or leaving the screen already answered this call while the prompt was open.
+        if (awaitingPermission !== invoke) return
+        awaitingPermission = null
         if (getPermissionState("microphone") == PermissionState.GRANTED) {
             listen(invoke)
         } else {
@@ -68,6 +80,7 @@ class SpeechPlugin(private val activity: Activity) : Plugin(activity) {
     @Command
     fun stopDictation(invoke: Invoke) {
         activity.runOnUiThread {
+            dropWaitingForPermission()
             recognizer?.stopListening()
             // The result should follow at once; if it never does, end the call.
             if (running != null) handler.postDelayed(giveUp, STOP_WAIT_MS)
@@ -78,10 +91,17 @@ class SpeechPlugin(private val activity: Activity) : Plugin(activity) {
     @Command
     fun cancelDictation(invoke: Invoke) {
         activity.runOnUiThread {
+            dropWaitingForPermission()
             // `cancel` raises no callback, so the waiting call is answered here.
             finish(SpeechError.Cancelled, null)
             invoke.resolve()
         }
+    }
+
+    private fun dropWaitingForPermission() {
+        val waiting = awaitingPermission ?: return
+        awaitingPermission = null
+        waiting.reject(null, SpeechError.Cancelled.code)
     }
 
     private fun listen(invoke: Invoke) {
@@ -96,6 +116,7 @@ class SpeechPlugin(private val activity: Activity) : Plugin(activity) {
                 return@runOnUiThread invoke.reject(null, SpeechError.Unavailable.code)
             }
             running = invoke
+            lastPartial = null
             val created = SpeechRecognizer.createSpeechRecognizer(activity)
             recognizer = created
             created.setRecognitionListener(listener(created, args.onPartial))
@@ -115,7 +136,10 @@ class SpeechPlugin(private val activity: Activity) : Plugin(activity) {
         override fun onPartialResults(partialResults: Bundle?) {
             if (recognizer !== owner) return
             val text = SpeechRules.bestPhrase(partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION))
-            if (text != null) onPartial.send(JSObject().put("text", text))
+            if (text != null) {
+                lastPartial = text
+                onPartial.send(JSObject().put("text", text))
+            }
         }
 
         override fun onResults(results: Bundle?) {
@@ -148,7 +172,10 @@ class SpeechPlugin(private val activity: Activity) : Plugin(activity) {
 
     /** The app goes to the background: Android silences a background microphone, so stop and answer. */
     override fun onPause() {
-        activity.runOnUiThread { finish(SpeechError.Cancelled, null) }
+        activity.runOnUiThread {
+            // While Android's microphone prompt is open nothing is running yet, so this changes nothing then.
+            finish(SpeechError.Cancelled, null)
+        }
     }
 
     override fun onDestroy() {
