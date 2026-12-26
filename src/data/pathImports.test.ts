@@ -11,6 +11,8 @@ const eslint = new ESLint({ cwd: ROOT });
 /** The restricted-import messages for `code`, linted as if it were the file at `filePath`. */
 async function restricted(code: string, filePath: string): Promise<string[]> {
   const [result] = await eslint.lintText(code, { filePath });
+  // A parse error would report nothing and pass the "allowed" cases, so fail loudly.
+  expect(result?.messages.filter(m => m.fatal)).toEqual([]);
   return (result?.messages ?? []).filter(m => m.ruleId === 'no-restricted-imports').map(m => m.message);
 }
 
@@ -21,7 +23,7 @@ const FILES = [
   'src/app/ToastContent.tsx',
   'src/shared/sync/useSyncStore.ts',
   'src/features/profile/useSettingsState.ts',
-  'src/ui/useBackToClose.ts',
+  'src/ui/useBackToClose/useBackToClose.ts',
 ];
 
 describe('path plugin imports', () => {

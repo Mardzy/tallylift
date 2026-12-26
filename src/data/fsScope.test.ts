@@ -34,8 +34,10 @@ describe('the Android fs scope', () => {
   });
 
   it('takes no fs permission that carries a scope of its own', () => {
-    const fs = permissionsOn('android').filter(p => typeof p === 'string' && p.startsWith('fs:'));
-    expect(fs.filter(p => !COMMAND_ONLY.includes(p as string))).toEqual([]);
+    const fs = permissionsOn('android')
+      .map(p => (typeof p === 'string' ? p : p.identifier))
+      .filter(name => name.startsWith('fs:') && name !== 'fs:scope');
+    expect(fs.filter(name => !COMMAND_ONLY.includes(name))).toEqual([]);
   });
 
   it("covers the app's data folder for every Android user", () => {
