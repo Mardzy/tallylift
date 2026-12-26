@@ -26,6 +26,8 @@ export interface ParsedLog {
   cardio?: number;
   /** True when `## Cardio` or `## Notes` has any non-blank line, as the store counts it (`hasCardioOrNotes`); absent otherwise. Such a day's plan does not move. */
   held?: true;
+  /** True when `## Plan` has text but no exercise line the app can read (a hand-written plan); absent otherwise. */
+  freePlan?: true;
   /** The activities under `## Cardio`, in the order written (lib/cardio-line.ts). Absent on a log built by hand in a test. */
   activities?: Activity[];
 }

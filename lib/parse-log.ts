@@ -98,16 +98,18 @@ function cardioCount(md: string): number {
 
 /** A day that has activities and nothing else: no sets, no plan, so a session can still be planned on it. */
 export function isCardioOnlyLog(log: ParsedLog): boolean {
-  return (log.cardio ?? 0) > 0 && !log.plan.length && !log.actual.some(a => a.sets.length);
+  return (log.cardio ?? 0) > 0 && !log.plan.length && !log.freePlan && !log.actual.some(a => a.sets.length);
 }
 
 /** Everything the page needs from one log file. */
 export function parseLog(markdown: string): ParsedLog {
   const md = markdown.replace(/\r\n?/g, '\n');
+  const plan = exerciseLines(md, 'Plan');
   return {
     session: field(md, 'session') || 'Session',
     status: field(md, 'status') ?? null,
-    plan: exerciseLines(md, 'Plan'),
+    plan,
+    ...(!plan.length && section(md, 'Plan').trim() ? { freePlan: true as const } : {}),
     actual: exerciseLines(md, 'Actual'),
     cardio: cardioCount(md),
     ...(section(md, 'Cardio').trim() || section(md, 'Notes').trim() ? { held: true as const } : {}),
