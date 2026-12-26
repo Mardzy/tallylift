@@ -1,5 +1,6 @@
 // Shared helpers for the e2e specs. Each spec covers one silo (see the tag in its describe).
 import { expect, test, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 
 // Sample data: planned day 2026-12-11 with Underhand Lat Pulldown (3 sets) and Cable Curl (2 sets).
 export const chip = (page: Page, n: number) => page.locator('ol[aria-label=Exercises] > li').nth(n - 1);
@@ -120,3 +121,8 @@ export const pickFirstExercise = async (page: Page, label: string, index = 0) =>
   await box.click();
   await page.getByRole('listbox', { name: label }).getByRole('option').first().click();
 };
+
+/** The app's version, read from package.json the way the build does (an import of the JSON file needs an attribute under Playwright's loader). */
+export const APP_VERSION: string = (
+  JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }
+).version;

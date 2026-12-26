@@ -1,0 +1,5 @@
+{
+  "type": "none",
+  "comment": "ci: Tests no longer depend on the app version, so release PRs pass",
+  "packageName": "tallylift"
+}
