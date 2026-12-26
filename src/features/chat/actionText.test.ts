@@ -30,6 +30,13 @@ describe('actionText', () => {
     expect(actionText(item({ value, units: 'imperial' })).text).toBe('Logged Bench Press 175 lb × 5, set 1');
   });
 
+  it('names the day a plan moved from, on a start or a swap (#878)', () => {
+    const value = { session: 'Push A', movedFrom: '2026-12-24' };
+    for (const tool of ['start_session', 'swap_session'])
+      expect(actionText(item({ tool, value })).text).toMatch(/^Started Push A, moved from .*24/);
+    expect(actionText(item({ tool: 'swap_session', value: { session: 'Push A' } })).text).not.toContain('Push A');
+  });
+
   it('lists several sets with their range', () => {
     const value = {
       exercise: 'Lat Pulldown',

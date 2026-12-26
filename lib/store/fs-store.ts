@@ -84,7 +84,12 @@ export interface WritableStore extends TrainingStore {
   /** Create a planned day's log unless that day already has one. Returns whether it was created. */
   createDay(athlete: string, date: string, text: string): Promise<boolean>;
   /** Plan a session on a date: writes the day (`status: planned`, `## Plan`) unless that date already has a day. A day with only activities takes the plan and keeps them. Returns whether it was written. */
-  planSession(athlete: string, date: string, text: string): Promise<boolean>;
+  planSession(athlete: string, date: string, text: string): Promise<PlannedDay | false>;
+  /**
+   * Put a day back as it was before `planSession` wrote it, only while the file still reads exactly as written
+   * (checked under the file's lock). Any later change (a set, a note, another session) leaves it, and returns false.
+   */
+  revertPlan(athlete: string, date: string, planned: PlannedDay): Promise<boolean>;
   /**
    * Move a planned day to another date. Refused (nothing written) when `from` has no plan, has sets, cardio or notes (they belong to that date), or `to` has a day.
    * Only `date:` changes; the rest of the file is kept as written.
@@ -148,6 +153,12 @@ export interface WritableStore extends TrainingStore {
 export interface MoveOptions {
   /** A target day with only activities takes the plan and keeps them, as `planSession` does (training early, #878). */
   overActivities?: boolean;
+}
+
+/** What `planSession` did to a day's file: its text before (null when there was none) and as written. */
+export interface PlannedDay {
+  before: string | null;
+  after: string;
 }
 
 /** What a plan change did: `done`, or why it was refused with nothing written. */
@@ -338,13 +349,28 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
       return serial(path, async () => {
         if (await fs.exists(path)) {
           // A day with only activities takes the plan, keeping them (as Train's planNext does).
-          const over = planOverCardio(await fs.readText(path), text);
+          const before = await fs.readText(path);
+          const over = planOverCardio(before, text);
           if (over === null) return false;
           await write(path, over);
-          return true;
+          return { before, after: over };
         }
         await fs.mkdirp(logDir(athlete));
         await write(path, text);
+        return { before: null, after: text };
+      });
+    },
+
+    async revertPlan(athlete, date, { before, after }) {
+      if (!DATE.test(date)) throw new Error(`bad date "${date}"`);
+      const path = `${logDir(athlete)}/${date}.md`;
+      return serial(path, async () => {
+        if (!(await fs.exists(path)) || (await fs.readText(path)) !== after) return false;
+        if (before !== null) await write(path, before);
+        else {
+          await fs.remove(path);
+          seen.delete(path);
+        }
         return true;
       });
     },

@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import exercises from '../../../exercises.json';
 import { createFsStore, type WritableStore } from '../../../lib/store/fs-store';
 import { memoryFs } from '../../../lib/store/memory-fs';
@@ -18,6 +18,8 @@ beforeEach(() => {
 });
 
 const text = '---\ndate: 2026-12-20\nsession: Push A\nstatus: planned\n---\n\n## Plan\n- Technogym Chest Fly: 2 x 8\n';
+
+afterEach(() => vi.useRealTimers());
 
 describe('useSplitActionsState', () => {
   it('writes the proposed day on Start, then reads again', async () => {
@@ -62,7 +64,6 @@ describe('useSplitActionsState', () => {
     expect(logs['2026-12-22']).toBeUndefined();
     expect(logs['2026-12-20']?.plan[0]?.sets).toEqual([{ load: '3', reps: '9' }]);
     expect(showToast).toHaveBeenCalledWith(expect.stringMatching(/^Push A moved from .* to today$/));
-    vi.useRealTimers();
   });
 
   it('puts a paused split back to active on Resume', async () => {

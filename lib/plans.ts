@@ -1,6 +1,9 @@
-// Dated plans that were not done on their day (#577, part 5 of #31): "bump, don't skip".
+// Dated plans: several weeks laid out over chosen weekdays (#876), and the ones that were not done on their day
+// (#577, part 5 of #31): "bump, don't skip".
+import { dueIndex, rotationList, startedHistory } from './active.ts';
 import { addDays } from './dates.ts';
 import { isCardioOnlyLog } from './parse-log.ts';
+import type { Program, ProgramSession } from './program.ts';
 import { upcomingPlans } from './session.ts';
 import type { Logs } from './types.ts';
 
@@ -89,4 +92,52 @@ export function bumpForActivity(logs: Logs, date: string, today: string): PlanMo
     day = addDays(day, 1);
   }
   return plans.map((from, i) => ({ from, to: targets[i]! })).reverse();
+}
+
+/** What to lay out: ISO weekdays (1 Monday to 7 Sunday), how long, the first day looked at and the first session. */
+export interface WeeksRequest {
+  weekdays: readonly number[];
+  weeks: 2 | 4;
+  start: string;
+  first: string;
+}
+
+export interface DatedSession {
+  date: string;
+  session: string;
+}
+
+/** A session with no exercises is never planned: its `## Plan` would be empty, so nobody could see or remove it. */
+export const hasExercises = (s: ProgramSession): boolean => s.sections.some(x => x.slots.length);
+
+/** ISO weekday of a yyyy-mm-dd date: 1 Monday to 7 Sunday. */
+const weekday = (date: string): number => new Date(`${date}T00:00:00Z`).getUTCDay() || 7;
+
+/**
+ * Lay the rotation over the chosen weekdays, in the `weeks` × 7 days from `start`. A day takes a plan when it has no
+ * file or holds only activities (what `plan_session` accepts); any other day is listed in `skipped` and left as it is,
+ * and its session goes to the next free day, so the rotation keeps its order. The first session is `first` at its
+ * next place in the rotation, counting from the one that is due (it matters when the rotation names it twice).
+ * Sessions with no exercises are passed over. Null when `first` is not a session of the rotation with exercises. Pure.
+ */
+export function planWeeks(
+  program: Program,
+  logs: Logs,
+  { weekdays, weeks, start, first }: WeeksRequest,
+): { plans: DatedSession[]; skipped: string[] } | null {
+  const list = rotationList(program);
+  const due = dueIndex(list, startedHistory(logs));
+  const at = list.map((_, k) => (due + k) % list.length).find(i => list[i]!.name === first && hasExercises(list[i]!));
+  if (at === undefined) return null;
+  const order = [...list.slice(at), ...list.slice(0, at)].filter(hasExercises);
+  const plans: DatedSession[] = [];
+  const skipped: string[] = [];
+  for (let n = 0; n < weeks * 7; n++) {
+    const date = addDays(start, n);
+    if (!weekdays.includes(weekday(date))) continue;
+    const log = logs[date];
+    if (log && !isCardioOnlyLog(log)) skipped.push(date);
+    else plans.push({ date, session: order[plans.length % order.length]!.name });
+  }
+  return { plans, skipped };
 }

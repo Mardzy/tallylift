@@ -39,7 +39,7 @@ Until the two are shared as a package, **a parser fix in one must be mirrored in
 | `templates.ts` | Popular splits as editable examples, and the split builder's logic | 2 |
 | `active.ts` | What Today shows: the day in progress or planned, else the next session of the split | 2 |
 | `session.ts` | Parsed logs to the data one session page shows | 2 |
-| `plans.ts` | Dated plans: which are missed and the moves that bump them along (#577) | 2 |
+| `plans.ts` | Dated plans: the rotation laid over weekdays (#876), which are missed and the moves that bump them along (#577) | 2 |
 | `dates.ts` | yyyy-mm-dd for people, yyyy-mm-dd in files | 2 |
 | `review.ts`, `parse-review.ts` | `/coach:review` files to the review page's data | 4 |
 | `units.ts` | Metric or imperial on screen; files always hold kg and cm | 6 |

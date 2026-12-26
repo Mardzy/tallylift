@@ -78,6 +78,16 @@ today out, so a plan ahead never replaces the day in progress or hides Next up. 
 newest-day check ignore days after today too. A day after today that already has sets is real data (a wrong date, a
 coach log): it stays a planned day and shows as the day in progress. The format does not change.
 
+**Several weeks at once (#876).** `planWeeks(program, logs, …)` (`lib/plans.ts`, pure) lays the rotation over chosen
+weekdays in the 2 or 4 weeks from a start date, beginning with a chosen session; `plan_weeks` (`lib/commands/plans.ts`)
+writes each day as `plan_session` does, so there is no new format. A day takes a plan when it has no file or only
+activities; any other day is skipped, never overwritten, and its session goes to the next free day. A `## Plan` with
+text the app cannot read as exercise lines is a plan too, so such a day is not "only activities" (`freePlan`), here or
+for `plan_session`. Sessions with no exercises are passed over, and a paused or ended split is refused. A day taken
+between the layout and its write stops the run (`already_exists`); the plans written stay. `undoPlanWeeks`
+(`revertPlan`) puts each written day back byte for byte as it was, and leaves any day whose file changed in any way
+since.
+
 **Missed plans move along ("bump, don't skip", #577).** A dated plan is *missed* when its date is before today, it is
 `status: planned` with a `## Plan`, and it has no set, no `## Cardio` and no `## Notes` (those belong to their date, so
 such a day is left alone). When Train opens, `bumpMissed(logs, today)` (`lib/plans.ts`, pure) lists the moves and
@@ -101,8 +111,8 @@ the one in the *nearest* upcoming plan, that plan moves to today before the work
 `pullPlanForward`): Train's **Start** and **Do a different session**, and the AI coach's `start_session` and
 `swap_session` for today. It is a `movePlan`, so only `date:` and the file name change, and a plan with cardio or notes
 on it stays. One difference from `move_plan`: a today with only activities takes the plan (`planOntoActivities`,
-`status: planned`). Nothing from either file is dropped: the activity day's sections and front matter are added to the
-moved file, and on a key both have, its value stays, except `date`, `session` and `status`. Another session, or a match that is not the nearest plan, moves nothing.
+`status: planned`). The activity day's sections and front matter are added to the moved file, so nothing is dropped
+except one of two values for a key both have: the activity day's wins, except for `date`, `session` and `status`. Another session, or a match that is not the nearest plan, moves nothing.
 Other plans stay on their dates. Train says so in a toast. Log a workout, Quick add and a day chosen by date move
 nothing.
 

@@ -19,6 +19,7 @@ beforeEach(() => {
   vi.mocked(showToast).mockClear();
 });
 afterEach(() => {
+  vi.useRealTimers();
   localStorage.clear();
   useTrainProgressStore.setState({ days: {} });
 });
@@ -70,7 +71,6 @@ describe('useSessionSwapState', () => {
     expect(logs['2026-12-22']).toBeUndefined();
     expect(logs['2026-12-20']?.session).toBe('Push A');
     expect(showToast).toHaveBeenCalledWith(expect.stringMatching(/^Push A moved from .* to today$/));
-    vi.useRealTimers();
   });
 
   it('tells you when the day already has sets, and changes nothing', async () => {
