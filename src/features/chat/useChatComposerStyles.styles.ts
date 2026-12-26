@@ -26,6 +26,13 @@ const useStyles = makeStyles({
       borderBottomColor: tokens.colorNeutralForeground3,
       borderLeftColor: tokens.colorNeutralForeground3,
     },
+    // Forced colours repaint every border alike, so there the focus needs an outline.
+    '@media (forced-colors: active)': {
+      ':has(textarea:focus-visible)': {
+        outlineStyle: 'solid',
+        outlineWidth: tokens.strokeWidthThick,
+      },
+    },
   },
   row: { display: 'flex', alignItems: 'center', gap: tokens.spacingHorizontalXS },
   rowMirrored: { flexDirection: 'row-reverse' },

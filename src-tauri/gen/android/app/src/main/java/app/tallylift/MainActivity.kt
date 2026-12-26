@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.view.View
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
+import android.view.WindowManager
 import androidx.activity.enableEdgeToEdge
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
@@ -17,6 +18,9 @@ class MainActivity : TauriActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
+    // Set here, not in the manifest: without it the system may pan the window as well as report the keyboard.
+    @Suppress("DEPRECATION")
+    window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
     keepAboveKeyboard(findViewById(android.R.id.content))
   }
 
@@ -25,8 +29,16 @@ class MainActivity : TauriActivity() {
   private fun keepAboveKeyboard(content: View) {
     ViewCompat.setOnApplyWindowInsetsListener(content) { view, insets ->
       val keyboard = WindowInsetsCompat.Type.ime()
-      view.setPadding(0, 0, 0, insets.getInsets(keyboard).bottom)
-      WindowInsetsCompat.Builder(insets).setInsets(keyboard, Insets.NONE).build()
+      val height = insets.getInsets(keyboard).bottom
+      view.setPadding(0, 0, 0, height)
+      val rest = WindowInsetsCompat.Builder(insets).setInsets(keyboard, Insets.NONE)
+      if (height > 0) {
+        // The keyboard covers the navigation bar, so the page must not leave room for it as well.
+        val bars = WindowInsetsCompat.Type.systemBars()
+        val old = insets.getInsets(bars)
+        rest.setInsets(bars, Insets.of(old.left, old.top, old.right, 0))
+      }
+      rest.build()
     }
   }
 

@@ -123,7 +123,8 @@ describe('safe-area insets (#589 #590 #591)', () => {
 
   it('keeps the side panel inside the system bars, on either side (#871)', () => {
     const c = classes();
-    for (const panel of [c.chatPanelEnd, c.chatPanelStart, c.chatInline]) {
+    expect(rulesFor(c.chatInline)).toContain('top:env(safe-area-inset-top)');
+    for (const panel of [c.chatPanelEnd, c.chatPanelStart]) {
       expect(rulesFor(panel)).toContain('padding-top:env(safe-area-inset-top)');
       expect(rulesFor(panel)).toContain('padding-bottom:env(safe-area-inset-bottom)');
     }

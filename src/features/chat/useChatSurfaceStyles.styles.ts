@@ -40,12 +40,10 @@ const useStyles = makeStyles({
   inline: {
     '--fui-Drawer--size': chatPanelWidth,
     position: 'sticky',
-    top: tokens.spacingVerticalNone,
+    // Beside the content it is inside the padded body: it sticks below the status bar and ends above the gesture bar.
+    top: 'env(safe-area-inset-top)',
     alignSelf: 'flex-start',
-    height: '100dvh',
-    boxSizing: 'border-box',
-    paddingTop: 'env(safe-area-inset-top)',
-    paddingBottom: 'env(safe-area-inset-bottom)',
+    height: 'calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))',
   },
   // The conversation (#174) fills the host that moves in here, so the composer stays at the bottom of the sheet.
   content: {
