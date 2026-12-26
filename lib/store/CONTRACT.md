@@ -49,7 +49,7 @@ These differences are deliberate: the app reads hand-edited files without failin
 
 ## Rotation
 
-The rotation line is `- rotation: A → B → C`, then optional text the app keeps. A session name holding `\` `→` `,` `.` `;` `(` or `)` is written with a backslash in front of each (`Legs \(A\)`) and read back without it; a plain name is written as is, and a backslash before any other character is literal, so the coach's own files read as before.
+The rotation line is `- rotation: A → B → C`, then optional text the app keeps. A session name holding `\` `→` `,` `.` `;` `(` or `)` is written with a backslash in front of each (`Legs \(A\)`) and read back without it; a plain name is written as is, and a backslash before any other character is literal, so the coach's own files read as before (only a hand-written lone backslash right before one of those characters reads as an escape).
 
 "Next up" counts the days the coach counts as sessions (its `isLifting`): `status: done` with at least one set in
 `## Actual`. Sets on a `planned` or `skipped` day, and cardio-only days, don't move it (`lib/active.ts`

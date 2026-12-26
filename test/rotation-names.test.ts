@@ -31,6 +31,11 @@ describe('rotation names with separator characters', () => {
     expect(setRotation(NEW_PROGRAM, ['Push A', 'Pull A'])).toContain('- rotation: Push A → Pull A');
   });
 
+  it('reads an escaped arrow as part of the name, not as the separator', () => {
+    const md = '# Program: S\n\n## Meta\n- rotation: A\\\\ → B \\→ C\n';
+    expect(parseProgram(md).rotation).toEqual(['A\\', 'B → C']);
+  });
+
   it('still reads the coach plugin format, text after the chain included', () => {
     const md = '# Program: S\n\n## Meta\n- rotation: Push A → Pull A → Legs, more text\n';
     expect(parseProgram(md).rotation).toEqual(['Push A', 'Pull A', 'Legs']);
