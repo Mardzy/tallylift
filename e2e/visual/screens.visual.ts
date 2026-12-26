@@ -42,6 +42,7 @@ for (const [mode, settings] of Object.entries(MODES)) {
         // The chat sheet locks the page's scroll while it opens, so a classic scrollbar behind it came and went with
         // timing. Hide the viewport's scrollbar for the chat shots; the app's behaviour is untouched.
         if (s.tag === '@chat') await page.addStyleTag({ content: HIDE_VIEWPORT_SCROLLBAR });
+        if (s.hideForShot) await page.addStyleTag({ content: `${s.hideForShot} { display: none; }` });
         if (s.full) {
           await fitWindowToPage(page);
         }
