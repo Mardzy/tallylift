@@ -58,7 +58,14 @@ export function useSettingsState({
   const [exportNote, setExportNote] = React.useState<string | null>(null);
   const [exporting, setExporting] = React.useState(false);
 
+  // A ref, not the state: a second click before React re-renders must still see the export running.
+  const exportRunning = React.useRef(false);
+
   const startExport = React.useCallback(async () => {
+    if (exportRunning.current) {
+      return;
+    }
+    exportRunning.current = true;
     setExporting(true);
     setFailure(null);
     setExportNote(null);
@@ -73,6 +80,7 @@ export function useSettingsState({
     } catch (error) {
       setFailure(strings.settings.exportFailed({ message: error instanceof Error ? error.message : String(error) }));
     } finally {
+      exportRunning.current = false;
       setExporting(false);
     }
   }, [exportData]);
