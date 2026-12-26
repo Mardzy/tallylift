@@ -50,6 +50,22 @@ const CHAIN = /^(\s*)([^→,.;()]+(?:\s*→\s*[^→,.;()]+)*)/;
 const ROTATION_LINE = /^([ \t]*[-*][ \t]*rotation:[ \t]*)(.*)$/im;
 
 const lines = (md: string) => md.replace(/\r\n?/g, '\n').split('\n');
+// Description text is free text, but a line of it that starts like structure (a heading, a table row, a Meta line)
+// would be read back as structure. On write such a line gets a backslash after its indent; on read one is removed.
+const STRUCTURE = String.raw`(?:#+(?:\s|$)|\||[-*][ \t]*(?:rotation|status):)`;
+const ESCAPE_AT = new RegExp(String.raw`^(\s*)(?=\\*${STRUCTURE})`, 'i');
+const UNESCAPE_AT = new RegExp(String.raw`^(\s*)\\(?=\\*${STRUCTURE})`, 'i');
+/** Description text safe to write into program.md. */
+export const escapeDescription = (s: string) =>
+  lines(s)
+    .map(l => l.replace(ESCAPE_AT, '$1\\'))
+    .join('\n');
+/** The description as the person wrote it. */
+export const unescapeDescription = (s: string) =>
+  lines(s)
+    .map(l => l.replace(UNESCAPE_AT, '$1'))
+    .join('\n');
+
 const isRow = (l: string) => l.trim().startsWith('|');
 const cells = (l: string) =>
   l
@@ -103,7 +119,7 @@ function parseSession(name: string, body: string[]): ProgramSession {
       extra.push(l);
     } else desc.push(l);
   }
-  return { name, description: desc.join('\n').trim(), sections, extra: extra.join('\n').trim() };
+  return { name, description: unescapeDescription(desc.join('\n').trim()), sections, extra: extra.join('\n').trim() };
 }
 
 export function parseProgram(markdown: string): Program {
@@ -111,10 +127,12 @@ export function parseProgram(markdown: string): Program {
   const h1 = ls.findIndex(l => /^#\s/.test(l));
   const firstH2 = ls.findIndex(l => /^##\s/.test(l));
   const title = h1 >= 0 ? (ls[h1] ?? '').replace(/^#\s+(Program:\s*)?/i, '').trim() : '';
-  const description = ls
-    .slice(h1 >= 0 ? h1 + 1 : 0, firstH2 < 0 ? ls.length : firstH2)
-    .join('\n')
-    .trim();
+  const description = unescapeDescription(
+    ls
+      .slice(h1 >= 0 ? h1 + 1 : 0, firstH2 < 0 ? ls.length : firstH2)
+      .join('\n')
+      .trim(),
+  );
   const rot = markdown.match(ROTATION_LINE)?.[2] ?? '';
   const chain = rot.match(CHAIN)?.[2] ?? '';
   const rotation =
@@ -148,7 +166,7 @@ const clean = (s: string) => s.replace(/\|/g, '/').replace(/\n/g, ' ').trim();
 
 export function serializeSession(s: ProgramSession): string {
   const out = [`### ${s.name}`, ''];
-  if (s.description) out.push(s.description, '');
+  if (s.description) out.push(escapeDescription(s.description), '');
   for (const sec of s.sections) {
     if (sec.name) out.push(`#### ${sec.name}`, '');
     out.push('| Exercise | Sets x Reps | Target RPE | Notes |', '|---|---|---|---|');
@@ -249,7 +267,7 @@ export function setSplitInfo(markdown: string, title: string, description: strin
   const ls = lines(markdown.replace(/\n+$/, ''));
   const h1 = ls.findIndex(l => /^#\s/.test(l));
   const firstH2 = ls.findIndex(l => /^##\s/.test(l));
-  const head = [`# Program: ${title}`, '', ...(description.trim() ? [description.trim(), ''] : [])];
+  const head = [`# Program: ${title}`, '', ...(description.trim() ? [escapeDescription(description.trim()), ''] : [])];
   if (h1 < 0) return [...head, ...ls].join('\n') + '\n';
   ls.splice(h1, (firstH2 < 0 ? ls.length : firstH2) - h1, ...head);
   return ls.join('\n') + '\n';

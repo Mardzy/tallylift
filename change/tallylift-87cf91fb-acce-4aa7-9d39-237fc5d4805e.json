@@ -1,0 +1,5 @@
+{
+  "type": "patch",
+  "comment": "fix: A session or split description with lines starting with # or | no longer creates extra sessions",
+  "packageName": "tallylift"
+}
