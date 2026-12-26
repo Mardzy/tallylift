@@ -40,7 +40,7 @@ number): `(major * 1,000,000 + minor * 1,000 + patch) * 100 + slot`, where the s
 
 Releases are made from change files, as Fluent UI does with beachball ([#818](https://github.com/Mardzy/tallylift/issues/818)).
 
-**1. Every PR adds one.** Which PRs need it, how to write it and what each `type` means: [change/README.md](../change/README.md).
+**1. PRs add one.** Which PRs need it, how to write it and what each `type` means: [change/README.md](../change/README.md).
 
 **2. The release PR maintains itself.** When a change file lands on `main`, `.github/workflows/release-pr.yml` resets the
 branch `release/next` from `main`, runs `node scripts/changes.ts release <channel>` and opens or updates the PR
@@ -91,7 +91,8 @@ debug-signed APK. The APK is `src-tauri/gen/android/app/build/outputs/apk/univer
 (the release workflow builds arm64 only and finds it with `scripts/find-apk.ts`).
 
 `versionName` comes from the app version. For `versionCode` see [above](#how-versioncode-is-derived). Permissions, `minSdk`
-and backup rules are in the manifest and Gradle files under `src-tauri/gen/android/`.
+and backup rules are in the manifest and Gradle files under `src-tauri/gen/android/`. `allowBackup` stays off so the GitHub
+token never travels to another device.
 
 ## App size
 
@@ -107,7 +108,8 @@ Merging the release PR does all of this. By hand, for a one-off:
 
 1. `pnpm version:set <x.y.z>` or `<x.y.z-beta.N>`, higher than the last release. Open a PR with a `none` change file;
    `package.json` is protected, so Paul merges it.
-2. On `main`, tag the merge commit and push the tag: `git tag v0.1.1 && git push origin v0.1.1`.
+2. Merging it makes `release-tag.yml` create the tag. Only if it did not (no `RELEASE_TOKEN`), tag the merge commit on
+   `main` yourself: `git tag v0.1.1 && git push origin v0.1.1`.
 
 `.github/workflows/release.yml` then runs on the tag. It checks that the commit is on `main` and the tag equals `version` in
 `tauri.conf.json`, runs lint, typecheck and unit tests, builds the signed arm64 APK and creates the GitHub Release (a
@@ -206,7 +208,8 @@ shasum -a 256 -c TallyLift-<version>-universal.dmg.sha256
 
 **If Mac users appear:** enrol, create a Developer ID Application certificate and notarize. The job did this before #515
 (see the git history of `release.yml`). There is no entitlements file, because the app is not sandboxed; if something is
-blocked, add `src-tauri/entitlements.plist` and `bundle.macOS.entitlements`.
+blocked, add `src-tauri/entitlements.plist` and `bundle.macOS.entitlements`. Apple formally allows only digits and dots in
+`CFBundleShortVersionString`, so check the `-beta.N` suffix before notarizing a beta.
 
 ## Mac updates
 
