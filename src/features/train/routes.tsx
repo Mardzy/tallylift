@@ -1,4 +1,5 @@
 import { AddActivityScreen } from './AddActivityScreen';
+import { CalendarScreen } from './CalendarScreen';
 import { LogWorkoutScreen } from './LogWorkoutScreen';
 import type { Route } from '../../routes';
 import { OverviewScreen } from './OverviewScreen';
@@ -19,6 +20,13 @@ export const routes: Route[] = [
     titled: true,
     parent: () => '#/today',
     render: c => <OverviewScreen back={c.back ?? '#/today'} />,
+  },
+  {
+    path: 'today/calendar',
+    tab: 'today',
+    titled: true,
+    parent: () => '#/today',
+    render: c => <CalendarScreen store={c.store} back={c.back ?? '#/today'} />,
   },
   {
     path: 'oneoff',

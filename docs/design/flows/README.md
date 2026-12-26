@@ -52,14 +52,13 @@ links here.
 
 | Feature | Spec | Issue |
 |---|---|---|
-| Train: Bump rule (#29), rest timer | [train.md](train.md) | #49, #86 |
+| Train: Bump rule (#29), rest timer, calendar | [train.md](train.md) | #49, #86 |
 | More and GitHub sync as screens | [sync.md](sync.md) | #55, #85, #91 |
 | Exercise filters | [exercises.md](exercises.md) | #52, #89 |
 | AI coach | [coach.md](coach.md): entry points, layouts, transcript, confirm and Undo rules, empty and error states, setup, acceptance criteria | #118 |
 
 ## Deferred, not in this restyle
 
-- **Full calendar view.** The week strip covers getting to a recent day; older days are in Results.
 - **Measurements chart.**
 - **Countdown rest timer** ([train.md](train.md#rest-timer)).
 
@@ -87,7 +86,7 @@ Entry, steps, branches and exit for each journey, as drawn in the prototype.
 | First run: start empty | #48 | Start | Start empty. Story: `screens-first-run--welcome` | none | Train's empty state with Build my split |
 | First run: GitHub or a folder | #48, #55 | Start | Repo, branch, token; connecting | Classic token refused; desktop folder without coach plugin data | Train |
 | Log today's workout | #49 | Train | Inline entry, Log set, Undo, rest timer, AMRAP set 3, extra set, Next. Stories (`screens-train--`): `session-start`, `set-logged`, `editing-a-set`, `session-complete` | Tap a logged set to edit or delete; Mark exercise done | Workout done, then Results |
-| Different session, one-off, past day | #49 | Train | Up next, session picker, `…` menu, Log a workout, week strip | Different session blocked once sets are logged | Results day, or back to Train |
+| Different session, one-off, past day | #49 | Train | Up next, session picker, `…` menu, Log a workout, calendar | Different session blocked once sets are logged | Results day, or back to Train |
 | Results and a review | #50 | Results | Done day, edit a set, not-done day, weekly review. Stories (`screens-results--`): `empty`, `with-days`, `long-history`, `review` | Log it now | Back to Results |
 | Splits | #51 | More | Splits, session, slot, edit split, pause, saved split. Stories (`screens-splits--`): `split-list`, `session`, `edit-split`, `add-session`, `edit-session`, `edit-exercise` | New session, remove (confirm), popular, Build a new split (confirm) | Train paused with Resume, or the builder |
 | Exercise library | #52 | More | Search, Filter sheet, detail, new or edit. Stories (`screens-library--`): `list`, `detail`, `add-exercise`, `edit-exercise` | No results; archive | Back to the list |

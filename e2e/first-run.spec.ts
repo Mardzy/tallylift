@@ -244,6 +244,7 @@ test.describe('First run and wizard', { tag: '@first-run' }, () => {
       await page.getByRole('button', { name: 'Start empty' }).click();
       await expect(page.getByText('Nothing planned yet')).toBeVisible();
       await expect(page.getByRole('link')).toHaveText([
+        /^$/, // the title bar's calendar, an icon
         /^Build my split$/,
         /^Log a workout$/,
         /^Train$/,

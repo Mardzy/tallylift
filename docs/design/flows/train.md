@@ -30,3 +30,13 @@ right whatever the program's rest is.
   for two minutes.
 - It respects `prefers-reduced-motion` (no ticking animation; the number still updates).
 - Countdown with an alert, from the program's rest, is a later issue if wanted.
+
+## Calendar (#874)
+
+**The calendar icon on Train opens a month view at `#/today/calendar`, in every Train state.** It replaces the week
+strip. Reason: planning ahead (#873) needs days after today, and one screen for past and coming days beats two.
+
+- The week starts on Monday. A filled mark is a session with sets logged, a dashed mark is a planned one and a dot is
+  an activity, so no mark depends on colour alone.
+- The selected day is shown under the month, beside it from 1024 px. Today opens Train, a past day opens in Results; a
+  plan ahead is shown and opens nothing.
