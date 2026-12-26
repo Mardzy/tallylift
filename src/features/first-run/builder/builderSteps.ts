@@ -40,7 +40,7 @@ export function repeatedNames(names: string[]): number[] {
 
 /** The indexes of sessions whose name has a character the plan file cannot hold: | # → or a line break (the check of `validatePlan`). */
 export function invalidNames(names: string[]): number[] {
-  return names.flatMap((name, i) => (/[|#\n→]/.test(name) ? [i] : []));
+  return names.flatMap((name, i) => (/[|#\n→]/.test(name.trim()) ? [i] : []));
 }
 
 /** Next waits for a choice, for names that differ and hold no forbidden character on the sessions step, and on the edit step for a plan without problems. */
