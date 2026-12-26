@@ -1,7 +1,7 @@
 import { isTauri } from '@tauri-apps/api/core';
-import { appDataDir } from '@tauri-apps/api/path';
 import { open } from '@tauri-apps/plugin-dialog';
 import { useEventCallback } from '@fluentui/react-components';
+import { appDataDir } from '../../data/appDataDir';
 import { seed } from '../../data/sample';
 import { tauriFs } from '../../data/tauri-fs';
 import type { GitHubConfig } from '../../data/github-sync';

@@ -8,7 +8,7 @@ import { useSampleData } from './useSampleData';
 
 const tauri = vi.hoisted(() => ({ isTauri: vi.fn(() => false), appDataDir: vi.fn(async () => '/app/data') }));
 vi.mock('@tauri-apps/api/core', () => ({ isTauri: tauri.isTauri }));
-vi.mock('@tauri-apps/api/path', () => ({ appDataDir: tauri.appDataDir }));
+vi.mock('../data/appDataDir', () => ({ appDataDir: tauri.appDataDir }));
 
 const wrapper = ({ children }: { children: React.ReactNode }) => (
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
