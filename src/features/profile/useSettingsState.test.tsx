@@ -77,6 +77,18 @@ describe('useSettingsState', () => {
     expect(result.current.exporting).toBe(false);
   });
 
+  it('a double click exports once, and Export works again afterwards', async () => {
+    const { result } = setup();
+    await act(async () => {
+      result.current.startExport();
+      result.current.startExport();
+    });
+    expect(exportData).toHaveBeenCalledOnce();
+    expect(toast.showToast).toHaveBeenCalledOnce();
+    await act(async () => result.current.startExport());
+    expect(exportData).toHaveBeenCalledTimes(2);
+  });
+
   it('Export names the files it had to leave out', async () => {
     exportData.mockResolvedValue({ name: 'a.zip', skipped: [{ path: 'api-key.txt', reason: 'secret' }] });
     const { result } = setup();

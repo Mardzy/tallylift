@@ -98,7 +98,7 @@ export interface SessionData {
 
 /** Which days and reviews can be shown. */
 export interface SessionIndex {
-  /** Every planned day that built, oldest first. */
+  /** Every planned day that built, plus days with sets and no plan (Quick add), oldest first. */
   dates: string[];
   /** The day shown when none is asked for (the newest). */
   initialDate: string | null;

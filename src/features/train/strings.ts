@@ -243,7 +243,8 @@ export const strings = {
   now: 'Now',
   details: 'Details',
   detailsFor: (name: string) => `Details for ${name}`,
-  progress: ({ logged, goals }: { logged: number; goals: number }) => `${logged}/${goals}`,
+  /** "2/3"; a set no plan asked for (Quick add) has no goal, so just "2". */
+  progress: ({ logged, goals }: { logged: number; goals: number }) => (goals ? `${logged}/${goals}` : `${logged}`),
   tableSet: 'Set',
   tableLast: 'Last',
   tableToday: 'Today',

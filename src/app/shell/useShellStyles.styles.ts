@@ -21,6 +21,9 @@ const useContentBaseClassName = makeResetStyles({
   flexGrow: '1',
   flexBasis: '0',
   minWidth: tokens.spacingHorizontalNone,
+  // A long unbroken name or link wraps inside its box (and counts as breakable for flex and grid sizing) instead of
+  // widening the page. It is inherited, so no screen repeats it (#823).
+  overflowWrap: 'anywhere',
 });
 
 const useStyles = makeStyles({

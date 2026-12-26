@@ -8,11 +8,15 @@ import { createQueryClient } from './queryClient';
 import { StoreProvider } from './StoreProvider';
 import { useTextFieldZoomStyles } from '../ui/useTextFieldZoomStyles.styles';
 import { useSystemBars } from './useSystemBars';
+import { watchDay } from '../shared/watchDay';
+import { invalidateAll } from '../data/hooks';
 
 /** What every screen stands on: TanStack Query, the data folder and its store, and the toasts. */
 export function AppProviders({ children }: { children: React.ReactNode }) {
   const [client] = React.useState(createQueryClient);
   useSystemBars();
+  // A window left open past midnight reads everything again, so Train and Add a set log onto the new day (#822).
+  React.useEffect(() => watchDay(() => void invalidateAll(client)), [client]);
   useTextFieldZoomStyles();
   // The AI coach's key comes from the secret store, and an older build's copy in localStorage moves there (#316).
   React.useEffect(() => void loadCoachKey(), []);

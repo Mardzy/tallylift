@@ -242,3 +242,21 @@ describe('useQuickAddState, more', () => {
     expect(toast.showToast).toHaveBeenCalledWith(expect.stringContaining('135 × 5'));
   });
 });
+
+describe('useQuickAddState past midnight (#822)', () => {
+  it('saves onto the new day when the window was left open', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    vi.setSystemTime(new Date(2026, 11, 11, 23, 59, 30));
+    try {
+      const r = setup();
+      await vi.waitFor(() => expect(r.result.current.status).toBe('ready'));
+      expect(r.result.current.day).toBe('2026-12-11');
+      act(() => {
+        vi.advanceTimersByTime(90_000);
+      });
+      expect(r.result.current.day).toBe('2026-12-12');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

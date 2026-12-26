@@ -1,0 +1,5 @@
+{
+  "type": "patch",
+  "comment": "fix: Connecting to GitHub no longer keeps an old token message after you fix the repository",
+  "packageName": "tallylift"
+}

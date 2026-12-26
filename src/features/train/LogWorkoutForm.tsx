@@ -36,7 +36,7 @@ export function LogWorkoutForm() {
       )}
       {sessions.length > 0 && (
         <Field label={text.copyLabel}>
-          <Select aria-label={text.copyAria} value="" onChange={onCopy}>
+          <Select aria-label={text.copyAria} value="" onChange={onCopy} className={classes.select}>
             <option value="">{text.blank}</option>
             {sessions.map(s => (
               <option key={s.name} value={s.name}>

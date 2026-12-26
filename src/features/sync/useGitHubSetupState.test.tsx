@@ -35,6 +35,23 @@ describe('useGitHubSetupState', () => {
     expect(event.preventDefault).toHaveBeenCalled();
   });
 
+  it('clears the error of an earlier try when the next submit fails validation (#826)', async () => {
+    vi.mocked(github.connect).mockRejectedValue(new Error('classic token'));
+    const { result } = renderHook(() => useGitHubSetupState({ onConnected, onBack }));
+    const type = (name: 'repo' | 'token', value: string) =>
+      act(async () => {
+        await result.current.control.register(name).onChange({ target: { name, value }, type: 'change' });
+      });
+    await type('repo', 'me/training');
+    await type('token', 'ghp_x');
+    await act(async () => result.current.submit(event));
+    expect(result.current.error).toBe('classic token');
+    await type('repo', 'a/b/c');
+    await act(async () => result.current.submit(event));
+    expect(result.current.error).toBeNull();
+    expect(github.connect).toHaveBeenCalledOnce();
+  });
+
   it('goes back', () => {
     const { result } = renderHook(() => useGitHubSetupState({ onConnected, onBack }));
     result.current.back();

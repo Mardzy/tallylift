@@ -1,0 +1,5 @@
+{
+  "type": "patch",
+  "comment": "fix: The browser tab now names the app and the screen, such as Settings - TallyLift",
+  "packageName": "tallylift"
+}

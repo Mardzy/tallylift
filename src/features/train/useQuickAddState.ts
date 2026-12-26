@@ -8,6 +8,7 @@ import { showLoad } from '../../../lib/units';
 import { markSetLogged } from '../../shared/onboarding';
 import { useSettingsStore } from '../../shared/settings';
 import { useUnusualConfirm } from '../../shared/unusual-entry';
+import { useToday } from '../../shared/useToday';
 import { showToast } from '../../toast';
 import { isBadEntry, isValidEntry, isZeroReps, toStoredLoad } from './entry';
 import { exerciseOptions, fieldProblems, isDay, startExercise } from './quickAdd';
@@ -55,7 +56,10 @@ export function useQuickAddState({ store, back }: QuickAddOptions) {
   const mirrored = useSettingsStore(s => s.leftHanded);
   const query = useQuickAddData(store);
   const options = query.data?.options ?? [];
-  const [day, setDay] = React.useState(todayIso());
+  // Until a day is picked, the form follows the date, so a window left open past midnight saves onto the new day.
+  const [pickedDay, setDay] = React.useState<string | null>(null);
+  const today = useToday();
+  const day = pickedDay ?? today;
   const [picked, setPicked] = React.useState<string | null>(null);
   const [load, setLoadValue] = React.useState('');
   const [reps, setRepsValue] = React.useState('');
@@ -70,7 +74,6 @@ export function useQuickAddState({ store, back }: QuickAddOptions) {
   const saving = React.useRef(false);
   const unusual = useUnusualConfirm();
   const exercise = picked ?? startExercise(options, query.data?.planned);
-  const today = todayIso();
   const { dayError, exerciseError } = fieldProblems({ day, today, options, exercise });
   const valid =
     isDay(day) && day <= today && exercise !== '' && !exerciseError && isValidEntry(load, reps) && !isZeroReps(reps);

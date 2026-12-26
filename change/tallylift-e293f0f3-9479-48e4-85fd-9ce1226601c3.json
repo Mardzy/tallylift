@@ -1,0 +1,5 @@
+{
+  "type": "patch",
+  "comment": "fix: Long names and links without spaces now wrap instead of making screens scroll sideways",
+  "packageName": "tallylift"
+}
