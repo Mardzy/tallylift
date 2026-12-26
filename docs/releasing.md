@@ -176,7 +176,7 @@ gh api repos/Mardzy/tallylift/releases/generate-notes -f tag_name=v0.1.1 -f targ
 ### Dry run
 
 Actions > release > Run workflow builds and signs the same APK and uploads it as a workflow artifact
-(`TallyLift-<version>-dry-run`, kept 1 day). The **Dry run** box is ticked by default; a branch can only ever be a dry run. To publish by hand, choose the `v*` tag in *Use workflow from* and untick it (a tag push already does this). A manual publish does not make `latest.json`: run the *updater manifest* workflow with the tag afterwards (see "Mac updates"). It is a real signed APK, so anyone who can read the repository can
+(`TallyLift-<version>-dry-run`, kept 1 day). The **Dry run** box is ticked by default; a branch can only ever be a dry run. To publish by hand, choose the `v*` tag in *Use workflow from* and untick it (a tag push already does this). A manual publish does not make `latest.json`: run the *update feed* workflow with the tag afterwards (see "Mac updates"). It is a real signed APK, so anyone who can read the repository can
 download it during that day; delete the artifact from the run page when you have installed it. It publishes nothing and needs no tag. Do this before the first tag, and
 install the artifact on a phone.
 
