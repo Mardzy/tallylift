@@ -150,7 +150,8 @@ into the branch. Don't push commits to a Dependabot branch (it stops rebasing it
 | [../lib/README.md](../lib/README.md) | Parsers, store and plan engine; how `lib/` relates to `coach-ui/lib` |
 | [../test/README.md](../test/README.md) | Unit tests |
 | [../e2e/README.md](../e2e/README.md) | End-to-end and visual tests, updating screenshots |
-| [../src-tauri/README.md](../src-tauri/README.md) | Desktop and Android: run, troubleshoot, known risks |
+| [../src-tauri/README.md](../src-tauri/README.md) | Desktop and Android: run, troubleshoot |
+| [native/csp.md](native/csp.md) | The content security policy, directive by directive |
 | [ci.md](ci.md) | CI checks, the command to run each locally, updating screenshots, branch protection |
 | [../CONTRIBUTING.md](../CONTRIBUTING.md) | Silos, issues, branches and what "done" means |
 | [install.md](install.md) | Install and update on Android (APK, Obtainium, what survives an update) and, planned, on a Mac with Homebrew |
