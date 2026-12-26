@@ -25,8 +25,14 @@ describe('useDocumentTitle', () => {
       await Promise.resolve();
     });
     expect(document.title).toBe('Bench press - TallyLift');
+    await act(async () => {
+      document.body.innerHTML = '';
+      await Promise.resolve();
+    });
+    expect(document.title).toBe('TallyLift');
+    document.body.innerHTML = '<h1>Exercises</h1>';
     rerender({ route: 'exercises' });
-    expect(document.title).toBe('Bench press - TallyLift');
+    expect(document.title).toBe('Exercises - TallyLift');
   });
 
   it('keeps an odd heading as it is', () => {
