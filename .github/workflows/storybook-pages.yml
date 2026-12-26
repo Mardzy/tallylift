@@ -1,8 +1,8 @@
-name: storybook-pages
+name: docs site
 # Publishes Storybook (the component stories and the design docs) as the docs site on GitHub Pages:
 # https://mardzy.github.io/tallylift/. Once a day, and only when `main` moved since the last published build
 # (scripts/storybook-stale.ts compares against the site's version.json). Run it by hand for a one-off:
-# `gh workflow run storybook-pages.yml` (a manual run always builds). Details: docs/development.md#docs-site.
+# `gh workflow run "docs site"` (a manual run always builds). Details: docs/development.md#docs-site.
 on:
   schedule:
     - cron: '17 4 * * *'

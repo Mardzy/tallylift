@@ -10,7 +10,7 @@ import {
   type AgentPr,
 } from '../scripts/factory-metrics.ts';
 
-describe('agent guard', () => {
+describe('protected files', () => {
   it('blocks workflows, CI setup, the guard itself, signing config, keys and the loop rules', () => {
     const blocked = [
       '.github/workflows/check.yml',
@@ -79,7 +79,7 @@ describe('agent guard', () => {
   });
 });
 
-describe('factory metrics', () => {
+describe('agent metrics', () => {
   const since = new Date('2026-12-07T00:00:00Z');
   const until = new Date('2026-12-14T00:00:00Z');
   const pr = (over: Partial<AgentPr>): AgentPr => ({

@@ -12,7 +12,7 @@ import {
 
 const good = { plugins: { updater: { pubkey: 'dW50cnVzdGVk', endpoints: ['https://github.com/x/latest.json'] } } };
 
-describe('updater manifest', () => {
+describe('update feed', () => {
   it('points both Mac architectures at the versioned universal bundle', () => {
     const m = buildManifest('0.2.0', { mac: 'SIG\n' }, '2026-12-24T00:00:00.000Z');
     expect(m.version).toBe('0.2.0');

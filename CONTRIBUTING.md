@@ -107,7 +107,7 @@ they merge; if one is broken, revert first.
   out of date with `main`, use **Update branch** on the PR, or merge `main` into it.
 - **CI and review are the gate.** Every PR gets an adversarial review from a reviewer thread. When that review of its
   head passes and the checks in [the merge rule](.claude/loop/dispatch.md#merge) are green, the project chat
-  squash-merges it, so Paul doesn't have to; PRs that touch the files `agent-guard` protects (`docs/factory.md`) he
+  squash-merges it, so Paul doesn't have to; PRs that touch the files the `protected files` check protects (`docs/factory.md`) he
   merges himself. The PR body names its author thread (`Author thread: <link>`). Never skip, disable or loosen a test to get green.
   The Android `cargo-check` (`tauri.yml`) is outside the gate: on a PR that touches `src-tauri/`, `package.json` or
   `pnpm-lock.yaml`, check it is green too.

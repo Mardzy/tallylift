@@ -172,7 +172,7 @@ jobs:
         id: visual
         run: pnpm exec playwright test --project=visual-phone
       # The accessibility scan (axe on every screen above, e2e/a11y/) shares this job's image and checkout, so it adds no
-      # job. Required: a red scan fails this job, and so `ci`. e2e/a11y/known.ts is empty; an old problem that can't be
+      # job. Required: a red scan fails this job, and so `ci gate`. e2e/a11y/known.ts is empty; an old problem that can't be
       # fixed in a PR goes in it with the issue that removes it.
       - name: accessibility (axe)
         id: a11y
@@ -214,7 +214,7 @@ jobs:
             test-results/
 
   # The other six sizes, on pushes to main and manual runs only, never on a PR. Advisory: a red job is not part of
-  # `ci` and blocks nothing. It means those baselines have drifted from main; refresh them with `update screenshots`
+  # `ci gate` and blocks nothing. It means those baselines have drifted from main; refresh them with `update screenshots`
   # (sizes `rest`) in one PR (docs/ci.md). The sizes here and the phone job must cover e2e/visual/sizes.ts.
   visual-more:
     name: visual more (${{ matrix.group.name }})
@@ -292,7 +292,7 @@ jobs:
   # required themselves; this job waits for every job and fails if any of them failed or was cancelled.
   # A skipped job is fine: ci-affected.ts decided the PR doesn't need it.
   ci:
-    name: ci
+    name: ci gate
     needs: [changes, checks, e2e, visual, cargo]
     if: always()
     runs-on: ubuntu-latest

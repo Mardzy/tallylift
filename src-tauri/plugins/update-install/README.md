@@ -49,7 +49,7 @@ here the user always taps once.
 
 ## Tests
 
-- Pure rules: JUnit tests, run in CI (`tauri.yml`, job `android-apk`) with
+- Pure rules: JUnit tests, run in CI (`tauri.yml`, the `native builds` workflow, job `android-apk`) with
   `cd src-tauri/gen/android && ./gradlew :tauri-plugin-update-install:testDebugUnitTest` after one `pnpm android:build`
   has made the Gradle project. Each check has a test that fails when the check is removed.
 - The install flow itself (Android's prompt, update in place) needs a device and a release asset: the URL pin means a

@@ -1,4 +1,4 @@
-# Safety rail for the agent loop (#68). Runs on every PR so the `agent-guard` check always reports:
+# Safety rail for the agent loop (#68). Runs on every PR so the `protected files` check always reports:
 # - an agent PR (labelled `agent` now, or ever: removing the label doesn't turn a red run green) fails if it changes a file only a human may change (workflows, CI setup, lint and build
 #   config, the guard, signing config and keys, the rules agents follow);
 # - any other PR passes, and the summary lists the protected files it changes.
@@ -9,7 +9,7 @@
 # runs main's copy of scripts/agent-guard.ts, and the project chat's merge rule runs main's copy of the guard again
 # (.claude/loop/dispatch.md), so a PR that edits this file still can't merge on it. It never checks out or runs the
 # PR's code: it only reads the PR's file list from the API.
-name: agent guard
+name: protected files
 on:
   pull_request:
     types: [opened, synchronize, reopened, labeled, unlabeled]
@@ -21,7 +21,7 @@ permissions:
   pull-requests: read
 jobs:
   agent-guard:
-    name: agent-guard
+    name: protected files
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:

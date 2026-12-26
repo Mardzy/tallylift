@@ -8,8 +8,8 @@ Nine workflows and one shared setup step.
 | `workflows/tauri.yml` | PRs and pushes to `main` that touch `src-tauri/` (not its markdown files), `package.json` or the lockfile | `cargo check` of the Rust shell for Android (aarch64) and, in `cargo-check-windows` on `windows-latest`, for Windows (x86_64 MSVC); not required, since it doesn't run on every PR |
 | `workflows/release.yml` | a `v*.*.*` tag, manual (dry run) | Lint, typecheck and unit tests, then builds the signed APK and publishes the GitHub Release; a manual run uploads the APK as an artifact and publishes nothing ([docs/releasing.md](releasing.md#cutting-a-release)) |
 | `workflows/auto-revert.yml` | when a `check` run on a push to `main` fails | Re-runs the failed jobs once; if they fail again, `scripts/auto-revert.ts` decides whether to revert and opens a PR that reverts that commit (see [When main goes red](#when-main-goes-red)) |
-| `workflows/agent-guard.yml` | every PR (runs main's copy of the script) | The `agent-guard` check: fails a PR labelled `automation/agent-pr` that changes a file only a human may change; for other PRs, passes and lists those files ([docs/factory.md](factory.md)) |
-| `workflows/scope.yml` | every PR (runs main's copy of the script) | The `scope` check: lists the files a PR changes outside the `## Scope` of the issue it closes; warns only, not required ([docs/conventions.md](conventions.md#guard-rails)) |
+| `workflows/agent-guard.yml` | every PR (runs main's copy of the script) | The `protected files` check: fails a PR labelled `automation/agent-pr` that changes a file only a human may change; for other PRs, passes and lists those files ([docs/factory.md](factory.md)) |
+| `workflows/scope.yml` | every PR (runs main's copy of the script) | The `issue scope` check: lists the files a PR changes outside the `## Scope` of the issue it closes; warns only, not required ([docs/conventions.md](conventions.md#guard-rails)) |
 | `workflows/storybook-pages.yml` | daily at 04:17 UTC, manual | Builds Storybook and publishes it to GitHub Pages when `main` moved since the last publish (`scripts/storybook-stale.ts`); a manual run always builds ([docs/development.md](development.md#docs-site)) |
 | `workflows/factory-metrics.yml` | Mondays, manual | Agent loop numbers for the last week on the summary page ([docs/factory.md](factory.md#metrics)) |
 | `workflows/screenshots.yml` | manual, or the `automation/update-screenshots` PR label | Regenerates visual baselines (`scripts/screenshot-sizes.ts` picks the sizes and builds the summary table) and commits them to the scratch branch `screenshots/<branch>`; the PR's thread adopts them with `scripts/adopt-baselines.sh` ([Updating screenshots](#updating-screenshots)) |
@@ -62,11 +62,11 @@ folders that only one silo uses, add it to `SILO_FILES` to get the faster run. `
 | `smoke` | The core journey on every PR, even a docs-only one: open the demo, log a set, it shows as logged and survives a reload (`e2e/smoke.spec.ts`, `@smoke`) | `pnpm e2e --grep @smoke` |
 | untagged (in `e2e (group-3)`) | Any e2e test without one of those tags or `@smoke`, so a new spec is never skipped | `pnpm e2e --grep-invert "@train\|@shell\|@profile\|@library\|@splits\|@first-run\|@results"` |
 | `visual (phone)` | The phone size's screenshots (every screen) against its baselines, in `mcr.microsoft.com/playwright:v1.66.0-noble`. The only visual job a PR runs | `pnpm exec playwright test --project=visual-phone` (any size), or `pnpm visual` for all; matches CI only inside that image (see below) |
-| accessibility (axe), a step of `visual (phone)` | axe-core on every screen the visual spec opens, in light and dark + left-handed, at phone size (`e2e/a11y/`). **Required**: a red scan fails `visual (phone)`, and so `ci`, and leaves a run summary and the `a11y-report` artifact. It adds no job: it shares `visual (phone)`'s image and checkout. A violation not listed in `e2e/a11y/known.ts` fails it, and so does a listed one that no longer fires | `pnpm a11y` (needs the Playwright image's browsers, like `pnpm e2e`) |
-| `visual more (more-1)`, `(more-2)` | The other six sizes against their baselines. Only on pushes to main and manual runs, **advisory** (`continue-on-error`, not part of `ci`): a red one means those baselines drifted, refresh them as described under Updating screenshots | `pnpm exec playwright test --project=visual-tablet` (any size) |
+| accessibility (axe), a step of `visual (phone)` | axe-core on every screen the visual spec opens, in light and dark + left-handed, at phone size (`e2e/a11y/`). **Required**: a red scan fails `visual (phone)`, and so `ci gate`, and leaves a run summary and the `a11y-report` artifact. It adds no job: it shares `visual (phone)`'s image and checkout. A violation not listed in `e2e/a11y/known.ts` fails it, and so does a listed one that no longer fires | `pnpm a11y` (needs the Playwright image's browsers, like `pnpm e2e`) |
+| `visual more (more-1)`, `(more-2)` | The other six sizes against their baselines. Only on pushes to main and manual runs, **advisory** (`continue-on-error`, not part of `ci gate`): a red one means those baselines drifted, refresh them as described under Updating screenshots | `pnpm exec playwright test --project=visual-tablet` (any size) |
 | `launch check` (steps of the release workflow's `windows` and `linux` jobs, dry run and tag run) | The built Windows program and the Linux AppImage each start and stay up for 15 seconds (Linux under `xvfb-run`). A crash at startup turns the job red; it does not click anything. The manual list for what it cannot see is [desktop-smoke.md](native/desktop-smoke.md) | `pnpm tauri build --bundles nsis` (Windows) or `--bundles appimage` (Linux), then `scripts/desktop-launch-check.sh <program> 15` (`xvfb-run -a` in front on Linux) |
 | `cargo check` | The Rust shell in `src-tauri` compiles for desktop Linux | `pnpm build && cd src-tauri && cargo check` |
-| `ci` | Waits for every job above and fails if one failed or was cancelled (a skipped job is fine). The one check to require | runs on GitHub only |
+| `ci gate` | Waits for every job above and fails if one failed or was cancelled (a skipped job is fine). The one check to require | runs on GitHub only |
 
 Before pushing: `pnpm lint && pnpm format:check && pnpm check && pnpm build && pnpm e2e`.
 
@@ -149,7 +149,7 @@ Paul can click Approve and run. Instead the thread that owns the PR adopts the i
 scripts/adopt-baselines.sh <branch>   # on that branch: commits the scratch commit's PNGs as you, pushes, deletes the scratch
 ```
 
-That push starts the normal `check`, `scope`, `agent-guard` and `tauri` runs. The script refuses if the branch changed
+That push starts the normal `check`, `issue scope`, `protected files` and `native builds` runs. The script refuses if the branch changed
 since the baselines were made, even by a merge of `main` (run the workflow again), and adopts PNG files only. A run that
 finds nothing changed deletes the scratch branch, and closing a PR deletes it too. Review the new images in the PR diff.
 
@@ -167,18 +167,18 @@ binds admins too. It:
   no person made. A commit from a bot such as `github-actions[bot]` counts, and the PR's runs then wait as **action
   required** until Paul approves them on the PR. That is why the `update screenshots` workflow never pushes to a PR
   branch;
-- requires the `ci` and `agent-guard` checks, without requiring the branch to be up to date with `main` ("Require
+- requires the `ci gate` and `protected files` checks, without requiring the branch to be up to date with `main` ("Require
   branches to be up to date" is off, so an open PR doesn't need `main` merged in each time `main` moves);
 - allows squash merge only;
 - blocks force-pushes and deleting `main`;
 - has a code coverage rule (80% minimum). Nothing in CI uploads coverage to GitHub yet, so the rule has no report to
   check; confirm what it does on a PR before relying on it.
 
-`ci` is the only required build check (`agent-guard` is the other required check: [docs/factory.md](factory.md)). It waits for every job in `check.yml` and fails if one failed or was cancelled, so it
+`ci gate` is the only required build check (`protected files` is the other required check: [docs/factory.md](factory.md)). It waits for every job in `check.yml` and fails if one failed or was cancelled, so it
 stands in for all of them. Don't require a job such as `e2e (group-1)` or `visual (phone)` directly: a PR that doesn't need one
 never reports it, so GitHub would wait for it forever.
 
-**Not gated:** the Android `cargo-check` and `cargo-check-windows` in `tauri.yml` are a separate workflow, so `ci` doesn't wait for them, and a PR can
+**Not gated:** the Android `cargo-check` and `cargo-check-windows` in `tauri.yml` are a separate workflow, so `ci gate` doesn't wait for them, and a PR can
 merge with it red. It runs only on PRs that touch `src-tauri/` (not its markdown files), `package.json` or the lockfile: check it by hand on
 those before merging. `cargo-check-windows` has to be green on main for a week before anyone requires it. Locally,
 `rustup target add x86_64-pc-windows-msvc` then `cd src-tauri && cargo check --locked --target x86_64-pc-windows-msvc` runs the
@@ -198,12 +198,12 @@ gh api repos/Mardzy/tallylift/rulesets/$id | jq '{name, target, enforcement, con
   rules: (.rules | map(
     if .type == "pull_request" then .parameters.allowed_merge_methods = ["squash"]
     elif .type == "required_status_checks" then .parameters.strict_required_status_checks_policy = false
-      | .parameters.required_status_checks = [{context: "ci", integration_id: 15368},
-          {context: "agent-guard", integration_id: 15368}]
+      | .parameters.required_status_checks = [{context: "ci gate", integration_id: 15368},
+          {context: "protected files", integration_id: 15368}]
     else . end))} | del(.. | nulls)' | gh api -X PUT repos/Mardzy/tallylift/rulesets/$id --input -
 ```
 
-`integration_id` 15368 is GitHub Actions, so only `ci` and `agent-guard` checks reported by Actions count. `del(.. | nulls)` drops
+`integration_id` 15368 is GitHub Actions, so only `ci gate` and `protected files` checks reported by Actions count. `del(.. | nulls)` drops
 unset fields such as the coverage rule's `max_coverage_drop`, which the read returns as `null`.
 
 To see the current state (read only):

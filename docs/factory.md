@@ -33,13 +33,13 @@ them with `scripts/adopt-baselines.sh` as its own commit, so no bot commit waits
 
 | Rail | Stops | State today |
 |---|---|---|
-| `agent-guard` check | An agent PR that changes a protected file | Reports on every PR and is a required check on `Main` (step 1 below, applied). The project chat's merge rule (`.claude/loop/dispatch.md#merge`) already waits for it |
-| Main ruleset | Any push to `main` without a PR and a green `ci` and `agent-guard` | Live ([Branch protection](ci.md#branch-protection-for-main-paul)) |
+| `protected files` check | An agent PR that changes a protected file | Reports on every PR and is a required check on `Main` (step 1 below, applied). The project chat's merge rule (`.claude/loop/dispatch.md#merge`) already waits for it |
+| Main ruleset | Any push to `main` without a PR and a green `ci gate` and `protected files` | Live ([Branch protection](ci.md#branch-protection-for-main-paul)) |
 | Session push limits | A Claude thread pushing anything but its own branch (so no tags, no `main`) | Live, in Claude's own git proxy |
 | Release tag ruleset | Creating, moving or deleting `v*` tags without admin rights | Live (ruleset `Release tags`, `refs/tags/v*`; step 2 below is reference) |
 | CODEOWNERS | Nothing by itself: it records who owns protected paths | Live; code owner review stays off (step 4) |
 
-`agent-guard` runs on `pull_request` for **every** PR, so the check always reports. The step checks out the default
+`protected files` runs on `pull_request` for **every** PR, so the check always reports. The step checks out the default
 branch and runs main's copy of the script, whatever the PR changes. The workflow file itself comes from the PR
 (GitHub blocks `pull_request_target` on public repositories by default), so an agent PR could edit it; that edit is a
 protected path, and the project chat's merge rule runs main's copy of the guard itself before merging
@@ -61,29 +61,29 @@ reviews and ruleset bypass lists tell them apart.
 
 None of this is applied by an agent. Each needs an admin token (`gh` signed in as Paul).
 
-1. **Require `agent-guard`** in the `Main` branch ruleset (id `29531007`). **Applied** (the ruleset now requires `ci` and `agent-guard`); the steps below are kept for reference only. The check
-   is called `agent-guard` (the job in the `agent guard` workflow, reported by the GitHub Actions app, integration id
+1. **Require `protected files`** in the `Main` branch ruleset (id `29531007`). **Applied** (the ruleset now requires `ci gate` and `protected files`); the steps below are kept for reference only. The check
+   is called `protected files` (the job in the `protected files` workflow, reported by the GitHub Actions app, integration id
    `15368`), and it has reported on PRs since PR 94. It passes for every PR that isn't labelled `automation/agent-pr`, so it never
    blocks a human PR.
 
    **It isn't a hard gate for a PR that edits `.github/workflows/agent-guard.yml`.** The workflow runs on
    `pull_request`, so that PR's own copy of the workflow is what runs, and it could report green. Don't trust a green
-   `agent-guard` on such a PR: the real gate there is the merge rule running main's copy of the guard, and Paul merging
+   `protected files` on such a PR: the real gate there is the merge rule running main's copy of the guard, and Paul merging
    every PR that touches a protected file. Moving back to `pull_request_target` (if the repository's Actions policy
    allows it) would make the check a hard gate again.
 
    In the browser: Settings > Rules > Rulesets > `Main` > Require status checks to pass > Add checks, type
-   `agent-guard`, pick the one from GitHub Actions, then Save changes. Or, signed in as Paul:
+   `protected files`, pick the one from GitHub Actions, then Save changes. Or, signed in as Paul:
 
    ```sh
    id=$(gh api repos/Mardzy/tallylift/rulesets --jq '.[] | select(.name == "Main") | .id')
    gh api repos/Mardzy/tallylift/rulesets/$id | jq '{name, target, enforcement, conditions, bypass_actors,
      rules: (.rules | map(if .type == "required_status_checks" then .parameters.required_status_checks =
-       ((.parameters.required_status_checks + [{context: "agent-guard", integration_id: 15368}]) | unique_by(.context))
+       ((.parameters.required_status_checks + [{context: "protected files", integration_id: 15368}]) | unique_by(.context))
        else . end))} | del(.. | nulls)' | gh api -X PUT repos/Mardzy/tallylift/rulesets/$id --input -
    ```
 
-   Check it took: this should print `agent-guard` and `ci`.
+   Check it took: this should print `protected files` and `ci gate`.
 
    ```sh
    gh api repos/Mardzy/tallylift/rulesets/29531007 \
@@ -121,7 +121,7 @@ None of this is applied by an agent. Each needs an admin token (`gh` signed in a
    Steps and the four secret names: [docs/releasing.md](releasing.md#secrets-and-the-release-environment).
 
 4. **Leave "Require review from Code Owners" off.** Every PR is opened under Paul's account, and an author can't approve
-   their own PR, so it would block every PR that touches a protected path. `agent-guard` is the gate for agent PRs.
+   their own PR, so it would block every PR that touches a protected path. `protected files` is the gate for agent PRs.
 
 5. **Check the Claude GitHub App's permissions** (Settings > Integrations > GitHub Apps > Claude > Configure): it needs
    contents, pull requests, issues and checks, and should not have administration or secrets.
@@ -129,7 +129,7 @@ None of this is applied by an agent. Each needs an admin token (`gh` signed in a
 ## Metrics
 
 `node scripts/factory-metrics.ts` prints the last 7 days (`--days 14` for longer); it reads GitHub through `gh api`. The
-`factory metrics` workflow runs it every Monday at 07:00 UTC and on demand (Actions > factory metrics > Run workflow),
+`agent metrics` workflow runs it every Monday at 07:00 UTC and on demand (Actions > agent metrics > Run workflow),
 and writes the table to the run's summary page.
 
 | Number | How it is counted |
@@ -138,7 +138,7 @@ and writes the table to the run's summary page.
 | Merged | `automation/agent-pr` PRs merged in the window |
 | Closed unmerged | `automation/agent-pr` PRs closed without merging in the window (given up or replaced) |
 | Reverted | `automation/agent-pr` PRs named by a revert PR (`Reverts #N`, from `auto-revert.yml` or GitHub's revert button) merged in the window |
-| CI failures per PR | Commits on the PR with a failed `ci` run, re-runs included, averaged over PRs merged or closed in the window |
+| CI failures per PR | Commits on the PR with a failed `ci gate` run, re-runs included, averaged over PRs merged or closed in the window |
 | Rework rounds per PR | Published `<!-- agent-review <sha> changes -->` reviews on the PR ([Rework rounds](../.claude/loop/README.md#rework-rounds)), same average |
 | Median hours to merge | From PR opened to merged, for PRs merged in the window |
 
@@ -153,7 +153,7 @@ row:
 - no agent PR reverted;
 - CI failures per PR at most 1, and rework rounds per PR at most 1;
 - closed unmerged at most 1 in 5 agent PRs;
-- no `agent-guard` failure Paul had to deal with.
+- no `protected files` failure Paul had to deal with.
 
 Start with docs-only and test-only PRs, then one silo at a time.
 
