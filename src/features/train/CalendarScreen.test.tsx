@@ -128,7 +128,9 @@ describe('CalendarScreen', () => {
     expect(await screen.findByRole('button', { name: 'Remove plan' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Change session' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '15, Tue' }));
-    expect(screen.getByText('Your split has no session with exercises to plan')).toBeTruthy();
+    expect(
+      screen.getByText('Nothing to plan: your split is paused or ended, or has no session with exercises'),
+    ).toBeTruthy();
   });
 
   it('removes and re-plans today from the calendar', async () => {

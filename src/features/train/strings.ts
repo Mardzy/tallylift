@@ -76,7 +76,7 @@ export const strings = {
     undo: "Couldn't take the plan back: that day changed since",
     past: 'Pick today or a later day',
     taken: 'That day already has a workout or a plan',
-    noSession: 'Your split has no session with exercises to plan',
+    noSession: 'Nothing to plan: your split is paused or ended, or has no session with exercises',
     other: "Couldn't plan the session",
   },
   upcomingChangeLabel: 'Change day',
