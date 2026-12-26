@@ -1,6 +1,7 @@
 // What an action line says (#175): built from the tool's name and input and the command's result, in the person's
 // units. The words are in strings.ts (Code rule 3); this only picks and joins them. A tool it doesn't know gets the
 // plain fallback line, so a new write tool is never missing its Undo.
+import { formatDate } from '../../../lib/dates';
 import { MEASURES } from '../../../lib/profile';
 import { heightUnit, weightUnit, type Units } from '../../../lib/units';
 import type { ChatItem } from './items';
@@ -63,6 +64,15 @@ function entryText(item: Action, input: Record<string, unknown>): ActionText {
   return { text: make({ list, date }), undoName: t.undoMeasurements({ list }) };
 }
 
+/** A started or swapped day. A swap is named only when a plan left its date (#878). */
+function sessionText(tool: string, value: ReturnType<typeof obj>): ActionText {
+  const session = str(value.session);
+  const from = str(value.movedFrom);
+  if (tool === 'swap_session' && !from) return { text: t.fallback, undoName: t.undoFallback };
+  const text = from ? t.startedEarly({ session, date: formatDate(from) }) : t.startedSession({ session });
+  return { text, undoName: t.undoSession({ session }) };
+}
+
 /** The line for one action item. */
 export function actionText(item: Action): ActionText {
   const input = obj(item.input);
@@ -107,10 +117,9 @@ export function actionText(item: Action): ActionText {
         undoName: t.undoSet({ exercise, set: was }),
       };
     }
-    case 'start_session': {
-      const session = str(value.session);
-      return { text: t.startedSession({ session }), undoName: t.undoSession({ session }) };
-    }
+    case 'start_session':
+    case 'swap_session':
+      return sessionText(item.tool, value);
     case 'create_split': {
       const split = str(value.split);
       return { text: splitCardStrings.started({ split }), undoName: splitCardStrings.undoStarted({ split }) };

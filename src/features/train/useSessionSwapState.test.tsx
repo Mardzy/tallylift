@@ -19,6 +19,7 @@ beforeEach(() => {
   vi.mocked(showToast).mockClear();
 });
 afterEach(() => {
+  vi.useRealTimers();
   localStorage.clear();
   useTrainProgressStore.setState({ days: {} });
 });
@@ -56,6 +57,20 @@ describe('useSessionSwapState', () => {
     expect(onDone).toHaveBeenCalled();
     expect(showToast).toHaveBeenCalledWith('Today is now Push A');
     expect(JSON.stringify(await store.readLogs('sam'))).toContain('Technogym Chest Fly');
+  });
+
+  it('brings the plan ahead for the chosen session to today (#878)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-20T18:00:00') });
+    const ahead = '---\ndate: 2026-12-22\nsession: Push A\nstatus: planned\n---\n\n## Plan\n- Cable Curl: 15 x 8\n';
+    await store.planSession('sam', '2026-12-22', ahead);
+    const { result, onDone } = setup('2026-12-20');
+    await waitFor(() => expect(result.current.sessions.length).toBe(2));
+    await result.current.choose('Push A');
+    expect(onDone).toHaveBeenCalled();
+    const logs = await store.readLogs('sam');
+    expect(logs['2026-12-22']).toBeUndefined();
+    expect(logs['2026-12-20']?.session).toBe('Push A');
+    expect(showToast).toHaveBeenCalledWith(expect.stringMatching(/^Push A moved from .* to today$/));
   });
 
   it('tells you when the day already has sets, and changes nothing', async () => {

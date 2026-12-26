@@ -99,6 +99,7 @@ export const strings = {
   close: 'Close',
   swapFailed: "Today already has logged sets, so it can't be swapped.",
   swapped: (name: string) => `Today is now ${name}`,
+  movedEarly: ({ session, date }: { session: string; date: string }) => `${session} moved from ${date} to today`,
   rotation: 'Rotation',
   nextUp: (name: string) => `Next up: ${name}`,
   none: 'none',

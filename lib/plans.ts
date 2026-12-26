@@ -59,6 +59,19 @@ export function bumpMissed(logs: Logs, today: string): PlanMove[] {
 }
 
 /**
+ * Training early (#878): the date of the plan that doing `session` on `today` brings forward, or null. Only the nearest
+ * plan ahead counts, only when it is that session, and only when today has nothing planned (no file, or activities only).
+ * Whether that plan can leave its day (cardio or notes on it) is the store's test in `movePlan`.
+ */
+export function earlyPlanDate(logs: Logs, session: string, today: string): string | null {
+  const day = logs[today];
+  if (day && !isCardioOnlyLog(day)) return null;
+  const nearest = upcomingPlans(logs, today)[0];
+  const same = (name: string) => name.trim().toLowerCase();
+  return nearest && same(logs[nearest]!.session) === same(session) ? nearest : null;
+}
+
+/**
  * Room for an activity planned on `date`, a day after `today` that holds a planned session: that session and every
  * later plan move forward one planned date, the last onto the next free day after the final plan (a day with no
  * file). Nothing is skipped; the activity takes the day. Pure; the order is the order to apply them in (last plan
