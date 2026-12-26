@@ -1,12 +1,10 @@
 import { render } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { useChatSurfaceStyles } from '../features/chat/useChatSurfaceStyles.styles';
-import { useFloatingButtonStyles } from '../features/chat/useFloatingButtonStyles.styles';
 import { usePeekStyles } from '../ui/Peek/usePeekStyles.styles';
 import { useSheetStyles } from '../ui/Sheet/useSheetStyles.styles';
 import { useNavStyles } from './shell/useNavStyles.styles';
 import { useStatusBarScrimStyles } from './shell/useStatusBarScrimStyles.styles';
-import { useShellStyles } from './shell/useShellStyles.styles';
 import { useToasterStyles } from './useToasterStyles.styles';
 
 /**
@@ -41,8 +39,6 @@ function Probe({ onClasses }: { onClasses: (c: Record<string, string>) => void }
   const toaster = useToasterStyles();
   const nav = useNavStyles({ mirrored: false });
   const navMirrored = useNavStyles({ mirrored: true });
-  const shell = useShellStyles({ layout: 'rail', mirrored: false, coachButton: true });
-  const button = useFloatingButtonStyles({ bar: false, mirrored: false, yielded: false });
   const scrim = useStatusBarScrimStyles().scrim;
   const chatEnd = useChatSurfaceStyles({ side: 'end' });
   const chatStart = useChatSurfaceStyles({ side: 'start' });
@@ -59,8 +55,6 @@ function Probe({ onClasses }: { onClasses: (c: Record<string, string>) => void }
     toaster: toaster.root,
     rail: nav.rail,
     railMirrored: navMirrored.rail,
-    content: shell.content,
-    button,
   });
   return null;
 }
@@ -73,8 +67,6 @@ function classes() {
     | 'toaster'
     | 'rail'
     | 'railMirrored'
-    | 'content'
-    | 'button'
     | 'chatSheet'
     | 'chatPanelEnd'
     | 'chatPanelStart'
@@ -104,12 +96,6 @@ describe('safe-area insets (#589 #590 #591)', () => {
     expect(rail).toContain('env(safe-area-inset-top)');
     expect(rail).toContain('inset-inline-start:env(safe-area-inset-left)');
     expect(rulesFor(c.railMirrored)).toContain('inset-inline-end:env(safe-area-inset-right)');
-  });
-
-  it('gives the AI button and the room the content leaves for it the same bottom inset', () => {
-    const c = classes();
-    expect(rulesFor(c.button)).toContain('env(safe-area-inset-bottom)');
-    expect(rulesFor(c.content)).toContain('env(safe-area-inset-bottom)');
   });
 
   it('keeps the bottom sheets above the gesture bar (#871)', () => {

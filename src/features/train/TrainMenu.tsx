@@ -14,7 +14,7 @@ export function TrainMenu() {
   const openSession = useTrainScreenContext(s => s.openSession);
   const coach = useCoachButtonVisible();
   const trigger = React.useRef<HTMLButtonElement>(null);
-  // The AI coach's button fades out while Log set or a stepper is under it: this row is there whenever the button is.
+  // This row is there whenever the AI coach's button is.
   const openCoach = React.useCallback(() => requestOpenCoach(trigger.current), []);
   const [open, setOpen] = React.useState(false);
   const change = React.useCallback<NonNullable<MenuProps['onOpenChange']>>((_, data) => setOpen(data.open), []);

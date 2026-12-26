@@ -509,7 +509,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       }
     });
 
-    test('a taller bottom bar (larger system font) still leaves the end of every screen clear of it and the AI button (#590 #605)', async ({
+    test('a taller bottom bar (larger system font) still leaves the end of every screen clear of it (#590 #605)', async ({
       page,
     }) => {
       await page.setViewportSize({ width: 360, height: 640 });
@@ -525,9 +525,7 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
         await page.evaluate(h => (location.hash = h), route);
         await expect(ready.first(), route).toBeVisible();
         const bar = await box(nav);
-        const ai = await box(page.locator('.tl-FloatingButton'));
         expect(bar.height, route).toBeGreaterThanOrEqual(96);
-        expect(ai.y + ai.height, route).toBeLessThanOrEqual(bar.y);
         // Scrolled to the end again on every try, in case the page still grows. A positive number is the overlap in px.
         // The page height must also be the same on two tries in a row, so a list still rendering is never measured.
         let before = -1;
@@ -539,11 +537,11 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
             });
             const steady = height === before;
             before = height;
-            const overlap = await page.getByRole('main').evaluate((main, aiTop) => {
+            const overlap = await page.getByRole('main').evaluate((main, barTop) => {
               let last = 0;
               main.querySelectorAll('*').forEach(e => (last = Math.max(last, e.getBoundingClientRect().bottom)));
-              return last > 0 ? last - aiTop : Infinity;
-            }, ai.y);
+              return last > 0 ? last - barTop : Infinity;
+            }, bar.y);
             return steady ? overlap : Infinity;
           }, route)
           .toBeLessThanOrEqual(0);
@@ -641,8 +639,11 @@ test.describe('App shell and navigation', { tag: '@shell' }, () => {
       // An icon, no words, and no href for the accessibility tree to read as the node's text (issue 606).
       await expect(add).toHaveText('');
       await expect(add).not.toHaveAttribute('href', /.*/);
-      if (side === 'right') expect(b.x + b.width).toBeGreaterThan(300);
-      else expect(b.x).toBeLessThan(60);
+      // At the end of the title bar, next to the AI coach button, which takes the outermost place.
+      const ai = await box(page.getByRole('button', { name: 'AI coach' }));
+      const gap = side === 'right' ? ai.x - (b.x + b.width) : b.x - (ai.x + ai.width);
+      expect(gap).toBeGreaterThanOrEqual(0);
+      expect(gap).toBeLessThanOrEqual(8);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
     };
     for (const [mode, side] of [

@@ -99,7 +99,7 @@ export function dismissCoachButton(): void {
 }
 
 /**
- * Whether the ways into the AI coach outside More show (the floating button and Train's menu row): always with a key,
+ * Whether the ways into the AI coach outside More show (the title bar button and Train's menu row): always with a key,
  * and without one until the person has been offered setup once.
  */
 export function useCoachButtonVisible(): boolean {

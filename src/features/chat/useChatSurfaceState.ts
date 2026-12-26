@@ -37,7 +37,7 @@ export function useChatSurfaceState(): ChatSurfaceState {
     wasOpen.current = false;
     const { opener } = chatStore.getState();
     // After the drawer has unmounted and released its focus trap.
-    // With no key the floating button that opened it is gone by now: focus the screen's heading instead.
+    // With no key the title bar button that opened it is gone by now: focus the screen's heading instead.
     const timer = setTimeout(() => (opener && !opener.isConnected ? focusHeading() : opener?.focus()), 0);
     return () => clearTimeout(timer);
   }, [isOpen]);

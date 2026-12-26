@@ -2,6 +2,7 @@ import { Subtitle1, Title2 } from '@fluentui/react-components';
 import type * as React from 'react';
 import { Button } from '../Button';
 import { ChevronIcon } from '../ChevronIcon';
+import { useTitleBarGlobalAction } from './titleBarContext';
 import { useTitleBarStyles } from './useTitleBarStyles.styles';
 
 type Back = { backHref: string; backLabel: string } | { backHref?: undefined; backLabel?: undefined };
@@ -32,6 +33,8 @@ export function TitleBar({
   className,
 }: TitleBarProps) {
   const classes = useTitleBarStyles({ compact, mirrored, className });
+  const global = useTitleBarGlobalAction();
+  const last = level === 'h1' ? global : null;
   const Heading = compact ? Subtitle1 : Title2;
   return (
     <header className={classes.root}>
@@ -48,10 +51,11 @@ export function TitleBar({
       <Heading as={level} className={classes.title}>
         {title}
       </Heading>
-      {actions && (
+      {(actions || last) && (
         <div className={classes.actions}>
-          {actions[0]}
-          {actions[1]}
+          {actions?.[0]}
+          {actions?.[1]}
+          {last}
         </div>
       )}
     </header>

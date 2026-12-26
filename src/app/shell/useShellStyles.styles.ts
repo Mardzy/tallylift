@@ -1,5 +1,5 @@
 import { makeResetStyles, makeStaticStyles, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
-import { bottomBarSpace, contentMaxWidth, railWidth, tapTarget } from '../../ui';
+import { bottomBarSpace, contentMaxWidth, railWidth } from '../../ui';
 
 export const shellClassNames = { root: 'tl-Shell', content: 'tl-Shell__content' };
 
@@ -30,16 +30,9 @@ const useStyles = makeStyles({
   mirrored: { flexDirection: 'row-reverse' },
   // Under 600 px the bar is fixed along the bottom, so the content stops above it.
   withBar: { paddingBottom: bottomBarSpace },
-  // The AI coach's button sits over the bottom of the screens: the last row scrolls clear of it (the button and a gap each side).
-  lane: {
-    paddingBottom: `calc(${tapTarget} + ${tokens.spacingVerticalXXL} + ${tokens.spacingVerticalXXL} + env(safe-area-inset-bottom))`,
-  },
   // The rail is fixed, so the page makes room for it on its side; the column stays centred in what is left.
   railGap: { paddingInlineStart: railWidth },
   railGapMirrored: { paddingInlineEnd: railWidth },
-  laneWithBar: {
-    paddingBottom: `calc(${bottomBarSpace} + ${tapTarget} + ${tokens.spacingVerticalL} + ${tokens.spacingVerticalL})`,
-  },
   // From 600 px one column, centred.
   column: { maxWidth: contentMaxWidth, marginInline: 'auto', width: '100%' },
   // From 1024 px the screens lay out their own panes.
@@ -49,7 +42,6 @@ const useStyles = makeStyles({
 export function useShellStyles(props: {
   layout: 'bar' | 'rail' | 'sidebar';
   mirrored: boolean;
-  coachButton: boolean;
   className?: string | undefined;
 }) {
   const root = useRootBaseClassName();
@@ -67,7 +59,6 @@ export function useShellStyles(props: {
       shellClassNames.content,
       content,
       props.layout === 'bar' && classes.withBar,
-      props.coachButton && (props.layout === 'bar' ? classes.laneWithBar : classes.lane),
       props.layout === 'rail' && classes.column,
     ),
   };

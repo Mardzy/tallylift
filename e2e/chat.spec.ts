@@ -430,7 +430,7 @@ test.describe('AI coach conversation', { tag: '@chat' }, () => {
   });
 });
 
-// The floating button (#130): the way in from every screen.
+// The AI coach button (#130), in every screen's title bar: the way in from every screen.
 const coachButton = (page: Page) => page.getByRole('button', { name: 'AI coach' });
 const tab = (page: Page, name: string) =>
   page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: new RegExp(`^${name}`) });
@@ -504,7 +504,7 @@ test.describe('AI coach button', { tag: '@chat' }, () => {
   });
 
   test('reads "AI" with a chat icon and is announced as "AI coach"', async ({ page }) => {
-    await tab(page, 'Results').click(); // Train has its steppers under the button at first scroll, so it yields there
+    await tab(page, 'Results').click();
     const button = coachButton(page);
     await expect(button).toBeVisible();
     await expect(button).toHaveText('AI');
@@ -527,24 +527,14 @@ test.describe('AI coach button', { tag: '@chat' }, () => {
           return settled;
         })
         .toBe(true);
-      await page.evaluate(() => window.scrollTo(0, 80));
+      // Only a little: the button is in the title bar, which scrolls with the page.
+      await page.evaluate(() => window.scrollTo(0, 4));
       const before = await page.evaluate(() => scrollY);
       await coachButton(page).click();
       await expect(page.getByRole('dialog', { name: 'AI coach' })).toBeVisible();
-      await expect(page.locator('.tl-FloatingButton')).toHaveAttribute('aria-hidden', 'true'); // yields while the AI coach is open
       await page.getByRole('button', { name: 'Close' }).click();
       await expect(page.getByRole('dialog', { name: 'AI coach' })).toHaveCount(0);
-      // Focus goes back to the button, unless the screen has a primary action under it: then it has faded out and must
-      // not hold focus (an invisible stop that Enter still presses). Checked either way, once it has settled.
-      await expect
-        .poll(() =>
-          page.evaluate(() => {
-            const ai = document.querySelector('.tl-FloatingButton');
-            const faded = ai?.getAttribute('aria-hidden') === 'true';
-            return faded ? document.activeElement !== ai : document.activeElement === ai;
-          }),
-        )
-        .toBe(true);
+      await expect(coachButton(page)).toBeFocused();
       expect(await page.evaluate(() => scrollY)).toBe(before);
     });
   }
@@ -561,51 +551,6 @@ test.describe('AI coach button', { tag: '@chat' }, () => {
     await expect(page.getByRole('button', { name: 'More actions' })).toBeFocused();
   });
 
-  test('it yields under a Sheet, whose scrim must take the taps', async ({ page }) => {
-    await page.getByRole('button', { name: 'More actions' }).focus();
-    await page.keyboard.press('Enter');
-    await page.getByRole('menuitem', { name: 'Do a different session' }).focus();
-    await page.keyboard.press('Enter');
-    await expect(page.getByRole('dialog', { name: 'Do a different session' })).toBeVisible();
-    await expect(page.locator('.tl-FloatingButton')).toHaveAttribute('aria-hidden', 'true');
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('dialog', { name: 'Do a different session' })).toHaveCount(0);
-  });
-
-  test("on Train it never sits over the weight stepper's plus and minus", async ({ page }) => {
-    const button = page.locator('.tl-FloatingButton');
-    const covered = () =>
-      page.evaluate(() => {
-        const ai = document.querySelector('.tl-FloatingButton')!;
-        const box = ai.getBoundingClientRect();
-        const hidden = ai.getAttribute('aria-hidden') === 'true';
-        const steppers = [...document.querySelectorAll('button')].filter(b =>
-          /(plus|minus)$/.test(b.getAttribute('aria-label') ?? ''),
-        );
-        const over = steppers.some(b => {
-          const r = b.getBoundingClientRect();
-          return r.left < box.right && box.left < r.right && r.top < box.bottom && box.top < r.bottom;
-        });
-        return over && !hidden;
-      });
-    await expect(button).toBeAttached();
-    for (const y of [0, 150, 300, 450]) {
-      await page.evaluate(top => scrollTo(0, top), y);
-      await expect.poll(covered).toBe(false);
-    }
-  });
-
-  test('on Train it fades out while Log set is under it', async ({ page }) => {
-    const button = page.locator('.tl-FloatingButton');
-    // Scroll Log set to the height of the button.
-    await page.evaluate(() => {
-      const set = [...document.querySelectorAll('button')].find(b => /^Log set/.test(b.textContent ?? ''))!;
-      const ai = document.querySelector('.tl-FloatingButton')!;
-      scrollBy(0, set.getBoundingClientRect().top - ai.getBoundingClientRect().top);
-    });
-    await expect(button).toHaveAttribute('aria-hidden', 'true');
-  });
-
   test('it is not on the AI coach settings screens', async ({ page }) => {
     await more(page, /AI coach/);
     await expect(page.getByRole('heading', { name: 'AI coach', level: 1 })).toBeVisible();
@@ -615,53 +560,23 @@ test.describe('AI coach button', { tag: '@chat' }, () => {
   });
 
   test('with no key it shows until opened once', async ({ page }) => {
-    await tab(page, 'Results').click(); // Train has its steppers under the button at first scroll, so it yields there
+    await tab(page, 'Results').click();
     await coachButton(page).click();
     await expect(page.getByRole('dialog', { name: 'AI coach' })).toBeVisible();
     await page.getByRole('button', { name: 'Close' }).click();
-    await expect(page.locator('.tl-FloatingButton')).toHaveCount(0);
+    await expect(page.locator('.tl-CoachButton')).toHaveCount(0);
   });
 
   for (const hand of ['right', 'left'] as const) {
-    test(`360 px, ${hand}-handed: it sits above the bar, on the ${hand}, clear of the bar`, async ({ page }) => {
-      await tab(page, 'Results').click(); // Train has its steppers under the button at first scroll, so it yields there
+    test(`360 px, ${hand}-handed: it is in the title bar, at the ${hand} end`, async ({ page }) => {
       if (hand === 'left') await leftHanded(page);
       const b = (await coachButton(page).boundingBox())!;
-      const bar = (await page.getByRole('navigation', { name: 'Main' }).boundingBox())!;
-      expect(b.y + b.height).toBeLessThanOrEqual(bar.y - 16 + 1);
-      if (hand === 'right') expect(360 - (b.x + b.width)).toBeCloseTo(16, 0);
-      else expect(b.x).toBeCloseTo(16, 0);
+      const title = (await page.getByRole('heading', { level: 1 }).boundingBox())!;
+      expect(Math.abs(b.y + b.height / 2 - (title.y + title.height / 2))).toBeLessThanOrEqual(2);
+      if (hand === 'right') expect(b.x).toBeGreaterThanOrEqual(title.x + title.width - 1);
+      else expect(b.x + b.width).toBeLessThanOrEqual(title.x + 1);
     });
   }
-
-  test('820 px: the content corner, 24 px in, clear of the rail', async ({ page }) => {
-    await tab(page, 'Results').click(); // Train has its steppers under the button at first scroll, so it yields there
-    await page.setViewportSize({ width: 820, height: 900 });
-    const b = (await coachButton(page).boundingBox())!;
-    const rail = (await page.getByRole('navigation', { name: 'Main' }).boundingBox())!;
-    expect(b.x).toBeGreaterThanOrEqual(rail.x + rail.width);
-    expect(820 - (b.x + b.width)).toBeCloseTo(24, 0);
-    expect(900 - (b.y + b.height)).toBeCloseTo(24, 0);
-  });
-
-  test('it fades out while a primary button is under it and comes back when that is gone', async ({ page }) => {
-    await tab(page, 'Results').click(); // Train has its steppers under the button at first scroll, so it yields there
-    await expect(coachButton(page)).toBeVisible();
-    const b = (await coachButton(page).boundingBox())!;
-    await page.evaluate(top => {
-      const row = document.createElement('div');
-      row.id = 'probe';
-      row.setAttribute('data-primary-action', '');
-      row.style.cssText = `position:fixed;left:0;width:100%;height:48px;top:${top}px;`;
-      document.body.appendChild(row);
-    }, b.y);
-    const button = page.locator('.tl-FloatingButton');
-    await expect(button).toHaveAttribute('aria-hidden', 'true');
-    await expect(button).toHaveCSS('opacity', '0');
-    await page.evaluate(() => document.getElementById('probe')!.remove());
-    await expect(button).not.toHaveAttribute('aria-hidden', 'true');
-    await expect(button).toHaveCSS('opacity', '1');
-  });
 
   test('the same chat from Results: "80 for 8" logs to today\'s first exercise with sets left', async ({ page }) => {
     const before = await actual(page);
@@ -708,10 +623,10 @@ test.describe('AI coach states', { tag: '@chat' }, () => {
     await expect(sheet.getByRole('textbox')).toHaveCount(0);
     await sheet.getByRole('button', { name: 'Hide the AI button' }).click();
     await expect(sheet).toBeHidden();
-    await expect(page.locator('.tl-FloatingButton')).toHaveCount(0);
+    await expect(page.locator('.tl-CoachButton')).toHaveCount(0);
     await page.reload();
     await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
-    await expect(page.locator('.tl-FloatingButton')).toHaveCount(0);
+    await expect(page.locator('.tl-CoachButton')).toHaveCount(0);
     await page.goto('/#/more/coach');
     await page.getByRole('link', { name: 'Set up the AI coach' }).click();
     await expect(page).toHaveURL(/#\/more\/coach\/(about|key)$/);
