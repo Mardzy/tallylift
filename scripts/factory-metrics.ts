@@ -4,7 +4,7 @@
 //
 // An agent PR is a PR with the `agent` (now `automation/agent-pr`) label (.claude/loop/README.md). Run with `node scripts/factory-metrics.ts`
 // (last 7 days) or `--days 14`; it reads GitHub through `gh api`, so `gh` must be signed in. The weekly
-// `factory metrics` workflow writes the same report to its summary page.
+// `agent metrics` workflow writes the same report to its summary page.
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
@@ -13,7 +13,7 @@ export type AgentPr = {
   createdAt: string;
   mergedAt: string | null;
   closedAt: string | null;
-  /** Commits on the PR whose `ci` check failed. */
+  /** Commits on the PR whose `ci gate` check failed. */
   ciFailures: number;
   /** Published reviews with verdict `changes` (`<!-- agent-review <sha> changes -->`, .claude/loop/README.md). */
   reworkRounds: number;
@@ -127,7 +127,7 @@ function ciFailures(repo: string, pr: number): number {
   const commits = gh<{ sha: string }[]>(`repos/${repo}/pulls/${pr}/commits?per_page=100`);
   return commits.filter(c => {
     const runs = gh<{ check_runs: { conclusion: string | null }[] }>(
-      `repos/${repo}/commits/${c.sha}/check-runs?check_name=ci&filter=all&per_page=100`,
+      `repos/${repo}/commits/${c.sha}/check-runs?check_name=ci%20gate&filter=all&per_page=100`,
     ).check_runs;
     return runs.some(r => r.conclusion === 'failure');
   }).length;

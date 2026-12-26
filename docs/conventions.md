@@ -253,7 +253,7 @@ feeds each lint rule below code that breaks it, so a rule that stops firing fail
 | Security 1. No `console` calls | ESLint `no-console` |
 | Security 3. The content security policy allows only the listed sources | `test/csp.test.ts` |
 | Formatting | Prettier (`pnpm format:check`) |
-| A PR changes only its issue's Scope | `scope` check (`scripts/scope-check.ts`, `.github/workflows/scope.yml`): warns today |
+| A PR changes only its issue's Scope | `issue scope` check (`scripts/scope-check.ts`, `.github/workflows/scope.yml`): warns today |
 | Size and style metrics | `scripts/code-metrics.ts`, on each CI run's summary page |
 | Merging | The `Main` ruleset requires a PR and passing checks |
 | While an agent writes | `.claude/hooks/lint-edited.mjs` lints each edited file and returns the errors |

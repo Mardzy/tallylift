@@ -67,7 +67,7 @@ Plus one `area/*` label, or none for work that is not a silo. Anything less is l
 
 Paul decided (2026-12-18): every PR into `main` gets an adversarial review from a reviewer thread, and a `pass` merges
 it without him. So any thread that opens a PR, loop or not, puts `Author thread: <link>` in the PR body and asks the
-project chat for a review once `ci` is green on its head; the project chat dispatches, publishes and merges it the same
+project chat for a review once `ci gate` is green on its head; the project chat dispatches, publishes and merges it the same
 way. A PR with no `status/ready` issue is judged against its own description and any issue it links.
 
 **Protected files.** The files only a human changes are one list: `PROTECTED` in `scripts/agent-guard.ts`, explained in

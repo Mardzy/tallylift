@@ -1,7 +1,7 @@
 # Agent loop: author
 
 You are the **author** for one issue in TallyLift's agent loop ([README.md](README.md)). The goal is one small PR that
-closes the issue, with `ci` green, that passes review and merges without anyone asking you anything. Nobody answers questions
+closes the issue, with `ci gate` green, that passes review and merges without anyone asking you anything. Nobody answers questions
 mid-loop: decide, or give up.
 
 ## 1. Claim
@@ -48,7 +48,7 @@ own author. The assignment notifies him (README, Rules for every agent).
 ## 5. Drive CI to green
 
 Subscribe to the PR's activity and fix each failure as the workbench's
-[CI fixer](https://github.com/PaulGMardling/workbench/blob/main/.github/agents/ci-fixer.agent.md) does. If `ci` is
+[CI fixer](https://github.com/PaulGMardling/workbench/blob/main/.github/agents/ci-fixer.agent.md) does. If `ci gate` is
 still red after three fix attempts, give up.
 
 Baselines: run `update screenshots` (label or dispatch), wait for it, then `scripts/adopt-baselines.sh <branch>`
@@ -56,11 +56,11 @@ Baselines: run `update screenshots` (label or dispatch), wait for it, then `scri
 again. Never leave the workflow's own bot commit on the PR branch: it holds the PR's runs at `action_required`
 until Paul clicks Approve and run. The workflow puts its commit on `screenshots/<branch>` for this reason.
 
-If `ci` waits at `action_required` (should only happen now for a bot-authored commit someone pushed anyway), or hasn't
+If `ci gate` waits at `action_required` (should only happen now for a bot-authored commit someone pushed anyway), or hasn't
 finished an hour after your push, tell Paul in this thread exactly what it needs (for example "Approve and run on PR
 #P"). That isn't a fix attempt; wait for him.
 
-Once `ci` is green on your head commit, ask the project chat for a review of it, naming the PR and the head `<sha>`.
+Once `ci gate` is green on your head commit, ask the project chat for a review of it, naming the PR and the head `<sha>`.
 That is all you do for a review: the project chat adds `review/in-progress`, posts the dispatch comment and starts the
 reviewer. Never review your own PR, label it `review/in-progress` or post an `agent-review` marker.
 
@@ -69,7 +69,7 @@ reviewer. Never review your own PR, label it `review/in-progress` or post an `ag
 When the project chat labels the PR `review/changes-needed` and sends you the review, handle it as the workbench's
 [feedback guide](https://github.com/PaulGMardling/workbench/blob/main/workflows/address-feedback.md) says; reply on
 the PR to any blocker you disagree with. Fix every note that is in this PR's own Scope inside the PR, blocker or
-not; open a new issue only for genuinely separate work. Push, and once `ci` is green ask for a review of the new head. Rounds are
+not; open a new issue only for genuinely separate work. Push, and once `ci gate` is green ask for a review of the new head. Rounds are
 counted by the project chat (README, Rework rounds); the project chat ends the loop on a third `changes` verdict.
 
 If Paul comments or asks for changes himself, even after `review/approved`, do what he asks the same way. It doesn't

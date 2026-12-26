@@ -176,7 +176,7 @@ gh api repos/Mardzy/tallylift/releases/generate-notes -f tag_name=v0.1.1 -f targ
 ### Dry run
 
 Actions > release > Run workflow builds and signs the same APK and uploads it as a workflow artifact
-(`TallyLift-<version>-dry-run`, kept 1 day). The **Dry run** box is ticked by default; a branch can only ever be a dry run. To publish by hand, choose the `v*` tag in *Use workflow from* and untick it (a tag push already does this). A manual publish does not make `latest.json`: run the *updater manifest* workflow with the tag afterwards (see "Mac updates"). It is a real signed APK, so anyone who can read the repository can
+(`TallyLift-<version>-dry-run`, kept 1 day). The **Dry run** box is ticked by default; a branch can only ever be a dry run. To publish by hand, choose the `v*` tag in *Use workflow from* and untick it (a tag push already does this). A manual publish does not make `latest.json`: run the *update feed* workflow with the tag afterwards (see "Mac updates"). It is a real signed APK, so anyone who can read the repository can
 download it during that day; delete the artifact from the run page when you have installed it. It publishes nothing and needs no tag. Do this before the first tag, and
 install the artifact on a phone.
 
@@ -303,7 +303,7 @@ It checks only when you tap; it never runs in the background. An update that fai
 (`https://github.com/Mardzy/tallylift/releases/download/updater/latest.json`), not `/releases/latest/`, so the
 manifest is never the newest stable release. `.github/workflows/updater-manifest.yml` runs after
 a stable `v*.*.*` release workflow succeeds (a `-beta.N` tag makes no manifest yet: Mac testing builds are installed by hand), builds `latest.json` with `scripts/updater-manifest.ts` and uploads it to that
-release (`--clobber`). To redo it by hand: Actions > updater manifest > Run workflow, with the tag.
+release (`--clobber`). To redo it by hand: Actions > update feed > Run workflow, with the tag.
 
 **What the Mac job does** (the signed Mac build, [#517](https://github.com/Mardzy/tallylift/issues/517), the `macos` job in `release.yml`):
 
@@ -343,7 +343,7 @@ updates**, then **Install and restart**. The app restarts on N+1 with the data f
 The `windows` job (runner `windows-latest`, [#714](https://github.com/Mardzy/tallylift/issues/714)) builds an **unsigned** NSIS installer for x64
 (`pnpm tauri build --bundles nsis`, config in `src-tauri/tauri.windows.conf.json`) and uploads `TallyLift-<version>-x64-setup.exe` and its `.sha256`. The licence notices are not uploaded again: the Android job already put `THIRD-PARTY-NOTICES.md` on the release. It runs after the Android job like the Mac job: a dry run builds it on its own
 (artifact `TallyLift-<version>-windows-dry-run`, kept 1 day); a tag run adds the files to the release the Android job made. The job is `continue-on-error`: a failure here leaves the whole run green, so it does not stop the
-Android or Mac job and does not block `updater manifest` (which publishes `latest.json` only when the whole release run succeeds). The cost is that a red Windows or Linux job
+Android or Mac job and does not block `update feed` (which publishes `latest.json` only when the whole release run succeeds). The cost is that a red Windows or Linux job
 is easy to miss: check the run's job list after each tag, and re-run only the failed job (uploads use `--clobber`). It needs no secret and does not use the `release` environment.
 
 - **Per user.** `installMode` is `currentUser`: no administrator prompt, installs under the user's AppData.

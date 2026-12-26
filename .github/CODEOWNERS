@@ -1,5 +1,5 @@
 # Files only a human changes (#68, docs/factory.md). Mirrors PROTECTED in scripts/agent-guard.ts; change both together.
-# The `agent-guard` check is what blocks agent PRs. This file only records ownership: every PR here is opened under
+# The `protected files` check is what blocks agent PRs. This file only records ownership: every PR here is opened under
 # Paul's account, and GitHub never asks a PR's author to review it, so "Require review from Code Owners" stays off.
 /.github/workflows/ @Mardzy
 /.github/actions/ @Mardzy

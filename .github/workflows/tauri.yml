@@ -1,4 +1,4 @@
-name: tauri
+name: native builds
 # Compile-checks the native shell (src-tauri) for Android (aarch64) and Windows (x86_64 MSVC). The desktop Linux check is the `cargo check`
 # job in check.yml, which runs on every PR so it can be required.
 # The Android check needs no SDK or NDK: it type-checks the Rust side, including the mobile entry point.

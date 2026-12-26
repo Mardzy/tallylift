@@ -32,7 +32,7 @@ Storybook is published as the docs site: <https://mardzy.github.io/tallylift/> (
 **Docs > Foundations**). `workflows/storybook-pages.yml` builds it once a day and publishes only if `main` moved since
 the last publish (the site's `version.json` holds the commit it was built from). It runs daily, not on every merge,
 because merges are frequent and a design site a day behind costs nothing. For a one-off, run
-`gh workflow run storybook-pages.yml` (or Actions > storybook-pages > Run workflow); a manual run always builds.
+`gh workflow run "docs site"` (or Actions > docs site > Run workflow); a manual run always builds.
 
 Setup, once: Settings > Pages > Source: **GitHub Actions**, and in Settings > Environments > `github-pages` allow
 deployments from `main` only. GitHub disables scheduled workflows after 60 days without repo activity; re-enable it with the
@@ -114,7 +114,7 @@ listed with its declared licence and a link.
 
 `.github/dependabot.yml` opens at most one grouped PR (minor and patch) per week for npm and one for GitHub Actions,
 and a separate PR for each major version. The exception is the `storybook` group (`storybook` and `@storybook/*`, every update type, major too), which keeps the Storybook packages in one PR. npm updates wait 7 days after release, matching `minimumReleaseAge` (the Actions cooldown is the same number but nothing else enforces it). Security updates skip the cooldown and the open-PR limit. The PRs are
-labelled `dependencies`, never `automation/agent-pr`, and change `package.json` and the lockfile (`pnpm-lock.yaml` is not in `PROTECTED`; Paul may add it), so `agent-guard`
+labelled `dependencies`, never `automation/agent-pr`, and change `package.json` and the lockfile (`pnpm-lock.yaml` is not in `PROTECTED`; Paul may add it), so `protected files`
 lists the protected files it does catch and Paul merges them.
 
 Threads may steer a **Dependabot-authored** PR by posting a comment on it (`gh api
