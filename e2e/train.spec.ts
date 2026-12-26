@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { makeBigSample } from '../scripts/make-big-sample.ts';
 import { DISCLAIMER_VERSION } from '../src/shared/storage/disclaimerAck';
 import { BUDGET_MS, CPU_SLOWDOWN } from './perf-budgets';
-import { chip, more, openEx, heading, setRow, sheet, appHooks, pickExercise } from './helpers';
+import { chip, filterSheet, more, openEx, heading, setRow, sheet, appHooks, pickExercise } from './helpers';
 
 // Silo: Train: log a workout. Run alone with `pnpm e2e --grep @train`.
 //
@@ -31,7 +31,7 @@ import { chip, more, openEx, heading, setRow, sheet, appHooks, pickExercise } fr
 //  T21 After Log set a rest timer counts up next to the next set; Undo takes the set back
 //  T22 Every button on Train is 48 px tall
 //  T23 The … menu holds Different session, Log a workout and Overview; the title bar has the session name and a calendar
-//  T24 The calendar shows the week; a logged past day opens in Results
+//  T24 The calendar shows the month; a logged past day opens in Results
 //  T25 Overview lists every exercise and the rules, with Back to Train
 //  T26 From 1024 px the exercises are on the left and the open one, with its entry, on the right
 //  T27 Phone landscape: a compact title bar, and the entry beside the set table
@@ -623,7 +623,7 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     page,
   }) => {
     await expect(page.locator('header h1')).toHaveText('Pull A');
-    await expect(page.getByRole('button', { name: 'Pick a day' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Calendar' })).toBeVisible();
     await page.getByRole('button', { name: 'More actions' }).click();
     await expect(page.getByRole('menuitem')).toHaveText([
       'Do a different session',
@@ -853,8 +853,9 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
 
   test('an open sheet covers the fixed rail at 820 px: the rail is not drawn above it (#589)', async ({ page }) => {
     await page.setViewportSize({ width: 820, height: 1180 });
-    await page.getByRole('button', { name: 'Pick a day' }).click();
-    await expect(sheet(page, 'Pick a day')).toBeVisible();
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await page.getByRole('menuitem', { name: 'Plan a session' }).click();
+    await expect(sheet(page, 'Plan a session')).toBeVisible();
     const rail = (await page.getByRole('navigation', { name: 'Main' }).boundingBox())!;
     const topIsRail = await page.evaluate(
       ([x, y]) => !!document.elementFromPoint(x!, y!)?.closest('nav[aria-label="Main"]'),
@@ -863,15 +864,21 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     expect(topIsRail).toBe(false); // the sheet's overlay is on top, so the rail cannot be tapped through it
   });
 
-  test('T24 the calendar shows the week; a logged past day opens in Results, and there is no day picker in Train', async ({
+  test('T24 the calendar shows the month; a logged past day opens in Results, and there is no day picker in Train', async ({
     page,
   }) => {
     await expect(page.getByLabel('Day', { exact: true })).toHaveCount(0);
-    await page.clock.setFixedTime(new Date('2026-12-11T10:00:00')); // the sample data's week
-    await page.reload();
-    await page.getByRole('button', { name: 'Pick a day' }).click();
-    await expect(sheet(page, 'Pick a day')).toBeVisible();
-    await sheet(page, 'Pick a day').getByRole('link', { name: 'Tue 8, logged' }).click();
+    await page.getByRole('link', { name: 'Calendar' }).click();
+    await expect(page).toHaveURL(/#\/today\/calendar$/);
+    await expect(page.getByRole('heading', { name: 'December 2026' })).toBeVisible();
+    const day = page.getByRole('button', { name: '8 Pull A done, Tue' });
+    for (const side of ['width', 'height'] as const)
+      expect((await day.boundingBox())![side]).toBeGreaterThanOrEqual(48);
+    await day.click();
+    await page
+      .getByRole('region', { name: /Dec\. 8/ })
+      .getByRole('link')
+      .click();
     await expect(page).toHaveURL(/#\/history\/2026-12-08$/);
     await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Results' })).toHaveAttribute(
       'aria-current',
@@ -879,39 +886,41 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     );
   });
 
-  test('T24b the system Back closes the Pick a day sheet instead of leaving the page, also after the sheet was closed another way', async ({
+  test('T24b the system Back closes a sheet instead of leaving the page, also after the sheet was closed another way', async ({
     page,
   }) => {
+    await page.goto('/#/exercises');
     const url = page.url();
-    const pick = page.getByRole('button', { name: 'Pick a day' });
-    await pick.click();
-    await expect(sheet(page, 'Pick a day')).toBeVisible();
+    const open = page.getByRole('button', { name: /^Filter/ });
+    const filter = filterSheet(page);
+    await open.click();
+    await expect(filter).toBeVisible();
     await page.goBack();
-    await expect(sheet(page, 'Pick a day')).toBeHidden();
+    await expect(filter).toBeHidden();
     expect(page.url()).toBe(url);
-    await pick.click();
-    await expect(sheet(page, 'Pick a day')).toBeVisible();
+    await open.click();
+    await expect(filter).toBeVisible();
     // Escape goes to the focused element: wait until the sheet has taken focus, or the key can land on the page behind it.
-    await expect(sheet(page, 'Pick a day').and(page.locator(':focus-within'))).toBeVisible();
+    await expect(filter.and(page.locator(':focus-within'))).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(sheet(page, 'Pick a day')).toBeHidden();
-    await pick.click();
-    await expect(sheet(page, 'Pick a day')).toBeVisible();
+    await expect(filter).toBeHidden();
+    await open.click();
+    await expect(filter).toBeVisible();
     await page.goBack();
-    await expect(sheet(page, 'Pick a day')).toBeHidden();
+    await expect(filter).toBeHidden();
     expect(page.url()).toBe(url);
   });
 
-  test('T24c Back right after closing and reopening Pick a day still closes it; Back from a day opened through its link returns to Train', async ({
-    page,
-  }) => {
+  test('T24c Back right after closing and reopening a sheet still closes it', async ({ page }) => {
+    await page.goto('/#/exercises');
     const url = page.url();
-    const pick = page.getByRole('button', { name: 'Pick a day' });
+    const filter = filterSheet(page);
+    await expect(page.getByRole('button', { name: /^Filter/ })).toBeVisible();
     // Reopen 0 to 3 ms after the history undo of the close was issued, while it is still on its way.
     for (const gap of [0, 1, 2, 3]) {
       await page.evaluate(async delay => {
         const button = () =>
-          [...document.querySelectorAll('button')].find(b => b.getAttribute('aria-label') === 'Pick a day')!;
+          [...document.querySelectorAll('button')].find(b => b.textContent?.trim().startsWith('Filter'))!;
         const go = history.go.bind(history);
         history.go = (steps?: number) => {
           history.go = go;
@@ -924,27 +933,28 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
         await new Promise(resolve => setTimeout(resolve, 300));
         history.go = go;
       }, gap);
-      await expect(sheet(page, 'Pick a day')).toBeVisible();
+      await expect(filter).toBeVisible();
       await page.goBack();
-      await expect(sheet(page, 'Pick a day')).toBeHidden();
+      await expect(filter).toBeHidden();
       expect(page.url()).toBe(url);
     }
-
-    await page.clock.setFixedTime(new Date('2026-12-11T10:00:00')); // the sample data's week
-    await page.reload();
-    await pick.click();
-    await sheet(page, 'Pick a day').getByRole('link', { name: 'Tue 8, logged' }).click();
-    await expect(page).toHaveURL(/#\/history\/2026-12-08$/);
-    // The route has switched (Train and its sheet are gone), not only the hash.
-    await expect(sheet(page, 'Pick a day')).toBeHidden();
+    // A link followed from inside a sheet leaves the sheet's history layer behind. It must not count for the next one.
+    await page.goto('/#/today');
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await page.getByRole('menuitem', { name: 'Plan a session' }).click();
+    const plan = sheet(page, 'Plan a session');
+    await expect(plan).toBeVisible();
+    await plan.evaluate(dialog => {
+      const link = Object.assign(document.createElement('a'), { href: '#/exercises', textContent: 'Go' });
+      dialog.append(link);
+      link.click();
+    });
+    await expect(plan).toBeHidden();
+    await page.getByRole('button', { name: /^Filter/ }).click();
+    await expect(filter).toBeVisible();
     await page.goBack();
-    await expect(sheet(page, 'Pick a day')).toBeHidden();
-    await expect(pick).toBeVisible();
-    // The layer the sheet left behind must not count for the next one: its first Back closes it.
-    await pick.click();
-    await expect(sheet(page, 'Pick a day')).toBeVisible();
-    await page.goBack();
-    await expect(sheet(page, 'Pick a day')).toBeHidden();
+    await expect(filter).toBeHidden();
+    await expect(page).toHaveURL(/#\/exercises$/);
   });
 
   test('T25 Overview lists every exercise and the rules, and Back returns to Train', async ({ page }) => {

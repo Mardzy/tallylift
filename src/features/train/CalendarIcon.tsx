@@ -1,4 +1,4 @@
-/** A calendar page, part of the Pick a day button, so hidden from assistive technology. */
+/** A calendar page, part of the Calendar button, so hidden from assistive technology. */
 export function CalendarIcon() {
   return (
     <svg viewBox="0 0 16 16" width="1em" height="1em" aria-hidden="true" focusable="false">

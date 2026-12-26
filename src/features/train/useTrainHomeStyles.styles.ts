@@ -1,7 +1,7 @@
 import { makeStyles, tokens } from '@fluentui/react-components';
 import { tapTarget } from '../../ui/tokens';
 
-/** Styles for the title row, the cards above the workout, the Up next card and the week in the Pick a day sheet. */
+/** Styles for the title row, the cards above the workout, and the Up next card. */
 export const useTrainHomeStyles = makeStyles({
   heading: { display: 'flex', alignItems: 'center', columnGap: tokens.spacingHorizontalM },
   headingMirrored: { flexDirection: 'row-reverse' },
@@ -28,21 +28,6 @@ export const useTrainHomeStyles = makeStyles({
   actions: { display: 'flex', flexWrap: 'wrap', gap: tokens.spacingHorizontalM },
   stack: { display: 'flex', flexDirection: 'column', rowGap: tokens.spacingVerticalM },
   plan: { margin: tokens.spacingHorizontalNone, paddingInlineStart: tokens.spacingHorizontalXL },
-  week: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
-    columnGap: tokens.spacingHorizontalXS,
-  },
-  weekDay: { minWidth: tokens.spacingHorizontalNone, paddingInline: tokens.spacingHorizontalNone },
-  weekDayToday: { fontWeight: tokens.fontWeightBold },
-  weekCell: { display: 'flex', flexDirection: 'column', alignItems: 'center' },
-  dot: {
-    width: tokens.spacingHorizontalS,
-    height: tokens.spacingHorizontalS,
-    borderRadius: tokens.borderRadiusCircular,
-    backgroundColor: tokens.colorBrandBackground,
-  },
-  dotHidden: { backgroundColor: 'transparent' },
   sheetList: { display: 'flex', flexDirection: 'column', rowGap: tokens.spacingVerticalS },
   upcomingList: {
     listStyleType: 'none',

@@ -137,7 +137,7 @@ describe('TrainScreen', () => {
   it('has the session name in the title bar with a calendar and a … menu', async () => {
     show();
     expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('Pull A');
-    expect(screen.getByRole('button', { name: 'Pick a day' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Calendar' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'More actions' })).toBeTruthy();
     expect(screen.getByText('Friday 11 December')).toBeTruthy();
   });
@@ -162,17 +162,10 @@ describe('TrainScreen', () => {
     await waitFor(() => expect(item.getAttribute('aria-disabled')).toBe('true'));
   });
 
-  it('the calendar shows this week: today and logged days open, other days do not', async () => {
+  it('the title bar links to the calendar', async () => {
     show();
-    fireEvent.click(await screen.findByRole('button', { name: 'Pick a day' }));
-    const logged = await screen.findByRole('link', { name: 'Tue 8, logged' });
-    expect(logged.getAttribute('href')).toBe('#/history/2026-12-08');
-    expect(screen.getByRole('button', { name: 'Fri 11, logged' }).getAttribute('aria-current')).toBe('date');
-    expect((screen.getByRole('button', { name: 'Mon 7, no workout logged' }) as HTMLButtonElement).disabled).toBe(true);
-    // Days that open look like buttons (an outline) and days that do not stay plain, so they read as disabled (#750).
-    const border = (el: HTMLElement) => getComputedStyle(el).borderTopColor;
-    expect(border(logged)).not.toBe(border(screen.getByRole('button', { name: 'Mon 7, no workout logged' })));
-    expect(screen.getByRole('link', { name: 'Older days: open Results' }).getAttribute('href')).toBe('#/history');
+    const calendar = await screen.findByRole('link', { name: 'Calendar' });
+    expect(calendar.getAttribute('data-href')).toBe('#/today/calendar');
   });
 
   it('from 1024 px lists the exercises on the left and shows the open one with its entry on the right', async () => {

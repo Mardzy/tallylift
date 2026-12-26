@@ -74,8 +74,8 @@ After a swap, the app's Next up and the coach's plan can differ; the app follows
 
 A day file dated after today with `status: planned` and a `## Plan` is an upcoming plan (`upcomingPlans`, `lib/session.ts`).
 `plannedDates(logs, today)`, and so the page's initial day, `planNext` and the chat's active day, leave days after
-today out, so a plan ahead never replaces the day in progress or hides Next up. The Train week strip and Train's
-newest-day check ignore days after today too. A day after today that already has sets is real data (a wrong date, a
+today out, so a plan ahead never replaces the day in progress or hides Next up. Train's newest-day check
+ignores days after today too; the calendar shows them as planned. A day after today that already has sets is real data (a wrong date, a
 coach log): it stays a planned day and shows as the day in progress. The format does not change.
 
 **Several weeks at once (#876).** `planWeeks(program, logs, …)` (`lib/plans.ts`, pure) lays the rotation over chosen

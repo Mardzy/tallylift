@@ -11,13 +11,55 @@ export const strings = {
   menuAddActivity: 'Add activity',
   menuOverview: 'Overview',
   menuAiCoach: 'AI coach',
-  pickDay: 'Pick a day',
-  weekTitle: 'Pick a day',
-  weekHint: 'Past days open in Results.',
-  weekOlder: 'Older days: open Results',
-  weekDay: ({ weekday, day, note }: { weekday: string; day: number; note: string }) => `${weekday} ${day}${note}`,
-  weekLogged: ', logged',
-  weekNothing: ', no workout logged',
+  calendarOpen: 'Calendar',
+  calendarTitle: 'Calendar',
+  calendarPrevious: 'Previous month',
+  calendarNext: 'Next month',
+  calendarMonth: ({ month, year }: { month: string; year: number }) => `${month} ${year}`,
+  monthName: (index: number) =>
+    [
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
+    ][index] ?? '',
+  calendarDay: ({
+    day,
+    weekdayIndex,
+    done,
+    planned,
+    missed,
+    activity,
+  }: {
+    day: number;
+    weekdayIndex: number;
+    done: string | null;
+    planned: string | null;
+    missed: boolean;
+    activity: boolean;
+  }) =>
+    // The name starts with what the day shows (number, then session), so voice control can say what it sees.
+    `${day}` +
+    (done ? ` ${done} done` : planned ? ` ${planned} ${missed ? 'not done' : 'planned'}` : '') +
+    `, ${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][weekdayIndex]}` +
+    (activity ? ', activity' : ''),
+  calendarDone: 'Done',
+  calendarPlanned: 'Planned',
+  calendarActivity: 'Activity',
+  calendarDayTitle: ({ weekday, date }: { weekday: string; date: string }) => `${weekday} ${date}`,
+  calendarJoin: ', ',
+  calendarState: { done: 'Done', planned: 'Planned', notDone: 'Not done', empty: '' },
+  calendarFigures: ({ minutes, calories }: { minutes: number; calories: number | null }) =>
+    calories === null ? `${minutes} min` : `${minutes} min · ${calories} kcal`,
+  calendarEmpty: 'Nothing on this day.',
   weekdayLetter: (index: number) => ['M', 'T', 'W', 'T', 'F', 'S', 'S'][index] ?? '',
   weekdayName: (index: number) => ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][index] ?? '',
   overviewTitle: 'Overview',

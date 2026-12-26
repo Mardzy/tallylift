@@ -62,8 +62,8 @@ App id: `app.tallylift`. Release candidate version: ______
 
 ## 4. A past day
 
-- [ ] On Train, **Pick a day** and choose a day you logged. Its sets show
-- [ ] "Older days: open Results" leads to Results for days outside the strip
+- [ ] On Train, open the **Calendar** icon, choose a day you logged and tap its session. Its sets show
+- [ ] The arrows change month, and Results lists the older days too
 - [ ] Log a set on a past day (More, **Quick add**, which logs a set on any day for any exercise); it shows on that day and in Results
 
 ## 5. Results and review
@@ -172,7 +172,7 @@ mix with Obtainium on this install (one-updater rule, [install guide](../install
 
 - [ ] **TalkBack** on: on Train, swiping through reads each exercise with its name, the sets logged and the targets
 - [ ] With TalkBack, open the log sheet, enter weight and reps and save; every field announces its label, and Save is reachable
-- [ ] TalkBack reads buttons by name, not "button" or "unlabelled" (the AI button, Back, **Pick a day**)
+- [ ] TalkBack reads buttons by name, not "button" or "unlabelled" (the AI button, Back, **Calendar**)
 - [ ] **Font size** at the largest setting (Android Settings, Display): Train, the log sheet, More and Settings stay readable,
       nothing is cut off, and every button can still be tapped
 - [ ] **Left-handed** mode: the log sheet's Save and the bottom bar are within the thumb's reach on the left
