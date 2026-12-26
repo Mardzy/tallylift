@@ -1,6 +1,7 @@
 // What an action line says (#175): built from the tool's name and input and the command's result, in the person's
 // units. The words are in strings.ts (Code rule 3); this only picks and joins them. A tool it doesn't know gets the
 // plain fallback line, so a new write tool is never missing its Undo.
+import { formatDate } from '../../../lib/dates';
 import { MEASURES } from '../../../lib/profile';
 import { heightUnit, weightUnit, type Units } from '../../../lib/units';
 import type { ChatItem } from './items';
@@ -109,7 +110,9 @@ export function actionText(item: Action): ActionText {
     }
     case 'start_session': {
       const session = str(value.session);
-      return { text: t.startedSession({ session }), undoName: t.undoSession({ session }) };
+      const from = str(value.movedFrom);
+      const text = from ? t.startedEarly({ session, date: formatDate(from) }) : t.startedSession({ session });
+      return { text, undoName: t.undoSession({ session }) };
     }
     case 'create_split': {
       const split = str(value.split);

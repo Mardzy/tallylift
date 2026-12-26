@@ -43,6 +43,7 @@ import { chip, more, openEx, heading, setRow, sheet, appHooks, pickExercise } fr
 //  T33 An activity can be deleted from its day, with Undo bringing it back
 //  T34 A plan whose day passed moves to the next free day when Train opens (bump, don't skip, #577)
 //  T35 An activity planned on a day with a planned session moves that session to the next day (#572)
+//  T36 Starting a session early moves its planned day to today (#878)
 appHooks();
 
 /**
@@ -817,6 +818,37 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     await page.reload();
     await expect(heading(page)).toContainText('Underhand Lat Pulldown');
     expect((await days()).filter(d => d > '2026-12-14')).toEqual([]);
+  });
+
+  test('T36 starting a session early moves its planned day to today (#878)', async ({ page }) => {
+    const days = () =>
+      page.evaluate(() =>
+        Object.keys(JSON.parse(localStorage.getItem('tallylift.demoFiles') ?? '{}') as Record<string, string>)
+          .filter(k => /\/log\/[\d-]+\.md$/.test(k))
+          .map(k => k.slice(-13, -3)),
+      );
+    await expect(heading(page)).toContainText('Underhand Lat Pulldown');
+    // Opening Train on 2026-12-14 moves the missed sample plan there (#577), which puts the demo's files in storage.
+    await page.clock.setFixedTime(new Date('2026-12-14T09:00:00'));
+    await page.reload();
+    await expect.poll(days).toContain('2026-12-14');
+    // Then: nothing on today, and Push A, the session then due, planned two days later.
+    await page.evaluate(() => {
+      const files = JSON.parse(localStorage.getItem('tallylift.demoFiles')!) as Record<string, string>;
+      const plans = Object.keys(files).filter(
+        k => /\/log\/[\d-]+\.md$/.test(k) && files[k]!.includes('status: planned'),
+      );
+      for (const k of plans) delete files[k];
+      files[plans[0]!.replace(/[\d-]+\.md$/, '2026-12-16.md')] =
+        '---\ndate: 2026-12-16\nsession: Push A\nstatus: planned\n---\n\n## Plan\n- Cable Curl: 15 x 8\n';
+      localStorage.setItem('tallylift.demoFiles', JSON.stringify(files));
+    });
+    await page.reload();
+    await page.getByRole('button', { name: 'Start Push A' }).click();
+    await expect(page.locator('.fui-ToastTitle', { hasText: /^Push A moved from .* to today$/ })).toBeVisible();
+    await expect(heading(page)).toContainText('Cable Curl');
+    expect(await days()).toContain('2026-12-14');
+    expect(await days()).not.toContain('2026-12-16');
   });
 
   test('an open sheet covers the fixed rail at 820 px: the rail is not drawn above it (#589)', async ({ page }) => {

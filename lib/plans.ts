@@ -1,5 +1,6 @@
 // Dated plans that were not done on their day (#577, part 5 of #31): "bump, don't skip".
 import { addDays } from './dates.ts';
+import { isCardioOnlyLog } from './parse-log.ts';
 import { upcomingPlans } from './session.ts';
 import type { Logs } from './types.ts';
 
@@ -52,6 +53,19 @@ export function bumpMissed(logs: Logs, today: string): PlanMove[] {
   }
   const plans = [...missed, ...ahead];
   return plans.map((from, i) => ({ from, to: targets[i]! })).reverse();
+}
+
+/**
+ * Training early (#878): the date of the plan that doing `session` on `today` brings forward, or null. Only the nearest
+ * plan ahead counts, only when it is that session, and only when today has nothing planned (no file, or activities only).
+ * Whether that plan can leave its day (cardio or notes on it) is the store's test in `movePlan`.
+ */
+export function earlyPlanDate(logs: Logs, session: string, today: string): string | null {
+  const day = logs[today];
+  if (day && !isCardioOnlyLog(day)) return null;
+  const nearest = upcomingPlans(logs, today)[0];
+  const same = (name: string) => name.trim().toLowerCase();
+  return nearest && same(logs[nearest]!.session) === same(session) ? nearest : null;
 }
 
 /**

@@ -111,6 +111,7 @@ export const actionStrings = {
   deletedSet: ({ exercise, set, was }: { exercise: string; set: number; was: string }) =>
     `Deleted ${exercise} set ${set}: ${was}`,
   startedSession: ({ session }: { session: string }) => `Started ${session}`,
+  startedEarly: ({ session, date }: { session: string; date: string }) => `Started ${session}, moved from ${date}`,
   addedBodyweight: ({ weight, date }: { weight: string; date: string }) => `Added bodyweight ${weight}, ${date}`,
   changedBodyweight: ({ weight, date }: { weight: string; date: string }) => `Changed bodyweight to ${weight}, ${date}`,
   addedMeasurements: ({ list, date }: { list: string; date: string }) => `Added ${list}, ${date}`,

@@ -1,0 +1,5 @@
+{
+  "type": "minor",
+  "comment": "feat: Starting a planned session early now moves it to today, so it no longer shows again on its planned day",
+  "packageName": "tallylift"
+}
