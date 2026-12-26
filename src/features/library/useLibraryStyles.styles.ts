@@ -26,7 +26,7 @@ const useControlsBaseClassName = makeResetStyles({
 const useStyles = makeStyles({
   mirroredControls: { flexDirection: 'row-reverse' },
   hint: { color: tokens.colorNeutralForeground2, paddingBlock: tokens.spacingVerticalL },
-  search: { flexGrow: '1', minHeight: tapTarget },
+  search: { flexGrow: '1', minWidth: tokens.spacingHorizontalNone, minHeight: tapTarget },
   group: { display: 'flex', flexDirection: 'column', rowGap: tokens.spacingVerticalXS },
 });
 
