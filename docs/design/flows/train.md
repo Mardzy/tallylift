@@ -44,5 +44,8 @@ strip. Reason: planning ahead (#873) needs days after today, and one screen for 
   rotation marked: one tap plans it, with Undo. A planned day offers Change session, Change day and Remove plan. Add
   activity opens with the day filled in. These replace Train's Plan a session and Upcoming plans menu rows, so planning
   also works on a day with no workout open.
+- **Plan several weeks (#877)** starts on the selected day: training days, 2 or 4 weeks and the first session (the one
+  after the last plan, else the next in rotation). The preview and the button say how many sessions it adds. Days that
+  already have something are left alone, and one Undo takes back only what the run wrote and nothing changed since.
 - A missed or skipped day keeps the dashed mark; its name and the day panel say "Not done".
 - An activity opens its day in Results, today's too, because Train does not list activities.

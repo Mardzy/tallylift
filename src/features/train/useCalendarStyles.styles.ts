@@ -27,6 +27,10 @@ export const useCalendarStyles = makeStyles({
   wideAction: { width: '100%' },
   form: { display: 'flex', flexDirection: 'column', rowGap: tokens.spacingVerticalM },
   text: { margin: tokens.spacingHorizontalNone },
+  weekdays: { display: 'flex', flexWrap: 'wrap', columnGap: tokens.spacingHorizontalS },
   control: { minHeight: tapTarget },
+  checkbox: { minHeight: tapTarget },
+  // Fluent pins the box to the top: centre it and its word in the taller row.
+  checkboxPart: { alignSelf: 'center' },
   muted: { color: tokens.colorNeutralForeground3 },
 });

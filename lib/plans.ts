@@ -141,3 +141,19 @@ export function planWeeks(
   }
   return { plans, skipped };
 }
+
+/**
+ * The session to start several weeks with: the one after the last plan from `today` on, else the one the rotation has
+ * due. Sessions with no exercises are passed over; '' when the rotation has none with exercises. Pure.
+ */
+export function weeksFirst(program: Program, logs: Logs, today: string): string {
+  const list = rotationList(program);
+  const last = Object.keys(logs)
+    .filter(d => d >= today && logs[d]?.status === 'planned' && logs[d].plan.length && !startedOn(logs[d]))
+    .sort()
+    .at(-1);
+  const planned = last ? list.findIndex(s => s.name.toLowerCase() === logs[last]!.session.trim().toLowerCase()) : -1;
+  const from = planned < 0 ? dueIndex(list, startedHistory(logs)) : planned + 1;
+  const turn = list.map((_, k) => list[(from + k) % list.length]!);
+  return turn.find(hasExercises)?.name ?? '';
+}

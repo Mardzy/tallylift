@@ -204,6 +204,15 @@ export const SHOTS: Shot[] = [
     full: true,
   },
   {
+    name: 'calendar-several-weeks',
+    tag: '@train',
+    open: async page => {
+      await goto(page, 'today/calendar/2026-12-15');
+      await page.getByRole('button', { name: 'Plan several weeks' }).click();
+      await expect(page.getByRole('button', { name: /^Plan \d+ sessions$/ })).toBeVisible();
+    },
+  },
+  {
     name: 'calendar-planned-day',
     tag: '@train',
     open: planOnCalendar,
