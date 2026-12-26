@@ -54,7 +54,7 @@ jobs:
   # the failed step names what broke. In the Playwright image because smoke needs Chromium.
   # lint and smoke always run; typecheck, unit and build only when the `changes` job says the PR needs them.
   checks:
-    name: checks
+    name: build, format, lint, typecheck + unit
     needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 12
@@ -105,7 +105,7 @@ jobs:
 
   # One job per silo tag, so a red job names the silo. "untagged" runs any spec without one of these tags,
   # so a new spec is never skipped (tag it to give it its own job). The tags to run come from the changes job;
-  # SILOS here is SILO_TAGS in scripts/ci-affected.ts plus @smoke, which the checks job runs.
+  # SILOS here is SILO_TAGS in scripts/ci-affected.ts plus @smoke, which the `build, format, lint, typecheck + unit` job runs.
   # Runs in the Playwright image, which ships Chromium and its system libraries: no browser download and no apt,
   # which on the hosted runners sometimes stalls for many minutes.
   e2e:
