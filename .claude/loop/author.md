@@ -39,7 +39,8 @@ checks CI will run for your files: `git diff --name-only origin/main... | node s
 
 ## 4. Open the PR
 
-Push, then open the PR (`gh api repos/Mardzy/tallylift/pulls`), title = the issue title, body following
+Name the branch `<type>/<issue>-<description>` and, unless the PR changes only tests or screenshots, add a change file
+([CONTRIBUTING.md](../../CONTRIBUTING.md#branch-names)); a change file is always in Scope. Push, then open the PR (`gh api repos/Mardzy/tallylift/pulls`), title = the issue title, body following
 `.github/pull_request_template.md`: `Closes #N`, what and why, the checklist ticked honestly, each acceptance criterion
 with how you checked it, and a line `Author thread: <link>`. Add the label `automation/agent-pr`, assign Paul, and comment the PR
 link on the issue. Don't request Paul's review: you post as him, so GitHub refuses (422) a review request for the PR's

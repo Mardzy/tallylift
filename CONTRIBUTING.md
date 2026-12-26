@@ -111,10 +111,10 @@ they merge; if one is broken, revert first.
   merges himself. The PR body names its author thread (`Author thread: <link>`). Never skip, disable or loosen a test to get green.
   The Android `cargo-check` (`tauri.yml`) is outside the gate: on a PR that touches `src-tauri/`, `package.json` or
   `pnpm-lock.yaml`, check it is green too.
-- **Name branches and change files by type.** `fix/<issue>-<description>`, `feat/<issue>-<description>`, `docs/<description>`, `ci/<description>`
-  (the [Conventional Commits](https://www.conventionalcommits.org) types, as in Fluent UI). A PR users will notice adds a change file with
-  `pnpm run change`, whose comment reads `fix: <sentence for the person using the app>` ([change/README.md](change/README.md)). Agent branches keep the
-  platform's `claude/...` name.
+- **Name branches and change files by type.** See [Branch names](#branch-names). A PR that changes code, CI or docs
+  adds a change file with `pnpm run change`, whose comment reads `fix: <sentence for the person using the app>`; CI
+  fails without it. Type `none` keeps it out of the changelog and the version. PRs that change only tests or
+  screenshots need none ([change/README.md](change/README.md)).
 - **Squash merge only.** One PR becomes one commit on `main`, titled with the PR title. The branch is deleted after
   merge.
 - **Revert first when `main` breaks.** If something on `main` is broken (CI red, the app broken on the phone), revert
@@ -122,6 +122,28 @@ they merge; if one is broken, revert first.
   branch. Don't stack fixes on a broken `main`.
 - **No direct pushes, no force-pushes,** for anyone, admins included. The rules and the break-glass procedure are in
   [Branch protection for `main`](docs/ci.md#branch-protection-for-main-paul).
+
+## Branch names
+
+`<type>/<issue>-<description>`, for example `fix/855-rotation-names`; leave the number out only when there is no issue.
+The types are the [Conventional Commits](https://www.conventionalcommits.org) set (commitlint's
+`config-conventional`, and the Fluent UI way). Agents use these names too, not `claude/...`.
+
+| Type | For |
+| --- | --- |
+| `feat` | something new for the person using the app |
+| `fix` | a bug fix |
+| `perf` | a speed or size improvement |
+| `refactor` | a code change that alters no behaviour |
+| `docs` | documentation only |
+| `style` | formatting only |
+| `test` | tests or screenshots only |
+| `build` | the build or dependencies |
+| `ci` | workflows and checks |
+| `chore` | other upkeep |
+| `revert` | undoing an earlier change |
+
+Automation names its own branches: `release/next`, `revert/<sha>`, `screenshots/<branch>` and `dependabot/...`.
 
 ## Data
 

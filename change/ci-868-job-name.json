@@ -1,0 +1,5 @@
+{
+  "type": "none",
+  "comment": "ci: Named the build, lint and unit test check for what it runs",
+  "packageName": "tallylift"
+}

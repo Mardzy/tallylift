@@ -15,8 +15,8 @@
 import { appendFileSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-/** Files any PR may change, whatever its issue says: screenshots the PR rules ask for. */
-export const ALWAYS_IN_SCOPE = ['docs/screenshots/', 'e2e/visual/__screenshots__/'];
+/** Files any PR may change, whatever its issue says: screenshots and the change file the PR rules ask for. */
+export const ALWAYS_IN_SCOPE = ['change/', 'docs/screenshots/', 'e2e/visual/__screenshots__/'];
 
 /** Issue numbers the PR body closes (GitHub's closing keywords), in order, without repeats. */
 export function closedIssues(prBody: string): number[] {

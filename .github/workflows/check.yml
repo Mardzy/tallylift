@@ -64,7 +64,10 @@ jobs:
     env:
       APP: ${{ needs.changes.outputs.app }}
     steps:
+      # Two commits: the PR's merge commit and its base, which the change file step compares.
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
       - uses: ./.github/actions/setup
       # ESLint findings show as annotations on the PR diff (setup-node registers its problem matcher for stylish output).
       - name: lint
@@ -72,6 +75,16 @@ jobs:
       - name: format
         if: ${{ !cancelled() }}
         run: pnpm format:check
+      # A PR that changes code, CI or docs adds a file in change/ (change/README.md). Not the release PR, which uses the
+      # files up, or Dependabot, which can't write one.
+      - name: change file
+        if: >-
+          ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
+          && !(github.head_ref == 'release/next' && github.event.pull_request.head.repo.full_name == github.repository) }}
+        shell: bash
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git -c core.quotepath=false diff --name-status --no-renames HEAD^1 HEAD | node scripts/changes.ts require
       # Size and style metrics for src/ on the run's summary page. Information only.
       - name: code metrics
         if: ${{ !cancelled() }}

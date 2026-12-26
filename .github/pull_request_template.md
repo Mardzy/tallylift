@@ -7,6 +7,7 @@ Closes #
 ## Checklist
 
 - [ ] Only files in the issue's Scope changed
+- [ ] Change file added (`pnpm run change`; type `none` if users see nothing), or only tests or screenshots changed
 - [ ] New code is in `src/app`, `src/ui`, `src/shared` or `src/features` and follows the [Code rules](../blob/main/AGENTS.md#code-rules): no inline styles, tokens only, text from `strings.ts`, state hook / context / presentational, small files
 - [ ] No `eslint-disable` without a reason in the same comment
 - [ ] Logic has tests next to it (pure functions and hooks)
