@@ -13,13 +13,13 @@ beforeAll(stubNoAnimation);
 beforeEach(() => setSettings({ units: 'metric', leftHanded: false }));
 afterEach(cleanup);
 
-function show(files: Record<string, string> = {}) {
+function show(files: Record<string, string> = {}, day?: string) {
   const fs = memoryFs({ '.coach.json': JSON.stringify({ default_athlete: 'paul' }), ...files });
   const store = createFsStore(fs, {});
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <AddActivityScreen store={store} back="#/today" />
+      <AddActivityScreen store={store} back={day ? '#/today/calendar' : '#/today'} {...(day ? { day } : {})} />
     </QueryClientProvider>,
   );
   return fs;
@@ -36,6 +36,21 @@ describe('AddActivityScreen', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Add activity' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Back' }).getAttribute('data-href')).toBe('#/today');
     expect(screen.getByRole('link', { name: 'Cancel' }).getAttribute('href')).toBe('#/today');
+  });
+
+  it('starts on the day given by the calendar and goes back there, but not on a past one', async () => {
+    const fs = show({}, '2099-03-04');
+    type('Activity', 'Run');
+    type('Minutes', '30');
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(location.hash).toBe('#/today/calendar/2099-03-04'));
+    expect(Object.keys(fs.files).some(f => f.endsWith('/log/2099-03-04.md'))).toBe(true);
+    cleanup();
+    show({}, '2020-01-01');
+    expect(screen.getByDisplayValue(todayIso())).toBeTruthy();
+    cleanup();
+    show({}, '2099-13-45');
+    expect(screen.getByDisplayValue(todayIso())).toBeTruthy();
   });
 
   it('shows what is missing and writes nothing', async () => {

@@ -3,16 +3,16 @@ import * as React from 'react';
 import { formatDate } from '../../../lib/dates';
 import { strings } from './strings';
 import type { useChangeSessionState } from './useChangeSessionState';
-import { useTrainHomeStyles } from './useTrainHomeStyles.styles';
+import { useCalendarStyles } from './useCalendarStyles.styles';
 
-/** The session to put on one upcoming plan's day. The sheet around it holds the Change it and Back buttons. */
-export function UpcomingSessionForm({ change }: { change: ReturnType<typeof useChangeSessionState> }) {
-  const c = useTrainHomeStyles();
+/** The session to put on one planned day. The sheet around it holds the buttons. */
+export function ChangeSessionForm({ change }: { change: ReturnType<typeof useChangeSessionState> }) {
+  const c = useCalendarStyles();
   const { plan, choose } = change;
   const onPick = React.useCallback((_: unknown, data: { value: string }) => choose(data.value), [choose]);
   if (!plan) return null;
   return (
-    <div className={c.stack}>
+    <div className={c.form}>
       <Body1 className={c.text}>{strings.sessionText({ date: formatDate(plan.date) })}</Body1>
       <Field
         label={strings.sessionPick}
@@ -23,7 +23,7 @@ export function UpcomingSessionForm({ change }: { change: ReturnType<typeof useC
       >
         <RadioGroup value={change.session} onChange={onPick}>
           {change.sessions.map(name => (
-            <Radio key={name} className={c.planControl} value={name} label={name} />
+            <Radio key={name} className={c.control} value={name} label={name} />
           ))}
         </RadioGroup>
       </Field>

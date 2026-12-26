@@ -1,0 +1,5 @@
+{
+  "type": "minor",
+  "comment": "feat: Plan, change, move or remove a workout from any day on the calendar",
+  "packageName": "tallylift"
+}

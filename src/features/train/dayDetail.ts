@@ -2,6 +2,12 @@ import type { Activity } from '../../../lib/cardio';
 import type { Logs } from '../../../lib/types';
 import { dayMarks } from './monthDays';
 
+/** A planned day: its date and the session planned there. */
+export interface DayPlan {
+  date: string;
+  session: string;
+}
+
 /** The selected day, as the panel under the calendar shows it. */
 export interface DayDetail {
   date: string;

@@ -28,9 +28,10 @@ and (from 1024 px) the sidebar items has one. A screen with its own `TitleBar` s
 `back` from the route context; every screen today has one. A route without `titled` would get a Back bar from the shell instead.
 
 - **Train** shows the active workout: one in progress, else today's planned session, else the next session of the
-  split's rotation. The day picker opens any other day. From here you can also do a different session or log a
+  split's rotation. The calendar (`#/today/calendar`) shows the month and plans days ahead. From here you can also do a different session or log a
   workout for today only (Log a workout), which never changes the rotation or the saved sessions, or add an activity
-  (`#/activity`: a run, a spin class or a game, saved in the day's `## Cardio`; it never moves the rotation).
+  (`#/activity`, or `#/activity/<date>` from the calendar: a run, a spin class or a game, saved in the day's `## Cardio`;
+  it never moves the rotation).
 - **Results** lists every logged day, newest first; a day opens in the workout view.
 - **More** (`features/more/`) is a list in three groups: **Profile** (`#/profile`: details, bodyweight, body
   measurements) and **Quick add** (`#/profile/quick-add`: log a set on any day); **Splits** (`#/splits`: sessions, their

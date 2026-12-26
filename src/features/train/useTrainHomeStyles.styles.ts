@@ -1,5 +1,4 @@
 import { makeStyles, tokens } from '@fluentui/react-components';
-import { tapTarget } from '../../ui/tokens';
 
 /** Styles for the title row, the cards above the workout, and the Up next card. */
 export const useTrainHomeStyles = makeStyles({
@@ -31,24 +30,5 @@ export const useTrainHomeStyles = makeStyles({
   stack: { display: 'flex', flexDirection: 'column', rowGap: tokens.spacingVerticalM },
   plan: { margin: tokens.spacingHorizontalNone, paddingInlineStart: tokens.spacingHorizontalXL },
   sheetList: { display: 'flex', flexDirection: 'column', rowGap: tokens.spacingVerticalS },
-  upcomingList: {
-    listStyleType: 'none',
-    margin: tokens.spacingHorizontalNone,
-    padding: tokens.spacingHorizontalNone,
-    display: 'flex',
-    flexDirection: 'column',
-    rowGap: tokens.spacingVerticalS,
-  },
-  upcomingRow: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    columnGap: tokens.spacingHorizontalM,
-    minHeight: tapTarget,
-  },
-  upcomingActions: { display: 'flex' },
-  upcomingLabel: { minWidth: tokens.spacingHorizontalNone },
-  planControl: { minHeight: tapTarget },
   sessionButton: { width: '100%', justifyContent: 'space-between' },
 });

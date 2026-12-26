@@ -30,28 +30,26 @@ beforeEach(() => {
 
 async function setup() {
   const onDone = vi.fn();
-  const onClose = vi.fn();
   const r = renderHook(
     () => {
       const info = useSplitInfoState(store);
-      return { info, ...useRemovePlanState({ store, info, onClose, onDone }) };
+      return { info, ...useRemovePlanState({ store, info, onDone }) };
     },
     { wrapper: queryWrapper() },
   );
   await waitFor(() => expect(r.result.current.info).not.toBeNull());
-  return { ...r, onDone, onClose };
+  return { ...r, onDone };
 }
 const plan = { date: iso(3), session: 'Push A' };
 const lastToast = () => vi.mocked(showToast).mock.calls.at(-1)!;
 const text = (date: string) => store.readLogs('sam').then(logs => logs[date]);
 
 describe('useRemovePlanState', () => {
-  it('removes the plan, closes the sheet, and Undo puts the whole file back as it was', async () => {
-    const { result, onDone, onClose } = await setup();
+  it('removes the plan, and Undo puts the whole file back as it was', async () => {
+    const { result, onDone } = await setup();
     act(() => result.current.remove(plan));
     await waitFor(() => expect(lastToast()[1]?.label).toBe('Undo'));
     expect(await text(iso(3))).toBeUndefined();
-    expect(onClose).toHaveBeenCalledTimes(1);
     expect(onDone).toHaveBeenCalledTimes(1);
     await act(async () => void (await lastToast()[1]!.run()));
     expect(await text(iso(3))).toMatchObject({ status: 'planned' });
@@ -70,11 +68,10 @@ describe('useRemovePlanState', () => {
   });
 
   it('says the plan is gone when it is not there, and leaves the sheet and lists alone', async () => {
-    const { result, onDone, onClose } = await setup();
+    const { result, onDone } = await setup();
     act(() => result.current.remove({ date: iso(9), session: 'Push A' }));
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('That plan is not there any more'));
     expect(onDone).not.toHaveBeenCalled();
-    expect(onClose).not.toHaveBeenCalled();
   });
 
   it('says a plan with sets logged stays', async () => {

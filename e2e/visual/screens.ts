@@ -25,8 +25,17 @@ export const MODES = {
 
 /** Frozen clock on the sample data's planned day, so "today" never moves. */
 export const NOW = new Date('2026-12-11T09:00:00');
-/** A planned day a few days after NOW. Fixed text, not `Date.now()` (real time, outside the page's fixed clock): the sheet says "in N days", so a moving day moved the screenshot every day. */
-const UPCOMING_DAY = '2026-12-30';
+
+/** Plan Push A on a day after NOW from the calendar, and wait for the day to show it. */
+async function planOnCalendar(page: Page) {
+  await goto(page, 'today/calendar');
+  await page.getByRole('button', { name: '15, Tue' }).click();
+  await page.getByRole('button', { name: /^Plan Push A/ }).click();
+  await expect(page.getByRole('button', { name: 'Change session' })).toBeVisible();
+  // The toast is gone after a reload, so it is not in the shot.
+  await page.reload();
+  await page.getByRole('button', { name: '15 Push A planned, Tue' }).click();
+}
 
 /**
  * `full`: capture the whole scrolled page, not just the first screen. `part`: capture only this element.
@@ -185,63 +194,28 @@ export const SHOTS: Shot[] = [
     },
   },
   {
-    name: 'train-plan-sheet',
+    name: 'calendar-empty-day',
     tag: '@train',
     open: async page => {
-      await goto(page, 'today');
-      await page.getByRole('button', { name: 'More actions' }).click();
-      await page.getByRole('menuitem', { name: 'Plan a session' }).click();
-      await expect(page.getByRole('dialog', { name: 'Plan a session' })).toBeVisible();
+      await goto(page, 'today/calendar');
+      await page.getByRole('button', { name: '15, Tue' }).click();
+      await expect(page.getByRole('button', { name: /^Plan Push A/ })).toBeVisible();
     },
+    full: true,
   },
   {
-    name: 'train-upcoming-sheet',
+    name: 'calendar-planned-day',
     tag: '@train',
-    open: async page => {
-      await goto(page, 'today');
-      await page.getByRole('button', { name: 'More actions' }).click();
-      await page.getByRole('menuitem', { name: 'Plan a session' }).click();
-      const plan = page.getByRole('dialog', { name: 'Plan a session' });
-      await plan.getByLabel('Day').fill(UPCOMING_DAY);
-      await plan.getByRole('button', { name: 'Plan it' }).click();
-      await expect(plan).toBeHidden();
-      await page.getByRole('button', { name: 'More actions' }).click();
-      await page.getByRole('menuitem', { name: 'Upcoming plans' }).click();
-      await expect(page.getByRole('dialog', { name: 'Upcoming plans' })).toBeVisible();
-    },
+    open: planOnCalendar,
+    full: true,
   },
   {
-    name: 'train-upcoming-change-day',
+    name: 'calendar-change-day',
     tag: '@train',
     open: async page => {
-      await goto(page, 'today');
-      await page.getByRole('button', { name: 'More actions' }).click();
-      await page.getByRole('menuitem', { name: 'Plan a session' }).click();
-      const plan = page.getByRole('dialog', { name: 'Plan a session' });
-      await plan.getByLabel('Day').fill(UPCOMING_DAY);
-      await plan.getByRole('button', { name: 'Plan it' }).click();
-      await expect(plan).toBeHidden();
-      await page.getByRole('button', { name: 'More actions' }).click();
-      await page.getByRole('menuitem', { name: 'Upcoming plans' }).click();
-      await page.getByRole('button', { name: /^Change day of/ }).click();
+      await planOnCalendar(page);
+      await page.getByRole('button', { name: 'Change day' }).click();
       await expect(page.getByRole('dialog', { name: 'Change day' })).toBeVisible();
-    },
-  },
-  {
-    name: 'train-upcoming-change-session',
-    tag: '@train',
-    open: async page => {
-      await goto(page, 'today');
-      await page.getByRole('button', { name: 'More actions' }).click();
-      await page.getByRole('menuitem', { name: 'Plan a session' }).click();
-      const plan = page.getByRole('dialog', { name: 'Plan a session' });
-      await plan.getByLabel('Day').fill(UPCOMING_DAY);
-      await plan.getByRole('button', { name: 'Plan it' }).click();
-      await expect(plan).toBeHidden();
-      await page.getByRole('button', { name: 'More actions' }).click();
-      await page.getByRole('menuitem', { name: 'Upcoming plans' }).click();
-      await page.getByRole('button', { name: /^Change session of/ }).click();
-      await expect(page.getByRole('dialog', { name: 'Change session' })).toBeVisible();
     },
   },
   {

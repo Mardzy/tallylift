@@ -1,86 +1,82 @@
 import * as React from 'react';
 import { nextUp } from '../../../lib/active';
 import { parseInput } from '../../../lib/commands';
-import { planSession } from '../../../lib/commands/plans';
+import { planSession, planSessionWithUndo } from '../../../lib/commands/plans';
 import { formatDate, todayIso } from '../../../lib/dates';
-import { StaleLogError, type WritableStore } from '../../../lib/store/fs-store';
+import { hasExercises } from '../../../lib/plans';
+import type { PlannedDay, WritableStore } from '../../../lib/store/fs-store';
 import type { Units } from '../../../lib/units';
 import { showToast } from '../../toast';
 import { strings } from './strings';
 import type { SplitInfo } from './useSplitInfoState';
 
 interface Options {
-  /** Whether the sheet is showing: closing it (plan done, Cancel, Back) forgets the day, session and error. */
-  open: boolean;
   store: WritableStore;
   info: SplitInfo | null;
   units: Units;
-  onClose: () => void;
-  onDone: () => void;
+  /** Tell the screens a plan came or went; settles once the lists are read again. */
+  onDone: () => unknown;
 }
 
 type PlanError = keyof typeof strings.planErrors;
 
-/** The failure code of the plan command as the message the sheet shows. */
+/** The failure code of the plan command as the message the toast shows. */
 function errorOf(code: string, reason?: string): PlanError {
   if (reason === 'past') return 'past';
   if (code === 'already_exists') return 'taken';
   if (code === 'not_found') return 'noSession';
-  if (code === 'stale') return 'stale';
   return 'other';
 }
 
-/** "Plan a session": the sessions that can be planned, the chosen day and session, and the write (#575). */
-export function usePlanSessionState({ open, store, info, units, onClose, onDone }: Options) {
-  const program = info?.program ?? null;
-  // Only sessions with exercises: the command refuses an empty one.
+/** Planning a day in one tap: the sessions that can be planned, which is next, and the write with Undo (#875). */
+export function usePlanSessionState({ store, info, units, onDone }: Options) {
+  // Only an active split, and only sessions with exercises: the command refuses the rest.
+  const program = info?.program?.status === 'active' ? info.program : null;
   const sessions = React.useMemo(
-    () => (program?.sessions ?? []).filter(s => s.sections.some(x => x.slots.length)).map(s => s.name),
+    () => [...new Set((program?.sessions ?? []).filter(hasExercises).map(s => s.name))],
     [program],
   );
-  const due = program && info ? nextUp(program, info.logs)?.name : undefined;
-  const [date, setDate] = React.useState('');
-  const [picked, setPicked] = React.useState<string | null>(null);
-  const [error, setError] = React.useState<PlanError | null>(null);
-  const [busy, setBusy] = React.useState(false);
-  // Two taps in one tick both see busy as false: the ref is the guard, busy only disables the button.
+  const next = program && info ? nextUp(program, info.logs)?.name : undefined;
+  // Two taps in one tick both run the write: the ref is the guard.
   const saving = React.useRef(false);
-  // Closed: start over next time. Adjusting state while rendering, not in an effect.
-  if (!open && (date || picked || error)) {
-    setDate('');
-    setPicked(null);
-    setError(null);
-  }
-  const session =
-    picked && sessions.includes(picked) ? picked : due && sessions.includes(due) ? due : (sessions[0] ?? '');
-  const changeDate = (value: string) => {
-    setDate(value);
-    setError(null);
+
+  const undoer = (athlete: string, date: string, planned: PlannedDay, label: { session: string; date: string }) => {
+    return async () => {
+      try {
+        const back = await store.revertPlan(athlete, date, planned);
+        onDone();
+        showToast(back ? strings.planUndone(label) : strings.planErrors.undo);
+      } catch {
+        showToast(strings.planErrors.undo);
+      }
+    };
   };
-  const changeSession = (value: string) => {
-    setPicked(value);
-    setError(null);
-  };
-  const save = async () => {
+  const plan = async (date: string, session: string) => {
     if (!info || saving.current) return;
-    if (!date) return setError('dateMissing');
     const parsed = parseInput(planSession, { date, session });
-    if (!parsed.ok) return setError('other');
+    if (!parsed.ok) return showToast(strings.planErrors.other);
     saving.current = true;
-    setBusy(true);
     try {
-      const result = await planSession.run(store, { athlete: info.athlete, units, today: todayIso() }, parsed.input);
-      if (!result.ok) return setError(errorOf(result.code, result.detail?.reason));
-      onClose();
-      onDone();
-      showToast(strings.planDone({ session, date: formatDate(date) }));
-    } catch (thrown) {
-      // A day file changed under us is the command runner's `stale`; anything else is just "couldn't".
-      setError(thrown instanceof StaleLogError ? 'stale' : 'other');
+      const ctx = { athlete: info.athlete, units, today: todayIso() };
+      const { outcome, planned } = await planSessionWithUndo(store, ctx, parsed.input);
+      if (!outcome.ok) return showToast(strings.planErrors[errorOf(outcome.code, outcome.detail?.reason)]);
+      const label = { session, date: formatDate(date) };
+      showToast(
+        strings.planDone(label),
+        planned ? { label: strings.undo, run: undoer(info.athlete, date, planned, label) } : undefined,
+      );
+      // Still guarded: the Plan rows stay up until the plan is read, and a second tap must not replace the Undo.
+      await onDone();
+    } catch {
+      showToast(strings.planErrors.other);
     } finally {
       saving.current = false;
-      setBusy(false);
     }
   };
-  return { sessions, session, date, error, busy, changeDate, changeSession, save: () => void save() };
+  return {
+    sessions,
+    none: info !== null && !sessions.length,
+    next,
+    plan: (date: string, session: string) => void plan(date, session),
+  };
 }

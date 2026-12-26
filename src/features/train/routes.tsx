@@ -29,6 +29,14 @@ export const routes: Route[] = [
     render: c => <CalendarScreen store={c.store} back={c.back ?? '#/today'} />,
   },
   {
+    // The calendar on a given day, after adding an activity there.
+    path: 'today/calendar/:date',
+    tab: 'today',
+    titled: true,
+    parent: () => '#/today',
+    render: c => <CalendarScreen key={c.params.date} store={c.store} back="#/today" day={c.params.date!} />,
+  },
+  {
     path: 'oneoff',
     tab: 'today',
     titled: true,
@@ -41,6 +49,14 @@ export const routes: Route[] = [
     titled: true,
     parent: () => '#/today',
     render: c => <AddActivityScreen store={c.store} back={c.back} />,
+  },
+  {
+    // Add activity with the day filled in, from the calendar.
+    path: 'activity/:date',
+    tab: 'today',
+    titled: true,
+    parent: () => '#/today/calendar',
+    render: c => <AddActivityScreen key={c.params.date} store={c.store} back={c.back} day={c.params.date!} />,
   },
   {
     path: 'profile/quick-add',

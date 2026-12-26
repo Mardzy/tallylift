@@ -31,11 +31,12 @@ beforeEach(() => {
 
 function setup() {
   const onDone = vi.fn();
+  const onMoved = vi.fn();
   const r = renderHook(
-    ({ open }) => useMovePlanState({ open, store, info: useSplitInfoState(store), units: 'metric', onDone }),
-    { wrapper: queryWrapper(), initialProps: { open: true } },
+    () => useMovePlanState({ store, info: useSplitInfoState(store), units: 'metric', onDone, onMoved }),
+    { wrapper: queryWrapper() },
   );
-  return { ...r, onDone };
+  return { ...r, onDone, onMoved };
 }
 const plan = () => ({ date: iso(3), session: 'Push A' });
 
@@ -51,8 +52,38 @@ describe('useMovePlanState', () => {
     const logs = await store.readLogs('sam');
     expect(logs[iso(6)]?.status).toBe('planned');
     expect(logs[iso(3)]).toBeUndefined();
-    expect(showToast).toHaveBeenCalledWith(`Push A moved to ${formatDate(iso(6))}`);
+    expect(vi.mocked(showToast).mock.calls[0]![0]).toBe(`Push A moved to ${formatDate(iso(6))}`);
     expect(result.current.plan).toBeNull();
+  });
+
+  it('offers Undo that puts the plan back on its old day, and follows it there', async () => {
+    const { result, onMoved } = setup();
+    await waitFor(() => expect(result.current.save).toBeDefined());
+    act(() => result.current.start(plan()));
+    act(() => result.current.changeDate(iso(6)));
+    act(() => result.current.save());
+    await waitFor(() => expect(onMoved).toHaveBeenLastCalledWith(iso(6)));
+    const [, action] = vi.mocked(showToast).mock.calls[0]!;
+    await act(async () => action?.run());
+    const logs = await store.readLogs('sam');
+    expect(logs[iso(3)]?.status).toBe('planned');
+    expect(logs[iso(6)]).toBeUndefined();
+    expect(onMoved).toHaveBeenLastCalledWith(iso(3));
+    expect(showToast).toHaveBeenLastCalledWith(`Push A is back on ${formatDate(iso(3))}`);
+  });
+
+  it('says Undo could not move back when the old day was filled meanwhile', async () => {
+    const { result } = setup();
+    await waitFor(() => expect(result.current.save).toBeDefined());
+    act(() => result.current.start(plan()));
+    act(() => result.current.changeDate(iso(6)));
+    act(() => result.current.save());
+    await waitFor(() => expect(showToast).toHaveBeenCalledTimes(1));
+    await store.planSession('sam', iso(3), planned(iso(3)));
+    const [, action] = vi.mocked(showToast).mock.calls[0]!;
+    await act(async () => action?.run());
+    expect((await store.readLogs('sam'))[iso(6)]?.status).toBe('planned');
+    expect(showToast).toHaveBeenLastCalledWith("Couldn't move the plan back: one of the two days changed since");
   });
 
   it('wants a day, and refuses a day before today or one that is taken', async () => {
@@ -128,17 +159,14 @@ describe('useMovePlanState', () => {
     expect(result.current.busy).toBe(false);
   });
 
-  it('forgets the plan, day and error when the sheet closes; Back keeps the sheet', async () => {
-    const { result, rerender } = setup();
+  it('forgets the plan and error on Cancel', async () => {
+    const { result } = setup();
     await waitFor(() => expect(result.current.save).toBeDefined());
     act(() => result.current.start(plan()));
     act(() => result.current.save());
     await waitFor(() => expect(result.current.error).toBe('dateMissing'));
     act(() => result.current.cancel());
     expect(result.current.plan).toBeNull();
-    act(() => result.current.start(plan()));
-    rerender({ open: false });
-    expect(result.current.plan).toBeNull();
-    expect(result.current.date).toBe('');
+    expect(result.current.error).toBeNull();
   });
 });

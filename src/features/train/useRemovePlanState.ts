@@ -5,14 +5,12 @@ import { parseInput } from '../../../lib/commands';
 import type { PlanChange, WritableStore } from '../../../lib/store/fs-store';
 import { showToast } from '../../toast';
 import { strings } from './strings';
-import type { UpcomingPlan } from './upcoming';
+import type { DayPlan } from './dayDetail';
 import type { SplitInfo } from './useSplitInfoState';
 
 interface Options {
   store: WritableStore;
   info: SplitInfo | null;
-  /** Close the sheet: its backdrop would sit on the Undo button of the toast. */
-  onClose: () => void;
   /** Tell Train a plan went or came back (the lists are read again). */
   onDone: () => void;
 }
@@ -25,11 +23,11 @@ function errorOf(change: Exclude<PlanChange, 'done'>): RemoveError {
   return change === 'no_plan' ? 'gone' : 'other';
 }
 
-/** "Remove" on an upcoming plan, and the Undo that puts the day's file back exactly as it was (#576). */
-export function useRemovePlanState({ store, info, onClose, onDone }: Options) {
+/** "Remove plan" on a planned day, and the Undo that puts the day's file back exactly as it was (#576). */
+export function useRemovePlanState({ store, info, onDone }: Options) {
   // Two taps in one tick both run the write: the ref is the guard.
   const working = React.useRef(false);
-  const remove = async (plan: UpcomingPlan) => {
+  const remove = async (plan: DayPlan) => {
     if (!info || working.current) return;
     const parsed = parseInput(removePlan, { date: plan.date });
     if (!parsed.ok) return showToast(strings.removeErrors.other);
@@ -39,7 +37,6 @@ export function useRemovePlanState({ store, info, onClose, onDone }: Options) {
       // One call reads the file and removes the plan under one lock: what Undo writes back is what was removed.
       const { change, restore } = await store.takePlan(info.athlete, plan.date);
       if (change !== 'done') return showToast(strings.removeErrors[errorOf(change)]);
-      onClose();
       onDone();
       const undo = async () => {
         try {
@@ -58,5 +55,5 @@ export function useRemovePlanState({ store, info, onClose, onDone }: Options) {
       working.current = false;
     }
   };
-  return { remove: (plan: UpcomingPlan) => void remove(plan) };
+  return { remove: (plan: DayPlan) => void remove(plan) };
 }
