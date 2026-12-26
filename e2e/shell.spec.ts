@@ -1,6 +1,8 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { stripTypeScriptTypes } from 'node:module';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { DISCLAIMER_VERSION } from '../src/shared/storage/disclaimerAck';
 import { appHooks, clearErrors, forceCrash, more, heading, openEx } from './helpers';
 
 type BoundingBox = NonNullable<Awaited<ReturnType<Locator['boundingBox']>>>;
@@ -848,5 +850,88 @@ test.describe('Dirty-state guard in a real browser', { tag: '@shell' }, () => {
       .first()
       .click();
     await expect(nav.getByRole('link', { name: 'More' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  test.describe('long unbroken text wraps and never scrolls a screen sideways (#823)', () => {
+    const readFolder = (dir: string, root = dir): Record<string, string> =>
+      Object.assign(
+        {},
+        ...readdirSync(dir).map(name => {
+          const path = join(dir, name);
+          return statSync(path).isDirectory()
+            ? readFolder(path, root)
+            : { [path.slice(root.length + 1)]: readFileSync(path, 'utf8') };
+        }),
+      );
+    const LONG_NAME = 'Superlongexercisenamewithoutanyspaces123456';
+    const LONG_SESSION = 'P'.repeat(50);
+    const LONG_URL =
+      'https://www.example.com/training/very/long/path/to/some/form/video/that/never/ends?utm_source=newsletter&id=1234567890';
+    const COACH_JSON =
+      '{ "schema": 1, "units": "kg", "language": "en", "default_athlete": "sam", "athletes": { "sam": { "name": "Sam" } } }\n';
+    /** The sample data with its first exercise and session renamed to unbroken text, and a long link as the plan's description. */
+    const seeded = () => {
+      const files: Record<string, string> = { '.coach.json': COACH_JSON, ...readFolder('sample-data') };
+      for (const [path, text] of Object.entries(files)) {
+        files[path] = text.replaceAll('Underhand Lat Pulldown', LONG_NAME).replaceAll('Pull A', LONG_SESSION);
+      }
+      const program = 'athletes/sam/program.md';
+      files[program] = files[program]!.replace('A small demo split with fake data.', `${LONG_URL} ${'d'.repeat(200)}`);
+      return files;
+    };
+    const screens = [
+      'today',
+      'results',
+      'results/2026-12-08',
+      'history/2026-12-08',
+      'exercises',
+      'splits',
+      `splits/${LONG_SESSION}`,
+      'more',
+    ];
+    for (const width of [390, 320]) {
+      test(`no screen is wider than a ${width} px phone`, async ({ page }) => {
+        await page.addInitScript(
+          ({ demo, ack }) => {
+            localStorage.setItem('tallylift.disclaimer', ack);
+            localStorage.setItem('tallylift.dataDir', '(browser demo, in memory)');
+            localStorage.setItem('tallylift.demoFiles', JSON.stringify(demo));
+          },
+          {
+            demo: seeded(),
+            ack: JSON.stringify({ version: DISCLAIMER_VERSION, at: '2026-12-01T00:00:00.000Z' }),
+          },
+        );
+        await page.setViewportSize({ width, height: 844 });
+        for (const screen of screens) {
+          await page.goto(`/#/${screen}`);
+          await page.reload();
+          await expect(page.locator('h1').first()).toBeVisible();
+          const wide = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+          expect(await wide(), screen).toBeLessThanOrEqual(0);
+        }
+      });
+    }
+    test('a long exercise name, link and a long session name wrap in the exercise form, the session and the rotation select', async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 320, height: 844 });
+      await page.goto('/#/exercises/new');
+      await page.getByLabel(/^Name/).fill(LONG_NAME);
+      await page.getByLabel('Form cues').fill(LONG_URL);
+      await page.getByLabel('Description').fill(LONG_URL);
+      await page.getByRole('button', { name: 'Add exercise' }).click();
+      await expect(page.locator('h1').first()).toContainText(LONG_NAME);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+      await page.goto('/#/splits/new');
+      await page.getByLabel('Name', { exact: true }).fill(LONG_SESSION);
+      await page.getByLabel('Description').fill(`${LONG_URL} ${'y'.repeat(200)}`);
+      await page.getByRole('button', { name: 'Add session' }).click();
+      await expect(page.locator('h1').first()).toContainText(LONG_SESSION);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+      await page.goto('/#/oneoff'); // the copy-a-session select lists the long name
+      await expect(page.getByLabel('Copy a session')).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    });
   });
 });

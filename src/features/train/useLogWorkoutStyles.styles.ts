@@ -24,6 +24,8 @@ const useStyles = makeStyles({
   buttons: { display: 'flex', columnGap: tokens.spacingHorizontalS },
   button: { flex: 'auto', minWidth: tokens.spacingHorizontalNone },
   mirrored: { flexDirection: 'row-reverse' },
+  // A select is as wide as its longest option unless told it may shrink to its column (#823).
+  select: { minWidth: tokens.spacingHorizontalNone, maxWidth: '100%' },
 });
 
 export function useLogWorkoutStyles(props: { mirrored?: boolean; className?: string | undefined }) {
@@ -35,5 +37,6 @@ export function useLogWorkoutStyles(props: { mirrored?: boolean; className?: str
     row: mergeClasses(logWorkoutClassNames.row, row),
     buttons: mergeClasses(classes.buttons, props.mirrored && classes.mirrored),
     button: classes.button,
+    select: classes.select,
   };
 }

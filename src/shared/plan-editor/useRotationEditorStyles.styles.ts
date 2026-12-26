@@ -10,7 +10,8 @@ const useRootClassName = makeResetStyles({
 });
 
 const useStyles = makeStyles({
-  input: { minHeight: tapTarget },
+  // A select is as wide as its longest option unless told it may shrink to its column (#823).
+  input: { minHeight: tapTarget, minWidth: '0', maxWidth: '100%' },
   buttons: { display: 'flex', columnGap: tokens.spacingHorizontalM },
 });
 
