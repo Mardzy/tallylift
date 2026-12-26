@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SECRET_KEYS, SecretStoreError, toSecret } from './secretStore';
+import { SECRET_KEYS, SecretStoreError, isStoreUnavailable, toSecret } from './secretStore';
 
 describe('secretStore', () => {
   it('turns blank and missing values into no secret', () => {
@@ -20,5 +20,19 @@ describe('secretStore', () => {
     expect(error.message).toBe('Could not get the secret "anthropicKey"');
     expect(error.name).toBe('SecretStoreError');
     expect(error.cause).toBeUndefined();
+  });
+});
+
+describe('isStoreUnavailable', () => {
+  // Both messages were taken from the released Linux build.
+  it.each([
+    'plugin initialization failed: dbus secret service init failed: Platform failure: DBus error: Failed to connect to socket',
+    'keyring error: Platform failure: DBus error: The name org.freedesktop.secrets was not provided by any .service files',
+  ])('is true when Linux has no secret service: %s', message => {
+    expect(isStoreUnavailable(message)).toBe(true);
+  });
+
+  it('is false for any other failure', () => {
+    expect(isStoreUnavailable(new Error('keyring error: Platform failure: DBus error: prompt dismissed'))).toBe(false);
   });
 });

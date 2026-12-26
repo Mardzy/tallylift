@@ -25,6 +25,24 @@ loads the dev server URL and shows "Could not connect to localhost").
 | Scrollbar | WebKitGTK draws a classic scrollbar on Train. The content is not covered by it ([screenshot](../screenshots/desktop-linux/train-linux-xvfb.png)). |
 | Launch check script | `scripts/desktop-launch-check.sh` passes on this binary and fails on `/bin/false`. |
 
+## Run: Linux, 2026-12-26 (released v0.2.0-beta.1)
+
+The `.deb` from the GitHub Release, installed on Ubuntu 24.04 (WebKitGTK 2.52) in a container: Xvfb, openbox, GNOME
+Keyring, the GTK file portal, driven through WebKitWebDriver. No real desktop session or graphics card.
+
+| Check | Result |
+|---|---|
+| First run, sample data, log a set with the keyboard, restart | Works; the set is in the day's file and still there. |
+| Window | 480 x 720 on a 768-pixel-high screen, title bar and bottom bar visible. |
+| Export | The save dialog opens; save, replace and cancel work. **Defect:** the zip also held WebKit's storage and caches, which share the app's folder on Linux. Fixed. |
+| Keyring | Save, read and delete work with GNOME Keyring. **Defect:** with no keyring on the session bus the app did not say the secret service is missing. Fixed. |
+| Theme, **System** | Follows a GTK theme change while open. The default is Light on every platform. The desktop portal's colour-scheme setting was not tested. |
+| Links | Reach `xdg-open` with the right address. |
+| Keyboard | Tab and Esc work. Alt+Left does nothing; the Back control works. |
+| CSP | No violations or console errors on the screens walked (first load itself not captured). |
+| Packages | The `.deb` and `.rpm` are both named `tally-lift`; the install guide said `tallylift`. Fixed. |
+| Update check | Handles GitHub's rate limit. `latest.json` is not published yet, so **Install and restart** cannot work for any desktop build until a release run succeeds. |
+
 ## Read: findings
 
 | # | Area | Finding | Action |

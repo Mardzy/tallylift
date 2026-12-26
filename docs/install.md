@@ -2,12 +2,9 @@
 
 This guide covers [Android](#install-by-hand), [Windows](#install-on-windows), [Linux](#install-on-linux) and [Mac](#install-on-a-mac-with-homebrew).
 
-> **No release exists yet.** The first one comes with the `v0.1.0` tag. Until then the Releases page is empty and
-> this guide describes what you will do. (Remove this note when `v0.1.0` ships.)
-
-> **The Windows and Linux builds have never been run.** The release workflow can build them, but nobody has installed
-> one yet. The steps below follow what the installers are set up to do, not what anyone has seen. If a step does not
-> match what you see, trust your screen and [open an issue](https://github.com/Mardzy/tallylift/issues/new/choose).
+> **The Windows build has never been run, and Linux only in a test container.** The steps below follow what the
+> installers are set up to do. If a step does not match what you see, trust your screen and
+> [open an issue](https://github.com/Mardzy/tallylift/issues/new/choose).
 > (Remove this note after someone has followed the Windows and Linux sections on a real machine.)
 
 TallyLift for Android is not on Google Play. Each version is a signed APK on the
@@ -301,7 +298,7 @@ sudo apt install ./TallyLift-<version>-amd64.deb
 ```
 
 Keep the `./`: it tells `apt` this is a file. To update, install the new `.deb` the same way. To uninstall:
-`sudo apt remove tallylift`.
+`sudo apt remove tally-lift` (the package name has a hyphen).
 
 ### Fedora and relatives (.rpm)
 
@@ -309,13 +306,13 @@ Keep the `./`: it tells `apt` this is a file. To update, install the new `.deb` 
 sudo dnf install ./TallyLift-<version>-x86_64.rpm
 ```
 
-To update, install the new `.rpm` the same way. To uninstall: `sudo dnf remove tallylift`. (The package name is the
-app's name in lower case; `rpm -qa | grep -i tallylift` shows the exact one.)
+To update, install the new `.rpm` the same way. To uninstall: `sudo dnf remove tally-lift`. (The package name has a hyphen.)
 
 ### Updates on Linux
 
-None of these update themselves, and no repository offers them (so `apt upgrade` and `dnf upgrade` don't see
-TallyLift). **More > About > Check for updates** tells you when there is a newer release and opens its page.
+The AppImage can update itself: **More > About > Check for updates**, then **Install and restart**. The `.deb` and
+`.rpm` cannot, and no repository offers them (so `apt upgrade` and `dnf upgrade` don't see TallyLift): Check for
+updates tells you there is a newer release and opens its page.
 
 ### Where your data is
 

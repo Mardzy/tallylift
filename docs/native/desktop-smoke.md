@@ -86,12 +86,12 @@ Machine: ______ (Windows 11 version, or Ubuntu version and Wayland or X11) · Bu
 ## 12. Update from the previous build
 
 - [ ] Install build N, log a set, then install build N+1 over it: the set is still there, and so are the key and the sync connection
-- [ ] The About or update screen shows the new version. (Until in-app updates reach Windows and Linux, #718, the app shows the release page link: opening it works)
+- [ ] The About or update screen shows the new version. (A `.deb` or `.rpm` shows the release page link instead: opening it works)
 
 ## 13. Uninstall
 
 - [ ] **Windows:** Settings, Apps, uninstall: the program and Start menu entry go. The data folder is kept (say so in the install guide if that is the intent)
-- [ ] **Linux:** `sudo apt remove tallylift` (or delete the AppImage). The data folder is kept
+- [ ] **Linux:** `sudo apt remove tally-lift` (or delete the AppImage). The data folder is kept
 - [ ] Reinstall: the old data is still there
 
 ## What the automatic check covers

@@ -1,4 +1,4 @@
-import { invoke } from '@tauri-apps/api/core';
+import { invoke, isTauri } from '@tauri-apps/api/core';
 
 /**
  * The app's own data folder, from our own Rust command and not `@tauri-apps/api/path`.
@@ -9,4 +9,9 @@ import { invoke } from '@tauri-apps/api/core';
  */
 export function appDataDir(): Promise<string> {
   return invoke<string>('app_data_dir');
+}
+
+/** Whether `dir` is the app's own data folder; never in the browser demo. */
+export async function isAppDataDir(dir: string): Promise<boolean> {
+  return isTauri() && dir === (await appDataDir());
 }
