@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -95,6 +95,22 @@ describe('freshness', () => {
       notices.cargoLockSha256,
       'src-tauri/Cargo.lock changed: run `node scripts/gen-notices.ts` (needs cargo) and commit notices.json',
     ).toBe(lockfileHash(root));
+  });
+
+  it("ignores the app's own version in Cargo.lock, so a release does not need regenerated notices", () => {
+    const dir = mkdtempSync(join(tmpdir(), 'notices-'));
+    mkdirSync(join(dir, 'src-tauri'));
+    const lock = readFileSync(resolve(root, 'src-tauri/Cargo.lock'), 'utf8');
+    writeFileSync(
+      join(dir, 'src-tauri/Cargo.lock'),
+      lock.replace(/^(name = "tallylift"\nversion = ")[^"]*/m, '$19.9.9-beta.9'),
+    );
+    expect(lockfileHash(dir)).toBe(lockfileHash(root));
+    writeFileSync(
+      join(dir, 'src-tauri/Cargo.lock'),
+      lock.replace('name = "serde"\nversion = "', 'name = "serde"\nversion = "0.'),
+    );
+    expect(lockfileHash(dir)).not.toBe(lockfileHash(root));
   });
 
   it('lists the crates the app links, with the licence texts of its direct dependencies', () => {
