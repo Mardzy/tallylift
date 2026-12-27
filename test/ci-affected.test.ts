@@ -39,6 +39,26 @@ describe('which CI jobs a PR needs', () => {
     });
   });
 
+  it('change files: lint only, so a docs PR with one runs no e2e', () => {
+    expect(affected(['docs/ci.md', 'change/x.json'])).toMatchObject({
+      app: false,
+      e2e: [],
+      visual: false,
+      cargo: false,
+    });
+  });
+
+  it('a change file next to code does not reduce what the code runs', () => {
+    expect(affected(['src/features/train/WorkoutContainer.tsx', 'change/x.json'])).toEqual(
+      expect.objectContaining({ app: true, e2e: ['@train', '@shell'], visual: true }),
+    );
+  });
+
+  it('anything else under change/ is not a change file: every e2e job', () => {
+    expect(affected(['change/nested/x.json']).e2e).toEqual(ALL);
+    expect(affected(['change/x.ts']).e2e).toEqual(ALL);
+  });
+
   it('a silo file: that silo, @shell and visual', () => {
     expect(affected(['e2e/train.spec.ts'])).toMatchObject({
       app: true,

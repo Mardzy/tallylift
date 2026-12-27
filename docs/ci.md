@@ -31,7 +31,7 @@ queued jobs); a step the PR doesn't need is skipped, and a failed step doesn't s
 
 | The PR changes | Jobs that run |
 |---|---|
-| Only docs or editor config (`README.md` files outside `sample-data/`, `CONTRIBUTING.md`, `AGENTS.md`, `CLAUDE.md`, `docs/`, `.claude/`, `eslint.config.js`, `eslint-rules/`, `prettier.config.js`, `.prettierignore`) | `lint` |
+| Only docs or editor config (`README.md` files outside `sample-data/`, `CONTRIBUTING.md`, `AGENTS.md`, `CLAUDE.md`, `docs/`, `.claude/`, `eslint.config.js`, `eslint-rules/`, `prettier.config.js`, `.prettierignore`), with or without change files (`change/*.json`, which the `change file` step validates) | `lint` |
 | A screen or component only its own silo uses (`SILO_FILES` in the script), or that silo's spec | `lint`, `typecheck`, `unit`, `build`, that silo's e2e group plus the `@shell` group, `visual` |
 | Anything else: `lib/`, `sample-data/`, shared pieces such as `settings.ts`, `Shell.tsx`, `routes.tsx`, `e2e/helpers.ts`, a new file | every job except `cargo check` |
 | Release plumbing (`release.yml`, `updater-manifest.yml`, `scripts/find-apk.ts`, `apk-signer.ts`, `release-version.ts`, `updater-manifest.ts`) | `lint`, `typecheck`, `unit`, `build` |

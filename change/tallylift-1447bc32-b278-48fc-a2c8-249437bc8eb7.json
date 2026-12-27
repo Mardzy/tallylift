@@ -1,0 +1,5 @@
+{
+  "type": "none",
+  "comment": "ci: Docs-only pull requests no longer run the app tests",
+  "packageName": "tallylift"
+}
