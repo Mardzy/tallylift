@@ -42,7 +42,8 @@ Releases are made from change files, as Fluent UI does with beachball ([#818](ht
 
 **1. PRs add one.** Which PRs need it, how to write it and what each `type` means: [change/README.md](../change/README.md).
 
-**2. The release PR maintains itself.** When a change file lands on `main`, `.github/workflows/release-pr.yml` resets the
+**2. You start the release PR.** Change files pile up on `main` and nothing releases on its own. When you want a release, run
+*release pr* (Actions > release pr > Run workflow). `.github/workflows/release-pr.yml` resets the
 branch `release/next` from `main`, runs `node scripts/changes.ts release <channel>` and opens or updates the PR
 `chore(release): <version>`. The script:
 
@@ -56,8 +57,8 @@ branch `release/next` from `main`, runs `node scripts/changes.ts release <channe
   newest first. A beta **keeps** the change files and replaces the earlier betas' sections with a cumulative one; a stable
   release deletes them, so its section lists every change since the last stable release.
 
-The channel is the repository variable `RELEASE_CHANNEL`: only `stable` means stable, so a typo can never publish a stable
-release. Run *release pr* by hand to pick it for one run.
+The run's *channel* input picks beta or stable. Only `stable` means stable, so a typo can never publish a stable release.
+Run it again after more changes land to refresh the open PR; close the PR to cancel the release.
 
 **3. Merging that PR releases.** `.github/workflows/release-tag.yml` sees `src-tauri/tauri.conf.json` change on `main` and
 creates the tag `v<version>` on the merge commit, which starts `release.yml` (see [Cutting a release](#cutting-a-release)).
