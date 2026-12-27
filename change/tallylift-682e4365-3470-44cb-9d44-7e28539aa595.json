@@ -1,0 +1,5 @@
+{
+  "type": "patch",
+  "comment": "fix: Splits with no split no longer says the current one moves to Saved splits",
+  "packageName": "tallylift"
+}
