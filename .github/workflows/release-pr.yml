@@ -1,14 +1,12 @@
 name: release pr
-# Keeps one release PR (branch release/next) up to date. When a change file lands on main (change/*.json), this works out the next
+# Opens the release PR (branch release/next) only when Paul starts it: Actions > release pr > Run workflow. Change files keep
+# piling up on main until then; nothing opens a release PR on a merge. It works out the next
 # version from the highest `type`, runs `node scripts/changes.ts release` (version files + CHANGELOG.md, change files deleted for a
 # stable release) and opens or updates the PR. Merging it is what releases: release-tag.yml tags the merge commit.
-# Channel: a push uses the repository variable RELEASE_CHANNEL (`beta` unless set to `stable`); Actions > release pr > Run workflow picks one, and can force a version.
+# Channel: the run's *channel* input (beta by default). It can also force a version.
 # docs/releasing.md, "Change files and the changelog".
 # RELEASE_TOKEN (a secret of Paul's, see docs/releasing.md) lets the PR start CI. With only GITHUB_TOKEN the PR is made, but GitHub starts no checks on it.
 on:
-  push:
-    branches: [main]
-    paths: ['change/*.json']
   workflow_dispatch:
     inputs:
       channel:
