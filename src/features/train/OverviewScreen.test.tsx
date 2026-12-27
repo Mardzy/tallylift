@@ -40,7 +40,7 @@ describe('OverviewScreen', () => {
     expect(screen.getByRole('link', { name: 'Back to Train' }).getAttribute('data-href')).toBe('#/today');
   });
 
-  it('says nothing is planned, with no empty list or rules, when there is no session (#934)', async () => {
+  it('says there is nothing to show, with no empty list or rules, when there is no session (#934)', async () => {
     const bare = Object.fromEntries(Object.entries(sampleFiles).filter(([path]) => !/program\.md$|\/log\//.test(path)));
     const store = createFsStore(memoryFs(bare), exercises as ExerciseNames);
     render(
@@ -52,7 +52,7 @@ describe('OverviewScreen', () => {
         </QueryClientProvider>
       </FluentProvider>,
     );
-    expect(await screen.findByRole('heading', { level: 2, name: 'Nothing planned yet' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 2, name: 'Nothing to show' })).toBeTruthy();
     expect(screen.queryByText(/Top set/)).toBeNull();
   });
 });

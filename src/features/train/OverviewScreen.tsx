@@ -24,7 +24,7 @@ export function OverviewScreen({ back }: { back: string }) {
           </MessageBar>
         )}
         {!loading && !error && rows.length === 0 && (
-          <EmptyState title={strings.nothingPlanned} text={strings.nothingPlannedText} />
+          <EmptyState title={strings.overviewEmpty} text={strings.overviewEmptyText} />
         )}
         {!loading && !error && rows.length > 0 && (
           <>

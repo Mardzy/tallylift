@@ -177,6 +177,8 @@ export const strings = {
   startNewSplit: 'Start a new split',
   nothingPlanned: 'Nothing planned yet',
   nothingPlannedText: 'Build a split to follow, or log a workout now.',
+  overviewEmpty: 'Nothing to show',
+  overviewEmptyText: 'Today has no session with exercises.',
   buildSplit: 'Build my split',
   firstHint: 'First session hint',
   firstHintText: 'Your first session is ready. The starting weights are placeholders: change them as you log.',
