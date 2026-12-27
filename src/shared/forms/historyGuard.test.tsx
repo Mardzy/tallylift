@@ -117,6 +117,16 @@ describe('stepBackTo', () => {
     expect(stepBackTo(parent)).toBe(false);
   });
 
+  it('leaves the link to be followed while an overlay holds its own entry (#937)', async () => {
+    const { parent } = await open();
+    history.pushState({ ...(history.state as object), tallyliftOverlay: 1 }, '');
+    expect(stepBackTo(parent)).toBe(false);
+    history.back();
+    await settle();
+    expect(stepBackTo(parent)).toBe(true);
+    await settle();
+  });
+
   it('does not take a replaced entry for the one before', async () => {
     const { parent } = await open();
     replaceRoute('#/replaced');

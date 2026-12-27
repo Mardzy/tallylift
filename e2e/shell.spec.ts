@@ -748,6 +748,42 @@ const proceed = (page: Page) =>
     })
     .then(() => page.waitForFunction(() => (window as unknown as { released?: boolean }).released));
 
+test.describe('Back in the title bar', { tag: '@shell' }, () => {
+  test('the title bar Back steps back, so the system Back never reopens the screen that was left (#937)', async ({
+    page,
+  }) => {
+    const nav = page.getByRole('navigation', { name: 'Main' });
+    await nav.getByRole('link', { name: 'More', exact: true }).click();
+    await page
+      .getByRole('main')
+      .getByRole('link', { name: /^About/ })
+      .click();
+    await page.getByRole('link', { name: 'Back' }).click();
+    await expect(page).toHaveURL(/#\/more$/);
+    await page.goBack();
+    await expect(page).toHaveURL(/#\/today$/);
+  });
+
+  test('with the AI coach panel open, the title bar Back still leaves the screen (#937)', async ({ page }) => {
+    await page.setViewportSize({ width: 800, height: 900 });
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'More', exact: true }).click();
+    await page
+      .getByRole('main')
+      .getByRole('link', { name: /^About/ })
+      .click();
+    await page.getByRole('button', { name: 'AI coach' }).click();
+    await page.getByRole('main').getByRole('link', { name: 'Back' }).click();
+    await expect(page).toHaveURL(/#\/more$/);
+  });
+
+  test('after a deep link, the title bar Back still goes to the parent (#937)', async ({ page }) => {
+    await page.goto('/#/more/about');
+    await page.reload();
+    await page.getByRole('link', { name: 'Back' }).click();
+    await expect(page).toHaveURL(/#\/more$/);
+  });
+});
+
 test.describe('Dirty-state guard in a real browser', { tag: '@shell' }, () => {
   test('a link away is undone, and Back after staying takes one press', async ({ page }) => {
     await open(page, 'today');

@@ -1,0 +1,5 @@
+{
+  "type": "patch",
+  "comment": "fix: Back in a title bar steps back instead of adding a history entry, so the system Back no longer reopens the screen you left",
+  "packageName": "tallylift"
+}
