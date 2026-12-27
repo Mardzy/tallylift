@@ -1,5 +1,5 @@
 import { makeResetStyles, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
-import { numberFont, tapTarget } from '../tokens';
+import { breakpointNarrow, numberFont, tapTarget } from '../tokens';
 
 export const titleBarClassNames = {
   root: 'tl-TitleBar',
@@ -21,8 +21,12 @@ const useRootBaseClassName = makeResetStyles({
   backgroundColor: tokens.colorBrandBackground2,
 });
 
+const narrow = `@media (width < ${breakpointNarrow})`;
+
 const useStyles = makeStyles({
   mirrored: { flexDirection: 'row-reverse' },
+  // A word too wide to sit beside the actions, as at large text sizes, moves them to the next line.
+  wraps: { flexWrap: 'wrap' },
   // The content starts as a rounded sheet over the bottom of the band. Not in compact, where the height is precious.
   sheet: {
     position: 'relative',
@@ -43,22 +47,44 @@ const useStyles = makeStyles({
     // Focused by script when the screen appears, not a control: no focus ring.
     outlineStyle: 'none',
     flexGrow: '1',
+    flexShrink: '1',
+    flexBasis: '0',
+    maxWidth: '100%',
+    // Break between words: inside one only when it is wider than the whole bar.
+    overflowWrap: 'break-word',
     margin: tokens.spacingVerticalNone,
     paddingInline: tokens.spacingHorizontalS,
   },
   titleMirrored: { textAlign: 'right' },
   titleLarge: { fontFamily: numberFont, fontWeight: tokens.fontWeightBold },
+  // A long title on a narrow screen: the whole width, under Back and the actions, in a smaller size.
+  titleLong: {
+    [narrow]: {
+      order: '1',
+      flexBasis: '100%',
+      fontSize: tokens.fontSizeBase500,
+      lineHeight: tokens.lineHeightBase500,
+    },
+  },
   titleCompact: { overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' },
   actions: {
     display: 'flex',
+    marginInlineStart: 'auto',
     flexShrink: '0',
     columnGap: tokens.spacingHorizontalXS,
     '& > button, & > a': { minWidth: tapTarget, minHeight: tapTarget },
   },
-  actionsMirrored: { flexDirection: 'row-reverse' },
+  actionsMirrored: { flexDirection: 'row-reverse', marginInlineStart: '0', marginInlineEnd: 'auto' },
 });
 
-export function useTitleBarStyles(props: { compact: boolean; mirrored: boolean; className?: string | undefined }) {
+export interface TitleBarStyleProps {
+  compact: boolean;
+  mirrored: boolean;
+  long: boolean;
+  className?: string | undefined;
+}
+
+export function useTitleBarStyles(props: TitleBarStyleProps) {
   const base = useRootBaseClassName();
   const classes = useStyles();
   return {
@@ -66,6 +92,7 @@ export function useTitleBarStyles(props: { compact: boolean; mirrored: boolean; 
       titleBarClassNames.root,
       base,
       !props.compact && classes.sheet,
+      !props.compact && classes.wraps,
       props.mirrored && classes.mirrored,
       props.className,
     ),
@@ -75,6 +102,7 @@ export function useTitleBarStyles(props: { compact: boolean; mirrored: boolean; 
       classes.title,
       props.mirrored && classes.titleMirrored,
       props.compact ? classes.titleCompact : classes.titleLarge,
+      props.long && !props.compact && classes.titleLong,
     ),
     actions: mergeClasses(titleBarClassNames.actions, classes.actions, props.mirrored && classes.actionsMirrored),
   };

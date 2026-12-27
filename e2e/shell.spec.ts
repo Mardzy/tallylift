@@ -915,6 +915,20 @@ test.describe('Dirty-state guard in a real browser', { tag: '@shell' }, () => {
         }
       });
     }
+    test('a long title takes the whole bar on a narrow phone, and no word breaks at large text (#925)', async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 320, height: 700 });
+      await page.goto('/#/exercises/Underhand%20Lat%20Pulldown');
+      const title = page.getByRole('heading', { level: 1, name: 'Underhand Lat Pulldown' });
+      await expect(title).toBeVisible();
+      expect((await title.boundingBox())!.width).toBeGreaterThan(290);
+      await page.goto('/#/exercises');
+      const short = page.getByRole('heading', { level: 1, name: 'Exercises' });
+      await short.evaluate(el => ((el as HTMLElement).style.cssText = 'font-size: 56px; line-height: 64px'));
+      expect((await short.boundingBox())!.height).toBe(64);
+    });
+
     test('a long exercise name, link and a long session name wrap in the exercise form, the session and the rotation select', async ({
       page,
     }) => {

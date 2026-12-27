@@ -1,0 +1,5 @@
+{
+  "type": "patch",
+  "comment": "fix: long screen titles take the full width on narrow phones and no longer break mid-word",
+  "packageName": "tallylift"
+}

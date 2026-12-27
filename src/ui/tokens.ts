@@ -24,6 +24,10 @@ export const railWidth = '80px';
 export const sidebarWidth = '240px';
 /** From here the navigation is a rail instead of a bottom bar. */
 export const breakpointMedium = '600px';
+/** Narrower than this, a long title takes its own line in the title bar, under Back and the actions. */
+export const breakpointNarrow = '480px';
+/** More characters than this make a title long for a narrow title bar. */
+export const longTitle = 18;
 /** From here the navigation is a sidebar and list and detail sit side by side. */
 export const breakpointLarge = '1024px';
 /** A phone held sideways: too short for the set table and the entry stacked, under the width where list and detail split. */
