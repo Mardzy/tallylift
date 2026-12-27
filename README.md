@@ -15,6 +15,8 @@ no account.
   <img src="docs/images/calendar.png" alt="Calendar: done and planned days in the month" width="23%">
 </p>
 
+<sub>Logging on Train, the AI coach, the history of Underhand Lat Pulldown, and the calendar. All made-up data.</sub>
+
 ## What you can do with it
 
 ### Log a set in seconds
