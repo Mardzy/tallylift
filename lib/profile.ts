@@ -49,8 +49,12 @@ const END = '<!-- /tallylift:profile -->';
 const BLOCK = new RegExp(`${START}[\\s\\S]*?${END}(?:\\r?\\n)?`);
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** How many app blocks the file holds. Only the first is read, so more than one hides data. */
-export const profileBlocks = (markdown: string): number => markdown.split(START).length - 1;
+/**
+ * How many app blocks the file holds, whole or torn: a merge can keep one start line and both ends. Only the first block
+ * is read, so more than one hides data.
+ */
+export const profileBlocks = (markdown: string): number =>
+  Math.max(markdown.split(START).length, markdown.split(END).length) - 1;
 
 export function parseProfile(markdown: string | null): Profile {
   const m = markdown?.match(BLOCK);

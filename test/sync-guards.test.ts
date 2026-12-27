@@ -127,8 +127,11 @@ describe('merged profile.md (#919)', () => {
     expect(mergeProblem(path, base, base, base)).toBeNull();
   });
 
-  it('asks when a coach-written profile would get an app block from each device', () => {
-    const coach = '# Profile\n\nTrains at home.\n';
+  it.each([
+    ['one newline', '# Profile\n\nTrains at home.\n'],
+    ['a blank line', '# Profile\n\nTrains at home.\n\n'],
+    ['nothing in it', ''],
+  ])('asks when a coach-written profile ending in %s would get an app block from each device', (_, coach) => {
     const [mine, theirs] = [81, 82].map(kg =>
       setProfile(coach, { ...EMPTY_PROFILE, weights: [{ date: '2026-12-02', kg }] }),
     );
