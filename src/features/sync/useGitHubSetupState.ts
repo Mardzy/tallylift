@@ -12,7 +12,7 @@ import { strings } from './strings';
 export interface GitHubSetupOptions {
   /** After the token was checked and saved. */
   onConnected: (config: GitHubConfig) => Promise<void>;
-  onBack: () => void;
+  onBack?: () => void;
 }
 
 export interface GitHubSetupState {
@@ -22,7 +22,7 @@ export interface GitHubSetupState {
   error: string | null;
   /** `onSubmit` of the form: stops the page reload, checks the fields and connects. */
   submit: (event: React.BaseSyntheticEvent) => void;
-  back: () => void;
+  back: (() => void) | undefined;
   /** The repository typed is public: say so, and Connect becomes "Connect anyway". */
   publicRepo: boolean;
   mirrored: boolean;

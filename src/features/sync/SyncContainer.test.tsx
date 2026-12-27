@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SyncContainer } from './SyncContainer';
 import { stubNoAnimation } from '../../ui/noAnimation';
@@ -16,14 +16,13 @@ describe('SyncContainer', () => {
     expect(location.hash).toBe('#/more/sync');
   });
 
-  it('Back goes up to More, or home when the shell shows no Back', () => {
+  it('has Back to More in the title bar, and none when the shell shows no Back (#930)', () => {
     const { rerender } = render(
       <SyncContainer dir="/some/folder" changeFolder={vi.fn()} connectGitHub={vi.fn()} back="#/more" />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
-    expect(location.hash).toBe('#/more');
+    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('data-href')).toBe('#/more');
+    expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
     rerender(<SyncContainer dir="/some/folder" changeFolder={vi.fn()} connectGitHub={vi.fn()} back={null} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
-    expect(location.hash).toBe('#/today');
+    expect(screen.queryByRole('link', { name: 'Back' })).toBeNull();
   });
 });

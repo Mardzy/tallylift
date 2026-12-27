@@ -383,7 +383,7 @@ test(
     await expect(page).toHaveURL(/#\/more\/sync$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Sync with GitHub' })).toBeVisible();
     await expect(page.getByLabel('Repository')).toBeVisible();
-    await page.getByRole('button', { name: 'Back' }).click();
+    await page.getByRole('link', { name: 'Back' }).click(); // in the title bar (#930)
     await expect(page).toHaveURL(/#\/more$/);
   },
 );
