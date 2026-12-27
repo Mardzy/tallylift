@@ -15,8 +15,6 @@
 // Only what the app manages is rewritten: an edited session block, the rotation chain, the title and
 // description. Every other line of the file (progression rules, deload rules, other sessions) stays as it was.
 
-import { todayIso } from './dates.ts';
-
 export interface Slot {
   exercise: string;
   /** Free text, e.g. "3 x 6–10". */
@@ -37,12 +35,6 @@ export interface ProgramSession {
   extra: string;
 }
 export type SplitStatus = 'active' | 'paused' | 'ended';
-export interface Rename {
-  from: string;
-  to: string;
-  /** The day of the rename (yyyy-mm-dd). */
-  on: string;
-}
 export interface Program {
   title: string;
   /** `- status:` in Meta. A split with no status line is active. */
@@ -50,8 +42,6 @@ export interface Program {
   description: string;
   rotation: string[];
   sessions: ProgramSession[];
-  /** `- renamed:` in Meta: the session renames made so far, oldest first. */
-  renamed?: Rename[];
 }
 
 export const NEW_PROGRAM = '# Program: My split\n\n## Meta\n- rotation: \n\n## Sessions\n';
@@ -71,30 +61,10 @@ const escapeEntry = (name: string) => name.replace(SPECIAL_CHARS, '\\$&');
 const unescapeEntry = (entry: string) => entry.replace(ESCAPED_CHARS, '$1');
 const ROTATION_LINE = /^([ \t]*[-*][ \t]*rotation:[ \t]*)(.*)$/im;
 
-const RENAMED_LINE = /^[ \t]*[-*][ \t]*renamed:[ \t]*(.*)$/im;
-const RENAMED_PAIR = new RegExp(String.raw`(?:\\[${SPECIAL}]|[^,\\]|\\)+`, 'g');
-
-/** `Old → New (2026-12-27), Older → Newer (…)`, names escaped as in the rotation chain. */
-function parseRenamed(markdown: string): Rename[] {
-  const value = markdown.match(RENAMED_LINE)?.[1] ?? '';
-  return (value.match(RENAMED_PAIR) ?? []).flatMap(entry => {
-    const dated = entry.trim().match(/^(.*?)\s*(?<!\\)\((\d{4}-\d{2}-\d{2})(?<!\\)\)$/);
-    const [from, to] = (dated?.[1]?.match(CHAIN_ENTRY) ?? []).map(n => unescapeEntry(n.trim()));
-    return from && to ? [{ from, to, on: dated![2]! }] : [];
-  });
-}
-
-const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
-
-function writeRenamed(markdown: string, renames: Rename[]): string {
-  const value = renames.map(r => `${escapeEntry(r.from)} → ${escapeEntry(r.to)} (${r.on})`).join(', ');
-  return setMetaLine(markdown, 'renamed', value || null);
-}
-
 const lines = (md: string) => md.replace(/\r\n?/g, '\n').split('\n');
 // Description text is free text, but a line of it that starts like structure (a heading, a table row, a Meta line)
 // would be read back as structure. On write such a line gets a backslash after its indent; on read one is removed.
-const STRUCTURE = String.raw`(?:#+(?:\s|$)|\||[-*][ \t]*(?:rotation|status|renamed):)`;
+const STRUCTURE = String.raw`(?:#+(?:\s|$)|\||[-*][ \t]*(?:rotation|status):)`;
 const ESCAPE_AT = new RegExp(String.raw`^(\s*)(?=\\*${STRUCTURE})`, 'i');
 const UNESCAPE_AT = new RegExp(String.raw`^(\s*)\\(?=\\*${STRUCTURE})`, 'i');
 /** Description text safe to write into program.md. */
@@ -198,15 +168,7 @@ export function parseProgram(markdown: string): Program {
     flush();
   }
   const st = markdown.match(/^[ \t]*[-*][ \t]*status:[ \t]*(\w+)/im)?.[1]?.toLowerCase();
-  const renamed = parseRenamed(markdown);
-  return {
-    title,
-    status: st === 'paused' || st === 'ended' ? st : 'active',
-    description,
-    rotation,
-    sessions,
-    ...(renamed.length ? { renamed } : {}),
-  };
+  return { title, status: st === 'paused' || st === 'ended' ? st : 'active', description, rotation, sessions };
 }
 
 const clean = (s: string) => s.replace(/\|/g, '/').replace(/\n/g, ' ').trim();
@@ -228,15 +190,9 @@ export function serializeSession(s: ProgramSession): string {
 /**
  * Replace one session (by name), delete it (`next` null), or append it (`name` null). Other lines stay as they were.
  * Renaming a session (`next.name` differs from `name`) renames its places in the rotation too, so the rotation never
- * names a session that does not exist. Dated plans and logged history keep the name they were written with; the
- * rename is noted in Meta so that Next up still counts them (#915).
+ * names a session that does not exist. Logged days and dated plans are renamed by `renameSessionInLogs` (the store).
  */
-export function setSession(
-  markdown: string,
-  name: string | null,
-  next: ProgramSession | null,
-  today: string = todayIso(),
-): string {
+export function setSession(markdown: string, name: string | null, next: ProgramSession | null): string {
   // Saving a session that did not change leaves the file byte for byte as it was (hand-written spacing included).
   if (name !== null && next) {
     const was = parseProgram(markdown).sessions.find(s => s.name === name);
@@ -268,23 +224,18 @@ export function setSession(
   }
   const out = ls.join('\n').replace(/\n+$/, '') + '\n';
   if (name === null || !next || next.name === name) return out;
-  const noted = writeRenamed(out, [...parseRenamed(out), { from: name, to: next.name, on: today }]);
-  const rotation = parseProgram(noted).rotation;
+  const rotation = parseProgram(out).rotation;
   return rotation.includes(name)
     ? setRotation(
-        noted,
+        out,
         rotation.map(entry => (entry === name ? next.name : entry)),
       )
-    : noted;
+    : out;
 }
 
 /** Delete a session and take every place it holds out of the rotation, so the rotation never names a missing session. */
 export function removeSession(markdown: string, name: string): string {
-  let out = setSession(markdown, name, null);
-  // A rename that led to the deleted session says nothing any more, and its new name may be given to another.
-  const renames = parseRenamed(out);
-  const kept = renames.filter(r => !sameName(r.to, name));
-  if (kept.length !== renames.length) out = writeRenamed(out, kept);
+  const out = setSession(markdown, name, null);
   const rotation = parseProgram(out).rotation;
   return rotation.includes(name)
     ? setRotation(

@@ -239,6 +239,7 @@ export const upsertSession = defineCommand({
     if (!next.ok) return next;
     await store.updateProgram(ctx.athlete, md => setSession(md, existing?.name ?? null, next.value));
     const renamed = existing !== null && existing.name !== next.value.name;
+    if (renamed) await store.renameSessionInLogs(ctx.athlete, existing!.name, next.value.name);
     // The rotation follows a rename, as the screen does (`setSession`); say so, so the coach can tell the person.
     const inRotation = renamed && parseProgram(markdown).rotation.includes(existing!.name);
     return ok({ session: next.value.name, added: existing === null, inRotation });

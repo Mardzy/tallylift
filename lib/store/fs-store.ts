@@ -21,6 +21,7 @@ import {
   hasPlan,
   isEmptyDay,
   removePlanFromLog,
+  renameLogSession,
   setAt,
   setPlanDate,
   swapPlan,
@@ -128,6 +129,11 @@ export interface WritableStore extends TrainingStore {
   readProgramMd(athlete: string): Promise<string | null>;
   /** Change program.md with a pure text function (see lib/program.ts); creates it when missing. Returns the new text. */
   updateProgram(athlete: string, change: (markdown: string) => string): Promise<string>;
+  /**
+   * After a session is renamed in the split: every day (logged or planned) that carries the old name takes the new one,
+   * so Next up still counts it (#915). Only the `session:` line changes.
+   */
+  renameSessionInLogs(athlete: string, from: string, to: string): Promise<void>;
   /** Other splits kept next to the active one (athletes/<id>/splits/*.md), each as program.md text. */
   listSplits(athlete: string): Promise<{ file: string; text: string }[]>;
   /** Mark the current program.md active, paused or ended. History is never touched. */
@@ -505,6 +511,20 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
       await fs.mkdirp(`athletes/${athlete}`);
       await fs.writeText(path, after);
       return after;
+    },
+
+    async renameSessionInLogs(athlete, from, to) {
+      const dir = logDir(athlete);
+      if (from === to || !(await fs.exists(dir))) return;
+      for (const file of await fs.list(dir)) {
+        if (!file.endsWith('.md') || !DATE.test(file.slice(0, -3))) continue;
+        const path = `${dir}/${file}`;
+        await serial(path, async () => {
+          const text = await fs.readText(path);
+          const next = renameLogSession(text, from, to);
+          if (next !== text) await write(path, next);
+        });
+      }
     },
 
     async readProfileMd(athlete) {

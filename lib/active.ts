@@ -29,24 +29,11 @@ const isDone = (status: string | null | undefined) => (status ?? '').replace(/^(
  * The coach plugin counts the same days (its `isLifting`), so the app and the coach agree on what is next.
  * Logging a set marks the day done (`lib/log-set.ts`), so a day in progress counts from its first set.
  */
-export function startedHistory(logs: Logs, program?: Program): string[] {
+export function startedHistory(logs: Logs): string[] {
   return Object.keys(logs)
     .sort()
     .filter(d => isDone(logs[d]?.status) && (logs[d]?.actual.some(a => a.sets.length) ?? false))
-    .map(d => (program ? currentName(program, logs[d]!.session, d) : logs[d]!.session));
-}
-
-/**
- * A session name logged on `date` as it is now, so days logged before a rename still count (#915). The renames apply in
- * order. A name the split has again (a new session took it) only counts as the old one up to the day of the rename.
- * With no `date`, only names the split no longer has are translated.
- */
-export function currentName(program: Program, name: string, date = '9999-12-31'): string {
-  const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
-  return (program.renamed ?? []).reduce(
-    (now, r) => (same(now, r.from) && (date <= r.on || !program.sessions.some(s => same(s.name, now))) ? r.to : now),
-    name,
-  );
+    .map(d => logs[d]!.session);
 }
 
 /**
@@ -91,8 +78,7 @@ export function dueIndex(list: ProgramSession[], history: string[]): number {
 export function nextUp(program: Program, logs: Logs, counting: string[] = []): ProgramSession | null {
   const list = rotationList(program);
   if (!list.length) return null;
-  const done = [...startedHistory(logs, program), ...counting.map(name => currentName(program, name))];
-  return list[dueIndex(list, done)] ?? null;
+  return list[dueIndex(list, [...startedHistory(logs), ...counting])] ?? null;
 }
 
 const SETS = /(\d+)\s*[x×]\s*(\d+)(?:\s*[–-]\s*(\d+))?/i;
