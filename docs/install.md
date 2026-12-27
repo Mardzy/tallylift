@@ -147,8 +147,9 @@ After an uninstall, install again, connect GitHub sync with the same repository,
 
 ### Back up without GitHub
 
-**More > Settings > Data > Export my data** saves all your files as one zip, a backup you can open on any computer.
-Your files are plain markdown, so nothing in the zip needs TallyLift to read it. Export before you uninstall if you
+**More > Settings > Data > Export my data** saves all your files as one zip named `tallylift-YYYY-MM-DD.zip` with today's date.
+A save screen asks where to put it (on Android the system's "create document" screen, on desktop a save dialog), and a
+toast says **Saved** and the file name. Your files are plain markdown, so nothing in the zip needs TallyLift to read it. Export before you uninstall if you
 don't use GitHub sync.
 
 ## Debug and release builds can't update each other
