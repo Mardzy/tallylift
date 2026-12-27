@@ -3,6 +3,7 @@ import type * as React from 'react';
 import { Button } from '../Button';
 import { ChevronIcon } from '../ChevronIcon';
 import { useTitleBarGlobalAction } from './titleBarContext';
+import { titleFit } from './titleFit';
 import { useTitleBarStyles } from './useTitleBarStyles.styles';
 
 type Back = { backHref: string; backLabel: string } | { backHref?: undefined; backLabel?: undefined };
@@ -35,9 +36,12 @@ export function TitleBar({
   mirrored = false,
   className,
 }: TitleBarProps) {
-  const classes = useTitleBarStyles({ band, compact, mirrored, className });
   const global = useTitleBarGlobalAction();
   const last = level === 'h1' ? global : null;
+  // Only when Back or an action takes width from it: alone, a long title has the whole bar already.
+  const beside = backHref !== undefined || actions || last;
+  const fit = beside ? titleFit(title) : 'short';
+  const classes = useTitleBarStyles({ band, compact, mirrored, fit, className });
   const Heading = compact ? Subtitle1 : Title2;
   return (
     <header className={classes.root}>
