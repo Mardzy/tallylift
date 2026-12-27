@@ -3,7 +3,7 @@
 What changed in each TallyLift release, in plain language. The newest release is first. Written from the files in
 [change/](change/README.md) when a release is made; shown in the app under More > About > What's new.
 
-## 0.2.0-beta.2 - 2026-12-27
+## 0.2.0-beta.3 - 2026-12-27
 
 ### New
 
@@ -22,6 +22,7 @@ What changed in each TallyLift release, in plain language. The newest release is
 - A window left open past midnight now logs sets on the new day
 - Saving a bodyweight entry without changing it no longer rounds the stored weight
 - New app icon, a tally of five, that is no longer cut off on Android and follows themed icons
+- Removed another way the app could freeze just after starting on Android
 - Stopped the app freezing when you tap the tabs soon after it opens on Android
 - Double-clicking Export my data now saves one zip, not two
 - The AI coach's message box is now one box like the Claude app's, and the coach and bottom sheets no longer run under the phone's status bar, gesture bar or keyboard
