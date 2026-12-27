@@ -3,6 +3,7 @@ import { ListDetail, SkeletonRows, TitleBar } from '../../ui';
 import { CalendarDayPanel } from './CalendarDayPanel';
 import { CalendarMonth } from './CalendarMonth';
 import { CalendarPlanSheet } from './CalendarPlanSheet';
+import { CalendarWeeksSheet } from './CalendarWeeksSheet';
 import { CalendarProvider } from './calendarContext';
 import { strings } from './strings';
 import { useCalendarState, type CalendarOptions } from './useCalendarState';
@@ -43,6 +44,7 @@ export function CalendarScreen({ store, back, day }: CalendarOptions & { back: s
           )}
         </div>
         <CalendarPlanSheet />
+        <CalendarWeeksSheet />
       </main>
     </CalendarProvider>
   );

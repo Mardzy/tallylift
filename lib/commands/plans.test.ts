@@ -542,7 +542,11 @@ describe('plan_weeks', () => {
     const seed = { ...sampleFiles(), [path(DATES[1]!)]: cardio };
     const { fs, store: s } = store(seed);
     const { written } = await planWeeksWithUndo(s, SAMPLE_CTX, input);
-    expect(await undoPlanWeeks(s, SAMPLE_CTX, written)).toEqual({ removed: [...DATES].reverse(), left: [] });
+    expect(await undoPlanWeeks(s, SAMPLE_CTX, written)).toEqual({
+      removed: [...DATES].reverse(),
+      left: [],
+      failed: [],
+    });
     expect(fs.files).toEqual(seed);
   });
 
@@ -561,7 +565,7 @@ describe('plan_weeks', () => {
       await remove(p);
     });
     const undone = await undoPlanWeeks(s, SAMPLE_CTX, written);
-    expect(undone).toEqual({ removed: [DATES[3]], left: [DATES[2], DATES[1], DATES[0]] });
+    expect(undone).toEqual({ removed: [DATES[3]], left: [DATES[2], DATES[1], DATES[0]], failed: [] });
     expect(DATES.slice(0, 3).map(d => fs.files[path(d)])).toEqual(edits);
   });
 

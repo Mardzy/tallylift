@@ -1,6 +1,7 @@
 import { useCalendarContext } from './calendarContext';
 import { CalendarPlanRows } from './CalendarPlanRows';
 import { CalendarPlannedButtons } from './CalendarPlannedButtons';
+import { CalendarWeeksButton } from './CalendarWeeksButton';
 import { strings } from './strings';
 import { Button } from '../../ui';
 
@@ -15,6 +16,7 @@ export function CalendarDayActions() {
     <>
       {state === 'planned' && session ? <CalendarPlannedButtons date={date} session={session} /> : null}
       {session ? null : <CalendarPlanRows date={date} />}
+      {session ? null : <CalendarWeeksButton date={date} />}
       <Button as="a" appearance="subtle" href={`#/activity/${date}`}>
         {strings.menuAddActivity}
       </Button>

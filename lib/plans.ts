@@ -100,6 +100,8 @@ export interface WeeksRequest {
   weeks: 2 | 4;
   start: string;
   first: string;
+  /** Which rotation position `first` means, for a rotation that names it twice. */
+  at?: number | undefined;
 }
 
 export interface DatedSession {
@@ -123,11 +125,12 @@ const weekday = (date: string): number => new Date(`${date}T00:00:00Z`).getUTCDa
 export function planWeeks(
   program: Program,
   logs: Logs,
-  { weekdays, weeks, start, first }: WeeksRequest,
+  { weekdays, weeks, start, first, at: wanted }: WeeksRequest,
 ): { plans: DatedSession[]; skipped: string[] } | null {
   const list = rotationList(program);
   const due = dueIndex(list, startedHistory(logs));
-  const at = list.map((_, k) => (due + k) % list.length).find(i => list[i]!.name === first && hasExercises(list[i]!));
+  const fits = (i: number) => list[i]?.name === first && hasExercises(list[i]!);
+  const at = wanted !== undefined && fits(wanted) ? wanted : list.map((_, k) => (due + k) % list.length).find(fits);
   if (at === undefined) return null;
   const order = [...list.slice(at), ...list.slice(0, at)].filter(hasExercises);
   const plans: DatedSession[] = [];
@@ -140,4 +143,36 @@ export function planWeeks(
     else plans.push({ date, session: order[plans.length % order.length]!.name });
   }
   return { plans, skipped };
+}
+
+/**
+ * The session to start several weeks with, and its rotation position: the one after the last plan from `today` on,
+ * else the one the rotation has due. A rotation that names a session twice is placed by the plans leading up to the
+ * last one. Sessions with no exercises are passed over; null when the rotation has none with exercises. Pure.
+ */
+export function weeksFirst(program: Program, logs: Logs, today: string): { session: string; at: number } | null {
+  const list = rotationList(program);
+  const turn = list.flatMap((s, i) => (hasExercises(s) ? [i] : []));
+  if (!turn.length) return null;
+  const planned = Object.keys(logs)
+    .filter(d => d >= today && logs[d]?.status === 'planned' && logs[d].plan.length && !startedOn(logs[d]))
+    .sort()
+    .map(d => logs[d]!.session.trim().toLowerCase());
+  const name = (k: number) => list[turn[((k % turn.length) + turn.length) % turn.length]!]!.name.toLowerCase();
+  /** How many of the latest plans run in rotation order up to position `k` of `turn`. */
+  const run = (k: number) => {
+    let n = 0;
+    while (n < planned.length && planned[planned.length - 1 - n] === name(k - n)) n++;
+    return n;
+  };
+  const due = dueIndex(list, startedHistory(logs));
+  const from = Math.max(
+    0,
+    turn.findIndex(i => i >= due),
+  );
+  // Ties go to the position reached first counting from the due session.
+  let best = -1;
+  for (let k = from; k < from + turn.length; k++) if (run(k) > (best < 0 ? 0 : run(best))) best = k;
+  const at = turn[(best < 0 ? from : best + 1) % turn.length]!;
+  return { session: list[at]!.name, at };
 }

@@ -178,6 +178,10 @@ const weeksInput = z.strictObject({
   start: dayField,
   /** The first session, one of the rotation's. */
   session: z.string().min(1),
+  /** Which rotation position that is, for a rotation that names the session twice. */
+  at: z.int().min(0).optional(),
+  /** The days the person was shown: refused as `stale`, with nothing written, when they would be others now. */
+  expected: z.array(z.strictObject({ date: dayField, session: z.string() })).optional(),
 });
 
 /** A day `plan_weeks` wrote, with the file before and after: Undo puts back only a file that still reads as written. */
@@ -216,6 +220,9 @@ export async function planWeeksWithUndo(
   const logs = await store.readLogs(ctx.athlete);
   // `picked` is from the rotation, so there is always a layout.
   const layout = planWeeks(active.program, logs, { ...input, first: picked.session.name })!;
+  const layoutKey = (days: DatedSession[]) => days.map(p => `${p.date} ${p.session}`).join('\n');
+  if (input.expected && layoutKey(input.expected) !== layoutKey(layout.plans))
+    return none(fail('stale', { path: logPath(ctx.athlete, input.start) }));
   const written: WrittenPlan[] = [];
   for (const plan of layout.plans) {
     const session = rotation.find(s => s.name === plan.session)!;
@@ -242,19 +249,25 @@ export const planWeeksCommand = defineCommand({
 
 /**
  * Take back what `planWeeksWithUndo` wrote, last day first, each file exactly as it was before. A day changed in any
- * way since (a set, a note, other weights, another session, the plan already gone) is left as it is. Returns the
- * dates of both.
+ * way since (a set, a note, other weights, another session, the plan already gone) is left as it is. A day that
+ * couldn't be written back is in `failed`, to try again; the others are still done.
  */
 export async function undoPlanWeeks(
   store: WritableStore,
   ctx: CommandContext,
   written: WrittenPlan[],
-): Promise<{ removed: string[]; left: string[] }> {
+): Promise<{ removed: string[]; left: string[]; failed: WrittenPlan[] }> {
   const removed: string[] = [];
   const left: string[] = [];
-  for (const day of [...written].reverse())
-    ((await store.revertPlan(ctx.athlete, day.date, day)) ? removed : left).push(day.date);
-  return { removed, left };
+  const failed: WrittenPlan[] = [];
+  for (const day of [...written].reverse()) {
+    try {
+      ((await store.revertPlan(ctx.athlete, day.date, day)) ? removed : left).push(day.date);
+    } catch {
+      failed.unshift(day);
+    }
+  }
+  return { removed, left, failed };
 }
 
 export const PLAN_COMMANDS = [planSession, movePlan, changePlanSession, removePlan, planWeeksCommand];

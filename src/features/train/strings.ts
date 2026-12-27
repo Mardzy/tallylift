@@ -60,6 +60,28 @@ export const strings = {
   calendarEmpty: 'Nothing on this day.',
   calendarPlan: (session: string) => `Plan ${session}`,
   calendarPlanNext: 'Next in your rotation',
+  weeksTitle: 'Plan several weeks',
+  weeksText: (date: string) =>
+    `Pick your training days, from ${date} on. Sessions follow your rotation. Days that already have something are left alone.`,
+  weeksDays: 'Training days',
+  weeksLength: 'For how long',
+  weeksCount: (weeks: number) => `${weeks} weeks`,
+  weeksFirst: 'Start with',
+  weeksItem: ({ weekday, day, session }: { weekday: string; day: number; session: string }) =>
+    `${weekday} ${day} ${session}`,
+  weeksPreview: ({ count, items, more }: { count: number; items: string; more: number }) =>
+    `Adds ${count === 1 ? '1 session' : `${count} sessions`}: ${items}${more ? ` and ${more} more` : ''}.`,
+  weeksNoDays: 'Pick at least one training day',
+  weeksFull: 'Those days already have something. Pick other days.',
+  weeksSave: (count: number) => (count === 1 ? 'Plan 1 session' : `Plan ${count} sessions`),
+  weeksDone: (count: number) => (count === 1 ? '1 session planned' : `${count} sessions planned`),
+  weeksUndone: ({ removed, left }: { removed: number; left: number }) =>
+    `${removed} removed` + (left ? `, ${left} changed since and kept` : ''),
+  weeksErrors: {
+    stopped: "Couldn't plan every day. A day changed meanwhile or couldn't be written",
+    undo: ({ count }: { count: number }) => `Couldn't remove ${count} of the plans. Undo tries again`,
+    changed: 'Your calendar changed. Check the days and try again',
+  },
   weekdayLetter: (index: number) => ['M', 'T', 'W', 'T', 'F', 'S', 'S'][index] ?? '',
   weekdayName: (index: number) => ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][index] ?? '',
   overviewTitle: 'Overview',

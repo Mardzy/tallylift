@@ -44,6 +44,7 @@ import { chip, filterSheet, more, openEx, heading, setRow, sheet, appHooks, pick
 //  T34 A plan whose day passed moves to the next free day when Train opens (bump, don't skip, #577)
 //  T35 An activity planned on a day with a planned session moves that session to the next day (#572)
 //  T36 Starting a session early moves its planned day to today (#878)
+//  T30 (c to g) Planning from the calendar: one day or several weeks, with Undo (#875, #877)
 appHooks();
 
 /** A day after the frozen "today" (Fri 11 Dec), as the calendar names it: Wed 16 Dec. */
@@ -683,6 +684,35 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     await expect(page.getByRole('button', { name: '11 Push A planned, Fri' })).toBeVisible();
     await page.goto('/#/today');
     await expect(page.locator('header h1')).toHaveText('Push A');
+  });
+
+  test('T30g Plan several weeks lays the rotation over the chosen days, and one Undo takes them all back (#877)', async ({
+    page,
+  }) => {
+    const days = () =>
+      page.evaluate(() =>
+        Object.keys(JSON.parse(localStorage.getItem('tallylift.demoFiles') ?? '{}') as Record<string, string>)
+          .filter(k => /\/log\/[\d-]+\.md$/.test(k))
+          .sort(),
+      );
+    await page.getByRole('link', { name: 'Calendar' }).click();
+    await page.getByRole('button', { name: AHEAD.name }).click();
+    await page.getByRole('button', { name: 'Plan several weeks' }).click();
+    const weeks = sheet(page, 'Plan several weeks');
+    await weeks.getByLabel('For how long').selectOption('2');
+    // The word, not the box: each word has to tick its own day.
+    await weeks.getByText('Wed', { exact: true }).click();
+    await expect(weeks.getByRole('checkbox', { name: 'Wed', exact: true })).not.toBeChecked();
+    await expect(weeks.getByRole('checkbox', { name: 'Mon', exact: true })).toBeChecked();
+    await weeks.getByRole('button', { name: 'Plan 4 sessions' }).click();
+    await expect(weeks).toBeHidden();
+    await expect(page.locator('.fui-ToastTitle', { hasText: '4 sessions planned' })).toBeVisible();
+    await expect.poll(() => dayFile(page, '2026-12-18')).toContain('status: planned');
+    const planned = await days();
+    await page.locator('.fui-Toast', { hasText: '4 sessions planned' }).getByText('Undo').click();
+    await expect(page.locator('.fui-ToastTitle', { hasText: '4 removed' })).toBeVisible();
+    expect(await days()).toHaveLength(planned.length - 4);
+    expect(await dayFile(page, '2026-12-18')).toBe('');
   });
 
   test('T35 an activity on a day with a planned session moves that session along, and today stays as it was (#572)', async ({
