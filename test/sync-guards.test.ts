@@ -1,7 +1,8 @@
-import { EMPTY_PROFILE, serializeProfile } from '../lib/profile.ts';
+import { EMPTY_PROFILE, serializeProfile, setProfile } from '../lib/profile.ts';
 import { describe, expect, it } from 'vitest';
 import { startedHistory } from '../lib/active.ts';
 import { parseLog } from '../lib/parse-log.ts';
+import { merge3 } from '../lib/store/merge3.ts';
 import { combineNewDay, damage, lostSets, mergeProblem } from '../lib/store/sync-guards.ts';
 
 const DAY = 'athletes/me/log/2026-12-14.md';
@@ -124,5 +125,15 @@ describe('merged profile.md (#919)', () => {
     const merged = profile(['2026-12-03', 82], ['2026-12-02', 81], ['2026-12-01', 80]);
     expect(mergeProblem(path, mine, theirs, merged)).toBeNull();
     expect(mergeProblem(path, base, base, base)).toBeNull();
+  });
+
+  it('asks when a coach-written profile would get an app block from each device', () => {
+    const coach = '# Profile\n\nTrains at home.\n';
+    const [mine, theirs] = [81, 82].map(kg =>
+      setProfile(coach, { ...EMPTY_PROFILE, weights: [{ date: '2026-12-02', kg }] }),
+    );
+    const merged = merge3(coach, mine!, theirs!);
+    expect(merged).not.toBeNull();
+    expect(mergeProblem(path, mine!, theirs!, merged!)).toMatch(/two app blocks/);
   });
 });

@@ -3,7 +3,7 @@
 // From the storage deep dive: a merge must never count an exercise twice, a damaged file must never be pushed,
 // and a day created on both the phone and GitHub is combined by its structure, not by asking.
 import { field, parseLog, section } from '../parse-log.ts';
-import { parseProfile } from '../profile.ts';
+import { parseProfile, profileBlocks } from '../profile.ts';
 import type { ParsedLog } from '../types.ts';
 
 export const isLogPath = (path: string): boolean => /^athletes\/[^/]+\/log\/\d{4}-\d{2}-\d{2}\.md$/.test(path);
@@ -70,6 +70,9 @@ const repeated = (rows: { date: string }[]): number => rows.length - new Set(row
 
 /** Two devices adding a row for one date merge cleanly as lines, but a date has one bodyweight and one set of measurements (#919). */
 function twoRowsADay(mine: string, theirs: string, merged: string): string | null {
+  // A profile with no app block yet gets one from each device, and only the first of two blocks is ever read.
+  if (profileBlocks(merged) > Math.max(profileBlocks(mine), profileBlocks(theirs)))
+    return 'Combining the two copies would leave two app blocks in the profile, and only one would be read.';
   const [m, t, out] = [parseProfile(mine), parseProfile(theirs), parseProfile(merged)];
   for (const [part, name] of [
     ['weights', 'bodyweights'],
