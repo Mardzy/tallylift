@@ -23,8 +23,8 @@ export const useCalendarMarkStyles = makeStyles({
     boxSizing: 'border-box',
     maxWidth: '100%',
     // Wraps rather than cuts: at large text "Pull A" and "Push A" must still differ (#932).
-    // Three lines at most, so a long name does not stretch the week.
-    maxHeight: `calc(3 * ${tokens.lineHeightBase100})`,
+    // Three lines at most, so a long name does not stretch the week. `lh` grows with the user's text size.
+    maxHeight: '3lh',
     overflow: 'hidden',
     overflowWrap: 'anywhere',
     textAlign: 'center',
