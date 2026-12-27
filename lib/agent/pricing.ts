@@ -64,7 +64,9 @@ export function costOf(asked: string, served: string, usage: Usage): number {
   const price = (model: string, tokens: TokenCounts) => costOfTokens(model, tokens) ?? costOfTokens(asked, tokens) ?? 0;
   const parts = usage.iterations ?? [];
   if (parts.length === 0) return price(served, usage);
-  // A model that declined before writing anything is not billed.
+  // A model that declined before writing anything is left out. Anthropic bills a few kinds of decline (bio,
+  // frontier_llm, reasoning_extraction), which `usage` does not tell apart, so the estimate is a little low for those;
+  // without a fallback the declined request is counted, a little high for the kinds that are free.
   const fellBack = parts.some(part => part.type === 'fallback_message');
   return parts
     .filter(part => !(fellBack && part.type === 'message' && !part.output_tokens))

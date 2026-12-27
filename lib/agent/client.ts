@@ -176,7 +176,12 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
       let stream: ReturnType<typeof sdk.beta.messages.stream> | undefined;
       // Whatever had arrived is billed, so a stopped or broken reply is counted too.
       const report = (message = stream?.currentMessage) => {
-        if (message) options.onSpend?.(costOf(request.model, message.model, message.usage));
+        if (!message) return;
+        try {
+          options.onSpend?.(costOf(request.model, message.model, message.usage));
+        } catch {
+          // Counting is extra: a full storage must not turn a good reply into an error, or count it twice.
+        }
       };
       try {
         stream = sdk.beta.messages.stream(
