@@ -2,8 +2,8 @@ import { Subtitle1, Title2 } from '@fluentui/react-components';
 import type * as React from 'react';
 import { Button } from '../Button';
 import { ChevronIcon } from '../ChevronIcon';
-import { longTitle } from '../tokens';
 import { useTitleBarGlobalAction } from './titleBarContext';
+import { titleFit } from './titleFit';
 import { useTitleBarStyles } from './useTitleBarStyles.styles';
 
 type Back = { backHref: string; backLabel: string } | { backHref?: undefined; backLabel?: undefined };
@@ -36,8 +36,9 @@ export function TitleBar({
   const global = useTitleBarGlobalAction();
   const last = level === 'h1' ? global : null;
   // Only when Back or an action takes width from it: alone, a long title has the whole bar already.
-  const long = title.length > longTitle && Boolean(backHref !== undefined || actions || last);
-  const classes = useTitleBarStyles({ compact, mirrored, long, className });
+  const beside = backHref !== undefined || actions || last;
+  const fit = beside ? titleFit(title) : 'short';
+  const classes = useTitleBarStyles({ compact, mirrored, fit, className });
   const Heading = compact ? Subtitle1 : Title2;
   return (
     <header className={classes.root}>

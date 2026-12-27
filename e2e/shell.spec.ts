@@ -923,6 +923,10 @@ test.describe('Dirty-state guard in a real browser', { tag: '@shell' }, () => {
       const title = page.getByRole('heading', { level: 1, name: 'Underhand Lat Pulldown' });
       await expect(title).toBeVisible();
       expect((await title.boundingBox())!.width).toBeGreaterThan(290);
+      await page.goto('/#/exercises/V-Bar%20Pressdown');
+      const word = page.getByRole('heading', { level: 1, name: 'V-Bar Pressdown' });
+      await expect(word).toBeVisible();
+      expect((await word.boundingBox())!.width).toBeGreaterThan(290);
       await page.goto('/#/exercises');
       const short = page.getByRole('heading', { level: 1, name: 'Exercises' });
       await short.evaluate(el => ((el as HTMLElement).style.cssText = 'font-size: 56px; line-height: 64px'));

@@ -1,5 +1,6 @@
 import { makeResetStyles, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
-import { breakpointNarrow, numberFont, tapTarget } from '../tokens';
+import { breakpointNarrow, breakpointTiny, numberFont, tapTarget } from '../tokens';
+import type { TitleFit } from './titleFit';
 
 export const titleBarClassNames = {
   root: 'tl-TitleBar',
@@ -22,6 +23,15 @@ const useRootBaseClassName = makeResetStyles({
 });
 
 const narrow = `@media (width < ${breakpointNarrow})`;
+const tiny = `@media (width < ${breakpointTiny})`;
+
+/** The title on its own line: the whole width, under Back and the actions, in a smaller size. */
+const ownLine = {
+  order: '1',
+  flexBasis: '100%',
+  fontSize: tokens.fontSizeBase500,
+  lineHeight: tokens.lineHeightBase500,
+};
 
 const useStyles = makeStyles({
   mirrored: { flexDirection: 'row-reverse' },
@@ -57,15 +67,9 @@ const useStyles = makeStyles({
   },
   titleMirrored: { textAlign: 'right' },
   titleLarge: { fontFamily: numberFont, fontWeight: tokens.fontWeightBold },
-  // A long title on a narrow screen: the whole width, under Back and the actions, in a smaller size.
-  titleLong: {
-    [narrow]: {
-      order: '1',
-      flexBasis: '100%',
-      fontSize: tokens.fontSizeBase500,
-      lineHeight: tokens.lineHeightBase500,
-    },
-  },
+  // A long title on a narrow screen, and one long word on the smallest.
+  titleLong: { [narrow]: ownLine },
+  titleLongWord: { [tiny]: ownLine },
   titleCompact: { overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' },
   actions: {
     display: 'flex',
@@ -80,7 +84,7 @@ const useStyles = makeStyles({
 export interface TitleBarStyleProps {
   compact: boolean;
   mirrored: boolean;
-  long: boolean;
+  fit: TitleFit;
   className?: string | undefined;
 }
 
@@ -102,7 +106,8 @@ export function useTitleBarStyles(props: TitleBarStyleProps) {
       classes.title,
       props.mirrored && classes.titleMirrored,
       props.compact ? classes.titleCompact : classes.titleLarge,
-      props.long && !props.compact && classes.titleLong,
+      !props.compact && props.fit === 'long' && classes.titleLong,
+      !props.compact && props.fit === 'longWord' && classes.titleLongWord,
     ),
     actions: mergeClasses(titleBarClassNames.actions, classes.actions, props.mirrored && classes.actionsMirrored),
   };

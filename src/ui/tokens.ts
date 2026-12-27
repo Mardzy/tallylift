@@ -28,6 +28,9 @@ export const breakpointMedium = '600px';
 export const breakpointNarrow = '480px';
 /** More characters than this make a title long for a narrow title bar. */
 export const longTitle = 18;
+/** On the smallest phones, under `breakpointTiny`, a word this long is enough to make the title long. */
+export const longTitleWord = 9;
+export const breakpointTiny = '360px';
 /** From here the navigation is a sidebar and list and detail sit side by side. */
 export const breakpointLarge = '1024px';
 /** A phone held sideways: too short for the set table and the entry stacked, under the width where list and detail split. */
