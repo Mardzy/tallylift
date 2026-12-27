@@ -1,0 +1,5 @@
+{
+  "type": "patch",
+  "comment": "fix: Renaming a session in your split no longer makes the one you just did come up next",
+  "packageName": "tallylift"
+}

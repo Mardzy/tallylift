@@ -95,6 +95,15 @@ function setSession(lines: string[], name: string): void {
   for (let i = 1; i < close; i++) if (/^session:/.test(lines[i] ?? '')) lines[i] = `session: ${name}`;
 }
 
+/** The day's text with its `session:` changed from `from` to `to` (any case, quoted or not); every other byte stays. */
+export function renameLogSession(markdown: string, from: string, to: string): string {
+  return markdown.replace(/^---\r?\n[\s\S]*?\r?\n---/, front =>
+    front.replace(/^(session:[ \t]*)(.*?)([ \t]*)$/m, (line, key: string, value: string, end: string) =>
+      value.replace(/^(["'])(.*)\1$/, '$2').toLowerCase() === from.toLowerCase() ? `${key}${to}${end}` : line,
+    ),
+  );
+}
+
 /** A section has a line with content. */
 const hasContent = (markdown: string, name: string) =>
   section(markdown.replace(/\r\n?/g, '\n'), name)

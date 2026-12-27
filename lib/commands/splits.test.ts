@@ -142,9 +142,10 @@ describe('upsert_session', () => {
     expect(result).toMatchObject({ ok: true, value: { session: 'Pull B', added: false } });
     const existing = program().sessions[0]!;
     expect(changed).toEqual(
-      await screen((s, a) =>
-        s.updateProgram(a, md => setSession(md, 'Pull A', { ...existing, name: 'Pull B', description: '' })),
-      ),
+      await screen(async (s, a) => {
+        await s.updateProgram(a, md => setSession(md, 'Pull A', { ...existing, name: 'Pull B', description: '' }));
+        await s.renameSessionInLogs(a, 'Pull A', 'Pull B');
+      }),
     );
   });
 

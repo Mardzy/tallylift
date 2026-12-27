@@ -190,7 +190,7 @@ export function serializeSession(s: ProgramSession): string {
 /**
  * Replace one session (by name), delete it (`next` null), or append it (`name` null). Other lines stay as they were.
  * Renaming a session (`next.name` differs from `name`) renames its places in the rotation too, so the rotation never
- * names a session that does not exist. Dated plans and logged history keep the name they were written with.
+ * names a session that does not exist. Logged days and dated plans are renamed by `renameSessionInLogs` (the store).
  */
 export function setSession(markdown: string, name: string | null, next: ProgramSession | null): string {
   // Saving a session that did not change leaves the file byte for byte as it was (hand-written spacing included).

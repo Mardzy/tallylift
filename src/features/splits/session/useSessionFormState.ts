@@ -54,6 +54,8 @@ export function useSessionFormState({ store, name }: SessionFormOptions) {
         description: values.description.trim(),
       } as ProgramSession;
       try {
+        // Days first: if it fails part way, the split still has the old name and saving again finishes the job.
+        if (existing) await store.renameSessionInLogs(data.athlete, existing.name, next.name);
         await store.updateProgram(data.athlete, md => setSession(md, existing?.name ?? null, next));
         await client.invalidateQueries({ queryKey: ['data'] });
         showToast((existing ? strings.form.saved : strings.form.added)({ name: next.name }));
