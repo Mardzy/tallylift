@@ -5,6 +5,7 @@ import { CalendarDayActions } from './CalendarDayActions';
 import { useCalendarContext } from './calendarContext';
 import { weekdayOf } from './monthDays';
 import { strings } from './strings';
+import { useKeepDayFocus } from './useKeepDayFocus';
 import { useCalendarStyles } from './useCalendarStyles.styles';
 
 /** The selected day: its session, done or planned, and its activities. */
@@ -16,10 +17,12 @@ export function CalendarDayPanel() {
     weekday: strings.weekdayName(weekdayOf(day.date)),
     date: formatDate(day.date),
   });
+  const loading = useCalendarContext(s => s.loading);
+  const panel = useKeepDayFocus({ ...day, loading });
   const link = day.href ? { href: day.href } : {};
   const activityLink = day.activityHref ? { href: day.activityHref } : {};
   return (
-    <section className={c.panel} aria-label={title}>
+    <section ref={panel} className={c.panel} aria-label={title}>
       <SectionHeader>{title}</SectionHeader>
       {day.session || day.activities.length ? (
         <ListGroup>

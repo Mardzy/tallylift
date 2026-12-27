@@ -737,6 +737,24 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     expect(await byDay('2026-12-17')).toContain('session: Push A');
   });
 
+  test('T30h Back from anything opened on a day returns to that day, and Plan and Remove keep focus there (#926, #927)', async ({
+    page,
+  }) => {
+    await page.getByRole('link', { name: 'Calendar' }).click();
+    await page.getByRole('button', { name: AHEAD.name }).click();
+    const day = page.getByRole('region', { name: /Dec\. 16/ });
+    await day.getByRole('button', { name: /^Plan Push A/ }).focus();
+    await page.keyboard.press('Enter');
+    await expect(day.getByRole('button', { name: 'Change day' })).toBeVisible();
+    await expect(day.locator(':focus')).toHaveCount(1);
+    await day.getByRole('link', { name: 'Add activity' }).click();
+    await page.goBack();
+    await expect(day.getByRole('button', { name: 'Change day' })).toBeVisible();
+    await day.getByRole('button', { name: 'Remove plan' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(day.getByRole('button', { name: /^Plan / }).first()).toBeFocused();
+  });
+
   test('T30c a planned day: Change day moves it, and Undo moves it back (#576, #875)', async ({ page }) => {
     const later = await planFromCalendar(page, 'Push A');
     await page.getByRole('button', { name: 'Change day' }).click();

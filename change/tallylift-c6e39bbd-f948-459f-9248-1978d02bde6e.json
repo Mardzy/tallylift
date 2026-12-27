@@ -1,0 +1,5 @@
+{
+  "type": "patch",
+  "comment": "fix: the calendar keeps the chosen day after opening something from it, and keeps focus on the day after Plan and Remove plan",
+  "packageName": "tallylift"
+}

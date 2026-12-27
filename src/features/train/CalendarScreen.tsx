@@ -15,7 +15,7 @@ export function CalendarScreen({ store, back, day }: CalendarOptions & { back: s
   const state = useCalendarState({ store, ...(day ? { day } : {}) });
   return (
     <CalendarProvider value={state}>
-      <main>
+      <main onClickCapture={state.keepDay}>
         <TitleBar
           title={strings.calendarTitle}
           backHref={back}

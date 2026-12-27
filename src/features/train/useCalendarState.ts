@@ -44,6 +44,16 @@ export function useCalendarState({ store, day }: CalendarOptions) {
     setMonth(monthOf(date));
   }, []);
   const plans = useDayPlanState({ store, onMoved: follow });
+  // Written only as a link on the screen is followed, so coming back lands on the same day (#926). Not on every pick:
+  // a sheet's own history entry would take the address and Back out of the sheet would reopen the old day.
+  const keepDay = React.useCallback(
+    (event: React.MouseEvent) => {
+      if (!(event.target as Element).closest('a[href]')) return;
+      const path = selected === today ? '' : `/${selected}`;
+      history.replaceState(history.state, '', `#/today/calendar${path}`);
+    },
+    [selected, today],
+  );
   return {
     today,
     plans,
@@ -57,6 +67,7 @@ export function useCalendarState({ store, day }: CalendarOptions) {
     detail: dayDetail(logs, selected, today),
     select,
     step,
+    keepDay,
   };
 }
 
