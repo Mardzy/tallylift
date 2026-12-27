@@ -31,8 +31,7 @@ function goal({ load, reps }: LogSet, index: number): SetGoal {
  */
 export function plannedExercises(log: Logs[string]): { exercise: string; sets: SetGoal[] }[] {
   const byName = new Map<string, SetGoal[]>();
-  for (const { exercise, sets } of log.plan)
-    byName.set(exercise, [...(byName.get(exercise) ?? []), ...sets.map(goal)]);
+  for (const { exercise, sets } of log.plan) byName.set(exercise, [...(byName.get(exercise) ?? []), ...sets.map(goal)]);
   return [...byName].map(([exercise, sets]) => ({ exercise, sets }));
 }
 
@@ -105,7 +104,8 @@ export function buildSession(logs: Logs, exercises: ExerciseNames, date: string)
       };
     });
   const rows = [...planned, ...extra];
-  const setCount = rows.some(r => r.goals.length > 2) ? 3 : 2;
+  // By block, not by row: two blocks of two sets have no set 3 to explain.
+  const setCount = log.plan.some(p => p.sets.length > 2) ? 3 : 2;
   return { date, title: log.session, longDate: longDate(date), rows, setCount };
 }
 
