@@ -10,10 +10,12 @@ no account.
 
 <p>
   <img src="docs/images/train.png" alt="Train: today's session, with last time's sets and today's targets" width="23%">
-  <img src="docs/images/results-dark-left.png" alt="Results: every logged day, in dark mode, left-handed" width="23%">
-  <img src="docs/images/splits.png" alt="Splits: the active split, its rotation and sessions" width="23%">
-  <img src="docs/images/exercises.png" alt="The exercise library with search and filters" width="23%">
+  <img src="docs/images/coach.png" alt="The AI coach logging two sets from one message, with Undo, in dark mode" width="23%">
+  <img src="docs/images/progress.png" alt="Exercise history: recent days and a chart of the top set over time" width="23%">
+  <img src="docs/images/calendar.png" alt="Calendar: done and planned days in the month" width="23%">
 </p>
+
+<sub>Logging on Train, the AI coach, the history of Underhand Lat Pulldown, and the calendar. All made-up data.</sub>
 
 ## What you can do with it
 
