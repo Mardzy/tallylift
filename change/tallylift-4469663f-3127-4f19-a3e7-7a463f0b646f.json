@@ -1,0 +1,5 @@
+{
+  "type": "patch",
+  "comment": "fix: calendar day labels wrap at large text instead of being cut to two letters",
+  "packageName": "tallylift"
+}

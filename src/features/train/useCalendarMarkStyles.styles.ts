@@ -22,9 +22,12 @@ export const useCalendarMarkStyles = makeStyles({
   pill: {
     boxSizing: 'border-box',
     maxWidth: '100%',
+    // Wraps rather than cuts: at large text "Pull A" and "Push A" must still differ (#932).
+    // Three lines at most, so a long name does not stretch the week.
+    maxHeight: `calc(3 * ${tokens.lineHeightBase100})`,
     overflow: 'hidden',
-    whiteSpace: 'nowrap',
-    textOverflow: 'ellipsis',
+    overflowWrap: 'anywhere',
+    textAlign: 'center',
     paddingInline: tokens.spacingHorizontalXXS,
     fontSize: tokens.fontSizeBase100,
     lineHeight: tokens.lineHeightBase100,
