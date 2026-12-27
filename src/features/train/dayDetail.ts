@@ -34,7 +34,8 @@ export function dayDetail(logs: Logs, date: string, today: string): DayDetail {
     date,
     session: done ?? planned,
     state,
-    exercises: lines.map(l => l.exercise),
+    // An exercise on two lines (a warm-up block and the work sets) is named once.
+    exercises: [...new Set(lines.map(l => l.exercise))],
     activities: log?.activities ?? [],
     href,
     activityHref: date <= today || done ? `#/history/${date}` : null,

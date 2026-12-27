@@ -9,6 +9,7 @@
 // exercise in that day's workout with sets left (docs/design/flows/coach.md, "No screen context").
 import { z } from 'zod';
 import { activeDates, isComplete, planNext, planText } from '../active.ts';
+import { plannedExercises } from '../session.ts';
 import { parseLog } from '../parse-log.ts';
 import { parseProgram, type ProgramSession } from '../program.ts';
 import type { WritableStore } from '../store/fs-store.ts';
@@ -64,7 +65,7 @@ const loggedSets = (log: ParsedLog | undefined, exercise: string): LogSet[] =>
 
 /** The first exercise in the day's workout with planned sets still to log, or null. */
 export function firstWithSetsLeft(log: ParsedLog | undefined): string | null {
-  const line = log?.plan.find(p => loggedSets(log, p.exercise).length < p.sets.length);
+  const line = log && plannedExercises(log).find(p => loggedSets(log, p.exercise).length < p.sets.length);
   return line?.exercise ?? null;
 }
 

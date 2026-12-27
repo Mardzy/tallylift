@@ -1,0 +1,5 @@
+{
+  "type": "patch",
+  "comment": "fix: A session planned with four or more sets of an exercise now shows them all, and sets split over lines or blocks are counted once each",
+  "packageName": "tallylift"
+}

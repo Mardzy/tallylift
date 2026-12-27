@@ -1,5 +1,6 @@
 import { Body1, mergeClasses, Subtitle1 } from '@fluentui/react-components';
 import { parseLog } from '../../../lib/parse-log';
+import { plannedExercises } from '../../../lib/session';
 import { Button } from '../../ui';
 import { DraftCard } from '../../shared/onboarding';
 import { strings } from './strings';
@@ -23,7 +24,7 @@ export function UpNext() {
       <Subtitle1 as="h2">{strings.upNextTitle(day.session)}</Subtitle1>
       <section className={mergeClasses(c.card, c.featured)} aria-label={strings.upNextLabel}>
         <ul className={c.plan}>
-          {day.plan.map(p => (
+          {plannedExercises(day).map(p => (
             <li key={p.exercise}>
               <Body1>{strings.upNextSets({ exercise: p.exercise, sets: p.sets.length })}</Body1>
             </li>

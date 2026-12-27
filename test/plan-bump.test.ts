@@ -39,6 +39,26 @@ describe('a held day (any cardio or notes line, as the store counts it)', () => 
   });
 });
 
+describe('bumpMissed around a held plan (#910)', () => {
+  const held = withExtra('## Cardio\n- Run 30min');
+
+  test('a held plan keeps its day; the missed plan moves once and nothing creeps', () => {
+    const logs: Logs = { '2026-12-08': planned('Push'), '2026-12-12': held, '2026-12-14': planned('Legs') };
+    const moves = bumpMissed(logs, TODAY);
+    expect(moves).toEqual([
+      { from: '2026-12-14', to: '2026-12-15' },
+      { from: '2026-12-08', to: '2026-12-14' },
+    ]);
+    const after: Logs = { '2026-12-12': held, '2026-12-14': planned('Push'), '2026-12-15': planned('Legs') };
+    expect(bumpMissed(after, TODAY)).toEqual([]);
+  });
+
+  test('with only a held plan ahead, the missed one comes to today', () => {
+    const logs: Logs = { '2026-12-08': planned('Push'), '2026-12-12': held };
+    expect(bumpMissed(logs, TODAY)).toEqual([{ from: '2026-12-08', to: TODAY }]);
+  });
+});
+
 describe('bumpMissed', () => {
   test("today's own plan never shifts; a plan ahead does", () => {
     const logs: Logs = {

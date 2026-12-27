@@ -39,7 +39,7 @@ export function missedPlans(logs: Logs, today: string): string[] {
 
 /**
  * The moves that carry missed plans along: the missed plans and every upcoming one shift forward by as many plans as
- * were missed, each onto the next planned date, so no session is skipped and the gaps between plans stay. The last
+ * were missed, each onto the next planned date that can move, so no session is skipped and those dates stay. The last
  * ones need dates past the final plan: the next free days (days with no file), counted from today when nothing is
  * planned ahead. Pure; the order is the order to apply them in (last plan first), so every step has a free target and
  * stopping after any step leaves a valid set of plans. Nothing missed: no moves.
@@ -47,7 +47,9 @@ export function missedPlans(logs: Logs, today: string): string[] {
 export function bumpMissed(logs: Logs, today: string): PlanMove[] {
   const missed = missedPlans(logs, today);
   if (!missed.length) return [];
-  const ahead = upcomingPlans(logs, today);
+  // A plan with cardio or notes written on it cannot move (`movePlan` refuses it, #910): it keeps its day, the others
+  // go around it.
+  const ahead = upcomingPlans(logs, today).filter(d => !logs[d]?.cardio && !logs[d]?.held);
   const targets = [...ahead];
   let day = ahead.length ? addDays(ahead.at(-1)!, 1) : today;
   while (targets.length < missed.length + ahead.length) {
