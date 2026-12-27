@@ -3,8 +3,9 @@ import { parseProgram, type Program, type ProgramSession } from './program.ts';
 import { isCardioOnlyLog } from './parse-log.ts';
 import { addDays } from './dates.ts';
 import { loggedCount, plannedDates, plannedExercises } from './session.ts';
+import { setReps } from './set-scheme.ts';
 import { defaultKg } from './templates.ts';
-import type { Logs } from './types.ts';
+import type { LogSet, Logs } from './types.ts';
 
 /** Every planned exercise has all its planned sets logged. */
 export function isComplete(log: Logs[string] | undefined): boolean {
@@ -81,26 +82,44 @@ export function nextUp(program: Program, logs: Logs, counting: string[] = []): P
   return list[dueIndex(list, [...startedHistory(logs), ...counting])] ?? null;
 }
 
-const SETS = /(\d+)\s*[x×]\s*(\d+)(?:\s*[–-]\s*(\d+))?/i;
+/** Each logged day's sets of an exercise, newest day first. */
+function loggedDays(logs: Logs, exercise: string): LogSet[][] {
+  return Object.keys(logs)
+    .sort()
+    .reverse()
+    .map(d => logs[d]!.actual.filter(a => a.exercise === exercise).flatMap(a => a.sets))
+    .filter(sets => sets.length);
+}
 
-/** The planned log text for a session: the last weight used for each exercise, else a placeholder. */
-export function planText(session: ProgramSession, logs: Logs, date: string): string {
-  const lines: string[] = [];
-  for (const k of session.sections.flatMap(s => s.slots)) {
-    const m = k.sets.match(SETS);
-    const n = m ? Number(m[1]) : 3;
-    const reps = m ? (m[3] ? `${m[2]}-${m[3]}` : m[2]!) : '8-12';
-    let load: string | null = null;
-    for (const d of Object.keys(logs).sort().reverse()) {
-      const set = logs[d]?.actual.find(a => a.exercise === k.exercise)?.sets[0];
-      if (set) {
-        load = set.load;
-        break;
-      }
-    }
-    const kg = load ?? ((defaultKg(k.exercise) ?? 20) > 0 ? String(defaultKg(k.exercise) ?? 20) : 'BW');
-    lines.push(`- ${k.exercise}: ${Array.from({ length: n }, () => `${kg} x ${reps}`).join(', ')}`);
+/** A starting weight for an exercise never logged. */
+function placeholder(exercise: string): string {
+  const kg = defaultKg(exercise) ?? 20;
+  return kg > 0 ? String(kg) : 'BW';
+}
+
+/**
+ * The weight of each of `n` sets: the one the same set had the last time it was done, so a lighter back-off set stays
+ * lighter (#965). A set never done takes the weight of the set before it.
+ */
+function setLoads(logs: Logs, exercise: string, n: number): string[] {
+  const days = loggedDays(logs, exercise);
+  const loads: string[] = [];
+  for (let i = 0; i < n; i++) {
+    const last = days.find(sets => sets.length > i)?.[i]?.load;
+    loads.push(last ?? loads[i - 1] ?? placeholder(exercise));
   }
+  return loads;
+}
+
+/** The planned log text for a session: each set's weight from last time, and the program's reps. */
+export function planText(session: ProgramSession, logs: Logs, date: string): string {
+  const lines = session.sections
+    .flatMap(s => s.slots)
+    .map(k => {
+      const reps = setReps(k.sets);
+      const loads = setLoads(logs, k.exercise, reps.length);
+      return `- ${k.exercise}: ${reps.map((r, i) => `${loads[i]} x ${r}`).join(', ')}`;
+    });
   return `---\ndate: ${date}\nsession: ${session.name}\nstatus: planned\n---\n\n## Plan\n${lines.join('\n')}\n`;
 }
 
