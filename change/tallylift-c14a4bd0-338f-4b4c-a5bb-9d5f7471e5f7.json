@@ -1,0 +1,5 @@
+{
+  "type": "patch",
+  "comment": "fix: Undo now brings back the last exercise removed from a session",
+  "packageName": "tallylift"
+}
