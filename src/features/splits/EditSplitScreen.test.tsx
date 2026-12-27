@@ -75,6 +75,16 @@ describe('EditSplitScreen', () => {
     await waitFor(async () => expect((await saved()).sessions.map(s => s.name)).toEqual(['Push A', 'Pull A']));
   });
 
+  it('keeps focus on a moved session when the pressed arrow goes disabled (#928)', async () => {
+    show();
+    const up = await screen.findByRole('button', { name: 'Move Push A up in the split' });
+    up.focus();
+    fireEvent.click(up);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Move Push A down in the split' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Move Push A down in the split' }));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Move Push A up in the split' }));
+  });
+
   it('says so when the data cannot be read', async () => {
     store.readProgramMd = () => Promise.reject(new Error('disk gone'));
     show();
