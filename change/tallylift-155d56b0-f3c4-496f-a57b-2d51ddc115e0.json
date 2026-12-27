@@ -1,0 +1,5 @@
+{
+  "type": "patch",
+  "comment": "fix: Removed another way the app could freeze just after starting on Android",
+  "packageName": "tallylift"
+}

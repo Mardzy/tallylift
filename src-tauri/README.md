@@ -76,11 +76,12 @@ The Rust checks are in [docs/ci.md](../docs/ci.md); signing and releases are in
 - **`forbidden path: …/.coach.json … not allowed on the scope`**: the fs scope. The data folder holds dotfiles
   (`.coach.json`), which Tauri's scope globs skip by default, and Android's app dir is not under `$APPDATA`. Fixed by
   `plugins.fs.requireLiteralLeadingDot: false` in `tauri.conf.json` and the explicit app-dir entries in
-  `capabilities/default.json`. A folder picked with the dialog is added to the scope at runtime, so the same dotfile
+  `capabilities/fs-scope-android.json`. A folder picked with the dialog is added to the scope at runtime, so the same dotfile
   setting applies on desktop.
 - **Android fs scope (background).** Picked folders are granted at runtime and persisted-scope restores them. The static scope covers
-  only the app's own folders: `$APPDATA`, `$APPLOCALDATA`, `$APPCONFIG` and the Android app data dirs
-  (`/data/user/0/app.tallylift`, `/data/data/app.tallylift`). Android has no user-visible data folder (the picker
+  only the app's own folders: `$APPDATA`, `$APPLOCALDATA` and `$APPCONFIG` on desktop (`capabilities/fs-scope-desktop.json`),
+  literal app data dirs on Android (`capabilities/fs-scope-android.json`). No `$` variables there: resolving one asks
+  Kotlin while Tauri holds its locks, and the app can freeze (#857). Android has no user-visible data folder (the picker
   returns `content://` URIs): see [`docs/native/android-folder-access.md`](../docs/native/android-folder-access.md).
 - **Cargo can't fetch crates (company mirror)**: see [Cargo and company mirrors](#cargo-and-company-mirrors).
 - **`tauri: command not found`**: `pnpm install` failed first. Fix that and run it again (see
