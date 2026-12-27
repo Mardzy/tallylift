@@ -8,6 +8,8 @@ import {
   setModel,
   setReturnTo,
   useCoachStore,
+  monthOf,
+  totalSpend,
 } from '../../shared/coach';
 import { useSettings } from '../../shared/settings';
 import { showToast } from '../../toast';
@@ -24,6 +26,8 @@ export interface CoachScreenState {
   askRemove: () => void;
   cancelRemove: () => void;
   remove: () => void;
+  /** The estimated spend, or null when there is no key and nothing was ever counted. */
+  spend: { month: number; total: number; since: string | null } | null;
   mirrored: boolean;
 }
 
@@ -38,6 +42,12 @@ function statusLines(keyStatus: CoachState['keyStatus'], apiKey: string | null, 
   if (keyStatus === 'loading') return { statusTitle: strings.checking, statusText: '' };
   if (keyStatus === 'error') return { statusTitle: strings.keyUnavailable, statusText: strings.statusKeyUnavailable };
   return { statusTitle: strings.notSetUp, statusText: strings.statusNotSetUp };
+}
+
+function useSpend(hasKey: boolean): CoachScreenState['spend'] {
+  const { months, since } = useCoachStore(s => s.spend);
+  if (!hasKey && since === null) return null;
+  return { month: months[monthOf(new Date())] ?? 0, total: totalSpend(months), since };
 }
 
 export function useCoachScreenState(): CoachScreenState {
@@ -60,8 +70,10 @@ export function useCoachScreenState(): CoachScreenState {
     setConfirmOpen(false);
   }, []);
   const hasKey = apiKey !== null;
+  const spend = useSpend(hasKey);
   return {
     hasKey,
+    spend,
     ...statusLines(keyStatus, apiKey, model),
     model,
     chooseModel,

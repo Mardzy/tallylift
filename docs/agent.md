@@ -14,6 +14,7 @@ the journeys and screens are in [design/flows/coach.md](design/flows/coach.md).
 | Loop | `lib/agent/loop.ts` | Sends the message to Claude, runs the tool calls on the device, sends results back until Claude answers in words, or a call needs Apply (`paused`) |
 | Client | `lib/agent/client.ts` | The only file that imports `@anthropic-ai/sdk`. `mapError` turns each SDK error into a code from `ERROR_CODES` |
 | Prompt | `lib/agent/prompt.ts` | A fixed `SYSTEM_PROMPT` (cached) and `volatileContext()` (today, units, the next exercise with sets left) |
+| Spend | `lib/agent/pricing.ts`, `src/shared/coach/spend.ts` | The client prices each request from the tokens the API reports (also a stopped or broken one) and the app adds it up per month on the device. An estimate: a normal API key cannot read the balance or the bill. A new model needs a price row |
 | Undo | `lib/agent/undo.ts` | A journal of what each applied write changed, so Undo can put the old text back |
 | Screens | `src/features/chat/`, `src/features/chat-settings/` | The sheet or panel, cards and settings. The wiring to the open data folder is `src/app/useChatEnv.ts` |
 

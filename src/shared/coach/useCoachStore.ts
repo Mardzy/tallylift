@@ -4,6 +4,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware';
 import { DEFAULT_MODEL, MODELS } from '../../../lib/agent/client';
+import { toSpend, withSpend, type Spend } from './spend';
 
 export type ModelId = (typeof MODELS)[number];
 export const COACH_KEY = 'tallylift.coach';
@@ -22,6 +23,8 @@ export interface CoachState {
   returnTo: string | null;
   /** The key flow started in the chat: open it again on return. Memory only. */
   reopenChat: boolean;
+  /** What the AI coach has cost on this device, an estimate (#977). Kept when the key is removed. */
+  spend: Spend;
 }
 
 /** Any saved shape (or none) to valid state: a blank key counts as none, an unknown model falls back to the default. */
@@ -33,6 +36,7 @@ export function toCoachState(saved: unknown): Omit<CoachState, 'returnTo' | 'reo
     model: MODELS.find(m => m === s.model) ?? DEFAULT_MODEL,
     aboutSeen: s.aboutSeen === true,
     buttonDismissed: s.buttonDismissed === true,
+    spend: toSpend(s.spend),
   };
 }
 
@@ -78,7 +82,7 @@ export const useCoachStore = create<CoachState>()(
       name: COACH_KEY,
       version: 1,
       storage: createJSONStorage(() => coachStorage),
-      partialize: ({ model, aboutSeen, buttonDismissed }) => ({ model, aboutSeen, buttonDismissed }),
+      partialize: ({ model, aboutSeen, buttonDismissed, spend }) => ({ model, aboutSeen, buttonDismissed, spend }),
       // The key is not read from here: an older build's copy is moved to the secret store by loadCoachKey.
       merge: (saved, current) => ({ ...current, ...toCoachState(saved), apiKey: current.apiKey }),
     },
@@ -87,6 +91,11 @@ export const useCoachStore = create<CoachState>()(
 
 export function setModel(model: ModelId): void {
   useCoachStore.setState({ model });
+}
+
+/** Count one request's cost. */
+export function addSpend(usd: number, now = new Date()): void {
+  useCoachStore.setState(state => ({ spend: withSpend(state.spend, usd, now) }));
 }
 
 export function markAboutSeen(): void {

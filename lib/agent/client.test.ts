@@ -71,6 +71,54 @@ describe('createChatClient', () => {
   });
 });
 
+describe('the cost of a request', () => {
+  let server: Server | undefined;
+  afterEach(() => void server?.close());
+
+  const usage = { input_tokens: 1_000_000, output_tokens: 1 };
+  const message = { id: 'm', type: 'message', role: 'assistant', content: [], model: 'claude-opus-5-5', usage };
+  const start = { type: 'message_start', message: { ...message, stop_reason: null, stop_sequence: null } };
+  const delta = { type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 1_000_000 } };
+
+  /** A local Messages API that streams these events. */
+  async function stream(events: { type: string }[], failToSave = false) {
+    server = createServer((_req, res) => {
+      res.writeHead(200, { 'content-type': 'text/event-stream' });
+      res.end(events.map(e => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join(''));
+    });
+    await new Promise<void>(done => server!.listen(0, '127.0.0.1', done));
+    const spent: number[] = [];
+    const baseURL = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    const onSpend = (usd: number) => {
+      spent.push(usd);
+      if (failToSave) throw new Error('storage is full');
+    };
+    const client = createChatClient({ apiKey: 'sk-ant-x', baseURL, onSpend });
+    const request = { model: 'claude-opus-5-5', system: [], tools: [], messages: [] };
+    return { spent, send: () => client.send(request, () => undefined) };
+  }
+
+  it('is reported once for a finished reply', async () => {
+    const { spent, send } = await stream([start, delta, { type: 'message_stop' }]);
+    await send();
+    expect(spent).toEqual([24]);
+  });
+
+  it('does not fail the reply, or count it twice, when saving it throws', async () => {
+    const { spent, send } = await stream([start, delta, { type: 'message_stop' }], true);
+    await expect(send()).resolves.toMatchObject({ stopReason: 'end_turn' });
+    expect(spent).toHaveLength(1);
+  });
+
+  it('is reported for what arrived when the reply breaks off', async () => {
+    const error = { type: 'error', error: { type: 'overloaded_error', message: 'x' } };
+    const { spent, send } = await stream([start, error]);
+    await expect(send()).rejects.toMatchObject({ code: 'overloaded' });
+    expect(spent).toHaveLength(1);
+    expect(spent[0]).toBeCloseTo(4, 3);
+  });
+});
+
 describe('checkApiKey', () => {
   let server: Server | undefined;
   afterEach(() => void server?.close());

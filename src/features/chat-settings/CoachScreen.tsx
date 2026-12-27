@@ -3,6 +3,7 @@ import { Button, ConfirmDialog, IconTile, ListGroup, ListRow, SectionHeader } fr
 import { CoachGlyph } from './CoachGlyph';
 import { CoachKeyGroup } from './CoachKeyGroup';
 import { ModelPicker } from './ModelPicker';
+import { SpendGroup } from './SpendGroup';
 import { strings } from './strings';
 import { useCoachScreenState } from './useCoachScreenState';
 import { coachScreenClassNames, useCoachScreenRootStyles, useCoachScreenStyles } from './useCoachScreenStyles.styles';
@@ -36,6 +37,7 @@ export function CoachScreen({ className }: { className?: string }) {
         <SectionHeader>{strings.modelHeader}</SectionHeader>
         <ModelPicker value={state.model} onChange={state.chooseModel} />
       </section>
+      {state.spend && <SpendGroup {...state.spend} mirrored={state.mirrored} />}
       <ListGroup header={<SectionHeader>{strings.helpHeader}</SectionHeader>}>
         <ListRow
           title={strings.aboutRow}

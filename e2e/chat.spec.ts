@@ -132,6 +132,7 @@ test.describe('AI coach settings', { tag: '@chat' }, () => {
     await page.getByLabel('Anthropic API key').fill(KEY);
     await page.getByRole('button', { name: 'Check and save' }).click();
     await expect(page.getByText('key ending x7Qa')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Estimated spend' })).toBeVisible();
 
     await page.getByRole('link', { name: /Replace key/ }).click();
     await expect(page.getByRole('heading', { name: 'Replace API key', level: 1 })).toBeVisible();

@@ -28,6 +28,7 @@ describe('toCoachState', () => {
       model: DEFAULT_MODEL,
       aboutSeen: false,
       buttonDismissed: false,
+      spend: { months: {}, since: null },
     });
     expect(toCoachState('junk')).toEqual(toCoachState(undefined));
   });
@@ -37,6 +38,7 @@ describe('toCoachState', () => {
       model: 'claude-haiku-5-5',
       aboutSeen: true,
       buttonDismissed: false,
+      spend: { months: {}, since: null },
     });
     expect(toCoachState({ apiKey: '  ', model: 'gpt', aboutSeen: 'yes' })).toEqual(toCoachState(null));
   });
@@ -59,7 +61,12 @@ describe('the coach store', () => {
     await saveKey('sk-ant-one');
     setReturnTo('#/today');
     const saved = JSON.parse(localStorage.getItem(COACH_KEY)!) as { state: Record<string, unknown> };
-    expect(saved.state).toEqual({ model: DEFAULT_MODEL, buttonDismissed: false, aboutSeen: false });
+    expect(saved.state).toEqual({
+      model: DEFAULT_MODEL,
+      buttonDismissed: false,
+      aboutSeen: false,
+      spend: { months: {}, since: null },
+    });
     expect(await getSecretStore().get('anthropicKey')).toBe('sk-ant-one');
   });
 

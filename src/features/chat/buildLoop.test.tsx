@@ -4,7 +4,7 @@ import { createToolRegistry } from '../../../lib/agent/tools/registry';
 import { createAgentWrites } from '../../../lib/agent/tools/write';
 import { createCommandRunner } from '../../../lib/commands';
 import { memoryFs } from '../../../lib/store/memory-fs';
-import { toCoachState, useCoachStore } from '../../shared/coach';
+import { addSpend, toCoachState, useCoachStore } from '../../shared/coach';
 import { buildLoop } from './buildLoop';
 
 vi.mock('../../../lib/agent/client', async importOriginal => ({
@@ -45,7 +45,7 @@ describe('buildLoop without a client', () => {
       returnTo: null,
     });
     await loop.send('hi');
-    expect(create).toHaveBeenCalledWith({ apiKey: 'sk-ant-x' });
+    expect(create).toHaveBeenCalledWith({ apiKey: 'sk-ant-x', onSpend: addSpend });
     expect(requests[0]?.model).toBe('claude-haiku-5-5');
   });
 
@@ -54,6 +54,6 @@ describe('buildLoop without a client', () => {
       send: () => Promise.reject(new Error(apiKey ? 'x' : 'no key')),
     }));
     expect(await buildLoop(latest, noop).send('hi')).toMatchObject({ status: 'error' });
-    expect(create).toHaveBeenCalledWith({ apiKey: null });
+    expect(create).toHaveBeenCalledWith({ apiKey: null, onSpend: addSpend });
   });
 });
