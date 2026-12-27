@@ -1,7 +1,8 @@
 import { Button, FluentProvider, webLightTheme } from '@fluentui/react-components';
 import { render, screen, cleanup } from '@testing-library/react';
-import { describe, expect, it, afterEach } from 'vitest';
+import { describe, expect, it, afterEach, vi } from 'vitest';
 import { TitleBar, type TitleBarProps } from './TitleBar';
+import { TitleBarBackStep } from './backStepContext';
 import { TitleBarGlobalAction } from './titleBarContext';
 
 afterEach(cleanup);
@@ -60,5 +61,24 @@ describe('TitleBar', () => {
     const { container } = bar({ title: 'A', level: 'h2' });
     expect(container.querySelector('h1')).toBeNull();
     expect(container.querySelector('h2')?.textContent).toBe('A');
+  });
+
+  it('leaves Back to the app when it can step back, and follows the link otherwise (#937)', () => {
+    for (const [stepped, hash] of [
+      [true, '#/about'],
+      [false, '#/more'],
+    ] as const) {
+      location.hash = '#/about';
+      const step = vi.fn(() => stepped);
+      render(
+        <TitleBarBackStep step={step}>
+          <TitleBar title="About" backHref="#/more" backLabel="Back" />
+        </TitleBarBackStep>,
+      );
+      screen.getByRole('link', { name: 'Back' }).click();
+      expect(step).toHaveBeenCalledWith('#/more');
+      expect(location.hash).toBe(hash);
+      cleanup();
+    }
   });
 });

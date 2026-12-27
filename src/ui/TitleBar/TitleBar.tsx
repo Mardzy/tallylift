@@ -1,7 +1,8 @@
-import { Subtitle1, Title2 } from '@fluentui/react-components';
+import { Subtitle1, Title2, useEventCallback } from '@fluentui/react-components';
 import type * as React from 'react';
 import { Button } from '../Button';
 import { ChevronIcon } from '../ChevronIcon';
+import { useTitleBarBackStep } from './backStepContext';
 import { useTitleBarGlobalAction } from './titleBarContext';
 import { titleFit } from './titleFit';
 import { useTitleBarStyles } from './useTitleBarStyles.styles';
@@ -37,6 +38,10 @@ export function TitleBar({
   className,
 }: TitleBarProps) {
   const global = useTitleBarGlobalAction();
+  const step = useTitleBarBackStep();
+  const onBack = useEventCallback((event: React.MouseEvent) => {
+    if (backHref !== undefined && step?.(backHref)) event.preventDefault();
+  });
   const last = level === 'h1' ? global : null;
   // Only when Back or an action takes width from it: alone, a long title has the whole bar already.
   const beside = backHref !== undefined || actions || last;
@@ -49,6 +54,7 @@ export function TitleBar({
         <Button
           as="a"
           href={backHref}
+          onClick={onBack}
           appearance="subtle"
           className={classes.back}
           aria-label={backLabel}

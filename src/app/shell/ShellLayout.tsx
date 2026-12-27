@@ -1,7 +1,8 @@
 import { FluentProvider } from '@fluentui/react-components';
 import { CoachButton } from '../../features/chat';
 import { appTheme } from '../../theme';
-import { TitleBarGlobalAction } from '../../ui';
+import { stepBackTo } from '../../shared/forms';
+import { TitleBarBackStep, TitleBarGlobalAction } from '../../ui';
 import { CrashBoundary, CrashScreen } from '../crash';
 import { BackBar } from './BackBar';
 import { DisclaimerUpdate } from './DisclaimerUpdate';
@@ -37,11 +38,13 @@ export function ShellLayout({ className }: { className?: string }) {
           <div className={classes.content}>
             <BackBar />
             {/* Around the screens only: the exercise peek's title bar, above, gets no AI coach button. */}
-            <TitleBarGlobalAction action={coachButton ? coach : null}>
-              <CrashBoundary resetKey={routePath} fallback={renderCrash}>
-                <ScreenOutlet />
-              </CrashBoundary>
-            </TitleBarGlobalAction>
+            <TitleBarBackStep step={stepBackTo}>
+              <TitleBarGlobalAction action={coachButton ? coach : null}>
+                <CrashBoundary resetKey={routePath} fallback={renderCrash}>
+                  <ScreenOutlet />
+                </CrashBoundary>
+              </TitleBarGlobalAction>
+            </TitleBarBackStep>
           </div>
           {layout === 'bar' && <NavBar />}
           <DisclaimerUpdate />
