@@ -41,6 +41,13 @@ describe('log_sets', () => {
     expect(result.wrote.map(w => w.path)).toEqual([DAY]);
   });
 
+  it('refuses a date after today and writes nothing (#918)', async () => {
+    const input = { date: '2027-12-12', exercise: 'Cable Curl', sets: [{ load: 60, reps: 8 }] };
+    const { result, changed } = await runCommand(logSets, input);
+    expect(result).toMatchObject({ ok: false, code: 'invalid_input', detail: { issues: [{ path: ['date'] }] } });
+    expect(changed).toEqual({});
+  });
+
   it('stores imperial input as kg with the screens’ rounding', async () => {
     const sets = [
       { load: 45, reps: 10 },
