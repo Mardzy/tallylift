@@ -36,7 +36,7 @@ describe('saving unchanged values in imperial units', () => {
   it('keeps the stored height', () => {
     const values = valuesFromProfile(profile, 'imperial');
     expect(profileFieldsFrom(values, 'imperial', profile).heightCm).toBe(180);
-    expect(profileFieldsFrom({ ...values, height: '5 11' }, 'imperial', { ...profile, heightCm: 180 }).heightCm).toBe(
+    expect(profileFieldsFrom({ ...values, height: '5 10.9' }, 'imperial', { ...profile, heightCm: 180 }).heightCm).toBe(
       180,
     );
     expect(profileFieldsFrom({ ...values, height: `6'0"` }, 'imperial', profile).heightCm).toBe(182.88);
