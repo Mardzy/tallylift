@@ -55,11 +55,13 @@ export function SetupForm({ state, inApp = false }: { state: GitHubSetupState; i
       )}
       <ActionRow
         mirrored={state.mirrored}
-        secondary={
-          <Button appearance="transparent" onClick={state.back}>
-            {text.back}
-          </Button>
-        }
+        {...(state.back && {
+          secondary: (
+            <Button appearance="transparent" onClick={state.back}>
+              {text.back}
+            </Button>
+          ),
+        })}
         primary={
           <Button type="submit" appearance="primary" disabled={state.busy}>
             {state.busy ? text.connecting : state.publicRepo ? text.connectAnyway : text.connect}

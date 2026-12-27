@@ -37,3 +37,6 @@ export const Mirrored: Story = { args: { backHref: '#', backLabel: 'Back', actio
 
 /** In a pane beside another bar that holds the page's h1, the title is an h2. */
 export const SecondaryHeading: Story = { args: { backHref: '#', backLabel: 'Back', level: 'h2' } };
+
+/** Without the tinted band: a second bar under another one, over the detail pane of two. */
+export const WithoutBand: Story = { args: { level: 'h2', band: false, actions } };

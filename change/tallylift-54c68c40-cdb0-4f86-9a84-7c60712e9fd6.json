@@ -1,0 +1,5 @@
+{
+  "type": "patch",
+  "comment": "fix: Splits on wide screens has one title bar across both panes, and the GitHub sync connect screen has Back in its title bar",
+  "packageName": "tallylift"
+}

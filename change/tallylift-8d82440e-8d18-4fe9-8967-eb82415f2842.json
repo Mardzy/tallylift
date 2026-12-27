@@ -1,0 +1,5 @@
+{
+  "type": "patch",
+  "comment": "fix: moving a session in Edit split keeps focus on that session",
+  "packageName": "tallylift"
+}

@@ -15,6 +15,8 @@ export type TitleBarProps = Back & {
   level?: 'h1' | 'h2';
   /** Up to two icon buttons at the end of the bar, 48 px each. */
   actions?: [React.ReactNode, React.ReactNode?];
+  /** The tinted band behind the bar. Off for a second bar below another, as over the detail pane of two. */
+  band?: boolean;
   /** One line in `Subtitle1`, for phone landscape. */
   compact?: boolean;
   /** Left-handed mode: Back on the right, actions on the left. */
@@ -29,6 +31,7 @@ export function TitleBar({
   backHref,
   backLabel,
   actions,
+  band = true,
   compact = false,
   mirrored = false,
   className,
@@ -38,7 +41,7 @@ export function TitleBar({
   // Only when Back or an action takes width from it: alone, a long title has the whole bar already.
   const beside = backHref !== undefined || actions || last;
   const fit = beside ? titleFit(title) : 'short';
-  const classes = useTitleBarStyles({ compact, mirrored, fit, className });
+  const classes = useTitleBarStyles({ band, compact, mirrored, fit, className });
   const Heading = compact ? Subtitle1 : Title2;
   return (
     <header className={classes.root}>

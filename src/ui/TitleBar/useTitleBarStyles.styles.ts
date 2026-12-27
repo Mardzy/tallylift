@@ -52,6 +52,7 @@ const useStyles = makeStyles({
       borderTopRightRadius: tokens.borderRadius4XLarge,
     },
   },
+  plain: { backgroundColor: tokens.colorTransparentBackground },
   back: { flexShrink: '0', minWidth: tapTarget, minHeight: tapTarget },
   title: {
     // Focused by script when the screen appears, not a control: no focus ring.
@@ -82,6 +83,7 @@ const useStyles = makeStyles({
 });
 
 export interface TitleBarStyleProps {
+  band: boolean;
   compact: boolean;
   mirrored: boolean;
   fit: TitleFit;
@@ -95,8 +97,9 @@ export function useTitleBarStyles(props: TitleBarStyleProps) {
     root: mergeClasses(
       titleBarClassNames.root,
       base,
-      !props.compact && classes.sheet,
+      !props.compact && props.band && classes.sheet,
       !props.compact && classes.wraps,
+      !props.band && classes.plain,
       props.mirrored && classes.mirrored,
       props.className,
     ),
