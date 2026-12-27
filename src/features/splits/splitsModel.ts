@@ -109,7 +109,8 @@ export function withSlotAt(
   section: string,
 ): ProgramSession {
   const sections = copySections(session);
-  let target = sections.find(s => s.name === section);
+  // By number first: a program can hold two sections with one name.
+  let target = sections[si]?.name === section ? sections[si] : sections.find(s => s.name === section);
   if (!target) {
     target = { name: section, slots: [] };
     sections.splice(si, 0, target);

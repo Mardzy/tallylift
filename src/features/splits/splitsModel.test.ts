@@ -180,4 +180,15 @@ describe('undo of the last exercise (#922)', () => {
     const restored = setSession(emptied, 'A', withSlotAt(read(emptied), 0, 0, before.sections[0]!.slots[0]!, ''));
     expect(read(restored)).toEqual(before);
   });
+
+  it('goes back into its own section when two share a name', () => {
+    const slot = read(md).sections[0]!.slots[0]!;
+    const named = (...exercises: string[]) => ({
+      name: 'Superset',
+      slots: exercises.map(e => ({ ...slot, exercise: e })),
+    });
+    const before = { ...read(md), sections: [named('A', 'B'), named('C', 'D')] };
+    const removed = before.sections[1]!.slots[0]!;
+    expect(withSlotAt(withoutSlot(before, 1, 0), 1, 0, removed, 'Superset')).toEqual(before);
+  });
 });
