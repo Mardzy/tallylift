@@ -19,6 +19,12 @@ describe('setReps', () => {
     expect(setReps('3 sets: all x 10')).toEqual(['10', '10', '10']);
   });
 
+  it('reads "N x R" inside a hand-written cell', () => {
+    expect(setReps('**2 x 5**')).toEqual(['5', '5']);
+    expect(setReps('Warm-up, then 2 x 8')).toEqual(['8', '8']);
+    expect(setReps('3-4 x 8-12')).toEqual(['8-12', '8-12', '8-12', '8-12']);
+  });
+
   it('falls back to 3 x 8-12', () => {
     expect(setReps('')).toEqual(['8-12', '8-12', '8-12']);
   });

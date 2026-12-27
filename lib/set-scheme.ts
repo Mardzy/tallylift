@@ -7,8 +7,8 @@ const DEFAULT_REPS = '8-12';
 const MAX_SETS = 10;
 
 const REPS = String.raw`(\d+(?:\s*[–-]\s*\d+)?\+?|amrap|max)`;
-/** "3 x 8-12", "2 sets x 12–20": every set the same. */
-const UNIFORM = new RegExp(String.raw`^\s*(\d+)\s*(?:sets?\s*)?[x×]\s*${REPS}`, 'i');
+/** "3 x 8-12", wherever it is in the cell ("Warm-up, then 3 x 8", "**3 x 5**"): every set the same. */
+const UNIFORM = new RegExp(String.raw`(\d+)\s*[x×]\s*${REPS}`, 'i');
 /** "3 sets: ..." with each set, or group of sets, after a ";". */
 const COUNTED = /^\s*(\d+)\s*sets?\b\s*:?(.*)$/i;
 const PART = new RegExp(String.raw`[x×]\s*${REPS}`, 'i');
@@ -19,10 +19,11 @@ const repeat = (n: number, reps: string): string[] => Array.from({ length: n }, 
 
 /** The rep target of each set. A cell that says neither sets nor reps gets 3 x 8-12. */
 export function setReps(cell: string): string[] {
-  const uniform = cell.match(UNIFORM);
-  if (uniform) return repeat(count(uniform[1]!), written(uniform[2]!));
   const counted = cell.match(COUNTED);
-  if (!counted) return repeat(DEFAULT_SETS, DEFAULT_REPS);
+  if (!counted) {
+    const uniform = cell.match(UNIFORM);
+    return uniform ? repeat(count(uniform[1]!), written(uniform[2]!)) : repeat(DEFAULT_SETS, DEFAULT_REPS);
+  }
   const named = (counted[2] ?? '').split(';').flatMap(part => {
     const reps = part.match(PART)?.[1];
     return reps ? [written(reps)] : [];
