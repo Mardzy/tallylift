@@ -1,0 +1,5 @@
+{
+  "type": "patch",
+  "comment": "fix: The AI coach keeps your line breaks and its own, so lists and paragraphs read as written",
+  "packageName": "tallylift"
+}

@@ -376,6 +376,15 @@ test.describe('AI coach conversation', { tag: '@chat' }, () => {
     expect(await actual(page)).toBe(before);
   });
 
+  test('line breaks are kept in both the message and the answer (#923)', async ({ page }) => {
+    await mockChat(page, [{ text: 'Last time:\n- 60 x 10\n- 50 x 10' }]);
+    await openChat(page);
+    await send(page, 'line one\nline two');
+    for (const bubble of ['.tl-UserMessage', '.tl-Answer']) {
+      await expect(page.locator(bubble)).toHaveCSS('white-space', 'pre-wrap');
+    }
+  });
+
   test('"80 for 8" logs the set and Train shows it without a reload', async ({ page }) => {
     const before = await actual(page);
     const mock = await mockChat(page, [
