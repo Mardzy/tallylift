@@ -1,3 +1,7 @@
+import { spawnSync } from 'node:child_process';
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   addSection,
@@ -193,5 +197,23 @@ describe('filesWithoutChangeFile', () => {
 describe('the files in change/', () => {
   it('are all valid', () => {
     expect(() => readChanges()).not.toThrow();
+  });
+});
+
+describe('the require command', () => {
+  // ci-affected.ts runs no unit tests for a change-file-only diff, so CI's `change file` step must reject a bad one.
+  it('fails on an invalid change file', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'changes-'));
+    try {
+      cpSync('scripts', join(dir, 'scripts'), { recursive: true });
+      mkdirSync(join(dir, 'change'));
+      writeFileSync(join(dir, 'package.json'), '{ "type": "module", "version": "1.0.0" }');
+      writeFileSync(join(dir, 'change/bad.json'), '{ "type": "none", "comment": "no prefix" }');
+      const run = spawnSync(process.execPath, ['scripts/changes.ts', 'require'], { cwd: dir, input: '' });
+      expect(run.status).not.toBe(0);
+      expect(String(run.stderr)).toContain('change/bad.json');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
