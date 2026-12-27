@@ -73,9 +73,10 @@ export function useMeasurementFormState({ store, date }: MeasurementFormOptions)
       if (noMeasurements(values)) return setFailure(strings.measurementForm.none);
       setSaving(true);
       try {
-        const entry = measurementFrom(values, units);
         await store.updateProfile(athlete, md => {
           const cur = parseProfile(md);
+          const stored = cur.measurements.find(m => m.date === date);
+          const entry = measurementFrom(values, units, stored);
           return setProfile(md, { ...cur, measurements: [...cur.measurements.filter(m => m.date !== date), entry] });
         });
         await client.invalidateQueries({ queryKey: profileKey });

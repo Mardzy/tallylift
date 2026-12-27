@@ -27,12 +27,18 @@ export function heightNumber(text: string, units: Units): string {
   return units === 'metric' ? text : parseImperialHeight(text);
 }
 
-/** What goes into profile.md: a valid form's text as the file holds it (ISO date, cm, trimmed goals). */
-export function profileFieldsFrom(values: ProfileFormValues, units: Units) {
+/**
+ * What goes into profile.md: a valid form's text as the file holds it (ISO date, cm, trimmed goals). A height still
+ * showing what `old` showed keeps the stored cm, so saving it in feet and inches does not round it (#917).
+ */
+export function profileFieldsFrom(values: ProfileFormValues, units: Units, old?: Profile) {
   const height = heightNumber(values.height, units).trim().replace(',', '.');
+  // Compared as numbers, so the same height retyped another way (5 10.9 for 5'10.9") counts as unchanged.
+  const shown = old?.heightCm ? heightNumber(valuesFromProfile(old, units).height, units) : null;
+  const kept = shown !== null && Number(height) === Number(shown.replace(',', '.')) ? old!.heightCm : null;
   return {
     birthDate: values.birthDate.trim() ? parseDateInput(values.birthDate) : null,
-    heightCm: height ? toCm(Number(height), units) : null,
+    heightCm: kept ?? (height ? toCm(Number(height), units) : null),
     goals: values.goals
       .split('\n')
       .map(g => g.trim())

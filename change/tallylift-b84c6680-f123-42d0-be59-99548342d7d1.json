@@ -1,0 +1,5 @@
+{
+  "type": "patch",
+  "comment": "fix: Saving your profile no longer drops fields from a file with Windows line endings, or changes values you did not edit in imperial units",
+  "packageName": "tallylift"
+}

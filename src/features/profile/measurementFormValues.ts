@@ -23,11 +23,17 @@ export function noMeasurements(values: MeasurementFormValues): boolean {
   return MEASURES.every(({ key }) => !values[key].trim());
 }
 
-/** What goes into profile.md for a valid form: the ISO date and each filled field in cm. Blank fields are left out. */
-export function measurementFrom(values: MeasurementFormValues, units: Units): Measurement {
+/**
+ * What goes into profile.md for a valid form: the ISO date and each filled field in cm. Blank fields are left out.
+ * A field still showing what `old` showed keeps the stored cm, so saving it in inches does not round it (#917).
+ */
+export function measurementFrom(values: MeasurementFormValues, units: Units, old?: Measurement): Measurement {
   const entry: Measurement = { date: parseDateInput(values.date)! };
   for (const { key } of MEASURES) {
-    if (values[key].trim()) entry[key] = toCm(parseNumber(values[key])!, units);
+    if (!values[key].trim()) continue;
+    const typed = parseNumber(values[key])!;
+    const cm = old?.[key];
+    entry[key] = cm !== undefined && fromCm(cm, units) === typed ? cm : toCm(typed, units);
   }
   return entry;
 }
