@@ -1,0 +1,5 @@
+{
+  "type": "patch",
+  "comment": "fix: A plan that cannot move no longer makes later planned sessions creep forward a day each time the app opens",
+  "packageName": "tallylift"
+}

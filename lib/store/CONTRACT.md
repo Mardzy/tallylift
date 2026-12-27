@@ -94,7 +94,8 @@ such a day is left alone). When Train opens, `bumpMissed(logs, today)` (`lib/pla
 `applyBumpMissed` (`lib/commands/plans.ts`) runs them through `move_plan`, last plan first. The missed plans and every
 upcoming plan shift forward by as many places as were missed, each onto the next planned date, so no session is
 skipped and the gaps between plans stay; the last ones take the next days with no file after the final plan (from
-today when nothing is planned ahead; a day with a file is never used). No plan missed: nothing is read twice and
+today when nothing that can move is planned ahead; a day with a file is never used). An upcoming plan with cardio or
+notes written on it cannot move: it keeps its day and the others go around it (#910). No plan missed: nothing is read twice and
 nothing is written, and it asks nothing. A refusal (a set logged meanwhile, a file that appeared) stops the run: what
 moved is a valid set of plans and the rest is worked out again from the files next time. Only `date:` and the file name
 change, as with any `movePlan`. "Cardio or notes written on it" is the store's own test (any non-blank line under
