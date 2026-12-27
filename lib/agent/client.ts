@@ -6,6 +6,7 @@
 // The key is never logged, put in an error or kept anywhere but the SDK's client.
 import Anthropic from '@anthropic-ai/sdk';
 import type { BetaMessageParam, BetaToolUnion } from '@anthropic-ai/sdk/resources/beta/messages/messages';
+import { costOf } from './pricing.ts';
 
 export const ERROR_CODES = [
   /** No key saved on this device. */
@@ -135,6 +136,8 @@ export interface ChatClientOptions {
   apiKey: string | null | undefined;
   /** Another API address, for tests. */
   baseURL?: string;
+  /** What a request cost in US dollars, an estimate (#977). Also called for a reply that was stopped or broke off. */
+  onSpend?: (usd: number) => void;
 }
 
 // The key lives on the device and the calls come from it (Paul's decision), hence the browser flag.
@@ -170,8 +173,13 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
   const sdk = makeSdk(apiKey, options);
   return {
     async send(request, onText, signal) {
+      let stream: ReturnType<typeof sdk.beta.messages.stream> | undefined;
+      // Whatever had arrived is billed, so a stopped or broken reply is counted too.
+      const report = (message = stream?.currentMessage) => {
+        if (message) options.onSpend?.(costOf(request.model, message.model, message.usage));
+      };
       try {
-        const stream = sdk.beta.messages.stream(
+        stream = sdk.beta.messages.stream(
           {
             model: request.model,
             max_tokens: MAX_TOKENS,
@@ -188,8 +196,10 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
         );
         stream.on('text', onText);
         const message = await stream.finalMessage();
+        report(message);
         return { content: message.content as unknown as ContentBlock[], stopReason: message.stop_reason };
       } catch (error) {
+        report();
         throw mapError(error);
       }
     },

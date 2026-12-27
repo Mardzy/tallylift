@@ -32,6 +32,17 @@ export const strings = {
   removeAction: 'Remove',
   modelHeader: 'Model',
   modelLabel: 'Model',
+  spendHeader: 'Estimated spend',
+  spendMonth: 'This month',
+  spendSince: ({ day }: { day: string | null }) =>
+    day
+      ? `Since ${new Date(`${day}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`
+      : 'In total',
+  /** An amount in US dollars, as Anthropic bills. */
+  usd: (amount: number) => (amount > 0 && amount < 0.01 ? 'under $0.01' : `$${amount.toFixed(2)}`),
+  spendNote:
+    'An estimate from what this device has sent, at list prices. It leaves out tax, and other devices or apps using your key.',
+  spendConsole: 'Your balance and bill in the Claude Console',
   helpHeader: 'Help',
   aboutRow: 'About the AI coach',
   aboutRowHint: 'What it does, what it costs, what it sends',
@@ -86,7 +97,7 @@ export const strings = {
   keyNotPlanRest: ", and a claude.ai subscription doesn't cover it.",
   costTitle: 'What it costs',
   costText:
-    'You pay Anthropic for each message, as you go. What a message costs depends on the model you pick and on how much it has to read and write, so a long task such as building a split costs more than logging a set. Opus costs the most, Haiku the least. Anthropic shows your actual spend in its Console. TallyLift cannot tell you the cost before you send a message, and it does not read or cap your spend. Set a spend limit in the Claude Console before you start.',
+    'You pay Anthropic for each message, as you go. What a message costs depends on the model you pick and on how much it has to read and write, so a long task such as building a split costs more than logging a set. Opus costs the most, Haiku the least. AI coach settings shows an estimate of what this device has spent; Anthropic shows your actual spend and balance in its Console. TallyLift cannot tell you the cost before you send a message, and it does not cap your spend. Set a spend limit in the Claude Console before you start.',
   optionalTitle: "It's optional",
   optionalText: 'Everything else in TallyLift works without a key.',
   getKeyTitle: 'How to get a key',

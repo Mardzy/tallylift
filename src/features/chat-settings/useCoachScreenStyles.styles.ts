@@ -10,6 +10,7 @@ export const useCoachScreenRootStyles = makeResetStyles({
 
 export const useCoachScreenStyles = makeStyles({
   secondary: { color: tokens.colorNeutralForeground3 },
+  note: { display: 'block', marginTop: tokens.spacingVerticalS, marginBottom: tokens.spacingVerticalNone },
   modelGroup: {
     display: 'flex',
     flexDirection: 'column',

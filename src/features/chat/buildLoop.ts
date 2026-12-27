@@ -4,12 +4,13 @@ import type * as React from 'react';
 import { createChatClient, type ChatClient } from '../../../lib/agent/client';
 import { createAgentLoop, type AgentLoop, type LoopEvent } from '../../../lib/agent/loop';
 import { AGENT_TOOLS, createToolRegistry } from '../../../lib/agent/tools/registry';
-import { getApiKey, useCoachStore } from '../../shared/coach';
+import { addSpend, getApiKey, useCoachStore } from '../../shared/coach';
 import type { ChatOptions } from './useChatState';
 
 /** The real client: reads the saved key on every call, so a key added later works at once. */
 export const liveClient = (): ChatClient => ({
-  send: (request, onText, signal) => createChatClient({ apiKey: getApiKey() }).send(request, onText, signal),
+  send: (request, onText, signal) =>
+    createChatClient({ apiKey: getApiKey(), onSpend: addSpend }).send(request, onText, signal),
 });
 const defaultRegistry = createToolRegistry(AGENT_TOOLS);
 

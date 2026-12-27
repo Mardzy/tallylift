@@ -37,6 +37,7 @@ describe('the coach key', () => {
       model: 'claude-haiku-5-5',
       aboutSeen: true,
       buttonDismissed: false,
+      spend: { months: {}, since: null },
     });
   });
 

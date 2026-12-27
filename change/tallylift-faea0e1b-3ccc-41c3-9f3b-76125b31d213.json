@@ -1,0 +1,5 @@
+{
+  "type": "minor",
+  "comment": "feat: AI coach settings now shows an estimate of what the coach has cost, this month and in total",
+  "packageName": "tallylift"
+}
