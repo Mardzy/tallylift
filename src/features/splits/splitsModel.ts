@@ -97,10 +97,24 @@ export function withoutSlot(session: ProgramSession, si: number, ki: number): Pr
   return { ...session, sections };
 }
 
-/** The session with `slot` put back at section `si`, place `ki`. */
-export function withSlotAt(session: ProgramSession, si: number, ki: number, slot: Slot): ProgramSession {
+/**
+ * The session with `slot` put back at place `ki` of the section called `section` ("" for the unnamed one), which was
+ * number `si`. A section left empty can be gone once the file is read again, so it is made anew (#922).
+ */
+export function withSlotAt(
+  session: ProgramSession,
+  si: number,
+  ki: number,
+  slot: Slot,
+  section: string,
+): ProgramSession {
   const sections = copySections(session);
-  sections[si]?.slots.splice(ki, 0, slot);
+  let target = sections.find(s => s.name === section);
+  if (!target) {
+    target = { name: section, slots: [] };
+    sections.splice(si, 0, target);
+  }
+  target.slots.splice(ki, 0, slot);
   return { ...session, sections };
 }
 

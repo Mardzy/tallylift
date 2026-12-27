@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseProgram, type ProgramSession } from '../../../lib/program';
+import { parseProgram, setSession, type ProgramSession } from '../../../lib/program';
 import {
   applySessionOrder,
   copyName,
@@ -103,7 +103,7 @@ describe('splitsModel', () => {
     const slot = flatSlots(s)[0]!.slot;
     const without = withoutSlot(s, 0, 0);
     expect(flatSlots(without).map(f => f.slot.exercise)).toEqual(['Squat']);
-    expect(withSlotAt(without, 0, 0, slot)).toEqual(s);
+    expect(withSlotAt(without, 0, 0, slot, s.sections[0]!.name)).toEqual(s);
     expect(flatSlots(s)).toHaveLength(2);
   });
 
@@ -165,5 +165,19 @@ describe('slot addresses', () => {
   it('adds to a session with no sections yet', () => {
     const bare = { ...session, sections: [] } as ProgramSession;
     expect(withSlotSaved(bare, { si: 0, ki: null }, slot('z')).sections[0]!.slots).toHaveLength(1);
+  });
+});
+
+describe('undo of the last exercise (#922)', () => {
+  const md =
+    '# Program: S\n\n## Sessions\n\n### A\n\n| Exercise | Sets x Reps | Target RPE | Notes |\n|---|---|---|---|\n| Curl | 2 x 8 | 9 | Flat bar |\n';
+  const read = (text: string) => parseProgram(text).sessions[0]!;
+
+  it('puts it back after the empty section is gone from the file', () => {
+    const before = read(md);
+    const emptied = setSession(md, 'A', withoutSlot(before, 0, 0));
+    expect(read(emptied).sections).toEqual([]);
+    const restored = setSession(emptied, 'A', withSlotAt(read(emptied), 0, 0, before.sections[0]!.slots[0]!, ''));
+    expect(read(restored)).toEqual(before);
   });
 });

@@ -55,12 +55,13 @@ export function useSessionActionsState(
     async (si: number, ki: number) => {
       const slot = session?.sections[si]?.slots[ki];
       if (!session || !slot || name === undefined) return false;
+      const section = session.sections[si]!.name;
       if (!(await attempt(() => replace(withoutSlot(session, si, ki))))) return false;
       const undo = () =>
         void attempt(() =>
           change(md => {
             const current = parseProgram(md).sessions.find(s => s.name === name);
-            return current ? setSession(md, name, withSlotAt(current, si, ki, slot)) : md;
+            return current ? setSession(md, name, withSlotAt(current, si, ki, slot, section)) : md;
           }),
         );
       const label = data?.names[slot.exercise]?.name ?? slot.exercise;
