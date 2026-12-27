@@ -171,6 +171,14 @@ export function parseProgram(markdown: string): Program {
   return { title, status: st === 'paused' || st === 'ended' ? st : 'active', description, rotation, sessions };
 }
 
+/** Whether a session of the split lists the exercise under any of its spellings (log name, name, aliases). */
+export function splitUses(markdown: string, spellings: string[]): boolean {
+  const wanted = new Set(spellings.map(s => s.trim().toLowerCase()));
+  return parseProgram(markdown).sessions.some(s =>
+    s.sections.some(x => x.slots.some(k => wanted.has(k.exercise.trim().toLowerCase()))),
+  );
+}
+
 const clean = (s: string) => s.replace(/\|/g, '/').replace(/\n/g, ' ').trim();
 
 export function serializeSession(s: ProgramSession): string {

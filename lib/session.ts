@@ -69,15 +69,15 @@ export function buildSession(logs: Logs, exercises: ExerciseNames, date: string)
   if (!log.plan.length && !hasSets(log)) throw new Error(`${date} has no "## Plan" lines`);
 
   const planned = plannedExercises(log).map(({ exercise, sets }): SessionRow => {
+    // A name the list does not have (deleted, or written by the coach) shows as written; one must not empty Train (#911).
     const shown = exercises[exercise];
-    if (!shown) throw new Error(`"${exercise}" is not in coach-ui/exercises.json`);
     const last = previous(logs, date, exercise);
     const did = setsOf(log.actual, exercise);
     return {
       id: exercise,
-      name: shown.name,
-      kit: shown.kit || '',
-      side: shown.side || '',
+      name: shown?.name ?? exercise,
+      kit: shown?.kit || '',
+      side: shown?.side || '',
       previous: last ? last.sets.map(fmt) : [],
       previousDate: last ? shortDate(last.date) : '',
       goals: sets,

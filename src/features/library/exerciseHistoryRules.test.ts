@@ -63,9 +63,10 @@ describe('exercise history', () => {
 
   it('says why an exercise cannot be deleted', () => {
     const custom: ExerciseDisplay = { name: 'X', kit: '', side: '', custom: true };
-    expect(deleteRuleOf({ ...custom, custom: false }, 0)).toBe('builtin');
-    expect(deleteRuleOf(custom, 2)).toBe('used');
-    expect(deleteRuleOf(custom, 0)).toBe('free');
+    expect(deleteRuleOf({ ...custom, custom: false }, 0, true)).toBe('builtin');
+    expect(deleteRuleOf(custom, 2, true)).toBe('used');
+    expect(deleteRuleOf(custom, 0, false)).toBe('free');
+    expect(deleteRuleOf(custom, 0, true)).toBe('split');
   });
 
   it('shows the best set and the newest days first, in the person\u2019s units', () => {

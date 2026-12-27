@@ -28,7 +28,7 @@ export const deleteExerciseTool = writeTool(deleteExercise, {
   tier: 'confirm',
   destructive: true,
   description:
-    'Delete an exercise made in the app that no day plans or logs. invalid_input with code built_in or in_use: it ' +
+    'Delete an exercise made in the app that no day plans or logs and no session of any split lists. invalid_input with code built_in or in_use: it ' +
     'can only be archived (offer archive_exercise). ' +
     NAMES,
 });

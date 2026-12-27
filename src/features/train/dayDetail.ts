@@ -26,7 +26,6 @@ export function dayDetail(logs: Logs, date: string, today: string): DayDetail {
   const log = logs[date];
   const { done, planned, missed } = dayMarks(log, date < today);
   const lines = done ? log!.actual.filter(a => a.sets.length) : planned ? log!.plan : [];
-  // An exercise on two lines (a warm-up block and the work sets) is named once.
   const state = done ? 'done' : planned ? (missed ? 'notDone' : 'planned') : 'empty';
   let href: string | null = null;
   if (date === today) href = '#/today';
@@ -35,6 +34,7 @@ export function dayDetail(logs: Logs, date: string, today: string): DayDetail {
     date,
     session: done ?? planned,
     state,
+    // An exercise on two lines (a warm-up block and the work sets) is named once.
     exercises: [...new Set(lines.map(l => l.exercise))],
     activities: log?.activities ?? [],
     href,
