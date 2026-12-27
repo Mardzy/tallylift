@@ -61,7 +61,7 @@ reviews and ruleset bypass lists tell them apart.
 
 None of this is applied by an agent. Each needs an admin token (`gh` signed in as Paul).
 
-1. **Require `protected files`** in the `Main` branch ruleset (id `29531007`). **Applied** (the ruleset now requires `ci gate` and `protected files`); the steps below are kept for reference only. The check
+1. **Require `protected files`** in the `Main` branch ruleset (id `29531007`). **Applied** (the ruleset now requires `ci gate` and `protected files`). The check
    is called `protected files` (the job in the `protected files` workflow, reported by the GitHub Actions app, integration id
    `15368`), and it has reported on PRs since PR 94. It passes for every PR that isn't labelled `automation/agent-pr`, so it never
    blocks a human PR.
@@ -72,25 +72,7 @@ None of this is applied by an agent. Each needs an admin token (`gh` signed in a
    every PR that touches a protected file. Moving back to `pull_request_target` (if the repository's Actions policy
    allows it) would make the check a hard gate again.
 
-   In the browser: Settings > Rules > Rulesets > `Main` > Require status checks to pass > Add checks, type
-   `protected files`, pick the one from GitHub Actions, then Save changes. Or, signed in as Paul:
-
-   ```sh
-   id=$(gh api repos/Mardzy/tallylift/rulesets --jq '.[] | select(.name == "Main") | .id')
-   gh api repos/Mardzy/tallylift/rulesets/$id | jq '{name, target, enforcement, conditions, bypass_actors,
-     rules: (.rules | map(if .type == "required_status_checks" then .parameters.required_status_checks =
-       ((.parameters.required_status_checks + [{context: "protected files", integration_id: 15368}]) | unique_by(.context))
-       else . end))} | del(.. | nulls)' | gh api -X PUT repos/Mardzy/tallylift/rulesets/$id --input -
-   ```
-
-   Check it took: this should print `protected files` and `ci gate`.
-
-   ```sh
-   gh api repos/Mardzy/tallylift/rulesets/29531007 \
-     --jq '.rules[] | select(.type == "required_status_checks") | .parameters.required_status_checks[].context'
-   ```
-
-   Open PRs get the check on their next push or label change.
+   The ruleset and the commands to read or change it are in [ci.md](ci.md#branch-protection-for-main-paul).
 
 2. **Protect release tags** with a new tag ruleset named `Release tags`, so only a repository admin creates, moves or
    deletes tags matching `v*` (`refs/tags/v*`).
