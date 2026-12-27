@@ -153,3 +153,14 @@ export function replaceRoute(target: string) {
   replacing = tracking && target !== location.hash;
   location.replace(target);
 }
+
+/**
+ * Rewrites the current entry's address in place, without a move: no `hashchange`, so no screen reloads, and Back still
+ * knows what it would land on.
+ */
+export function rewriteRoute(target: string) {
+  history.replaceState(history.state, '', target);
+  if (!tracking) return;
+  hash = location.hash;
+  visited[index] = hash;
+}

@@ -3,6 +3,7 @@ import {
   blockNavigation,
   navigateUnguarded,
   replaceRoute,
+  rewriteRoute,
   stepBackTo,
   trackHistory,
   type BlockedMove,
@@ -126,6 +127,15 @@ describe('stepBackTo', () => {
     expect(stepBackTo('#/replaced')).toBe(true);
     await settle();
     expect(location.hash).toBe('#/replaced');
+  });
+
+  it('steps back to an entry whose address was rewritten in place (#926)', async () => {
+    await link('#/calendar');
+    rewriteRoute('#/calendar/day');
+    await link('#/add');
+    expect(stepBackTo('#/calendar/day')).toBe(true);
+    await settle();
+    expect(location.hash).toBe('#/calendar/day');
   });
 
   it('keeps the numbering when a link follows a Back, with an entry ahead cut off', async () => {
