@@ -76,6 +76,8 @@ describe('useWeeksState', () => {
     expect(lastToast()[0]).toBe('12 sessions planned');
     expect(logs()).toHaveLength(before.length + 12);
     expect(result.current.shown).toBe(false);
+    // Still what it said while it closes, though those days are taken now.
+    expect(result.current.plans).toHaveLength(12);
     await act(async () => lastToast()[1]?.run());
     expect(logs()).toEqual(before);
     expect(lastToast()[0]).toBe('12 removed');
@@ -124,6 +126,7 @@ describe('useWeeksState', () => {
     vi.setSystemTime(new Date('2026-12-15T00:01:00'));
     act(() => result.current.setWeeks(2));
     expect(result.current.plans[0]!.date).toBe('2026-12-16');
+    expect(result.current.start).toBe('2026-12-15');
   });
 
   it('offers Undo again for the days it could not take back', async () => {
