@@ -27,7 +27,7 @@ describe('OverviewScreen', () => {
       <FluentProvider theme={webLightTheme}>
         <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
           <DataProvider source={storeSource(store)}>
-            <OverviewScreen back="#/today" />
+            <OverviewScreen store={store} back="#/today" />
           </DataProvider>
         </QueryClientProvider>
       </FluentProvider>,
@@ -36,7 +36,7 @@ describe('OverviewScreen', () => {
     expect(await screen.findByText('Underhand Lat Pulldown')).toBeTruthy();
     expect(screen.getByText('Cable Curl')).toBeTruthy();
     expect(screen.getByText('0/3')).toBeTruthy();
-    expect(screen.getByText('Top set, max effort, 6–10 clean full-range reps.')).toBeTruthy();
+    expect(screen.getByText('10 clean reps on a set moves it up next session.')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Back to Train' }).getAttribute('data-href')).toBe('#/today');
   });
 
@@ -47,12 +47,12 @@ describe('OverviewScreen', () => {
       <FluentProvider theme={webLightTheme}>
         <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
           <DataProvider source={storeSource(store)}>
-            <OverviewScreen back="#/today" />
+            <OverviewScreen store={store} back="#/today" />
           </DataProvider>
         </QueryClientProvider>
       </FluentProvider>,
     );
     expect(await screen.findByRole('heading', { level: 2, name: 'Nothing to show' })).toBeTruthy();
-    expect(screen.queryByText(/Top set/)).toBeNull();
+    expect(screen.queryByText(/10 clean reps/)).toBeNull();
   });
 });

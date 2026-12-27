@@ -108,8 +108,6 @@ export interface SessionData {
   title: string;
   longDate: string;
   rows: SessionRow[];
-  /** 3 when any exercise has a set 3 (presses and pulldowns), otherwise 2. */
-  setCount: 2 | 3;
 }
 
 /** Which days and reviews can be shown. */

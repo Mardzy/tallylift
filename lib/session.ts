@@ -114,9 +114,7 @@ export function buildSession(logs: Logs, exercises: ExerciseNames, date: string)
       };
     });
   const rows = [...planned, ...extra];
-  // By block, not by row: two blocks of two sets have no set 3 to explain.
-  const setCount = log.plan.some(p => p.sets.length > 2) ? 3 : 2;
-  return { date, title: log.session, longDate: longDate(date), rows, setCount };
+  return { date, title: log.session, longDate: longDate(date), rows };
 }
 
 /** The exercise to do now (the phone page's "Now"): the first with nothing reported; -1 when all are. */

@@ -19,7 +19,7 @@ export const routes: Route[] = [
     tab: 'today',
     titled: true,
     parent: () => '#/today',
-    render: c => <OverviewScreen back={c.back ?? '#/today'} />,
+    render: c => <OverviewScreen store={c.store} back={c.back ?? '#/today'} />,
   },
   {
     path: 'today/calendar',

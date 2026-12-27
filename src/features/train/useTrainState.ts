@@ -38,7 +38,6 @@ export function useTrainState(store: WritableStore, day?: string) {
     date,
     title: session.data?.title ?? '',
     longDate: session.data?.longDate ?? '',
-    setCount: session.data?.setCount ?? 2,
     rows,
     loading: index.isLoading || session.isLoading,
     error: index.error ?? session.error,

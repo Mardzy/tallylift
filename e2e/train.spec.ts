@@ -90,7 +90,7 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
       await expect(page.getByRole('columnheader', { name: new RegExp(col) })).toBeVisible();
     await expect(page.locator('table thead th')).toHaveCount(3); // Set | Last | Today, no separate tiny "Did" column
     await expect(page.locator('ol[aria-label=Exercises]').getByText('30 s rest')).toBeVisible();
-    await expect(page.getByText('Top set, max effort')).toBeVisible(); // rule cards
+    await expect(page.getByText('10 clean reps on a set moves it up')).toBeVisible(); // the split's own rules
     await expect(page.getByText('Inspired by')).toHaveCount(0); // the credit lives in About and credits
     await expect(page.getByText(/\d\/2 done/)).toBeVisible();
   });
@@ -1030,7 +1030,7 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     await expect(page.locator('header h1')).toHaveText('Overview');
     await expect(page.getByText('Underhand Lat Pulldown')).toBeVisible();
     await expect(page.getByText('Cable Curl')).toBeVisible();
-    await expect(page.getByText('Top set, max effort')).toBeVisible();
+    await expect(page.getByText('10 clean reps on a set moves it up')).toBeVisible();
     await page.getByRole('link', { name: 'Back to Train' }).click();
     await expect(page).toHaveURL(/#\/today$/);
   });

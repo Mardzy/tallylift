@@ -5,14 +5,14 @@ import { RuleCards } from './RuleCards';
 import { SessionGlyph } from './SessionGlyph';
 import { sessionTile } from './sessionTile';
 import { strings } from './strings';
-import { useOverviewState } from './useOverviewState';
+import { useOverviewState, type OverviewOptions } from './useOverviewState';
 import { useTrainWorkoutStyles } from './useTrainWorkoutStyles.styles';
 
 /** Train's Overview: every exercise of today's session with its progress, and the session rules. Read only. */
-export function OverviewScreen({ back }: { back: string }) {
+export function OverviewScreen({ store, back }: OverviewOptions & { back: string }) {
   const c = useTrainWorkoutStyles({});
   const mirrored = useSettingsStore(s => s.leftHanded);
-  const { title, setCount, rows, loading, error } = useOverviewState();
+  const { title, rows, rules, loading, error } = useOverviewState({ store });
   return (
     <main>
       <TitleBar title={strings.overviewTitle} backHref={back} backLabel={strings.overviewBack} mirrored={mirrored} />
@@ -44,7 +44,7 @@ export function OverviewScreen({ back }: { back: string }) {
                 />
               ))}
             </ListGroup>
-            <RuleCards setCount={setCount} />
+            <RuleCards rules={rules} />
           </>
         )}
       </div>

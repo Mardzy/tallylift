@@ -130,7 +130,7 @@ describe('buildSession', () => {
 
   test('previous, goals and Did', () => {
     const s = buildSession(logs, exercises, '2026-12-08');
-    expect(s).toMatchObject({ title: 'Pull A', longDate: 'Tuesday 8 December', setCount: 3 });
+    expect(s).toMatchObject({ title: 'Pull A', longDate: 'Tuesday 8 December' });
     const [pulldown, curl] = s.rows;
     expect(pulldown).toMatchObject({
       previous: ['85 × 8', '70 × 9'],
@@ -145,11 +145,6 @@ describe('buildSession', () => {
     const rows = buildSession(logs, exercises, '2026-12-08').rows;
     expect(currentIndex(rows)).toBe(1);
     expect(currentIndex(rows.slice(0, 1))).toBe(-1);
-  });
-
-  test('set 3 shows only when an exercise has one', () => {
-    const legs = { '2026-12-09': log('Legs', '## Plan\n- Underhand Lat Pulldown: 80 x 8, 70 x 10\n', 'planned') };
-    expect(buildSession(legs, exercises, '2026-12-09').setCount).toBe(2);
   });
 
   test('an exercise the list does not have shows under its log name (#911)', () => {
