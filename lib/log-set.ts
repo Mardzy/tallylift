@@ -14,7 +14,7 @@
 //     the dash, the file's line endings (LF or CRLF), and every other line. Saving a set unchanged returns
 //     the text unchanged. A changed set drops its `@<rpe>`, which described the old set.
 // See lib/store/CONTRACT.md.
-import { cleanNote, formatNote, parseNote, withoutSet } from './notes.ts';
+import { asExerciseNote, cleanNote, formatNote, parseNote, withoutSet } from './notes.ts';
 import { parseSets, section, splitLine } from './parse-log.ts';
 import type { LogSet } from './types.ts';
 
@@ -197,6 +197,31 @@ function expand(token: string): string[] {
   return sets.map(s => `${s.load}x${s.reps}${rpe ? ` @${rpe}` : ''}`);
 }
 
+/** The `## Actual` lines of an exercise: where each is, what it holds and how many sets come before it. */
+function exerciseRows(lines: string[], exercise: string, aliases?: Aliases) {
+  const range = actualRange(lines);
+  const rows = [];
+  let before = 0;
+  for (let i = (range?.[0] ?? 0) + 1; range && i < range[1]; i++) {
+    const m = (lines[i] ?? '').match(LINE);
+    if (!m || !sameExercise(m[1] ?? '', exercise, aliases)) continue;
+    const body = splitBody(m[2] ?? '');
+    const count = parseSets(m[2] ?? '').length;
+    rows.push({ i, name: (m[1] ?? '').trim(), ...body, parsed: parseNote(body.note, count), before, count });
+    before += count;
+  }
+  return rows;
+}
+
+/** Keep the note of an exercise's removed line (was at `at`) on a line the exercise still has, if any. */
+function keepExerciseNote(lines: string[], at: number, note: string, exercise: string, aliases?: Aliases): void {
+  const row = exerciseRows(lines, exercise, aliases)[0];
+  if (!note || !row) return;
+  const both = row.i >= at ? [note, row.parsed.text] : [row.parsed.text, note];
+  row.parsed.text = both.filter(Boolean).join('; ');
+  lines[row.i] = `- ${row.name}: ${joinBody(row.tokens, row.miss, formatNote(row.parsed))}`;
+}
+
 /**
  * Change or delete (`change` null) the Nth set (0-based, counted across all of an exercise's
  * lines in `## Actual`, including lines written under one of its aliases). Lines keep their names, notes,
@@ -237,10 +262,13 @@ export function updateSetInLog(
     else parts.splice(k, 1);
     tokens.splice(t, 1, ...parts);
     // A deleted set takes its own note with it, and later set notes move up with their sets.
-    const notes = parseNote(note);
+    const notes = parseNote(note, total);
     const kept = !replacement && notes.sets.size ? formatNote(withoutSet(notes, local)) : note;
     if (tokens.length) lines[i] = `- ${(m[1] ?? '').trim()}: ${joinBody(tokens, miss, kept)}`;
-    else lines.splice(i, 1);
+    else {
+      lines.splice(i, 1);
+      keepExerciseNote(lines, i, notes.text, exercise, aliases);
+    }
     // A day with no set left is not done any more (the coach rejects `done` with nothing logged), unless it has cardio.
     const out = fromLines(lines, markdown);
     if (!hasContent(out, 'Actual') && !hasContent(out, 'Cardio')) {
@@ -250,22 +278,6 @@ export function updateSetInLog(
     return out;
   }
   throw new Error(`no set ${index + 1} of "${exercise}" in ## Actual`);
-}
-
-/** The `## Actual` lines of an exercise: where each is, what it holds and how many sets come before it. */
-function exerciseRows(lines: string[], exercise: string, aliases?: Aliases) {
-  const range = actualRange(lines);
-  const rows = [];
-  let before = 0;
-  for (let i = (range?.[0] ?? 0) + 1; range && i < range[1]; i++) {
-    const m = (lines[i] ?? '').match(LINE);
-    if (!m || !sameExercise(m[1] ?? '', exercise, aliases)) continue;
-    const body = splitBody(m[2] ?? '');
-    const count = parseSets(m[2] ?? '').length;
-    rows.push({ i, name: (m[1] ?? '').trim(), ...body, parsed: parseNote(body.note), before, count });
-    before += count;
-  }
-  return rows;
 }
 
 /**
@@ -293,7 +305,7 @@ export function setNoteInLog(
     if (current.join('; ') === text) return markdown;
     for (const row of rows) {
       if (row !== target && !row.parsed.text) continue;
-      row.parsed.text = row === target ? text : '';
+      row.parsed.text = row === target ? asExerciseNote(text) : '';
       rewrite(row);
     }
   } else {

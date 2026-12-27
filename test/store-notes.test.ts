@@ -35,6 +35,24 @@ describe('setNoteInLog', () => {
     expect(updateSetInLog(text, 'Curl', 1, { load: '18', reps: '8' })).toContain('set 2: b');
   });
 
+  test('deleting the only set of a line keeps the exercise note on the line that is left', () => {
+    const text = day('- Curl: 20x10 (miss: 2nd at 20x2) — felt strong\n- Curl: 17.5x8');
+    expect(updateSetInLog(text, 'Curl', 0, null)).toBe(day('- Curl: 17.5x8 — felt strong'));
+  });
+
+  test('hand-written "set N:" text is never dropped by another note', () => {
+    const repeated = day('- Curl: 20x10, 17.5x8 — set 1: warm up; set 1: seat 4');
+    expect(setNoteInLog(repeated, 'Curl', 1, 'x')).toContain('set 1: warm up; set 1: seat 4; set 2: x');
+    const past = day('- Curl: 20x10 — set 3: add weight next time');
+    expect(noteAt(past, 'Curl', null)).toBe('set 3: add weight next time');
+  });
+
+  test('a typed exercise note that looks like a set note stays the exercise note', () => {
+    const noted = setNoteInLog(day('- Curl: 20x10 — set 1: a'), 'Curl', null, 'set 1: slow');
+    expect(noteAt(noted, 'Curl', null)).toBe('set 1 - slow');
+    expect(noteAt(noted, 'Curl', 0)).toBe('a');
+  });
+
   test('the store refuses when the note changed since the page read it', async () => {
     const { fs, store } = storeOver({ [LOG]: day('- Curl: 20x10 — by the coach') });
     await expect(store.setNote('sam', '2026-12-10', 'Curl', null, 'mine', '')).rejects.toBeInstanceOf(StaleLogError);

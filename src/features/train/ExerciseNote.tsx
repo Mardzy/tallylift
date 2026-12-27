@@ -1,4 +1,4 @@
-import { Body1, Caption1 } from '@fluentui/react-components';
+import { Body1, Caption1, mergeClasses } from '@fluentui/react-components';
 import type { SessionRow } from '../../../lib/types';
 import { NoteButton } from './NoteButton';
 import { strings } from './strings';
@@ -13,7 +13,7 @@ export function ExerciseNote({ row }: { row: SessionRow }) {
   return (
     <div className={c.notes}>
       {note && <Body1 className={c.written}>{note}</Body1>}
-      {last && <Caption1 className={`${c.written} ${c.muted}`}>{strings.noteLast(last)}</Caption1>}
+      {last && <Caption1 className={mergeClasses(c.written, c.muted)}>{strings.noteLast(last)}</Caption1>}
       {row.did?.length ? <NoteButton row={row} set={null} /> : null}
     </div>
   );

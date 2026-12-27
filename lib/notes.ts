@@ -14,17 +14,25 @@ export interface LineNote {
 const DASH = /^\s*(?:—|–|--?)(?:\s+|$)/;
 const LAST_SET_NOTE = /(?:^|;)\s*set ([1-9]\d*):([^;]*)$/i;
 
+/** A newly typed exercise note must not read back as a set's: "set 1: slow" is written "set 1 - slow". */
+export const asExerciseNote = (note: string): string => note.replace(/(^|;\s*)(set \d+)\s*:/gi, '$1$2 -');
+
 /** One line of text: a note never holds a line break. */
 export const cleanNote = (note: string): string => note.replace(/\s+/g, ' ').trim();
 
-/** `raw` is the tail as written (with its dash) or without it. */
-export function parseNote(raw: string): LineNote {
+/**
+ * `raw` is the tail as written (with its dash) or without it; `count` is how many sets the line has. A trailing
+ * "set N:" is a set note only when the line has a set N not yet noted; anything else stays in the exercise's note, so
+ * a hand-written one is never dropped.
+ */
+export function parseNote(raw: string, count: number): LineNote {
   let text = raw.replace(DASH, '').trim();
   const sets = new Map<number, string>();
   for (let m = text.match(LAST_SET_NOTE); m; m = text.match(LAST_SET_NOTE)) {
     const note = (m[2] ?? '').trim();
     const at = Number(m[1]) - 1;
-    if (note && !sets.has(at)) sets.set(at, note);
+    if (!note || at >= count || sets.has(at)) break;
+    sets.set(at, note);
     text = text.slice(0, m.index).trim();
   }
   // Found from the end, so turned back into the order written.
@@ -53,9 +61,9 @@ export function rowNotes(lines: ExerciseLine[], exercise: string): RowNotes | un
   const sets: Record<number, string> = {};
   let offset = 0;
   for (const line of lines.filter(l => l.exercise === exercise)) {
-    const note = parseNote(line.note ?? '');
+    const note = parseNote(line.note ?? '', line.sets.length);
     if (note.text) texts.push(note.text);
-    for (const [at, written] of note.sets) if (at < line.sets.length) sets[offset + at] = written;
+    for (const [at, written] of note.sets) sets[offset + at] = written;
     offset += line.sets.length;
   }
   const text = texts.join('; ');
