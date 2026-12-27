@@ -17,7 +17,7 @@ const useRowBaseClassName = makeResetStyles({
   padding: tokens.spacingHorizontalM,
   border: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
   borderRadius: tokens.borderRadiusLarge,
-  backgroundColor: tokens.colorNeutralBackground1,
+  backgroundColor: tokens.colorNeutralCardBackground,
 });
 
 const useStyles = makeStyles({

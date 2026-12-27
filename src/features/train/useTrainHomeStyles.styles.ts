@@ -9,14 +9,16 @@ export const useTrainHomeStyles = makeStyles({
     flexDirection: 'column',
     rowGap: tokens.spacingVerticalS,
     padding: tokens.spacingHorizontalL,
-    backgroundColor: tokens.colorNeutralBackground1,
+    backgroundColor: tokens.colorNeutralCardBackground,
     borderRadius: tokens.borderRadius2XLarge,
     border: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
   },
+  /** Added to `card` for what is next: an accent top edge. */
+  featured: { borderTopWidth: tokens.strokeWidthThickest, borderTopColor: tokens.colorBrandStroke1 },
   hint: {
     margin: tokens.spacingHorizontalNone,
     padding: tokens.spacingHorizontalM,
-    backgroundColor: tokens.colorNeutralBackground1,
+    backgroundColor: tokens.colorNeutralCardBackground,
     borderInlineStartWidth: tokens.strokeWidthThickest,
     borderInlineStartStyle: 'solid',
     borderInlineStartColor: tokens.colorBrandStroke1,

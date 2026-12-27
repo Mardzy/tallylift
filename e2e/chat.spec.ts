@@ -505,6 +505,8 @@ test.describe('AI coach button', { tag: '@chat' }, () => {
 
   test('reads "AI" with a chat icon and is announced as "AI coach"', async ({ page }) => {
     await tab(page, 'Results').click();
+    // Measure the Results bar's button, not the one of the screen it replaces.
+    await expect(page.getByRole('heading', { level: 1, name: 'Results' })).toBeVisible();
     const button = coachButton(page);
     await expect(button).toBeVisible();
     await expect(button).toHaveText('AI');

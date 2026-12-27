@@ -64,14 +64,15 @@ const LIGHT = {
   colorNeutralForegroundInverted: '#ffffff',
   colorStrokeFocus2: '#0969da',
   colorBrandBackground2: '#d6efe5',
+  colorNeutralCardBackground: '#ffffff',
 } satisfies Partial<Theme>;
 
 const DARK = {
   colorNeutralBackground1: '#0b0f17',
   colorNeutralBackground2: '#070a10',
   colorNeutralBackground3: '#070a10',
-  colorNeutralBackground1Hover: '#131926',
-  colorNeutralBackground1Pressed: '#131926',
+  colorNeutralBackground1Hover: '#1c2436',
+  colorNeutralBackground1Pressed: '#1c2436',
   colorNeutralForeground1: '#eef1f7',
   colorNeutralForeground2: '#929bad',
   colorNeutralForeground3: '#858ea0',
@@ -94,6 +95,7 @@ const DARK = {
   colorBrandBackgroundPressed: '#36b78e',
   // The count badge's fill: it takes the same dark text as the mint buttons, so it is a light red.
   colorPaletteRedBackground3: '#ff8182',
+  colorNeutralCardBackground: '#131926',
 } satisfies Partial<Theme>;
 
 /** The dark page background, also painted on `<html>` (`useSettingsStore`, `public/theme-init.js`) so no strip differs from the screens. */

@@ -1,5 +1,3 @@
-import type { IconTileColour } from '../../ui';
-
 export type MoreGroupId = 'you' | 'training' | 'app';
 export type MoreItemId =
   'profile' | 'quickAdd' | 'splits' | 'exercises' | 'settings' | 'githubSync' | 'aiCoach' | 'about' | 'flagExample';
@@ -10,9 +8,7 @@ export type MoreCondition = 'flagExample';
 export interface MoreItem {
   id: MoreItemId;
   group: MoreGroupId;
-  /** The screen it opens. */
   href: string;
-  tile: IconTileColour;
   /** Absent: always shown. */
   when?: MoreCondition;
 }
@@ -21,15 +17,15 @@ export interface MoreItem {
  * Every More item, in display order. The More screen (under 1024 px) and the sidebar (from 1024 px) show this list.
  */
 export const MORE_ITEMS: readonly MoreItem[] = [
-  { id: 'profile', group: 'you', href: '#/profile', tile: 'blue' },
-  { id: 'quickAdd', group: 'you', href: '#/profile/quick-add', tile: 'yellow' },
-  { id: 'splits', group: 'training', href: '#/splits', tile: 'purple' },
-  { id: 'exercises', group: 'training', href: '#/exercises', tile: 'orange' },
-  { id: 'settings', group: 'app', href: '#/more/settings', tile: 'slate' },
-  { id: 'githubSync', group: 'app', href: '#/more/sync', tile: 'teal' },
-  { id: 'aiCoach', group: 'app', href: '#/more/coach', tile: 'green' },
-  { id: 'about', group: 'app', href: '#/more/about', tile: 'pink' },
-  { id: 'flagExample', group: 'app', href: '#/more/flag-example', tile: 'red', when: 'flagExample' },
+  { id: 'profile', group: 'you', href: '#/profile' },
+  { id: 'quickAdd', group: 'you', href: '#/profile/quick-add' },
+  { id: 'splits', group: 'training', href: '#/splits' },
+  { id: 'exercises', group: 'training', href: '#/exercises' },
+  { id: 'settings', group: 'app', href: '#/more/settings' },
+  { id: 'githubSync', group: 'app', href: '#/more/sync' },
+  { id: 'aiCoach', group: 'app', href: '#/more/coach' },
+  { id: 'about', group: 'app', href: '#/more/about' },
+  { id: 'flagExample', group: 'app', href: '#/more/flag-example', when: 'flagExample' },
 ];
 
 export const MORE_GROUPS: readonly MoreGroupId[] = ['you', 'training', 'app'];

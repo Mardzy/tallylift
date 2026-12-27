@@ -25,7 +25,7 @@ export function MoreGroupList({ group, counts, mirrored }: MoreGroupListProps) {
             secondary={count ? strings.needsChoice(count) : strings.items[item.id].secondary}
             trailing={count ? <CounterBadge count={count} color="danger" aria-hidden /> : undefined}
             tile={
-              <IconTile color={item.tile}>
+              <IconTile color="accent">
                 <MoreGlyph id={item.id} />
               </IconTile>
             }

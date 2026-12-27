@@ -6,7 +6,7 @@ import { SectionHeader } from '../SectionHeader';
 import { ListGroup } from '.';
 
 /**
- * A surface (`colorNeutralBackground1`) with a 1 px hairline border and 12 px rounded corners that holds `ListRow`s.
+ * A surface (`colorNeutralCardBackground`) with a 1 px hairline border and 12 px rounded corners that holds `ListRow`s.
  * Flat: no shadow. Used on More, Settings, Splits, Exercises, Results and Profile.
  */
 const text = { first: 'First row', second: 'Second row', detail: 'Some detail', group: 'Group', count: '3' };
