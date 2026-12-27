@@ -51,6 +51,8 @@ const useStyles = makeStyles({
     textAlign: 'start',
   },
   rowName: { flex: 'auto' },
+  notes: { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', rowGap: tokens.spacingVerticalXS },
+  written: { overflowWrap: 'anywhere' },
   muted: { color: tokens.colorNeutralForeground3 },
   success: { color: tokens.colorStatusSuccessForeground1 },
   circle: {

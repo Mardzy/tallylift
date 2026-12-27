@@ -1,5 +1,6 @@
 // What an exercise's detail page shows about its logged days: pure functions, no React.
-import type { ExerciseDisplay, LogSet, Logs } from '../../../lib/types';
+import { rowNotes } from '../../../lib/notes';
+import type { ExerciseDisplay, LogSet, Logs, RowNotes } from '../../../lib/types';
 import { showLoad, type Units } from '../../../lib/units';
 
 /** The weight of a load: "85" is 85, "BW+10" is 10 and "BW" is 0. */
@@ -15,6 +16,8 @@ export interface LoggedDay {
   sets: LogSet[];
   /** The heaviest set, then the one with most reps. */
   top: LogSet;
+  /** Absent when nothing was noted that day. */
+  notes?: RowNotes;
 }
 
 /** One exercise's logged days, oldest first. */
@@ -25,7 +28,8 @@ export function daysOf(logs: Logs, id: string): LoggedDay[] {
       const sets = (logs[date]?.actual ?? []).filter(line => line.exercise === id).flatMap(line => line.sets);
       const [first, ...rest] = sets;
       if (!first) return [];
-      return [{ date, sets, top: rest.reduce((a, b) => (beats(a, b) ? b : a), first) }];
+      const notes = rowNotes(logs[date]?.actual ?? [], id);
+      return [{ date, sets, top: rest.reduce((a, b) => (beats(a, b) ? b : a), first), ...(notes && { notes }) }];
     });
 }
 
@@ -52,7 +56,7 @@ export const RECENT_DAYS = 5;
 export interface HistoryView {
   best: { set: string; date: string } | null;
   /** The newest days first, at most `RECENT_DAYS`. */
-  recent: { date: string; sets: string; top: string }[];
+  recent: { date: string; sets: string; top: string; notes?: RowNotes }[];
 }
 
 const setText = (set: LogSet, units: Units): string => `${showLoad(set.load, units)} × ${set.reps}`;
@@ -69,6 +73,7 @@ export function historyView(days: LoggedDay[], units: Units): HistoryView {
         date: d.date,
         sets: d.sets.map(s => setText(s, units)).join(', '),
         top: showLoad(d.top.load, units),
+        ...(d.notes && { notes: d.notes }),
       })),
   };
 }

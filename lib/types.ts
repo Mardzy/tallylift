@@ -13,6 +13,16 @@ export interface LogSet {
 export interface ExerciseLine {
   exercise: string;
   sets: LogSet[];
+  /** The note after the dash, without it; absent when there is none (lib/notes.ts). */
+  note?: string;
+}
+
+/** An exercise's notes on one day (#964). */
+export interface RowNotes {
+  /** "" for none. */
+  exercise: string;
+  /** By 0-based set number. */
+  sets: Record<number, string>;
 }
 
 /** Everything the page reads from one log file. */
@@ -86,6 +96,10 @@ export interface SessionRow {
   goals: SetGoal[];
   /** Sets reported today, formatted "85 × 9"; null until the exercise is reported. */
   did: string[] | null;
+  /** Today's notes; absent when there are none. */
+  notes?: RowNotes;
+  /** Last time's notes; absent when there are none. */
+  previousNotes?: RowNotes;
 }
 
 /** One session page. */

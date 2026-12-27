@@ -4,6 +4,7 @@ import type { SessionRow } from '../../../lib/types';
 import { useExercisePeek } from '../../shared/exercise-peek';
 import { Button } from '../../ui';
 import { ExerciseActions } from './ExerciseActions';
+import { ExerciseNote } from './ExerciseNote';
 import { SetEntry } from './SetEntry';
 import { SetTable } from './SetTable';
 import { strings } from './strings';
@@ -49,6 +50,7 @@ export function CurrentExercise({ row }: { row: SessionRow }) {
         <SetTable row={row} />
         <SetEntry key={`${row.id}-${at}-${editing !== null}-${row.did?.[at] ?? ''}`} className={c.entry} />
       </div>
+      <ExerciseNote row={row} />
       <ExerciseActions row={row} />
     </li>
   );

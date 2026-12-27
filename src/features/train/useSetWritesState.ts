@@ -6,6 +6,7 @@ import { markSetLogged } from '../../shared/onboarding';
 import { shownSet } from './entry';
 import { useRestTimer } from './restTimer';
 import { useLastLogged } from './useLastLogged';
+import { useNoteWriteState } from './useNoteWriteState';
 import { useSaveHold } from './useSaveHold';
 
 interface Inputs {
@@ -31,6 +32,8 @@ export function useSetWritesState(i: Inputs) {
   const [saveError, setSaveError] = React.useState<string | null>(null);
   const { lastLogged, current, remember } = useLastLogged(date);
   const { hold, holdUntilRead } = useSaveHold(shown);
+
+  const saveNote = useNoteWriteState({ store, date, refetch, setSaveError });
 
   const run = async (
     job: (athlete: string) => Promise<unknown>,
@@ -105,5 +108,5 @@ export function useSetWritesState(i: Inputs) {
     );
   };
 
-  return { busy, hold, saveError, lastLogged, rest, save, remove, undo };
+  return { busy, hold, saveError, lastLogged, rest, save, saveNote, remove, undo };
 }

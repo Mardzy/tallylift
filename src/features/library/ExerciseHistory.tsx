@@ -32,7 +32,11 @@ export function ExerciseHistory() {
               <ListRow
                 key={day.date}
                 title={formatDate(day.date)}
-                secondary={text.recentTop(day.top)}
+                secondary={
+                  day.notes
+                    ? text.recentNoted({ top: day.top, note: day.notes.exercise, sets: day.notes.sets })
+                    : text.recentTop(day.top)
+                }
                 trailing={<Caption1>{day.sets}</Caption1>}
                 mirrored={mirrored}
               />

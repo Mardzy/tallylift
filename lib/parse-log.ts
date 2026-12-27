@@ -78,7 +78,11 @@ export function exerciseLines(markdown: string, name: string): ExerciseLine[] {
   const lines: ExerciseLine[] = [];
   for (const line of section(markdown, name).split('\n')) {
     const m = line.match(/^-\s*([^:]+):\s*(.+)$/);
-    if (m) lines.push({ exercise: (m[1] ?? '').trim(), sets: parseSets(m[2] ?? '') });
+    if (!m) continue;
+    const note = splitLine(m[2] ?? '')
+      .note.replace(/^\s*(?:—|–|--?)\s+/, '')
+      .trim();
+    lines.push({ exercise: (m[1] ?? '').trim(), sets: parseSets(m[2] ?? ''), ...(note && { note }) });
   }
   return lines;
 }

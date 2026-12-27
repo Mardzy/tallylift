@@ -24,6 +24,7 @@ describe('reading what the coach writes', () => {
     expect(log.actual).toEqual([
       {
         exercise: 'Weighted Dip',
+        note: 'belt; set 2 after walking the gym',
         sets: [
           { load: 'BW+20', reps: '7' },
           { load: 'BW+10', reps: '9' },
@@ -31,6 +32,7 @@ describe('reading what the coach writes', () => {
       },
       {
         exercise: 'Cable Lateral Raise',
+        note: 'per side; top R14/L15 (logged reps = weaker side)',
         sets: [
           { load: '10.2', reps: '14' },
           { load: '10.2', reps: '12' },
@@ -50,6 +52,7 @@ describe('reading what the coach writes', () => {
       { exercise: 'Back Squat', sets: [...Array(3).fill({ load: '100', reps: '5' }), { load: '110', reps: '2' }] },
       {
         exercise: 'Leg Press',
+        note: 'total plate weight',
         sets: [
           { load: '200', reps: '10' },
           { load: '160', reps: '10' },
