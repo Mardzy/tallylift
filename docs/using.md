@@ -93,11 +93,9 @@ copy early. Where they are kept: [Android](install.md#before-you-start-connect-g
   or later with **More > GitHub sync**, and follow [the sync setup guide](sync-setup.md). The same screen says
   **Everything is synced.** when it is up to date, and **Sync now** forces it. If the same lines changed on two devices
   you get **Keep mine** or **Keep GitHub's**: pick a copy.
-- **Export my data** (**More > Settings > Data**) saves everything in your data folder as one zip, named
-  `tallylift-YYYY-MM-DD.zip` with today's date, a backup you can open on any computer. A save screen asks where to put it
-  (on Android the system's "create document" screen, on desktop a save dialog); closing it saves nothing. A toast says
-  **Saved** and the file name. Your GitHub token and Anthropic key are never put in the zip; if any file is left out, the
-  app lists it.
+- **Export my data** (**More > Settings > Data**) saves everything in your data folder as one zip, a backup you can open
+  on any computer. Closing the save screen saves nothing. Your GitHub token and Anthropic key are never put in the zip;
+  if any file is left out, the app lists it. More: [Back up without GitHub](install.md#back-up-without-github).
 
 ## 7. Updating
 
