@@ -3,6 +3,7 @@
 // From the storage deep dive: a merge must never count an exercise twice, a damaged file must never be pushed,
 // and a day created on both the phone and GitHub is combined by its structure, not by asking.
 import { field, parseLog, section } from '../parse-log.ts';
+import { parseProfile } from '../profile.ts';
 import type { ParsedLog } from '../types.ts';
 
 export const isLogPath = (path: string): boolean => /^athletes\/[^/]+\/log\/\d{4}-\d{2}-\d{2}\.md$/.test(path);
@@ -62,8 +63,27 @@ export function lostSets(path: string, before: string, after: string): string | 
   return lost > 0 ? `This change removes ${lost} logged set${lost === 1 ? '' : 's'} from a finished day.` : null;
 }
 
-/** Why a merged log can't be trusted: an exercise logged twice, or a finished day with nothing in it. */
+const isProfilePath = (path: string): boolean => /^athletes\/[^/]+\/profile\.md$/.test(path);
+
+/** How many rows share a date with an earlier one. */
+const repeated = (rows: { date: string }[]): number => rows.length - new Set(rows.map(r => r.date)).size;
+
+/** Two devices adding a row for one date merge cleanly as lines, but a date has one bodyweight and one set of measurements (#919). */
+function twoRowsADay(mine: string, theirs: string, merged: string): string | null {
+  const [m, t, out] = [parseProfile(mine), parseProfile(theirs), parseProfile(merged)];
+  for (const [part, name] of [
+    ['weights', 'bodyweights'],
+    ['measurements', 'measurement rows'],
+  ] as const) {
+    if (repeated(out[part]) > Math.max(repeated(m[part]), repeated(t[part])))
+      return `Combining the two copies would leave two ${name} on one date.`;
+  }
+  return null;
+}
+
+/** Why a merged file can't be trusted: an exercise logged twice, a finished day with nothing in it, or a date weighed twice. */
 export function mergeProblem(path: string, mine: string, theirs: string, merged: string): string | null {
+  if (isProfilePath(path)) return twoRowsADay(mine, theirs, merged);
   if (!isLogPath(path)) return null;
   const [m, t, out] = [parseLog(mine), parseLog(theirs), parseLog(merged)];
   for (const { exercise } of out.actual) {

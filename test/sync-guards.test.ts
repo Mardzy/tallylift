@@ -1,3 +1,4 @@
+import { EMPTY_PROFILE, serializeProfile } from '../lib/profile.ts';
 import { describe, expect, it } from 'vitest';
 import { startedHistory } from '../lib/active.ts';
 import { parseLog } from '../lib/parse-log.ts';
@@ -101,5 +102,27 @@ describe('combineNewDay', () => {
     const theirs = `${HEAD.replace('Push', 'Cardio')}## Cardio\n- Run 30min\n`;
     expect(combineNewDay(DAY, mine, theirs)).toBeNull();
     expect(combineNewDay(DAY, mine, theirs.replace('Run 30min', 'Spin 45min'))).toContain('- Bench: 80x5');
+  });
+});
+
+describe('merged profile.md (#919)', () => {
+  const path = 'athletes/me/profile.md';
+  const profile = (...weights: [string, number][]) =>
+    serializeProfile({ ...EMPTY_PROFILE, weights: weights.map(([date, kg]) => ({ date, kg })) });
+  const base = profile(['2026-12-01', 80]);
+
+  it('asks when both devices weighed in on one date', () => {
+    const mine = profile(['2026-12-02', 81], ['2026-12-01', 80]);
+    const theirs = profile(['2026-12-02', 82], ['2026-12-01', 80]);
+    const merged = profile(['2026-12-02', 81], ['2026-12-02', 82], ['2026-12-01', 80]);
+    expect(mergeProblem(path, mine, theirs, merged)).toMatch(/two bodyweights on one date/);
+  });
+
+  it('lets different dates combine', () => {
+    const mine = profile(['2026-12-02', 81], ['2026-12-01', 80]);
+    const theirs = profile(['2026-12-03', 82], ['2026-12-01', 80]);
+    const merged = profile(['2026-12-03', 82], ['2026-12-02', 81], ['2026-12-01', 80]);
+    expect(mergeProblem(path, mine, theirs, merged)).toBeNull();
+    expect(mergeProblem(path, base, base, base)).toBeNull();
   });
 });

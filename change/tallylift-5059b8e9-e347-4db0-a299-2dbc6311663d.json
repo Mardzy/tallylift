@@ -1,0 +1,5 @@
+{
+  "type": "patch",
+  "comment": "fix: Syncing two devices now asks which to keep instead of saving two bodyweights for one date",
+  "packageName": "tallylift"
+}
