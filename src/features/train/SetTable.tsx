@@ -2,6 +2,7 @@ import { Caption1 } from '@fluentui/react-components';
 import { showLoad, showSet } from '../../../lib/units';
 import type { SessionRow } from '../../../lib/types';
 import { LoggedSet } from './LoggedSet';
+import { SetNoteText } from './SetNoteText';
 import { strings } from './strings';
 import { useSetTableStyles } from './useSetTableStyles.styles';
 import { useTrainContext } from './TrainContext';
@@ -46,7 +47,10 @@ export function SetTable({ row, className }: { row: SessionRow; className?: stri
             >
               <td className={`${c.cell} ${c.number}`}>{i + 1}</td>
               {hasLast && (
-                <td className={`${c.cell} ${c.number} ${c.muted}`}>{showSet(row.previous[i] ?? '', units)}</td>
+                <td className={`${c.cell} ${c.number} ${c.muted}`}>
+                  {showSet(row.previous[i] ?? '', units)}
+                  <SetNoteText note={row.previousNotes?.sets[i]} />
+                </td>
               )}
               <td className={`${c.cell} ${c.number}`}>
                 {did ? (
@@ -64,6 +68,7 @@ export function SetTable({ row, className }: { row: SessionRow; className?: stri
                     {goal?.note && <Caption1 className={c.note}>{goal.note}</Caption1>}
                   </>
                 )}
+                <SetNoteText note={row.notes?.sets[i]} />
               </td>
             </tr>
           );

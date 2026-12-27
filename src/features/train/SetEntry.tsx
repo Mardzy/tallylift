@@ -3,6 +3,7 @@ import { loadStep, showLoad } from '../../../lib/units';
 import { UnusualEntryDialog } from '../../shared/unusual-entry';
 import { ActionRow, Button } from '../../ui';
 import { EntryField } from './EntryField';
+import { NoteButton } from './NoteButton';
 import { formatRest } from './restTimer';
 import { strings } from './strings';
 import { useSetEntryState } from './useSetEntryState';
@@ -64,6 +65,7 @@ export function SetEntry({ className }: { className?: string }) {
           {strings.notSaved(saveError)}
         </Body1Strong>
       )}
+      {e.updating && <NoteButton row={row} set={e.n - 1} />}
       <ActionRow
         mirrored={mirrored}
         primary={

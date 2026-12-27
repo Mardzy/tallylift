@@ -17,6 +17,8 @@ import {
 } from '../cardio.ts';
 import {
   addSetToLog,
+  noteAt,
+  setNoteInLog,
   hasCardioOrNotes,
   hasPlan,
   isEmptyDay,
@@ -68,6 +70,18 @@ export interface WritableStore extends TrainingStore {
     index: number,
     change: SetChange | null,
     expected?: SetChange,
+  ): Promise<string>;
+  /**
+   * Write the note on a logged exercise (`set` null) or on its Nth set; "" removes it. `expected` is the note the
+   * page showed there: when the file has another one, nothing is written and StaleLogError is thrown.
+   */
+  setNote(
+    athlete: string,
+    date: string,
+    exercise: string,
+    set: number | null,
+    note: string,
+    expected: string,
   ): Promise<string>;
   /** Add an activity to a day's `## Cardio`, creating the section or the day. Returns the new file text. */
   appendActivity(athlete: string, date: string, activity: ActivityInput | string): Promise<string>;
@@ -594,6 +608,19 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
         }
         await write(path, text);
         return { text, removed };
+      });
+    },
+
+    async setNote(athlete, date, exercise, set, note, expected) {
+      if (!DATE.test(date)) throw new Error(`bad date "${date}"`);
+      const path = `${logDir(athlete)}/${date}.md`;
+      return serial(path, async () => {
+        const current = await fs.readText(path);
+        const aliases = await readAliases();
+        if (noteAt(current, exercise, set, aliases) !== expected) throw new StaleLogError(path, exercise);
+        const after = setNoteInLog(current, exercise, set, note, aliases);
+        if (after !== current) await write(path, after);
+        return after;
       });
     },
 

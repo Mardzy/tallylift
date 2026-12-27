@@ -1,6 +1,7 @@
 import { formatDate } from './dates.ts';
 // Turn parsed logs into the data one session page shows.
 // Pure functions: no file or network access. Data comes from a TrainingStore (lib/store/).
+import { rowNotes } from './notes.ts';
 import type { ExerciseLine, ExerciseNames, LogSet, Logs, SessionData, SessionRow, SetGoal } from './types.ts';
 
 /** The usual order of the split; reviews list exercises in it. */
@@ -57,6 +58,13 @@ function previous(logs: Logs, date: string, exercise: string): { date: string; s
   return null;
 }
 
+/** Today's and last time's notes of an exercise, each only when there is one. */
+function notesOf(logs: Logs, today: Logs[string], last: string | undefined, exercise: string) {
+  const notes = rowNotes(today.actual, exercise);
+  const previousNotes = last ? rowNotes(finishedSets(logs, last), exercise) : undefined;
+  return { ...(notes && { notes }), ...(previousNotes && { previousNotes }) };
+}
+
 /**
  * The session page's data for one day.
  * @param logs       from TrainingStore.readLogs
@@ -82,6 +90,7 @@ export function buildSession(logs: Logs, exercises: ExerciseNames, date: string)
       previousDate: last ? shortDate(last.date) : '',
       goals: sets,
       did: did.length ? did.map(fmt) : null,
+      ...notesOf(logs, log, last?.date, exercise),
     };
   });
 
@@ -101,6 +110,7 @@ export function buildSession(logs: Logs, exercises: ExerciseNames, date: string)
         previousDate: last ? shortDate(last.date) : '',
         goals: [],
         did: setsOf(log.actual, id).map(fmt),
+        ...notesOf(logs, log, last?.date, id),
       };
     });
   const rows = [...planned, ...extra];

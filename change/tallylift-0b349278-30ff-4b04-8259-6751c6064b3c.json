@@ -1,0 +1,5 @@
+{
+  "type": "minor",
+  "comment": "feat: Write a note on an exercise or a single set while you log, and see last time's notes when you train it again",
+  "packageName": "tallylift"
+}
