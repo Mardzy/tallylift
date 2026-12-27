@@ -700,7 +700,10 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     await page.getByRole('button', { name: 'Plan several weeks' }).click();
     const weeks = sheet(page, 'Plan several weeks');
     await weeks.getByLabel('For how long').selectOption('2');
-    await weeks.getByRole('checkbox', { name: 'Wed' }).uncheck();
+    // The word, not the box: each word has to tick its own day.
+    await weeks.getByText('Wed', { exact: true }).click();
+    await expect(weeks.getByRole('checkbox', { name: 'Wed', exact: true })).not.toBeChecked();
+    await expect(weeks.getByRole('checkbox', { name: 'Mon', exact: true })).toBeChecked();
     await weeks.getByRole('button', { name: 'Plan 4 sessions' }).click();
     await expect(weeks).toBeHidden();
     await expect(page.locator('.fui-ToastTitle', { hasText: '4 sessions planned' })).toBeVisible();

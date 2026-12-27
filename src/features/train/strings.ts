@@ -69,8 +69,8 @@ export const strings = {
   weeksFirst: 'Start with',
   weeksItem: ({ weekday, day, session }: { weekday: string; day: number; session: string }) =>
     `${weekday} ${day} ${session}`,
-  weeksPreview: ({ items, more }: { items: string; more: number }) =>
-    more ? `Adds ${items} and ${more} more.` : `Adds ${items}.`,
+  weeksPreview: ({ count, items, more }: { count: number; items: string; more: number }) =>
+    `Adds ${count === 1 ? '1 session' : `${count} sessions`}: ${items}${more ? ` and ${more} more` : ''}.`,
   weeksNoDays: 'Pick at least one training day',
   weeksFull: 'Those days already have something. Pick other days.',
   weeksSave: (count: number) => (count === 1 ? 'Plan 1 session' : `Plan ${count} sessions`),
@@ -79,7 +79,8 @@ export const strings = {
     `${removed} removed` + (left ? `, ${left} changed since and kept` : ''),
   weeksErrors: {
     stopped: "Couldn't plan every day. A day changed meanwhile or couldn't be written",
-    undo: "Couldn't take the plans back",
+    undo: ({ count }: { count: number }) => `Couldn't remove ${count} of the plans. Undo tries again`,
+    changed: 'Your calendar changed. Check the days and try again',
   },
   weekdayLetter: (index: number) => ['M', 'T', 'W', 'T', 'F', 'S', 'S'][index] ?? '',
   weekdayName: (index: number) => ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][index] ?? '',

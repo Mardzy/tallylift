@@ -12,6 +12,7 @@ import { useCalendarStyles } from './useCalendarStyles.styles';
 export function CalendarWeeksSheet() {
   const c = useCalendarStyles();
   const start = useCalendarContext(s => s.plans.weeks.start);
+  const shown = useCalendarContext(s => s.plans.weeks.shown);
   const count = useCalendarContext(s => s.plans.weeks.plans.length);
   const busy = useCalendarContext(s => s.plans.weeks.busy);
   const save = useCalendarContext(s => s.plans.weeks.save);
@@ -19,7 +20,7 @@ export function CalendarWeeksSheet() {
   const mirrored = useCalendarContext(s => s.mirrored);
   return (
     <Sheet
-      open={start !== null}
+      open={shown}
       onOpenChange={close}
       title={strings.weeksTitle}
       mirrored={mirrored}
@@ -29,7 +30,11 @@ export function CalendarWeeksSheet() {
             {strings.weeksSave(count)}
           </Button>
         ),
-        secondary: <Button onClick={close}>{strings.cancel}</Button>,
+        secondary: (
+          <Button disabled={busy} onClick={close}>
+            {strings.cancel}
+          </Button>
+        ),
       }}
     >
       <div className={c.form}>

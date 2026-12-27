@@ -75,7 +75,7 @@ describe('useWeeksState', () => {
     await waitFor(() => expect(showToast).toHaveBeenCalledTimes(1));
     expect(lastToast()[0]).toBe('12 sessions planned');
     expect(logs()).toHaveLength(before.length + 12);
-    expect(result.current.start).toBeNull();
+    expect(result.current.shown).toBe(false);
     await act(async () => lastToast()[1]?.run());
     expect(logs()).toEqual(before);
     expect(lastToast()[0]).toBe('12 removed');
@@ -102,6 +102,39 @@ describe('useWeeksState', () => {
     await waitFor(() => expect(showToast).toHaveBeenCalledTimes(1));
     expect(lastToast()[0]).toMatch(/^Couldn't plan every day/);
     expect(logs()).toHaveLength(before.length + 1);
+    await act(async () => lastToast()[1]?.run());
+    expect(logs()).toEqual(before);
+  });
+
+  it('writes nothing and stays open when the days changed since they were shown', async () => {
+    const { result } = await setup();
+    act(() => result.current.open('2026-12-14'));
+    files['athletes/sam/log/2026-12-14.md'] = '---\ndate: 2026-12-14\nsession: Pull A\nstatus: done\n---\n';
+    const before = logs();
+    act(() => result.current.save());
+    await waitFor(() => expect(showToast).toHaveBeenCalledTimes(1));
+    expect(lastToast()[0]).toMatch(/^Your calendar changed/);
+    expect(logs()).toEqual(before);
+    expect(result.current.shown).toBe(true);
+  });
+
+  it('starts from today when left open past midnight', async () => {
+    const { result } = await setup();
+    act(() => result.current.open('2026-12-14'));
+    vi.setSystemTime(new Date('2026-12-15T00:01:00'));
+    act(() => result.current.setWeeks(2));
+    expect(result.current.plans[0]!.date).toBe('2026-12-16');
+  });
+
+  it('offers Undo again for the days it could not take back', async () => {
+    const { result } = await setup();
+    const before = logs();
+    act(() => result.current.open('2026-12-14'));
+    act(() => result.current.save());
+    await waitFor(() => expect(showToast).toHaveBeenCalledTimes(1));
+    vi.spyOn(store, 'revertPlan').mockRejectedValueOnce(new Error('locked'));
+    await act(async () => lastToast()[1]?.run());
+    expect(lastToast()[0]).toMatch(/^Couldn't remove 1 of the plans/);
     await act(async () => lastToast()[1]?.run());
     expect(logs()).toEqual(before);
   });

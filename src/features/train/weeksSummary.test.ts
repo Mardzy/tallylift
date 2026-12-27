@@ -11,7 +11,7 @@ describe('weeksSummary', () => {
       plan('2026-12-28', 'Push A'),
       plan('2026-12-30', 'Legs'),
     ];
-    expect(weeksSummary(plans)).toBe('Adds Wed 23 Legs, Fri 25 Pull A, Mon 28 Push A and 1 more.');
-    expect(weeksSummary(plans.slice(0, 1))).toBe('Adds Wed 23 Legs.');
+    expect(weeksSummary(plans)).toBe('Adds 4 sessions: Wed 23 Legs, Fri 25 Pull A, Mon 28 Push A and 1 more.');
+    expect(weeksSummary(plans.slice(0, 1))).toBe('Adds 1 session: Wed 23 Legs.');
   });
 });
