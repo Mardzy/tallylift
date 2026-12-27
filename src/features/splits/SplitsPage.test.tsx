@@ -48,6 +48,9 @@ describe('SplitsPage', () => {
     expect(await screen.findByRole('heading', { level: 2, name: 'Pull A' })).toBeTruthy();
     expect(screen.getByRole('heading', { level: 1, name: 'Splits' })).toBeTruthy();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1); // one h1 per page
+    // One title bar across both panes, not one inside the list (#929).
+    const title = screen.getByRole('heading', { level: 1, name: 'Splits' });
+    expect(title.closest('header')!.parentElement!.tagName).toBe('MAIN');
     expect(screen.getAllByRole('main')).toHaveLength(1);
     expect(screen.getAllByRole('link', { name: 'Back' })).toHaveLength(1); // the list's Back to More
     expect(screen.getByRole('link', { name: 'Back' }).getAttribute('data-href')).toBe('#/more');

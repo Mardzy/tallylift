@@ -54,7 +54,7 @@ describe('useGitHubSetupState', () => {
 
   it('goes back', () => {
     const { result } = renderHook(() => useGitHubSetupState({ onConnected, onBack }));
-    result.current.back();
+    result.current.back!();
     expect(onBack).toHaveBeenCalledOnce();
   });
 });

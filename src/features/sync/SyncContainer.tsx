@@ -1,4 +1,3 @@
-import * as React from 'react';
 import type { GitHubConfig } from '../../data/github-sync';
 import { isGitHubDir } from '../../data/github-sync';
 import { GitHubSetup } from './GitHubSetup';
@@ -13,9 +12,8 @@ export interface SyncContainerProps extends SyncOptions {
 
 /** The sync screen with its state, or the connect step while the data folder is not a GitHub repository. */
 export function SyncContainer({ connectGitHub, ...options }: SyncContainerProps) {
-  const goBack = React.useCallback(() => void (location.hash = options.back ?? '#/today'), [options.back]);
   if (!isGitHubDir(options.dir)) {
-    return <GitHubSetup inApp onConnected={connectGitHub} onBack={goBack} />;
+    return <GitHubSetup inApp onConnected={connectGitHub} backHref={options.back} />;
   }
   return (
     <SyncProvider {...options}>

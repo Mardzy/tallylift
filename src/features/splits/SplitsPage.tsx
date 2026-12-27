@@ -2,6 +2,7 @@ import { Body1 } from '@fluentui/react-components';
 import { ListDetail } from '../../ui';
 import { SessionContainer } from './session/SessionContainer';
 import { SplitsContainer } from './SplitsContainer';
+import { SplitsTitleBar } from './SplitsTitleBar';
 import { pairStrings } from './strings';
 import type { SplitsOptions } from './useSplitsState';
 import { useSplitsPageState } from './useSplitsPageState';
@@ -34,6 +35,7 @@ export function SplitsPage({ store, back, session }: SplitsPageProps) {
     );
   return (
     <main>
+      <SplitsTitleBar back={back} mirrored={mirrored} />
       <ListDetail
         list={<SplitsContainer store={store} back={back} embedded />}
         detail={picked}
