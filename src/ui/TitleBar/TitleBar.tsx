@@ -33,10 +33,11 @@ export function TitleBar({
   mirrored = false,
   className,
 }: TitleBarProps) {
-  const long = title.length > longTitle;
-  const classes = useTitleBarStyles({ compact, mirrored, long, className });
   const global = useTitleBarGlobalAction();
   const last = level === 'h1' ? global : null;
+  // Only when Back or an action takes width from it: alone, a long title has the whole bar already.
+  const long = title.length > longTitle && Boolean(backHref !== undefined || actions || last);
+  const classes = useTitleBarStyles({ compact, mirrored, long, className });
   const Heading = compact ? Subtitle1 : Title2;
   return (
     <header className={classes.root}>
