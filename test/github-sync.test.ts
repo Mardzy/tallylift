@@ -264,6 +264,20 @@ describe('GitHub sync', () => {
     expect((await again.fs.copies())[0]).toMatchObject({ path: DAY });
   });
 
+  it("Keep GitHub's takes its copy as it is now, not as it was when the conflict was found (#914)", async () => {
+    const { gh, fs, store } = setup();
+    await fs.sync();
+    await store.appendSet('me', '2026-12-14', 'Bench', '80', '5');
+    gh.external({ [DAY]: LOG + '- Bench: 90x5\n' });
+    expect(await fs.sync()).toMatchObject({ ok: true, conflicts: [DAY] });
+    const newer = LOG + '- Bench: 100x5\n';
+    gh.external({ [DAY]: newer });
+    await fs.sync();
+    await fs.resolve(DAY, 'theirs');
+    expect(await fs.readText(DAY)).toBe(newer);
+    expect(await fs.sync()).toMatchObject({ ok: true, pushed: 0, pulled: 0, conflicts: [] });
+  });
+
   it('a file deleted on GitHub but changed here is a conflict, not a delete', async () => {
     const { gh, fs, local } = setup({ '.coach.json': COACH, [DAY]: LOG, 'athletes/me/program.md': '# P\n' });
     await fs.sync();
