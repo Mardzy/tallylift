@@ -61,13 +61,13 @@ class SystemBars(private val activity: Activity) {
       val controls = WindowCompat.getInsetsController(window, window.decorView)
       controls.isAppearanceLightStatusBars = !dark
       controls.isAppearanceLightNavigationBars = !dark
-      // Same as the page's background (public/theme-init.js, Fluent white), so no strip shows behind the bars.
+      // Same as the page's background (DARK_PAGE_BACKGROUND in src/theme.ts, or white; a test checks the dark one), so no strip shows behind the bars.
       window.setBackgroundDrawable(ColorDrawable(if (dark) DARK_BACKGROUND else LIGHT_BACKGROUND))
     }
   }
 
   private companion object {
-    val DARK_BACKGROUND = Color.parseColor("#1F1F1F")
+    val DARK_BACKGROUND = Color.parseColor("#0B0F17")
     val LIGHT_BACKGROUND = Color.WHITE
   }
 }
