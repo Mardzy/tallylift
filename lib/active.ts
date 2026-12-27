@@ -2,14 +2,14 @@
 import { parseProgram, type Program, type ProgramSession } from './program.ts';
 import { isCardioOnlyLog } from './parse-log.ts';
 import { addDays } from './dates.ts';
-import { plannedDates } from './session.ts';
+import { loggedCount, plannedDates, plannedExercises } from './session.ts';
 import { defaultKg } from './templates.ts';
 import type { Logs } from './types.ts';
 
 /** Every planned exercise has all its planned sets logged. */
 export function isComplete(log: Logs[string] | undefined): boolean {
   if (!log || !log.plan.length) return false;
-  return log.plan.every(p => (log.actual.find(a => a.exercise === p.exercise)?.sets.length ?? 0) >= p.sets.length);
+  return plannedExercises(log).every(p => loggedCount(log, p.exercise) >= p.sets.length);
 }
 
 /** The sessions in the order they come round: the rotation (a session may appear more than once), else the session order. */

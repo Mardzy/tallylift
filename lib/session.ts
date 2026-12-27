@@ -25,6 +25,20 @@ function goal({ load, reps }: LogSet, index: number): SetGoal {
   return index === 2 ? { load, reps: 'max', note: '30 s rest' } : { load, reps: 'max' };
 }
 
+/**
+ * The plan by exercise, in the order first planned. An exercise planned in two blocks (a warm-up and the work sets,
+ * #916) is one entry with both blocks' sets, so the sets logged for it are counted once, in order.
+ */
+export function plannedExercises(log: Logs[string]): { exercise: string; sets: SetGoal[] }[] {
+  const byName = new Map<string, SetGoal[]>();
+  for (const { exercise, sets } of log.plan)
+    byName.set(exercise, [...(byName.get(exercise) ?? []), ...sets.map(goal)]);
+  return [...byName].map(([exercise, sets]) => ({ exercise, sets }));
+}
+
+/** How many sets of an exercise `## Actual` holds, across every line it is on (#912). */
+export const loggedCount = (log: Logs[string], exercise: string): number => setsOf(log.actual, exercise).length;
+
 /** A day's `## Actual` lines if it is finished (status done, or none given), otherwise none. */
 export function finishedSets(logs: Logs, date: string): ExerciseLine[] {
   const log = logs[date];
@@ -55,7 +69,7 @@ export function buildSession(logs: Logs, exercises: ExerciseNames, date: string)
   if (!log) throw new Error(`no log file for ${date}; plan the session first`);
   if (!log.plan.length && !hasSets(log)) throw new Error(`${date} has no "## Plan" lines`);
 
-  const planned = log.plan.map(({ exercise, sets }): SessionRow => {
+  const planned = plannedExercises(log).map(({ exercise, sets }): SessionRow => {
     const shown = exercises[exercise];
     if (!shown) throw new Error(`"${exercise}" is not in coach-ui/exercises.json`);
     const last = previous(logs, date, exercise);
@@ -67,7 +81,7 @@ export function buildSession(logs: Logs, exercises: ExerciseNames, date: string)
       side: shown.side || '',
       previous: last ? last.sets.map(fmt) : [],
       previousDate: last ? shortDate(last.date) : '',
-      goals: sets.slice(0, 3).map(goal),
+      goals: sets,
       did: did.length ? did.map(fmt) : null,
     };
   });

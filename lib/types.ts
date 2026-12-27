@@ -82,7 +82,7 @@ export interface SessionRow {
   previous: string[];
   /** "21 Nov", or "" when never done before. */
   previousDate: string;
-  /** Up to three set goals. */
+  /** One goal per planned set. */
   goals: SetGoal[];
   /** Sets reported today, formatted "85 × 9"; null until the exercise is reported. */
   did: string[] | null;
