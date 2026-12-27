@@ -260,7 +260,9 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
       expect(box.height, name).toBeGreaterThanOrEqual(48);
     }
     expect((await page.getByRole('link', { name: 'Cancel' }).boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    // The copied exercises would be lost, so it asks first (#938).
     await page.getByRole('link', { name: 'Back', exact: true }).click();
+    await page.getByRole('button', { name: 'Discard changes' }).click();
     await expect(page).toHaveURL(/#\/today$/);
   });
 
@@ -766,6 +768,19 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     await day.getByRole('button', { name: 'Remove plan' }).focus();
     await page.keyboard.press('Enter');
     await expect(day.getByRole('button', { name: /^Plan / }).first()).toBeFocused();
+  });
+
+  test('T30j a half-filled Add activity or Log a workout asks before it is thrown away (#938)', async ({ page }) => {
+    await page.getByRole('link', { name: 'Calendar' }).click();
+    await page.getByRole('link', { name: 'Add activity' }).click();
+    await page.getByRole('textbox', { name: 'Activity' }).fill('Spin');
+    await page.goBack();
+    const ask = page.getByRole('dialog');
+    await ask.getByRole('button', { name: 'Keep editing' }).click();
+    await expect(page.getByRole('textbox', { name: 'Activity' })).toHaveValue('Spin');
+    await page.getByRole('link', { name: 'Back' }).click();
+    await ask.getByRole('button', { name: 'Discard changes' }).click();
+    await expect(page).toHaveURL(/#\/today\/calendar/);
   });
 
   test('T30c a planned day: Change day moves it, and Undo moves it back (#576, #875)', async ({ page }) => {

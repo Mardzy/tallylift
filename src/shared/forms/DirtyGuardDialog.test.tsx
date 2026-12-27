@@ -10,7 +10,7 @@ beforeAll(stubNoAnimation);
 afterEach(cleanup);
 
 const show = (prompting: boolean, mirrored = false) => {
-  const guard = { prompting, stay: vi.fn(), leave: vi.fn(), navigate: vi.fn() };
+  const guard = { prompting, stay: vi.fn(), leave: vi.fn(), navigate: vi.fn(), release: vi.fn() };
   render(
     <FluentProvider theme={webLightTheme}>
       <DirtyGuardDialog guard={guard} mirrored={mirrored} />
@@ -65,7 +65,7 @@ describe('DirtyGuardDialog', () => {
     const opener = document.createElement('a');
     opener.href = '#/x';
     document.body.append(opener);
-    const guard = { prompting: false, stay: vi.fn(), leave: vi.fn(), navigate: vi.fn() };
+    const guard = { prompting: false, stay: vi.fn(), leave: vi.fn(), navigate: vi.fn(), release: vi.fn() };
     const tree = (prompting: boolean) => (
       <FluentProvider theme={webLightTheme}>
         <DirtyGuardDialog guard={{ ...guard, prompting }} />

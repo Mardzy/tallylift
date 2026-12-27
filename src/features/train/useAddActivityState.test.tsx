@@ -6,6 +6,7 @@ import { activitiesOf } from '../../../lib/cardio';
 import { addDays, todayIso } from '../../../lib/dates';
 import { createFsStore } from '../../../lib/store/fs-store';
 import { memoryFs } from '../../../lib/store/memory-fs';
+import { trackHistory } from '../../shared/forms';
 import { setSettings } from '../../shared/settings';
 import { useAddActivityState } from './useAddActivityState';
 
@@ -194,5 +195,23 @@ describe('useAddActivityState', () => {
       await waitFor(() => expect(result.current.error).toContain('activity was not saved'));
       expect(activitiesOf(fs.files[file(d1)] ?? '')).toHaveLength(0);
     });
+  });
+
+  it('asks before a changed form is left, and not after saving (#938)', async () => {
+    trackHistory();
+    const { result } = setup();
+    const open = async (hash: string) => {
+      history.pushState(null, '', hash);
+      await act(() => new Promise(done => setTimeout(done, 80)));
+    };
+    await open('#/activity');
+    type(result, 'Spin', '45');
+    await open('#/history');
+    expect(result.current.guard.prompting).toBe(true);
+    expect(location.hash).toBe('#/activity');
+    act(() => result.current.guard.stay());
+    act(() => result.current.onSave());
+    await waitFor(() => expect(location.hash).toBe('#/today'));
+    expect(result.current.guard.prompting).toBe(false);
   });
 });
