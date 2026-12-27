@@ -728,6 +728,10 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     await page.getByRole('button', { name: 'Save' }).click();
     await expect(page).toHaveURL(/#\/today\/calendar\/2026-12-16$/);
     await expect(page.getByText('Spin added. Push A moved along.').first()).toBeVisible();
+    // No second copy of the calendar in history: one Back leaves it (#926).
+    await page.goBack();
+    await expect(page).toHaveURL(/#\/today$/);
+    await page.goForward();
     const files = () =>
       page.evaluate(() => JSON.parse(localStorage.getItem('tallylift.demoFiles') ?? '{}') as Record<string, string>);
     const byDay = async (d: string) => Object.entries(await files()).find(([k]) => k.endsWith(`/log/${d}.md`))?.[1];
@@ -747,9 +751,18 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     await page.keyboard.press('Enter');
     await expect(day.getByRole('button', { name: 'Change day' })).toBeVisible();
     await expect(day.locator(':focus')).toHaveCount(1);
-    await day.getByRole('link', { name: 'Add activity' }).click();
-    await page.goBack();
-    await expect(day.getByRole('button', { name: 'Change day' })).toBeVisible();
+    // System Back, the title bar's Back, and Cancel twice.
+    for (const leave of [
+      () => page.goBack(),
+      () => page.getByRole('link', { name: 'Back' }).click(),
+      () => page.getByRole('link', { name: 'Cancel' }).click(),
+      () => page.getByRole('link', { name: 'Cancel' }).click(),
+    ]) {
+      await day.getByRole('link', { name: 'Add activity' }).click();
+      await expect(page.getByRole('textbox', { name: 'Activity' })).toBeVisible();
+      await leave();
+      await expect(day.getByRole('button', { name: 'Change day' })).toBeVisible();
+    }
     await day.getByRole('button', { name: 'Remove plan' }).focus();
     await page.keyboard.press('Enter');
     await expect(day.getByRole('button', { name: /^Plan / }).first()).toBeFocused();

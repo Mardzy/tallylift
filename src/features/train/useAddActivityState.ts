@@ -9,6 +9,7 @@ import { makeRoomForActivity } from '../../../lib/commands/plans';
 import { formatDate, todayIso } from '../../../lib/dates';
 import { bumpForActivity } from '../../../lib/plans';
 import type { WritableStore } from '../../../lib/store/fs-store';
+import { replaceRoute, stepBackTo } from '../../shared/forms';
 import { useSettingsStore } from '../../shared/settings';
 import { showToast } from '../../toast';
 import { activityOf, activityProblems, EMPTY_FORM, type ActivityForm, type ActivityProblem } from './activity';
@@ -25,8 +26,10 @@ export interface AddActivityOptions {
 const TODAY = '#/today';
 /** Where a save goes: Train, or the calendar on the day saved, in place of this form, so Back does not reopen it. */
 const leave = (day: string | undefined, date: string) => {
-  if (day) location.replace(`#/today/calendar/${date}`);
-  else location.hash = TODAY;
+  if (!day) return void (location.hash = TODAY);
+  const calendar = `#/today/calendar/${date}`;
+  // Stepping back when the calendar is already there on this day, or Back would show the same day twice.
+  if (!stepBackTo(calendar)) replaceRoute(calendar);
 };
 const text = strings.addActivity;
 

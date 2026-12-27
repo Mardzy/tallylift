@@ -55,7 +55,7 @@ export const routes: Route[] = [
     path: 'activity/:date',
     tab: 'today',
     titled: true,
-    parent: () => '#/today/calendar',
+    parent: params => `#/today/calendar/${params.date}`,
     render: c => <AddActivityScreen key={c.params.date} store={c.store} back={c.back} day={c.params.date!} />,
   },
   {

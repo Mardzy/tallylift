@@ -3,6 +3,7 @@ import * as React from 'react';
 import { z } from 'zod';
 import type { WritableStore } from '../../../lib/store/fs-store';
 import { dataKeys } from '../../data/hooks';
+import { rewriteRoute } from '../../shared/forms';
 import { useSettingsStore } from '../../shared/settings';
 import { useToday } from '../../shared/useToday';
 import { breakpointLarge, useMediaQuery } from '../../ui';
@@ -49,10 +50,9 @@ export function useCalendarState({ store, day }: CalendarOptions) {
   const keepDay = React.useCallback(
     (event: React.MouseEvent) => {
       if (!(event.target as Element).closest('a[href]')) return;
-      const path = selected === today ? '' : `/${selected}`;
-      history.replaceState(history.state, '', `#/today/calendar${path}`);
+      rewriteRoute(`#/today/calendar/${selected}`);
     },
-    [selected, today],
+    [selected],
   );
   return {
     today,
