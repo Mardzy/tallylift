@@ -1,0 +1,5 @@
+{
+  "type": "patch",
+  "comment": "fix: Each set's target now comes from that set last time, so lighter back-off sets stay lighter, and coach-written splits get their own number of sets and reps",
+  "packageName": "tallylift"
+}
