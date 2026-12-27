@@ -7,7 +7,7 @@ The workflows and their shared setup step.
 | `workflows/check.yml` | every PR, every push to `main`, manual | All checks below, each its own job, in parallel |
 | `workflows/tauri.yml` | PRs and pushes to `main` that touch `src-tauri/` (not its markdown files), `package.json` or the lockfile | `cargo check` of the Rust shell for Android (aarch64) and, in `cargo-check-windows` on `windows-latest`, for Windows (x86_64 MSVC); not required, since it doesn't run on every PR |
 | `workflows/release.yml` | a `v*.*.*` tag, manual (dry run) | Tests, builds and publishes the release ([releasing.md](releasing.md#cutting-a-release)) |
-| `workflows/release-pr.yml` | change files landing on `main`, manual | Opens or updates the release PR ([releasing.md](releasing.md#change-files-and-the-changelog)) |
+| `workflows/release-pr.yml` | manual (Run workflow) | Opens or updates the release PR ([releasing.md](releasing.md#change-files-and-the-changelog)) |
 | `workflows/release-tag.yml` | a version change on `main` | Tags the merged release, which starts `release.yml` |
 | `workflows/updater-manifest.yml` | after a release, manual | Publishes `latest.json`, the desktop update feed ([releasing.md](releasing.md#mac-updates)) |
 | `workflows/auto-revert.yml` | when a `check` run on a push to `main` fails | Re-runs the failed jobs once; if they fail again, `scripts/auto-revert.ts` decides whether to revert and opens a PR that reverts that commit (see [When main goes red](#when-main-goes-red)) |

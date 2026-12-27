@@ -34,7 +34,7 @@ jobs:
     timeout-minutes: 10
     env:
       GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
-      CHANNEL: ${{ inputs.channel || vars.RELEASE_CHANNEL || 'beta' }}
+      CHANNEL: ${{ inputs.channel }}
       FORCED: ${{ inputs.version }}
       FIRST: ${{ inputs.first_release }}
     steps:
@@ -48,7 +48,7 @@ jobs:
       - name: Write the release
         id: release
         run: |
-          # Anything but "stable" means beta: a typo in the variable must never publish a stable release.
+          # Anything but "stable" means beta: a typo in the input must never publish a stable release.
           case "${CHANNEL,,}" in stable) CHANNEL=stable ;; *) CHANNEL=beta ;; esac
           echo "CHANNEL=$CHANNEL" >> "$GITHUB_ENV"
           args=("$CHANNEL")
@@ -80,7 +80,7 @@ jobs:
           git push --force origin release/next
           body="Releases **$VERSION** ($CHANNEL channel). Merging this PR makes release-tag.yml tag \`v$VERSION\`, which builds and publishes the release.
 
-          The notes the release will carry are the new section of \`CHANGELOG.md\`. This branch is rebuilt from main on every change file, so do not edit it by hand: fix a wrong line by editing its change file on main.
+          The notes the release will carry are the new section of \`CHANGELOG.md\`. This branch is rebuilt from main each time the workflow is run, so do not edit it by hand: fix a wrong line by editing its change file on main.
 
           Made by the release pr workflow (docs/releasing.md)."
           if [ "$HAS_TOKEN" != true ]; then
