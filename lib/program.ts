@@ -42,6 +42,8 @@ export interface Program {
   description: string;
   rotation: string[];
   sessions: ProgramSession[];
+  /** `- renamed:` in Meta: sessions renamed since days were logged under their old name, as [old, new]. */
+  renamed?: [string, string][];
 }
 
 export const NEW_PROGRAM = '# Program: My split\n\n## Meta\n- rotation: \n\n## Sessions\n';
@@ -61,10 +63,22 @@ const escapeEntry = (name: string) => name.replace(SPECIAL_CHARS, '\\$&');
 const unescapeEntry = (entry: string) => entry.replace(ESCAPED_CHARS, '$1');
 const ROTATION_LINE = /^([ \t]*[-*][ \t]*rotation:[ \t]*)(.*)$/im;
 
+const RENAMED_LINE = /^[ \t]*[-*][ \t]*renamed:[ \t]*(.*)$/im;
+const RENAMED_PAIR = new RegExp(String.raw`(?:\\[${SPECIAL}]|[^,\\]|\\)+`, 'g');
+
+/** `Old → New, Older → Newer`, escaped as the rotation chain is. */
+function parseRenamed(markdown: string): [string, string][] {
+  const value = markdown.match(RENAMED_LINE)?.[1] ?? '';
+  return (value.match(RENAMED_PAIR) ?? []).flatMap(pair => {
+    const [from, to] = (pair.match(CHAIN_ENTRY) ?? []).map(s => unescapeEntry(s.trim()));
+    return from && to ? [[from, to] as [string, string]] : [];
+  });
+}
+
 const lines = (md: string) => md.replace(/\r\n?/g, '\n').split('\n');
 // Description text is free text, but a line of it that starts like structure (a heading, a table row, a Meta line)
 // would be read back as structure. On write such a line gets a backslash after its indent; on read one is removed.
-const STRUCTURE = String.raw`(?:#+(?:\s|$)|\||[-*][ \t]*(?:rotation|status):)`;
+const STRUCTURE = String.raw`(?:#+(?:\s|$)|\||[-*][ \t]*(?:rotation|status|renamed):)`;
 const ESCAPE_AT = new RegExp(String.raw`^(\s*)(?=\\*${STRUCTURE})`, 'i');
 const UNESCAPE_AT = new RegExp(String.raw`^(\s*)\\(?=\\*${STRUCTURE})`, 'i');
 /** Description text safe to write into program.md. */
@@ -168,7 +182,15 @@ export function parseProgram(markdown: string): Program {
     flush();
   }
   const st = markdown.match(/^[ \t]*[-*][ \t]*status:[ \t]*(\w+)/im)?.[1]?.toLowerCase();
-  return { title, status: st === 'paused' || st === 'ended' ? st : 'active', description, rotation, sessions };
+  const renamed = parseRenamed(markdown);
+  return {
+    title,
+    status: st === 'paused' || st === 'ended' ? st : 'active',
+    description,
+    rotation,
+    sessions,
+    ...(renamed.length ? { renamed } : {}),
+  };
 }
 
 const clean = (s: string) => s.replace(/\|/g, '/').replace(/\n/g, ' ').trim();
@@ -190,7 +212,8 @@ export function serializeSession(s: ProgramSession): string {
 /**
  * Replace one session (by name), delete it (`next` null), or append it (`name` null). Other lines stay as they were.
  * Renaming a session (`next.name` differs from `name`) renames its places in the rotation too, so the rotation never
- * names a session that does not exist. Dated plans and logged history keep the name they were written with.
+ * names a session that does not exist. Dated plans and logged history keep the name they were written with; the
+ * rename is noted in Meta so that Next up still counts them (#915).
  */
 export function setSession(markdown: string, name: string | null, next: ProgramSession | null): string {
   // Saving a session that did not change leaves the file byte for byte as it was (hand-written spacing included).
@@ -224,13 +247,25 @@ export function setSession(markdown: string, name: string | null, next: ProgramS
   }
   const out = ls.join('\n').replace(/\n+$/, '') + '\n';
   if (name === null || !next || next.name === name) return out;
-  const rotation = parseProgram(out).rotation;
+  const noted = noteRename(out, name, next.name);
+  const rotation = parseProgram(noted).rotation;
   return rotation.includes(name)
     ? setRotation(
-        out,
+        noted,
         rotation.map(entry => (entry === name ? next.name : entry)),
       )
-    : out;
+    : noted;
+}
+
+/** Add `from → to` to the `- renamed:` line; earlier renames that ended at `from` now end at `to`. */
+function noteRename(markdown: string, from: string, to: string): string {
+  const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+  const earlier = parseRenamed(markdown)
+    .filter(([old]) => !same(old, from))
+    .map(([old, now]): [string, string] => [old, same(now, from) ? to : now]);
+  const pairs = [...earlier, [from, to] as const].filter(([old, now]) => !same(old, now));
+  const value = pairs.map(([old, now]) => `${escapeEntry(old)} → ${escapeEntry(now)}`).join(', ');
+  return setMetaLine(markdown, 'renamed', value || null);
 }
 
 /** Delete a session and take every place it holds out of the rotation, so the rotation never names a missing session. */

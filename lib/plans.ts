@@ -1,6 +1,6 @@
 // Dated plans: several weeks laid out over chosen weekdays (#876), and the ones that were not done on their day
 // (#577, part 5 of #31): "bump, don't skip".
-import { dueIndex, rotationList, startedHistory } from './active.ts';
+import { currentName, dueIndex, rotationList, startedHistory } from './active.ts';
 import { addDays } from './dates.ts';
 import { isCardioOnlyLog } from './parse-log.ts';
 import type { Program, ProgramSession } from './program.ts';
@@ -128,7 +128,10 @@ export function planWeeks(
   { weekdays, weeks, start, first, at: wanted }: WeeksRequest,
 ): { plans: DatedSession[]; skipped: string[] } | null {
   const list = rotationList(program);
-  const due = dueIndex(list, startedHistory(logs));
+  const due = dueIndex(
+    list,
+    startedHistory(logs).map(done => currentName(program, done)),
+  );
   const fits = (i: number) => list[i]?.name === first && hasExercises(list[i]!);
   const at = wanted !== undefined && fits(wanted) ? wanted : list.map((_, k) => (due + k) % list.length).find(fits);
   if (at === undefined) return null;
@@ -157,7 +160,7 @@ export function weeksFirst(program: Program, logs: Logs, today: string): { sessi
   const planned = Object.keys(logs)
     .filter(d => d >= today && logs[d]?.status === 'planned' && logs[d].plan.length && !startedOn(logs[d]))
     .sort()
-    .map(d => logs[d]!.session.trim().toLowerCase());
+    .map(d => currentName(program, logs[d]!.session).trim().toLowerCase());
   const name = (k: number) => list[turn[((k % turn.length) + turn.length) % turn.length]!]!.name.toLowerCase();
   /** How many of the latest plans run in rotation order up to position `k` of `turn`. */
   const run = (k: number) => {
@@ -165,7 +168,10 @@ export function weeksFirst(program: Program, logs: Logs, today: string): { sessi
     while (n < planned.length && planned[planned.length - 1 - n] === name(k - n)) n++;
     return n;
   };
-  const due = dueIndex(list, startedHistory(logs));
+  const due = dueIndex(
+    list,
+    startedHistory(logs).map(done => currentName(program, done)),
+  );
   const from = Math.max(
     0,
     turn.findIndex(i => i >= due),

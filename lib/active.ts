@@ -37,6 +37,16 @@ export function startedHistory(logs: Logs): string[] {
 }
 
 /**
+ * A session name as it is now. A name the split still has is itself; one it renamed away from is the new name, so days
+ * logged before the rename still count (#915).
+ */
+export function currentName(program: Program, name: string): string {
+  const key = name.trim().toLowerCase();
+  if (program.sessions.some(s => s.name.toLowerCase() === key)) return name;
+  return program.renamed?.find(([old]) => old.toLowerCase() === key)?.[1] ?? name;
+}
+
+/**
  * The rotation index of the session that is due ("bump, don't skip"). The first session is due at the start.
  * Walking the counted sessions oldest first:
  * - the due session done: due moves to the next session in the rotation that was not done out of turn since it
@@ -78,7 +88,8 @@ export function dueIndex(list: ProgramSession[], history: string[]): number {
 export function nextUp(program: Program, logs: Logs, counting: string[] = []): ProgramSession | null {
   const list = rotationList(program);
   if (!list.length) return null;
-  return list[dueIndex(list, [...startedHistory(logs), ...counting])] ?? null;
+  const done = [...startedHistory(logs), ...counting].map(name => currentName(program, name));
+  return list[dueIndex(list, done)] ?? null;
 }
 
 const SETS = /(\d+)\s*[x×]\s*(\d+)(?:\s*[–-]\s*(\d+))?/i;
