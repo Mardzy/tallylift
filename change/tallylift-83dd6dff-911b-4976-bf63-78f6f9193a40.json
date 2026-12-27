@@ -1,0 +1,5 @@
+{
+  "type": "patch",
+  "comment": "fix: Keep GitHub's now takes the newest copy on GitHub, not the one from when the conflict was found",
+  "packageName": "tallylift"
+}

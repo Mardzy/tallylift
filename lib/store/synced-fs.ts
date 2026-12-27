@@ -394,18 +394,21 @@ export function syncedFs(local: DataFs, api: RepoApi, store: StateStore, options
     resolve: (path, keep) =>
       exclusive(async () => {
         if (!(path in state.conflicts)) return;
-        const theirSha = state.conflicts[path] ?? null;
+        const seenSha = state.conflicts[path] ?? null;
         const mineNow = await readLocal(path);
         const mineSha = await shaOf(mineNow);
         if (keep === 'mine') {
           editState(s => {
             delete s.conflicts[path];
             delete s.reasons[path];
-            s.pending[path] = theirSha;
+            s.pending[path] = seenSha;
             if (mineSha) s.allowed[path] = mineSha; // the person chose this exact text: push it as it is
           });
           return;
         }
+        // GitHub's copy as it is now, not as it was when the conflict was found: it may have been committed to since
+        // (#914), and taking the old one would leave this device behind with no conflict to say so.
+        const theirSha = (await api.tree((await api.head()).tree)).get(path) ?? null;
         const theirs = theirSha === null ? null : await api.blob(theirSha);
         await withPath(path, async () => {
           const mine = await readLocal(path);
