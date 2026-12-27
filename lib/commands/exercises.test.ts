@@ -346,6 +346,16 @@ describe('delete_exercise', () => {
     expect(changed).toEqual({});
   });
 
+  it('refuses one only a saved split lists (#911)', async () => {
+    const seed = {
+      ...seedFiles(),
+      [`athletes/${SAMPLE_CTX.athlete}/splits/other.md`]:
+        '# Program: O\n\n## Sessions\n\n### A\n\n| Exercise | Sets x Reps |\n|---|---|\n| Band Pull Apart | 3 x 8 |\n',
+    };
+    const { result } = await run(deleteExercise, { exercise: 'Band Pull Apart' }, { seed });
+    expect(result).toMatchObject({ ok: false, detail: { issues: [{ path: ['exercise'], code: 'in_use' }] } });
+  });
+
   it('is not_found or invalid_input without writing', async () => {
     for (const [input, code] of [
       [{ exercise: 'Face Pull' }, 'not_found'],

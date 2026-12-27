@@ -41,7 +41,7 @@ export const strings = {
     archivedNote: 'Archived: hidden from pickers; old logs still show it.',
     ruleBuiltin: 'Built-in exercises can be archived but not deleted.',
     ruleUsed: (n: number) => `Used on ${n} ${n === 1 ? 'day' : 'days'}, so it can only be archived.`,
-    ruleSplit: 'In your split, so it can only be archived.',
+    ruleSplit: 'In a split, so it can only be archived.',
     ruleFree: 'Not used anywhere, so it can be deleted.',
     archivedToast: (name: string) => `Archived ${name}`,
     restoredToast: (name: string) => `Restored ${name}`,

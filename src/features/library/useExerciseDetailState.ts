@@ -31,19 +31,22 @@ export interface ExerciseDetailProps {
 interface Loaded {
   logs: Logs;
   exercise: ExerciseDisplay | undefined;
-  /** A session of the split lists the exercise, so it can't be deleted. */
+  /** A session of a split lists the exercise, so it can't be deleted. */
   inSplit: boolean;
 }
 
 async function readDetail(store: WritableStore, id: string): Promise<Loaded> {
   const athlete = await store.defaultAthlete();
-  const [logs, names, program] = await Promise.all([
+  const [logs, names, program, saved] = await Promise.all([
     store.readLogs(athlete),
     store.readExerciseNames(),
     store.readProgramMd(athlete),
+    store.listSplits(athlete),
   ]);
   const exercise = names[id];
-  const inSplit = splitUses(program ?? '', [id, exercise?.name ?? id, ...(exercise?.aliases ?? [])]);
+  const spellings = [id, exercise?.name ?? id, ...(exercise?.aliases ?? [])];
+  // Saved splits too: one can be made active again.
+  const inSplit = [program ?? '', ...saved.map(s => s.text)].some(md => splitUses(md, spellings));
   return { logs, exercise, inSplit };
 }
 
