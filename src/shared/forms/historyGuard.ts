@@ -34,6 +34,13 @@ const stamp = (value: number) => {
   index = value;
 };
 
+/** Whether the current entry is one `useBackToClose` pushed for an overlay. */
+const inOverlayLayer = () => {
+  const state: unknown = history.state;
+  const depth = state && typeof state === 'object' ? (state as Record<string, unknown>).tallyliftOverlay : undefined;
+  return typeof depth === 'number' && depth > 0;
+};
+
 function onHashChange(event: HashChangeEvent) {
   const stamped = indexOf();
   stepping = false;
@@ -132,7 +139,8 @@ export function lastMoveWasTraversal(): boolean {
  * entry before), and the caller follows the link instead.
  */
 export function stepBackTo(parent: string): boolean {
-  if (!tracking || index < 1 || visited[index - 1] !== parent) {
+  // An open sheet or panel holds its own entry on top of this one: stepping back would only close it.
+  if (inOverlayLayer() || !tracking || index < 1 || visited[index - 1] !== parent) {
     return false;
   }
   if (!stepping) {
