@@ -1,4 +1,5 @@
 import { MessageBar, MessageBarBody } from '@fluentui/react-components';
+import { DirtyGuardDialog } from '../../shared/forms';
 import { SkeletonRows, TitleBar } from '../../ui';
 import { useLogWorkoutContext } from './LogWorkoutContext';
 import { LogWorkoutForm } from './LogWorkoutForm';
@@ -11,6 +12,7 @@ export function LogWorkoutBody() {
   const loadError = useLogWorkoutContext(s => s.loadError);
   const mirrored = useLogWorkoutContext(s => s.mirrored);
   const back = useLogWorkoutContext(s => s.back);
+  const guard = useLogWorkoutContext(s => s.guard);
   const classes = useLogWorkoutStyles({});
   return (
     <main>
@@ -24,6 +26,7 @@ export function LogWorkoutBody() {
         </div>
       )}
       {status === 'ready' && <LogWorkoutForm />}
+      <DirtyGuardDialog guard={guard} mirrored={mirrored} />
     </main>
   );
 }

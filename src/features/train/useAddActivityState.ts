@@ -9,7 +9,7 @@ import { makeRoomForActivity } from '../../../lib/commands/plans';
 import { formatDate, todayIso } from '../../../lib/dates';
 import { bumpForActivity } from '../../../lib/plans';
 import type { WritableStore } from '../../../lib/store/fs-store';
-import { replaceRoute, stepBackTo } from '../../shared/forms';
+import { replaceRoute, stepBackTo, useDirtyGuard } from '../../shared/forms';
 import { useSettingsStore } from '../../shared/settings';
 import { showToast } from '../../toast';
 import { activityOf, activityProblems, EMPTY_FORM, type ActivityForm, type ActivityProblem } from './activity';
@@ -36,6 +36,10 @@ const text = strings.addActivity;
 const startDay = (day: string | undefined) =>
   z.iso.date().safeParse(day).success && day! >= todayIso() ? day! : todayIso();
 
+/** Something was typed or the day was picked: leaving would lose it. */
+const changed = (form: ActivityForm, date: string, day: string | undefined) =>
+  Object.values(form).some(v => v.trim() !== '') || date !== startDay(day);
+
 /** The session on `date` that an activity there would move along (a day after today, a plan nobody started), if any. */
 function usePlannedOn(store: WritableStore, date: string): string | null {
   const logs = useQuery({
@@ -58,14 +62,19 @@ async function writeActivity(store: WritableStore, date: string, activity: Activ
   return moved ? text.savedMoved({ name: activity.name, session: planned }) : text.saved(activity.name);
 }
 
-export function useAddActivityState({ store, back, day }: AddActivityOptions) {
-  const mirrored = useSettingsStore(s => s.leftHanded);
-  const client = useQueryClient();
-  // The names used before, read from the logs' own Cardio lines. Starts with `data`, so a save reads them again.
+/** The names used before, read from the logs' own Cardio lines. Starts with `data`, so a save reads them again. */
+function useRememberedNames(store: WritableStore): RememberedActivity[] {
   const names = useQuery({
     queryKey: ['data', 'rememberedActivities'],
     queryFn: async () => rememberedActivities(await store.readLogs(await store.defaultAthlete())),
   });
+  return names.data ?? [];
+}
+
+export function useAddActivityState({ store, back, day }: AddActivityOptions) {
+  const mirrored = useSettingsStore(s => s.leftHanded);
+  const client = useQueryClient();
+  const remembered = useRememberedNames(store);
   const [date, setDate] = React.useState(() => startDay(day));
   const [form, setForm] = React.useState<ActivityForm>(EMPTY_FORM);
   const [problems, setProblems] = React.useState<ActivityProblem[]>([]);
@@ -86,6 +95,7 @@ export function useAddActivityState({ store, back, day }: AddActivityOptions) {
     setProblems(p => p.filter(x => x !== 'date'));
   });
   const planned = usePlannedOn(store, date);
+  const guard = useDirtyGuard(changed(form, date, day));
   const onPick = useEventCallback((a: RememberedActivity) => {
     setForm(f => ({
       ...f,
@@ -112,6 +122,7 @@ export function useAddActivityState({ store, back, day }: AddActivityOptions) {
       await client.invalidateQueries({ queryKey: ['data'] });
       if (!saved) return setError(text.roomRefused);
       showToast(saved);
+      guard.release();
       leave(day, date);
     } catch (e) {
       setError(strings.notSaved(e instanceof Error ? e.message : String(e)));
@@ -126,11 +137,12 @@ export function useAddActivityState({ store, back, day }: AddActivityOptions) {
     date,
     planned,
     plannedOn: planned ? formatDate(date) : null,
-    remembered: names.data ?? [],
+    remembered,
     problems,
     error,
     busy,
     mirrored,
+    guard,
     back: back ?? TODAY,
     onName,
     onMinutes,

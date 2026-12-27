@@ -1,0 +1,5 @@
+{
+  "type": "patch",
+  "comment": "fix: Add activity and Log a workout ask before throwing away what you typed",
+  "packageName": "tallylift"
+}

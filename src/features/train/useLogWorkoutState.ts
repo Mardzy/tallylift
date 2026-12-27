@@ -7,6 +7,7 @@ import { planText } from '../../../lib/active';
 import { todayIso } from '../../../lib/dates';
 import { parseProgram } from '../../../lib/program';
 import type { WritableStore } from '../../../lib/store/fs-store';
+import { useDirtyGuard } from '../../shared/forms';
 import { useSettingsStore } from '../../shared/settings';
 import { showToast } from '../../toast';
 import { rowsFromSession, workoutProblems, workoutSession, type WorkoutProblem } from './logWorkout';
@@ -62,6 +63,7 @@ export function useLogWorkoutState({ store, back }: LogWorkoutOptions) {
   const [busy, setBusy] = React.useState(false);
   const saving = React.useRef(false);
   const data = query.data;
+  const guard = useDirtyGuard(name !== text.defaultName || rows.length > 0);
 
   const onName = useEventCallback((_: unknown, d: { value: string }) => setName(d.value));
   const onCopy = useEventCallback((_: unknown, d: { value: string }) => {
@@ -84,7 +86,7 @@ export function useLogWorkoutState({ store, back }: LogWorkoutOptions) {
       const ok = await store.replaceDay(athlete, todayIso(), planText(session, logs, todayIso()));
       if (!ok) return setError(text.startedWrite);
       showToast(text.ready(session.name));
-      location.hash = TODAY;
+      guard.navigate(TODAY);
     } catch (e) {
       setError(strings.notSaved(e instanceof Error ? e.message : String(e)));
     } finally {
@@ -104,6 +106,7 @@ export function useLogWorkoutState({ store, back }: LogWorkoutOptions) {
     error,
     busy,
     mirrored,
+    guard,
     back: back ?? TODAY,
     onName,
     onCopy,

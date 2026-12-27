@@ -6,6 +6,7 @@ import { todayIso } from '../../../lib/dates';
 import { createFsStore, type WritableStore } from '../../../lib/store/fs-store';
 import { memoryFs } from '../../../lib/store/memory-fs';
 import type { ExerciseNames } from '../../../lib/types';
+import { trackHistory } from '../../shared/forms';
 import { setSettings } from '../../shared/settings';
 import { useLogWorkoutState } from './useLogWorkoutState';
 
@@ -121,5 +122,17 @@ describe('useLogWorkoutState', () => {
     add(r, 'Squat');
     await act(async () => r.result.current.onStart());
     expect(location.hash).toBe('#/oneoff');
+  });
+
+  it('asks before added exercises are thrown away (#938)', async () => {
+    trackHistory();
+    const r = setup();
+    await ready(r);
+    history.pushState(null, '', '#/oneoff');
+    add(r, 'Squat');
+    history.pushState(null, '', '#/history');
+    await act(() => new Promise(done => setTimeout(done, 80)));
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    await waitFor(() => expect(r.result.current.guard.prompting).toBe(true));
   });
 });

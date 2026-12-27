@@ -10,6 +10,8 @@ export interface DirtyGuard {
   leave: () => void;
   /** Go to a hash route without asking. Use it to leave after a save, even in the same task as the form turning clean. */
   navigate: (hash: string) => void;
+  /** Stop asking at once: after a save that leaves some other way, as by stepping back. */
+  release: () => void;
 }
 
 /**
@@ -20,6 +22,7 @@ export interface DirtyGuard {
  */
 export function useDirtyGuard(isDirty: boolean): DirtyGuard {
   const [move, setMove] = React.useState<BlockedMove | null>(null);
+  const unblock = React.useRef<(() => void) | null>(null);
 
   React.useEffect(() => {
     if (!isDirty) {
@@ -29,10 +32,11 @@ export function useDirtyGuard(isDirty: boolean): DirtyGuard {
       event.preventDefault();
     };
     // The first undone move is the one asked about; one that comes while the dialog is open doesn't replace it.
-    const release = blockNavigation(next => setMove(current => current ?? next));
+    const lift = blockNavigation(next => setMove(current => current ?? next));
+    unblock.current = lift;
     window.addEventListener('beforeunload', onBeforeUnload);
     return () => {
-      release();
+      lift();
       setMove(null);
       window.removeEventListener('beforeunload', onBeforeUnload);
     };
@@ -44,5 +48,6 @@ export function useDirtyGuard(isDirty: boolean): DirtyGuard {
     move?.proceed();
   }, [move]);
 
-  return { prompting: move !== null, stay, leave, navigate: navigateUnguarded };
+  const release = React.useCallback(() => unblock.current?.(), []);
+  return { prompting: move !== null, stay, leave, navigate: navigateUnguarded, release };
 }
