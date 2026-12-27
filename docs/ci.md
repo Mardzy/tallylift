@@ -208,7 +208,11 @@ gh api repos/Mardzy/tallylift --jq '{allow_squash_merge, allow_merge_commit, all
   delete_branch_on_merge, squash_merge_commit_title, squash_merge_commit_message}'
 id=$(gh api repos/Mardzy/tallylift/rulesets --jq '.[] | select(.name == "Main") | .id')
 gh api repos/Mardzy/tallylift/rulesets/$id
+gh api repos/Mardzy/tallylift/rulesets/$id \
+  --jq '.rules[] | select(.type == "required_status_checks") | .parameters.required_status_checks[].context'
 ```
+
+The last command should print `ci gate` and `protected files`. A newly required check shows on open PRs only after their next push or label change.
 
 ### Break-glass
 
