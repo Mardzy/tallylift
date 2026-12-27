@@ -215,7 +215,7 @@ Three rules. Each says why and where the code already follows it.
    allows scripts from the app only (no inline, no `eval`) and connections only to GitHub and Anthropic. Adding a host
    or a script source is a change to that policy and to `test/csp.test.ts`, with the reason in
    [docs/native/csp.md](native/csp.md), and the repository owner approves it. Why: the secret store
-   has no per-key scope, so keeping foreign scripts out is what protects the keys. Followed by: `test/csp.test.ts`. A change to the allowed hosts or to the Android manifest permissions also changes what the privacy and Health and safety wording may say, so review that wording in the same PR ([privacy text](../README.md#privacy)).
+   has no per-key scope, so keeping foreign scripts out is what protects the keys. Followed by: `test/csp.test.ts`. A change to the allowed hosts or to the Android manifest permissions also changes what the privacy and Health and safety wording may say, so review that wording in the same PR ([privacy text](../README.md#privacy)), and never write "verified safe" about an update: the `.sha256` beside the APK only detects a damaged download, and the signing-key check Android enforces is the real protection.
 
 ## Guard rails
 
