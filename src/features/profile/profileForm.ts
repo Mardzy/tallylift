@@ -33,7 +33,7 @@ export function heightNumber(text: string, units: Units): string {
  */
 export function profileFieldsFrom(values: ProfileFormValues, units: Units, old?: Profile) {
   const height = heightNumber(values.height, units).trim().replace(',', '.');
-  // Compared as numbers, so the same height retyped another way (5 11 for 5'10.9") counts as unchanged.
+  // Compared as numbers, so the same height retyped another way (5 10.9 for 5'10.9") counts as unchanged.
   const shown = old?.heightCm ? heightNumber(valuesFromProfile(old, units).height, units) : null;
   const kept = shown !== null && Number(height) === Number(shown.replace(',', '.')) ? old!.heightCm : null;
   return {
