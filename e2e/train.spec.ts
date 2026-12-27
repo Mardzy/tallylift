@@ -774,9 +774,7 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     await page.setViewportSize({ width: 360, height: 800 });
     await page.getByRole('link', { name: 'Calendar' }).click();
     const label = page.getByRole('button', { name: /^4 Pull A done/ }).getByText('Pull A');
-    await label.evaluate(
-      el => ((el as HTMLElement).style.cssText = 'font-size: 20px; line-height: 28px'),
-    );
+    await label.evaluate(el => ((el as HTMLElement).style.cssText = 'font-size: 20px; line-height: 28px'));
     const cut = await label.evaluate(el => el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight);
     expect(cut).toBe(false);
   });
