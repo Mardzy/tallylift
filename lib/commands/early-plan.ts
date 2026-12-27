@@ -1,5 +1,6 @@
 // Training early (#878): the plan ahead for the session being done today comes to today.
 import { earlyPlanDate } from '../plans.ts';
+import { parseProgram } from '../program.ts';
 import type { WritableStore } from '../store/fs-store.ts';
 
 /**
@@ -12,7 +13,9 @@ export async function pullPlanForward(
   session: string,
   today: string,
 ): Promise<string | null> {
-  const from = earlyPlanDate(await store.readLogs(athlete), session, today);
+  const program = await store.readProgramMd(athlete);
+  const logs = await store.readLogs(athlete);
+  const from = earlyPlanDate(logs, session, today, program ? parseProgram(program) : undefined);
   if (!from) return null;
   const change = await store.movePlan(athlete, from, today, { overActivities: true });
   return change === 'done' ? from : null;

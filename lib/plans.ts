@@ -63,12 +63,15 @@ export function bumpMissed(logs: Logs, today: string): PlanMove[] {
  * plan ahead counts, only when it is that session, and only when today has nothing planned (no file, or activities only).
  * Whether that plan can leave its day (cardio or notes on it) is the store's test in `movePlan`.
  */
-export function earlyPlanDate(logs: Logs, session: string, today: string): string | null {
+export function earlyPlanDate(logs: Logs, session: string, today: string, program?: Program): string | null {
   const day = logs[today];
   if (day && !isCardioOnlyLog(day)) return null;
   const nearest = upcomingPlans(logs, today)[0];
   const same = (name: string) => name.trim().toLowerCase();
-  return nearest && same(logs[nearest]!.session) === same(session) ? nearest : null;
+  if (!nearest) return null;
+  // The plan may be dated under a name the session had before a rename.
+  const planned = logs[nearest]!.session;
+  return same(program ? currentName(program, planned) : planned) === same(session) ? nearest : null;
 }
 
 /**
@@ -128,10 +131,7 @@ export function planWeeks(
   { weekdays, weeks, start, first, at: wanted }: WeeksRequest,
 ): { plans: DatedSession[]; skipped: string[] } | null {
   const list = rotationList(program);
-  const due = dueIndex(
-    list,
-    startedHistory(logs).map(done => currentName(program, done)),
-  );
+  const due = dueIndex(list, startedHistory(logs, program));
   const fits = (i: number) => list[i]?.name === first && hasExercises(list[i]!);
   const at = wanted !== undefined && fits(wanted) ? wanted : list.map((_, k) => (due + k) % list.length).find(fits);
   if (at === undefined) return null;
@@ -160,7 +160,7 @@ export function weeksFirst(program: Program, logs: Logs, today: string): { sessi
   const planned = Object.keys(logs)
     .filter(d => d >= today && logs[d]?.status === 'planned' && logs[d].plan.length && !startedOn(logs[d]))
     .sort()
-    .map(d => currentName(program, logs[d]!.session).trim().toLowerCase());
+    .map(d => currentName(program, logs[d]!.session, d).trim().toLowerCase());
   const name = (k: number) => list[turn[((k % turn.length) + turn.length) % turn.length]!]!.name.toLowerCase();
   /** How many of the latest plans run in rotation order up to position `k` of `turn`. */
   const run = (k: number) => {
@@ -168,10 +168,7 @@ export function weeksFirst(program: Program, logs: Logs, today: string): { sessi
     while (n < planned.length && planned[planned.length - 1 - n] === name(k - n)) n++;
     return n;
   };
-  const due = dueIndex(
-    list,
-    startedHistory(logs).map(done => currentName(program, done)),
-  );
+  const due = dueIndex(list, startedHistory(logs, program));
   const from = Math.max(
     0,
     turn.findIndex(i => i >= due),

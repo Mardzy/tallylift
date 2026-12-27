@@ -51,10 +51,11 @@ These differences are deliberate: the app reads hand-edited files without failin
 
 The rotation line is `- rotation: A → B → C`, then optional text the app keeps. A session name holding `\` `→` `,` `.` `;` `(` or `)` is written with a backslash in front of each (`Legs \(A\)`) and read back without it; a plain name is written as is, and a backslash before any other character is literal, so the coach's own files read as before (only a hand-written lone backslash right before one of those characters reads as an escape).
 
-Renaming a session also writes `- renamed: Old → New, Older → New` in Meta (names escaped as in the rotation). Logged
-days keep the name they were written with; `currentName` (`lib/active.ts`) reads them as the new name, so Next up does
-not move (#915). A name a session has now is never translated. Replacing the split removes the line. The coach plugin
-does not read it.
+Renaming a session also appends `Old → New (yyyy-mm-dd)` to a `- renamed:` line in Meta (entries joined by `, `, names
+escaped as in the rotation, oldest first). Logged days and dated plans keep the name they were written with;
+`currentName` (`lib/active.ts`) applies the renames in order, so Next up does not move (#915). A name a session has
+again is read as the old one only for days up to the rename. Deleting a session drops the entries that led to it. The
+coach plugin does not read the line.
 
 "Next up" counts the days the coach counts as sessions (its `isLifting`): `status: done` with at least one set in
 `## Actual`. Sets on a `planned` or `skipped` day, and cardio-only days, don't move it (`lib/active.ts`

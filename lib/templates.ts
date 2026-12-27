@@ -1,7 +1,7 @@
 // Popular splits as editable examples, and the logic behind "Build my split". The app never recommends one:
 // someone who doesn't know how to train yet can start on full body, everyone else brings their own. All text is original.
 // Starting weights are moderate placeholders in kg (0 = bodyweight), meant to be adjusted.
-import { NEW_PROGRAM, parseProgram, setMetaLine, setRotation, setSession, setSplitInfo } from './program.ts';
+import { NEW_PROGRAM, parseProgram, setRotation, setSession, setSplitInfo } from './program.ts';
 import type { ExerciseNames } from './types.ts';
 
 export type ExampleId = 'full-body' | 'upper-lower-4' | 'ppl' | 'body-part-5';
@@ -440,7 +440,6 @@ export function applyPlanToProgram(markdown: string | null, plan: Plan): string 
   let md = markdown && markdown.trim() ? markdown : NEW_PROGRAM;
   for (const old of parseProgram(md).sessions) md = setSession(md, old.name, null);
   md = setSplitInfo(md, plan.name, plan.description);
-  md = setMetaLine(md, 'renamed', null); // the old split's renames say nothing about the new one
   for (const sess of plan.sessions)
     md = setSession(md, null, {
       name: sess.name,
