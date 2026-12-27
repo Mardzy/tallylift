@@ -46,7 +46,7 @@ export const EMPTY_PROFILE: Profile = {
 
 const START = '<!-- tallylift:profile -->';
 const END = '<!-- /tallylift:profile -->';
-const BLOCK = new RegExp(`${START}[\\s\\S]*?${END}\\n?`);
+const BLOCK = new RegExp(`${START}[\\s\\S]*?${END}(?:\\r?\\n)?`);
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export function parseProfile(markdown: string | null): Profile {
@@ -54,7 +54,8 @@ export function parseProfile(markdown: string | null): Profile {
   if (!m) return { ...EMPTY_PROFILE };
   const p: Profile = { ...EMPTY_PROFILE, goals: [], weights: [], measurements: [] };
   let part = '';
-  for (const line of m[0].split('\n')) {
+  // CRLF files (edited on Windows, or imported) must not lose fields (#913).
+  for (const line of m[0].split(/\r?\n/)) {
     if (/^###\s+Goals/i.test(line)) part = 'goals';
     else if (/^###\s+Bodyweight/i.test(line)) part = 'weights';
     else if (/^###\s+Measurements/i.test(line)) part = 'measurements';

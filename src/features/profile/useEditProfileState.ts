@@ -66,8 +66,10 @@ export function useEditProfileState({ store }: EditProfileOptions): EditProfileS
       setSaving(true);
       setFailure(null);
       try {
-        const fields = profileFieldsFrom(values, units);
-        await store.updateProfile(athlete, md => setProfile(md, { ...parseProfile(md), ...fields }));
+        await store.updateProfile(athlete, md => {
+          const cur = parseProfile(md);
+          return setProfile(md, { ...cur, ...profileFieldsFrom(values, units, cur) });
+        });
         await client.invalidateQueries({ queryKey: profileKey });
         showToast(strings.edit.saved);
         guard.navigate('#/profile');
