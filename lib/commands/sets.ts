@@ -123,6 +123,8 @@ export const logSets = defineCommand({
   input: z.strictObject({ date: dateField, exercise: exerciseField, sets: z.array(setInput).min(1) }),
   run: async (store, ctx, input) => {
     const day = input.date ?? ctx.today;
+    // Sets done in the future are a mistyped date, and would become the next targets (#918).
+    if (day > ctx.today) return fail('invalid_input', { issues: [{ path: ['date'], code: 'too_big' }] });
     const logs = await store.readLogs(ctx.athlete);
     const target = await exerciseFor(store, ctx, logs, day, input.exercise);
     if (!target.ok) return target;

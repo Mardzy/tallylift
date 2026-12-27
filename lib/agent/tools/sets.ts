@@ -19,7 +19,7 @@ const newNumbers = (input: unknown): number[] => {
 
 export const logSetsTool = writeTool(logSets, {
   tier: 'apply',
-  description: `Log one or more sets of one exercise, in order. With no exercise named, the sets go to the first exercise in that day's workout with sets left; if there is none, ask which exercise. An exercise must already exist: on not_found or ambiguous, ask, never invent one. ${UNITS} ${DATE}`,
+  description: `Log one or more sets of one exercise, in order. With no exercise named, the sets go to the first exercise in that day's workout with sets left; if there is none, ask which exercise. An exercise must already exist: on not_found or ambiguous, ask, never invent one. A date after today is refused (invalid_input at date): check the date with the person. ${UNITS} ${DATE}`,
 });
 
 export const editSetTool = writeTool(editSet, {

@@ -1,0 +1,5 @@
+{
+  "type": "patch",
+  "comment": "fix: The AI coach no longer logs sets on a date in the future",
+  "packageName": "tallylift"
+}
