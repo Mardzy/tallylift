@@ -27,6 +27,8 @@ import { resolveName, type NameOption } from './splits.ts';
 
 // ---------- Names ----------
 
+import { splitUses } from '../program.ts';
+
 /** Every listed exercise (archived ones too, so they can be restored) by log name, display name and alias. */
 export const exerciseNameOptions = (names: ExerciseNames): NameOption[] =>
   Object.entries(names)
@@ -196,7 +198,7 @@ export const archiveExercise = defineCommand({
 
 /**
  * Delete an exercise from the list. Like the screen, only an exercise made in the app (`custom`) that no day plans
- * or logs can be deleted: anything else is `invalid_input` (`built_in` or `in_use`); archive it instead.
+ * or logs and no session of the split lists (#911) can be deleted: anything else is `invalid_input` (`built_in` or `in_use`); archive it instead.
  */
 export const deleteExercise = defineCommand({
   name: 'delete_exercise',
@@ -206,7 +208,11 @@ export const deleteExercise = defineCommand({
     const found = resolveName(input.exercise, exerciseNameOptions(names));
     if (!found.ok) return found;
     if (!names[found.value]!.custom) return invalid('exercise', 'built_in');
-    if (daysUsing(await store.readLogs(ctx.athlete), found.value) > 0) return invalid('exercise', 'in_use');
+    const exercise = names[found.value]!;
+    const spellings = [found.value, exercise.name, ...(exercise.aliases ?? [])];
+    const program = await store.readProgramMd(ctx.athlete);
+    if (daysUsing(await store.readLogs(ctx.athlete), found.value) > 0 || splitUses(program ?? '', spellings))
+      return invalid('exercise', 'in_use');
     await store.removeExercise(found.value);
     return ok({ exercise: found.value });
   },

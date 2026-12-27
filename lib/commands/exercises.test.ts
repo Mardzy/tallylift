@@ -335,6 +335,17 @@ describe('delete_exercise', () => {
     expect([builtIn.changed, used.changed]).toEqual([{}, {}]);
   });
 
+  it('refuses one a session of the split lists, though no day does (#911)', async () => {
+    const seed = {
+      ...seedFiles(),
+      [`athletes/${SAMPLE_CTX.athlete}/program.md`]:
+        '# Program: S\n\n## Sessions\n\n### A\n\n| Exercise | Sets x Reps |\n|---|---|\n| Band Pull Apart | 3 x 8 |\n',
+    };
+    const { result, changed } = await run(deleteExercise, { exercise: 'Band Pull Apart' }, { seed });
+    expect(result).toMatchObject({ ok: false, detail: { issues: [{ path: ['exercise'], code: 'in_use' }] } });
+    expect(changed).toEqual({});
+  });
+
   it('is not_found or invalid_input without writing', async () => {
     for (const [input, code] of [
       [{ exercise: 'Face Pull' }, 'not_found'],

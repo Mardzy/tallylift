@@ -4,7 +4,7 @@ import { useExerciseDetailContext } from './exerciseDetailContext';
 import { strings } from './strings';
 import { useExerciseDetailStyles } from './useExerciseDetailStyles.styles';
 
-/** Archive or Restore, and Delete (only for a custom exercise that is not in any log). */
+/** Archive or Restore, and Delete (only for a custom exercise that no log or split lists). */
 export function ExerciseActions() {
   const archived = useExerciseDetailContext(s => s.exercise?.archived === true);
   const rule = useExerciseDetailContext(s => s.rule);
@@ -16,7 +16,9 @@ export function ExerciseActions() {
   const askDelete = useExerciseDetailContext(s => s.askDelete);
   const classes = useExerciseDetailStyles();
   const text = strings.detail;
-  const note = { builtin: text.ruleBuiltin, used: text.ruleUsed(used), free: text.ruleFree }[rule];
+  const note = { builtin: text.ruleBuiltin, used: text.ruleUsed(used), split: text.ruleSplit, free: text.ruleFree }[
+    rule
+  ];
   return (
     <section aria-label={text.archive} className={classes.section}>
       {archived && (

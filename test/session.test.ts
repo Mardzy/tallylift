@@ -152,11 +152,12 @@ describe('buildSession', () => {
     expect(buildSession(legs, exercises, '2026-12-09').setCount).toBe(2);
   });
 
-  test('errors: unknown exercise, no plan, no log', () => {
-    const bad = { '2026-12-08': log('Push A', '## Plan\n- Mystery Press: 40 x 8\n') };
-    expect(() => buildSession(bad, exercises, '2026-12-08')).toThrow(
-      /"Mystery Press" is not in coach-ui\/exercises.json/,
-    );
+  test('an exercise the list does not have shows under its log name (#911)', () => {
+    const unknown = { '2026-12-08': log('Push A', '## Plan\n- Mystery Press: 40 x 8\n') };
+    expect(buildSession(unknown, exercises, '2026-12-08').rows[0]).toMatchObject({ name: 'Mystery Press', kit: '' });
+  });
+
+  test('errors: no plan, no log', () => {
     const empty = { '2026-11-21': log('Session', '## Cardio\n- Run 30min\n') };
     expect(() => buildSession(empty, exercises, '2026-11-21')).toThrow(/no "## Plan" lines/);
     expect(() => buildSession(logs, exercises, '2026-12-07')).toThrow(/no log file/);
@@ -276,9 +277,9 @@ describe('API over any TrainingStore', () => {
     expect(await handleApiRequest({ store: memory }, '/sessions')).toEqual({
       status: 200,
       body: {
-        dates: ['2026-12-10'],
-        initialDate: '2026-12-10',
-        errors: { '2026-12-11': '"Mystery Press" is not in coach-ui/exercises.json' },
+        dates: ['2026-12-10', '2026-12-11'],
+        initialDate: '2026-12-11',
+        errors: {},
         reviews: ['2026-W50'],
       },
     });

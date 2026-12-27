@@ -1,0 +1,5 @@
+{
+  "type": "patch",
+  "comment": "fix: Deleting an exercise your split uses is now blocked, and a workout with an unknown exercise name no longer leaves Train empty",
+  "packageName": "tallylift"
+}

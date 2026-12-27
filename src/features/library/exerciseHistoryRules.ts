@@ -43,9 +43,9 @@ export function daysUsed(logs: Logs, id: string): number {
 }
 
 /** Why Delete is off, or `free` when the exercise can be deleted. Codes, not sentences. */
-export type DeleteRule = 'builtin' | 'used' | 'free';
-export const deleteRuleOf = (e: ExerciseDisplay, used: number): DeleteRule =>
-  !e.custom ? 'builtin' : used > 0 ? 'used' : 'free';
+export type DeleteRule = 'builtin' | 'used' | 'split' | 'free';
+export const deleteRuleOf = (e: ExerciseDisplay, used: number, inSplit: boolean): DeleteRule =>
+  !e.custom ? 'builtin' : used > 0 ? 'used' : inSplit ? 'split' : 'free';
 
 export const RECENT_DAYS = 5;
 
