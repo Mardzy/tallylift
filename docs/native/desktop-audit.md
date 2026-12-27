@@ -4,23 +4,32 @@ What was checked for [#721](https://github.com/Mardzy/tallylift/issues/721) (par
 [#723](https://github.com/Mardzy/tallylift/issues/723)), how, and what is still open. The manual list to run on a real
 machine is [desktop-smoke.md](desktop-smoke.md).
 
-Linux was run twice (2026-12-24 on a source build, 2026-12-26 on the released `.deb`, Ubuntu 24.04, under Xvfb): it
-starts, shows the welcome screen, logs a set that survives a restart, and works under the closed CSP. The defects those
-runs found (zip export including WebKit's storage, no message when the secret service is missing, the `.deb` and `.rpm`
-package name `tally-lift`) are fixed. The full result tables are in the git history of this file.
+Linux was run twice, under Xvfb on Ubuntu 24.04: 2026-12-24 on a source build, 2026-12-26 on the released `.deb` (with
+openbox, GNOME Keyring and the GTK file portal). It starts, shows the welcome screen and works with the closed CSP; the
+second run also logged a set that survived a restart. The defects found are fixed: the zip export included WebKit's
+storage, nothing said the secret service was missing, and the install guide named the package `tallylift` when it is
+`tally-lift`. What the runs did not show, besides what is under "Not checked":
+
+- Alt+Left does nothing on Linux (WebDriver run); the Back control works. Smoke step 10 expects Alt+Left, so a failure
+  there is known.
+- The first load's console was not captured, so blocked inline styles or images under the CSP are not ruled out.
+- The default theme is Light on every platform; the desktop portal's colour-scheme setting was not tested.
+- A beta tag publishes no `latest.json`, so **Install and restart** waits for a stable release.
+
+The full result tables are in the git history of this file (`git log -p -- docs/native/desktop-audit.md`).
 
 To build a Linux binary by hand, use `cargo build --release --features tauri/custom-protocol` (what `pnpm tauri build`
 does). A plain `cargo build --release` loads the dev server URL and shows "Could not connect to localhost".
 
 The findings below come from reading the code and the platform's documentation, not from seeing them on a screen,
-unless a row says it was run.
+unless a row says it was run on Linux.
 
 ## Findings
 
 | # | Area | Finding | Action |
 |---|---|---|---|
 | 1 | Secret store | The keyring plugin was compiled for Android and macOS only, so the AI coach key and GitHub token could not be saved on Windows or Linux. | Fixed in [#729](https://github.com/Mardzy/tallylift/pull/729) (Credential Manager, Secret Service). Re-check on a real machine once it merges (smoke list, step 7). |
-| 2 | Updates | The updater is compiled for macOS only. Windows and Linux show the "Open release page" link. | [#718](https://github.com/Mardzy/tallylift/issues/718), in progress. |
+| 2 | Updates | The updater was compiled for macOS only, so Windows and Linux showed the "Open release page" link. | [#718](https://github.com/Mardzy/tallylift/issues/718) extends Install and restart to Windows and the Linux AppImage; see [releasing.md](../releasing.md#mac-updates). |
 | 3 | Window height | The window opened 860 logical pixels tall. A 1080p screen at 125% scaling has about 830 logical pixels of working area, and 1366×768 laptops about 730, so the title bar or the bottom navigation could fall off screen. | Fixed here: default height 720, still above the 560 minimum. Not seen on a real Windows machine. |
 | 4 | Data folder | `appDataDir()` is `%APPDATA%\app.tallylift` (Roaming) on Windows and `$XDG_DATA_HOME` or `~/.local/share/app.tallylift` on Linux. Both are inside the fs scope (`$APPDATA/**`). A folder picked with **Use an existing data folder** is added to the scope by the dialog plugin and kept by persisted-scope. | None. Smoke steps 3 and 4. |
 | 5 | Export | The save dialog and `writeFile` path are the same on every desktop; a path the person picks is added to the fs scope by the dialog plugin. The empty file is removed if the write fails. | None. Smoke step 6. |
@@ -33,7 +42,7 @@ unless a row says it was run.
 ## Not checked
 
 - Windows 11: nothing was run. The Windows build is compile-checked in CI ([#717](https://github.com/Mardzy/tallylift/issues/717)) and built by the release workflow, and the launch check starts the built program.
-- Linux on Wayland, and with a real window manager and desktop portal (file dialogs, dark mode).
+- Linux on Wayland and in a real desktop session; the desktop portal's dark-mode setting.
 - The installers themselves (NSIS install and uninstall, `.deb`, `.rpm`).
 
 These need a person with the machines: [desktop-smoke.md](desktop-smoke.md).
