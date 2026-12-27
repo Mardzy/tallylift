@@ -1,6 +1,8 @@
+import { EMPTY_PROFILE, serializeProfile, setProfile } from '../lib/profile.ts';
 import { describe, expect, it } from 'vitest';
 import { startedHistory } from '../lib/active.ts';
 import { parseLog } from '../lib/parse-log.ts';
+import { merge3 } from '../lib/store/merge3.ts';
 import { combineNewDay, damage, lostSets, mergeProblem } from '../lib/store/sync-guards.ts';
 
 const DAY = 'athletes/me/log/2026-12-14.md';
@@ -101,5 +103,40 @@ describe('combineNewDay', () => {
     const theirs = `${HEAD.replace('Push', 'Cardio')}## Cardio\n- Run 30min\n`;
     expect(combineNewDay(DAY, mine, theirs)).toBeNull();
     expect(combineNewDay(DAY, mine, theirs.replace('Run 30min', 'Spin 45min'))).toContain('- Bench: 80x5');
+  });
+});
+
+describe('merged profile.md (#919)', () => {
+  const path = 'athletes/me/profile.md';
+  const profile = (...weights: [string, number][]) =>
+    serializeProfile({ ...EMPTY_PROFILE, weights: weights.map(([date, kg]) => ({ date, kg })) });
+  const base = profile(['2026-12-01', 80]);
+
+  it('asks when both devices weighed in on one date', () => {
+    const mine = profile(['2026-12-02', 81], ['2026-12-01', 80]);
+    const theirs = profile(['2026-12-02', 82], ['2026-12-01', 80]);
+    const merged = profile(['2026-12-02', 81], ['2026-12-02', 82], ['2026-12-01', 80]);
+    expect(mergeProblem(path, mine, theirs, merged)).toMatch(/two bodyweights on one date/);
+  });
+
+  it('lets different dates combine', () => {
+    const mine = profile(['2026-12-02', 81], ['2026-12-01', 80]);
+    const theirs = profile(['2026-12-03', 82], ['2026-12-01', 80]);
+    const merged = profile(['2026-12-03', 82], ['2026-12-02', 81], ['2026-12-01', 80]);
+    expect(mergeProblem(path, mine, theirs, merged)).toBeNull();
+    expect(mergeProblem(path, base, base, base)).toBeNull();
+  });
+
+  it.each([
+    ['one newline', '# Profile\n\nTrains at home.\n'],
+    ['a blank line', '# Profile\n\nTrains at home.\n\n'],
+    ['nothing in it', ''],
+  ])('asks when a coach-written profile ending in %s would get an app block from each device', (_, coach) => {
+    const [mine, theirs] = [81, 82].map(kg =>
+      setProfile(coach, { ...EMPTY_PROFILE, weights: [{ date: '2026-12-02', kg }] }),
+    );
+    const merged = merge3(coach, mine!, theirs!);
+    expect(merged).not.toBeNull();
+    expect(mergeProblem(path, mine!, theirs!, merged!)).toMatch(/two app blocks/);
   });
 });
