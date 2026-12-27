@@ -237,9 +237,10 @@ export const upsertSession = defineCommand({
     if (others.some(s => keyOf(s.name) === keyOf(input.name))) return fail('already_exists');
     const next = await nextSession(store, ctx.athlete, markdown, input, existing);
     if (!next.ok) return next;
-    await store.updateProgram(ctx.athlete, md => setSession(md, existing?.name ?? null, next.value));
     const renamed = existing !== null && existing.name !== next.value.name;
+    // Days first, so a failure part way leaves the old name in the split and the rename can be run again.
     if (renamed) await store.renameSessionInLogs(ctx.athlete, existing!.name, next.value.name);
+    await store.updateProgram(ctx.athlete, md => setSession(md, existing?.name ?? null, next.value));
     // The rotation follows a rename, as the screen does (`setSession`); say so, so the coach can tell the person.
     const inRotation = renamed && parseProgram(markdown).rotation.includes(existing!.name);
     return ok({ session: next.value.name, added: existing === null, inRotation });
