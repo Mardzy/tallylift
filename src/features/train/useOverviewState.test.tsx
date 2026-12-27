@@ -32,7 +32,7 @@ const wrapper = ({ children }: { children: React.ReactNode }) => (
 
 describe('useOverviewState', () => {
   it('lists every exercise with its goals and whether it is done', async () => {
-    const { result } = renderHook(() => useOverviewState(), { wrapper });
+    const { result } = renderHook(() => useOverviewState({ store }), { wrapper });
     await waitFor(() => expect(result.current.rows.length).toBe(2));
     expect(result.current.title).toBe('Pull A');
     expect(result.current.rows.map(r => r.row.name)).toEqual(['Underhand Lat Pulldown', 'Cable Curl']);
@@ -42,7 +42,7 @@ describe('useOverviewState', () => {
 
   it('shows the goals in pounds when that is the unit', async () => {
     useSettingsStore.setState({ units: 'imperial' });
-    const { result } = renderHook(() => useOverviewState(), { wrapper });
+    const { result } = renderHook(() => useOverviewState({ store }), { wrapper });
     await waitFor(() => expect(result.current.rows.length).toBe(2));
     expect(result.current.rows[1]?.goals).not.toContain('20 ×');
   });

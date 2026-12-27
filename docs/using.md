@@ -38,8 +38,7 @@ On **Train** you see today's session and the one **Up next**. If it shows **Star
 5. When the exercise is finished, tap **Mark exercise done**. **Next:** takes you to the following one. When they are all
    done, the page says **Session complete**.
 
-The progress rule is on the screen under **Rules**: ten clean reps on a set moves that set up next time; under six goes
-back down.
+If your split has progression rules (the coach plugin writes them), they are on the screen under **Rules**.
 
 **Did a different workout?** The **More actions** menu on Train has **Do a different session** (the rotation carries on
 from the one you choose) and **Log a workout** (a one-off workout for today that leaves your split alone; you can save it

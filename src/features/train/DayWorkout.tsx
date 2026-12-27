@@ -7,6 +7,7 @@ import { SessionGlyph } from './SessionGlyph';
 import { sessionTile } from './sessionTile';
 import { strings } from './strings';
 import { useTrainContext } from './TrainContext';
+import { useSplitRulesState } from './useSplitRulesState';
 import { useTrainHomeStyles } from './useTrainHomeStyles.styles';
 import { useTrainWorkoutStyles } from './useTrainWorkoutStyles.styles';
 
@@ -16,7 +17,8 @@ export function DayWorkout({ day }: { day: string }) {
   const h = useTrainHomeStyles();
   const mirrored = useTrainContext(s => s.mirrored);
   const units = useTrainContext(s => s.units);
-  const { title, setCount, rows, doneCount } = useTrainContext(s => s.train);
+  const rules = useSplitRulesState(useTrainContext(s => s.store));
+  const { title, rows, doneCount } = useTrainContext(s => s.train);
   return (
     <section aria-label={strings.pastWorkout} className={c.day}>
       <div className={mergeClasses(h.heading, mirrored && h.headingMirrored)}>
@@ -26,11 +28,10 @@ export function DayWorkout({ day }: { day: string }) {
         <Body1>{strings.pastWorkoutOn({ title, date: formatDate(day) })}</Body1>
       </div>
       <div className={c.summary}>
-        <Caption1>{strings.warmup}</Caption1>
         <Caption1>{strings.doneCount({ done: doneCount, total: rows.length })}</Caption1>
       </div>
       <ExerciseList />
-      <RuleCards setCount={setCount} />
+      <RuleCards rules={rules} />
       <Caption1 className={c.foot}>{strings.foot(units)}</Caption1>
     </section>
   );

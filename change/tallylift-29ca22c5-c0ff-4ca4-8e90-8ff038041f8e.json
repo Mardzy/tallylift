@@ -1,0 +1,5 @@
+{
+  "type": "patch",
+  "comment": "fix: Train now shows your own split's progression rules, or none, in place of one program's rules shown to everyone",
+  "packageName": "tallylift"
+}
