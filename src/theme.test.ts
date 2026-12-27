@@ -42,13 +42,14 @@ const EXPECTED: Record<'light' | 'dark', Partial<Record<keyof Theme, string>>> =
     colorNeutralForegroundInverted: '#ffffff',
     colorStrokeFocus2: '#0969da',
     colorBrandBackground2: '#d6efe5',
+    colorNeutralCardBackground: '#ffffff',
   },
   dark: {
     colorNeutralBackground2: '#070a10',
     colorNeutralBackground3: '#070a10',
     colorNeutralBackground1: '#0b0f17',
-    colorNeutralBackground1Hover: '#131926',
-    colorNeutralBackground1Pressed: '#131926',
+    colorNeutralBackground1Hover: '#1c2436',
+    colorNeutralBackground1Pressed: '#1c2436',
     colorNeutralForeground1: '#eef1f7',
     colorNeutralForeground2: '#929bad',
     colorNeutralForeground3: '#858ea0',
@@ -69,6 +70,7 @@ const EXPECTED: Record<'light' | 'dark', Partial<Record<keyof Theme, string>>> =
     colorBrandBackground2: '#1b2742',
     colorBrandBackgroundHover: '#5bdcb2',
     colorBrandBackgroundPressed: '#36b78e',
+    colorNeutralCardBackground: '#131926',
   },
 };
 
@@ -80,9 +82,14 @@ const MODES = [
 /** Text and background token pairs that must reach 4.5:1 (spec, Token plan: Contrast). */
 const TEXT_PAIRS: [keyof Theme, keyof Theme][] = [
   ...(['colorNeutralForeground1', 'colorNeutralForeground2', 'colorNeutralForeground3'] as const).flatMap(fg =>
-    (['colorNeutralBackground1', 'colorNeutralBackground2', 'colorNeutralBackground1Hover'] as const).map(
-      bg => [fg, bg] as [keyof Theme, keyof Theme],
-    ),
+    (
+      [
+        'colorNeutralBackground1',
+        'colorNeutralBackground2',
+        'colorNeutralBackground1Hover',
+        'colorNeutralCardBackground',
+      ] as const
+    ).map(bg => [fg, bg] as [keyof Theme, keyof Theme]),
   ),
   ['colorNeutralForegroundOnBrand', 'colorBrandBackground'],
   ['colorNeutralForegroundOnBrand', 'colorBrandBackgroundHover'],
@@ -93,6 +100,7 @@ const TEXT_PAIRS: [keyof Theme, keyof Theme][] = [
   ['colorNeutralForegroundOnBrand', 'colorPaletteRedBackground3'],
   ['colorBrandForeground1', 'colorNeutralBackground1'],
   ['colorBrandForeground1', 'colorNeutralBackground2'],
+  ['colorBrandForeground1', 'colorNeutralCardBackground'],
   ['colorStatusSuccessForeground1', 'colorStatusSuccessBackground1'],
   ['colorStatusWarningForeground1', 'colorStatusWarningBackground1'],
   ['colorStatusDangerForeground1', 'colorStatusDangerBackground1'],

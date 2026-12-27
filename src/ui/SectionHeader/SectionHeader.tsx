@@ -1,4 +1,4 @@
-import { Subtitle2 } from '@fluentui/react-components';
+import { Subtitle1 } from '@fluentui/react-components';
 import type * as React from 'react';
 import { useSectionHeaderStyles } from './useSectionHeaderStyles.styles';
 
@@ -10,12 +10,12 @@ export interface SectionHeaderProps {
   className?: string;
 }
 
-/** A small heading above a group of rows. */
+/** A heading above a group of rows, in Barlow Condensed. */
 export function SectionHeader({ children, level = 2, className }: SectionHeaderProps) {
   const root = useSectionHeaderStyles({ className });
   return (
-    <Subtitle2 as={`h${level}`} className={root}>
+    <Subtitle1 as={`h${level}`} className={root}>
       {children}
-    </Subtitle2>
+    </Subtitle1>
   );
 }

@@ -41,7 +41,7 @@ const useStyles = makeStyles({
   chartBox: {
     paddingInline: tokens.spacingHorizontalM,
     paddingBlock: tokens.spacingVerticalM,
-    backgroundColor: tokens.colorNeutralBackground1,
+    backgroundColor: tokens.colorNeutralCardBackground,
     borderRadius: tokens.borderRadius2XLarge,
     borderTopWidth: tokens.strokeWidthThin,
     borderRightWidth: tokens.strokeWidthThin,

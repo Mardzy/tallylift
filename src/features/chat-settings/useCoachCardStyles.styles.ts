@@ -9,7 +9,7 @@ export const useCoachCardRootStyles = makeResetStyles({
   padding: tokens.spacingHorizontalL,
   borderRadius: tokens.borderRadiusXLarge,
   border: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
-  backgroundColor: tokens.colorNeutralBackground1,
+  backgroundColor: tokens.colorNeutralCardBackground,
   color: tokens.colorNeutralForeground1,
 });
 
