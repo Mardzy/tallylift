@@ -770,7 +770,18 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     await expect(day.getByRole('button', { name: /^Plan / }).first()).toBeFocused();
   });
 
-  test('T30j a half-filled Add activity or Log a workout asks before it is thrown away (#938)', async ({ page }) => {
+  test('T30i at large text a day label wraps instead of being cut, so Pull and Push differ (#932)', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.getByRole('link', { name: 'Calendar' }).click();
+    const label = page.getByRole('button', { name: /^4 Pull A done/ }).getByText('Pull A');
+    await label.evaluate(el => ((el as HTMLElement).style.cssText = 'font-size: 20px; line-height: 28px'));
+    const cut = await label.evaluate(el => el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight);
+    expect(cut).toBe(false);
+  });
+
+  test('T30j a half-filled Add activity asks before it is thrown away (#938)', async ({ page }) => {
     await page.getByRole('link', { name: 'Calendar' }).click();
     await page.getByRole('link', { name: 'Add activity' }).click();
     await page.getByRole('textbox', { name: 'Activity' }).fill('Spin');

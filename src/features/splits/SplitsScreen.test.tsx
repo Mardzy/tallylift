@@ -59,6 +59,13 @@ describe('SplitsScreen', () => {
     );
   });
 
+  it('says nothing about a current split when there is none (#933)', async () => {
+    store = createFsStore(memoryFs({ ...splitsFiles(), 'athletes/paul/program.md': '' }), exercises as ExerciseNames);
+    show();
+    await screen.findByRole('link', { name: 'Build my split' });
+    expect(screen.queryByText(/current split/)).toBeNull();
+  });
+
   it('reads Pause this split before End this split, as drawn', async () => {
     show();
     await screen.findByRole('button', { name: 'Pause this split' });

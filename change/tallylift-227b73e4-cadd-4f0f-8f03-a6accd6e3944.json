@@ -1,0 +1,5 @@
+{
+  "type": "patch",
+  "comment": "fix: the dark window behind the app on Android matches the page, so no grey block shows while the keyboard opens",
+  "packageName": "tallylift"
+}

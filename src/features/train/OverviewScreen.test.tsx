@@ -39,4 +39,20 @@ describe('OverviewScreen', () => {
     expect(screen.getByText('Top set, max effort, 6–10 clean full-range reps.')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Back to Train' }).getAttribute('data-href')).toBe('#/today');
   });
+
+  it('says there is nothing to show, with no empty list or rules, when there is no session (#934)', async () => {
+    const bare = Object.fromEntries(Object.entries(sampleFiles).filter(([path]) => !/program\.md$|\/log\//.test(path)));
+    const store = createFsStore(memoryFs(bare), exercises as ExerciseNames);
+    render(
+      <FluentProvider theme={webLightTheme}>
+        <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+          <DataProvider source={storeSource(store)}>
+            <OverviewScreen back="#/today" />
+          </DataProvider>
+        </QueryClientProvider>
+      </FluentProvider>,
+    );
+    expect(await screen.findByRole('heading', { level: 2, name: 'Nothing to show' })).toBeTruthy();
+    expect(screen.queryByText(/Top set/)).toBeNull();
+  });
 });
