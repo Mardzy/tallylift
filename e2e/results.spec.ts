@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import { makeBigSample } from '../scripts/make-big-sample.ts';
 import { DISCLAIMER_VERSION } from '../src/shared/storage/disclaimerAck';
 import { appHooks } from './helpers';
@@ -29,6 +30,20 @@ test.describe('Results and past days', { tag: '@results' }, () => {
       await expect(page.getByRole('link', { name: "Back to today's workout" })).toHaveCount(0);
       await page.getByRole('link', { name: 'Back', exact: true }).click();
       await expect(page).toHaveURL(/#\/history$/);
+    });
+
+    test('a day with an exercise name the list does not have still opens, under that name (#924)', async ({ page }) => {
+      const read = (path: string) => readFileSync(new URL(`../sample-data/${path}`, import.meta.url), 'utf8');
+      const day = 'athletes/sam/log/2026-12-08.md';
+      const demo = {
+        '.coach.json': '{"default_athlete":"sam"}',
+        'exercises.md': read('exercises.md'),
+        [day]: read(day).replaceAll('Cable Curl', 'Cabel Curl'),
+      };
+      await page.addInitScript(files => localStorage.setItem('tallylift.demoFiles', files), JSON.stringify(demo));
+      await page.goto('/#/history/2026-12-08');
+      await page.reload();
+      await expect(page.getByRole('region', { name: 'Past workout' })).toContainText('Cabel Curl');
     });
 
     test('the Today tab always returns to the active workout, even from a past day', async ({ page }) => {
