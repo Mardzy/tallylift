@@ -53,6 +53,9 @@ Cyrillic `х` or `*`. A note starts at ` — `, ` – `, ` -- ` or ` - ` and nev
 extends that exercise's line under `## Actual` (before any note), or adds a line; if the day has no file yet, it is
 created with `status: done`.
 
+Notes written in the app go in that same note: the exercise's first, then each noted set as `set <n>: <note>`, joined with
+`;` (`— felt strong; set 2: L8 R10`).
+
 Logging the first set onto a `planned` or `skipped` day marks it `done`, which is what `/coach:log` writes, because the
 coach only counts sets on a `done` day. Deleting every set turns it back to `planned`. The rotation ("Next up") counts
 the same days the coach does: `status: done` with at least one set. See [CONTRACT.md](../lib/store/CONTRACT.md).

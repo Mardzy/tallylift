@@ -44,6 +44,7 @@ import { chip, filterSheet, more, openEx, heading, setRow, sheet, appHooks, pick
 //  T34 A plan whose day passed moves to the next free day when Train opens (bump, don't skip, #577)
 //  T35 An activity planned on a day with a planned session moves that session to the next day (#572)
 //  T36 Starting a session early moves its planned day to today (#878)
+//  T37 A note on an exercise and on a set is saved with the day and shows on Train (#964)
 //  T30 (c to g) Planning from the calendar: one day or several weeks, with Undo (#875, #877)
 appHooks();
 
@@ -427,6 +428,22 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
       // nothing spills off the screen
       for (const b of [wMinus, wPlus, rMinus, rPlus, log]) expect(b.x + b.width).toBeLessThanOrEqual(360);
     }).toPass(); // layout may still be settling right after the resize
+  });
+
+  test('T37 a note on an exercise and on a set shows on Train and survives a reload (#964)', async ({ page }) => {
+    await page.getByRole('button', { name: 'Log set 1' }).click();
+    await page.getByRole('button', { name: 'Add note to Underhand Lat Pulldown' }).click();
+    await page.getByRole('textbox', { name: 'Note' }).fill('seat on 4');
+    await page.getByRole('button', { name: 'Save note' }).click();
+    await expect(page.getByText('seat on 4', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: /Edit set 1/ }).click();
+    await page.getByRole('button', { name: 'Add note to set 1' }).click();
+    await page.getByRole('textbox', { name: 'Note' }).fill('L10 R9');
+    await page.getByRole('button', { name: 'Save note' }).click();
+    await expect(setRow(page, 1)).toContainText('L10 R9');
+    await page.reload();
+    await expect(setRow(page, 1)).toContainText('L10 R9');
+    await expect(page.getByText('seat on 4', { exact: true })).toBeVisible();
   });
 
   test('T3 a logged set replaces its target, is clearly marked, and the next set is highlighted', async ({ page }) => {

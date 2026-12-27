@@ -74,6 +74,11 @@ export const strings = {
     bestOn: (date: string) => `on ${date}`,
     recent: 'Recent days',
     recentTop: (top: string) => `top ${top}`,
+    /** A day's top set and what was noted on it: "top 80 · felt strong · set 2: grip". */
+    recentNoted: ({ top, note, sets }: { top: string; note: string; sets: Record<number, string> }) =>
+      [`top ${top}`, note, ...Object.entries(sets).map(([at, text]) => `set ${Number(at) + 1}: ${text}`)]
+        .filter(Boolean)
+        .join(' · '),
     progress: 'Top set over time',
     notEnough: 'Not enough history yet. Log this exercise on two days to see a trend.',
     chart: ({ from, to, unit }: { from: number; to: number; unit: string }) =>

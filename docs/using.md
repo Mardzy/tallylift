@@ -35,7 +35,9 @@ On **Train** you see today's session and the one **Up next**. If it shows **Star
    for bodyweight plus 10.
 3. Tap **Log set 1**. Rest time starts. Do the same for set 2.
 4. A set you got wrong: tap it, choose **✎ Edit** and **Update set**, or **Delete set**. Right after a delete there is an **Undo**.
-5. When the exercise is finished, tap **Mark exercise done**. **Next:** takes you to the following one. When they are all
+5. To remember something (left and right reps, a drop set, a seat height), tap **Add note** under the exercise, or tap a
+   logged set and **Add note** there. Next time you train it, the note shows as **Last time**.
+6. When the exercise is finished, tap **Mark exercise done**. **Next:** takes you to the following one. When they are all
    done, the page says **Session complete**.
 
 The progress rule is on the screen under **Rules**: ten clean reps on a set moves that set up next time; under six goes

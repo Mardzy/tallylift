@@ -21,6 +21,8 @@ const useStyles = makeStyles({
   number: { fontFamily: numberFont },
   muted: { color: tokens.colorNeutralForeground3 },
   note: { display: 'block', color: tokens.colorNeutralForeground3 },
+  // What the person wrote: it wraps, even a long word, and stays in the body font.
+  written: { display: 'block', fontFamily: tokens.fontFamilyBase, overflowWrap: 'anywhere' },
   logged: {
     flexWrap: 'wrap',
     whiteSpace: 'normal',
