@@ -1,0 +1,5 @@
+{
+  "type": "patch",
+  "comment": "fix: Overview with nothing planned says so instead of showing an empty list",
+  "packageName": "tallylift"
+}

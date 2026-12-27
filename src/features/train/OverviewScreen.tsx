@@ -1,5 +1,5 @@
 import { MessageBar, MessageBarBody } from '@fluentui/react-components';
-import { IconTile, ListGroup, ListRow, SectionHeader, SkeletonRows, TitleBar } from '../../ui';
+import { EmptyState, IconTile, ListGroup, ListRow, SectionHeader, SkeletonRows, TitleBar } from '../../ui';
 import { useSettingsStore } from '../../shared/settings';
 import { RuleCards } from './RuleCards';
 import { SessionGlyph } from './SessionGlyph';
@@ -23,7 +23,10 @@ export function OverviewScreen({ back }: { back: string }) {
             <MessageBarBody role="alert">{strings.readError(error.message)}</MessageBarBody>
           </MessageBar>
         )}
-        {!loading && !error && (
+        {!loading && !error && rows.length === 0 && (
+          <EmptyState title={strings.overviewEmpty} text={strings.overviewEmptyText} />
+        )}
+        {!loading && !error && rows.length > 0 && (
           <>
             <ListGroup header={<SectionHeader>{title}</SectionHeader>}>
               {rows.map(({ row, done, goals }) => (
