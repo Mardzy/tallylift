@@ -6,6 +6,7 @@
 // $GITHUB_OUTPUT and the "Jobs this PR runs" summary (summary) to $GITHUB_STEP_SUMMARY. Without it nothing else
 // changes: the workflow runs the base branch's copy, so open PRs keep calling it the old way until #114.
 // - Docs and editor config (markdown, docs/, .claude/) need nothing beyond lint.
+// - Change files (change/*.json) too: every PR adds one, and the lint job's `change file` step validates them.
 // - Release plumbing (release.yml, updater-manifest.yml and their scripts) runs typecheck, unit and build, no e2e.
 // - A file owned by one silo runs that silo's e2e job, plus @shell (navigation crosses every screen) and visual.
 //   Only files used inside their own silo are listed (test/ci-affected.test.ts checks the imports); a file other
@@ -98,6 +99,8 @@ const isDocs = (f: string) =>
     f.startsWith('docs/') ||
     f.startsWith('.claude/') ||
     f === 'LICENSE');
+// No app code reads them. The lint job's `change file` step (scripts/changes.ts require) parses every one.
+const isChangeFile = (f: string) => /^change\/[^/]+\.json$/.test(f);
 // Only the lint job reads it.
 const isLintConfig = (f: string) =>
   f === 'eslint.config.js' || f.startsWith('eslint-rules/') || f === 'prettier.config.js' || f === '.prettierignore';
@@ -138,6 +141,8 @@ export function affected(files: string[]): Affected {
   for (const f of files.map(x => x.trim()).filter(Boolean)) {
     if (isDocs(f)) {
       why(f, 'docs or editor config, lint only');
+    } else if (isChangeFile(f)) {
+      why(f, 'change file, lint only');
     } else if (isLintConfig(f)) {
       why(f, 'lint config, lint only');
     } else if (isReleaseOnly(f)) {
