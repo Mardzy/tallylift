@@ -50,6 +50,7 @@ const EXPECTED: Record<'light' | 'dark', Partial<Record<keyof Theme, string>>> =
     colorNeutralBackground1: '#0b0f17',
     colorNeutralBackground1Hover: '#1c2436',
     colorNeutralBackground1Pressed: '#1c2436',
+    colorNeutralBackground1Selected: '#1c2436',
     colorNeutralForeground1: '#eef1f7',
     colorNeutralForeground2: '#929bad',
     colorNeutralForeground3: '#858ea0',
@@ -87,6 +88,7 @@ const TEXT_PAIRS: [keyof Theme, keyof Theme][] = [
         'colorNeutralBackground1',
         'colorNeutralBackground2',
         'colorNeutralBackground1Hover',
+        'colorNeutralBackground1Selected',
         'colorNeutralCardBackground',
       ] as const
     ).map(bg => [fg, bg] as [keyof Theme, keyof Theme]),

@@ -1,0 +1,5 @@
+{
+  "type": "patch",
+  "comment": "fix: Made the second line of a selected exercise easier to read in dark mode",
+  "packageName": "tallylift"
+}

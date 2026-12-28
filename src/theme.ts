@@ -73,6 +73,8 @@ const DARK = {
   colorNeutralBackground3: '#070a10',
   colorNeutralBackground1Hover: '#1c2436',
   colorNeutralBackground1Pressed: '#1c2436',
+  // Fluent's #383838 is too light for the secondary text of a selected row (#985).
+  colorNeutralBackground1Selected: '#1c2436',
   colorNeutralForeground1: '#eef1f7',
   colorNeutralForeground2: '#929bad',
   colorNeutralForeground3: '#858ea0',
