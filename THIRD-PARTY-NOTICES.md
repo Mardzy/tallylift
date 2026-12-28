@@ -9155,8 +9155,8 @@ DEALINGS IN THE SOFTWARE.
 
 ## MIT
 
-- @hookform/resolvers 7.0.22
-- react-hook-form 7.93.0
+- @hookform/resolvers 7.0.24
+- react-hook-form 7.94.0
 
 ~~~~text
 MIT License
@@ -9213,8 +9213,8 @@ SOFTWARE.
 
 ## MIT
 
-- @tanstack/query-core 5.108.7
-- @tanstack/react-query 5.108.7
+- @tanstack/query-core 5.108.9
+- @tanstack/react-query 5.108.9
 
 ~~~~text
 MIT License
@@ -14233,7 +14233,7 @@ Permission is granted to anyone to use this software for any purpose, including 
 
 ## Apache-2.0
 
-- @anthropic-ai/sdk 1.22.0
+- @anthropic-ai/sdk 1.23.0
 
 ~~~~text
 Apache License
