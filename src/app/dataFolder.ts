@@ -63,6 +63,22 @@ export function demoFs(): DataFs {
   return fs;
 }
 
+/** The browser demo's own files, without the sample data under them: where a backup restored on first run goes. */
+export function restoredDemoFs(): DataFs {
+  const fs = memoryFs({ ...(useDataFolderStore.getState().demoFiles ?? {}) });
+  const write = fs.writeText;
+  fs.writeText = async (p, text) => {
+    await write(p, text);
+    saveDemoFiles(fs.files);
+  };
+  const remove = fs.remove;
+  fs.remove = async p => {
+    await remove(p);
+    saveDemoFiles(fs.files);
+  };
+  return fs;
+}
+
 /** The file system for a data folder; null when it can't be opened (a GitHub folder whose token was removed). */
 export function fsFor(dir: string, onPulled: () => void): DataFs | null {
   if (isGitHubDir(dir)) return githubFs(onPulled);

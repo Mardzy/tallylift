@@ -4,6 +4,7 @@ const paths = {
   import: 'M8 2v8m0 0L5 7m3 3 3-3M3 13h10',
   github: 'M8 2a6 6 0 0 0-2 11.7V12c-2 .4-2.5-1-2.5-1M8 2a6 6 0 0 1 2 11.7V12m-4 1.7V12',
   sample: 'M3 12l3-4 3 2 4-6',
+  restore: 'M8 10V2m0 0L5 5m3-3 3 3M3 13h10',
   folder: 'M2 4h4l1 1h7v8H2z',
 } as const;
 

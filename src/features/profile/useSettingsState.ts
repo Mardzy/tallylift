@@ -1,5 +1,7 @@
 import * as React from 'react';
+import type { DataFs } from '../../../lib/store/fs-store';
 import type { ExportResult } from '../../data/save-export';
+import { restoreStrings, useRestoreBackupState, type RestoreBackupState } from '../../shared/restore';
 import { setSettings, useSettings, type Settings } from '../../shared/settings';
 import { showToast } from '../../toast';
 import { strings } from './strings';
@@ -16,6 +18,10 @@ export interface SettingsOptions {
   resetSampleData: () => Promise<void>;
   /** Zip the data folder and let the person save it: what was saved, or null when they cancelled. */
   exportData: () => Promise<ExportResult | null>;
+  /** The data folder's files, to restore a backup into. */
+  restoreTarget: () => DataFs;
+  /** A backup was written into the data folder. */
+  restored: () => Promise<void>;
 }
 
 /** The three things Settings asks about before doing them. */
@@ -42,6 +48,9 @@ export interface SettingsState extends Settings {
   startExport: () => void;
   cancel: () => void;
   confirm: () => void;
+  repo: string | null;
+  /** Restore from a backup: the picker and its question. */
+  restore: RestoreBackupState;
 }
 
 /** Theme, units and left-handed mode (saved on the device), and the data folder actions, each behind a confirm. */
@@ -51,6 +60,8 @@ export function useSettingsState({
   changeFolder,
   resetSampleData,
   exportData,
+  restoreTarget,
+  restored,
 }: SettingsOptions): SettingsState {
   const settings = useSettings();
   const [pending, setPending] = React.useState<SettingsAsk | null>(null);
@@ -101,8 +112,17 @@ export function useSettingsState({
     }
   }, [pending, changeFolder, resetSampleData]);
 
+  const onRestored = React.useCallback(async () => {
+    await restored();
+    showToast(restoreStrings.done);
+  }, [restored]);
+  const restore = useRestoreBackupState({ open: restoreTarget, onRestored });
+
   return {
     ...settings,
+    // A synced folder is named `github:owner/repo@branch`.
+    repo: dir.startsWith('github:') ? dir.slice('github:'.length) : null,
+    restore,
     dir,
     sampleData,
     pending,

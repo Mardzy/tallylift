@@ -1,0 +1,5 @@
+{
+  "type": "minor",
+  "comment": "feat: You can now restore your training from a zip saved with Export my data, in Settings and on the first screen",
+  "packageName": "tallylift"
+}

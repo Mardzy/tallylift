@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { useBackToClose } from '../../ui/useBackToClose';
 import { recordDisclaimerAck } from '../../shared/disclaimer';
+import { useRestoreBackupState } from '../../shared/restore';
 import { useSettingsStore } from '../../shared/settings';
 import useDarkMode from '../../useDarkMode';
 import { COACH } from './coach';
@@ -9,7 +10,9 @@ import type { FirstRunProps } from './types';
 export type FirstRunScreen = 'welcome' | 'start' | 'github';
 
 /** What the welcome screens remember: which one is showing, and why the last choice failed. */
-export function useFirstRunScreenState({ canPickFolder, onSample, onFolder, onStart, renderGitHub }: FirstRunProps) {
+export function useFirstRunScreenState(props: FirstRunProps) {
+  const { canPickFolder, onSample, onFolder, onStart, renderGitHub, restoreTarget, onRestored } = props;
+  const restore = useRestoreBackupState({ open: restoreTarget, onRestored });
   const [screen, setScreen] = React.useState<FirstRunScreen>('welcome');
   const [error, setError] = React.useState<string | null>(null);
   const mirrored = useSettingsStore(s => s.leftHanded);
@@ -56,6 +59,7 @@ export function useFirstRunScreenState({ canPickFolder, onSample, onFolder, onSt
     startEmpty,
     trySample,
     pickFolder,
+    restore,
   };
 }
 

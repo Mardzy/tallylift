@@ -1,5 +1,5 @@
 // Shared helpers for the e2e specs. Each spec covers one silo (see the tag in its describe).
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type FileChooser, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
 // Sample data: planned day 2026-12-11 with Underhand Lat Pulldown (3 sets) and Cable Curl (2 sets).
@@ -29,6 +29,13 @@ export const setRow = (page: Page, n: number) => page.locator('table tbody tr').
 export const startSample = async (page: Page) => {
   await page.getByRole('button', { name: 'Get started' }).click();
   await page.getByRole('button', { name: 'Try with sample data' }).click();
+};
+
+/** Press Restore from a backup and answer the system's file chooser. */
+export const chooseBackup = async (page: Page, file: Parameters<FileChooser['setFiles']>[0]) => {
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Restore from a backup' }).click();
+  await (await chooser).setFiles(file);
 };
 
 /**

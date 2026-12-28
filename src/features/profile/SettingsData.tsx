@@ -1,5 +1,6 @@
 import { Caption1, MessageBar, MessageBarBody } from '@fluentui/react-components';
 import type * as React from 'react';
+import { restoreStrings } from '../../shared/restore';
 import { Button, ListGroup, ListRow, SectionHeader } from '../../ui';
 import { useSettingsContext } from './SettingsContext';
 import { strings } from './strings';
@@ -18,6 +19,7 @@ export function SettingsData({ sync }: { sync?: React.ReactNode }) {
   const exportNote = useSettingsContext(s => s.exportNote);
   const exporting = useSettingsContext(s => s.exporting);
   const startExport = useSettingsContext(s => s.startExport);
+  const restore = useSettingsContext(s => s.restore);
   const mirrored = useSettingsContext(s => s.leftHanded);
   const classes = useSettingsStyles({ mirrored });
   return (
@@ -53,12 +55,24 @@ export function SettingsData({ sync }: { sync?: React.ReactNode }) {
           <MessageBarBody>{exportNote}</MessageBarBody>
         </MessageBar>
       )}
+      {restore.failure && (
+        <MessageBar intent="error" role="alert">
+          <MessageBarBody>{restore.failure}</MessageBarBody>
+        </MessageBar>
+      )}
       <ListGroup>
         <ListRow
           title={text.exportRow}
           secondary={text.exportHint}
           onClick={startExport}
           disabled={exporting}
+          mirrored={mirrored}
+        />
+        <ListRow
+          title={restoreStrings.row}
+          secondary={restoreStrings.hint}
+          onClick={restore.pick}
+          disabled={restore.busy}
           mirrored={mirrored}
         />
       </ListGroup>
