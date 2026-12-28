@@ -1,0 +1,5 @@
+{
+  "type": "patch",
+  "comment": "fix: Restoring a backup now says which days would lose logged training, and leaves no sample data behind",
+  "packageName": "tallylift"
+}

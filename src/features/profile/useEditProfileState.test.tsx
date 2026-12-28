@@ -49,6 +49,17 @@ const ready = async (r: ReturnType<typeof setup>) => {
 };
 
 describe('useEditProfileState', () => {
+  it('keeps the form and the typed text when a later read fails', async () => {
+    const r = setup();
+    await ready(r);
+    r.result.current.control._formValues.goals = 'typed';
+    vi.spyOn(store, 'readProfileMd').mockRejectedValue(new Error('unreadable'));
+    await act(() => client.invalidateQueries({ queryKey: profileKey }));
+    await waitFor(() => expect(r.result.current.loadError).not.toBeNull());
+    expect(r.result.current.status).toBe('ready');
+    expect(r.result.current.control._formValues.goals).toBe('typed');
+  });
+
   it('fills the form from the saved profile, with the age of the typed date', async () => {
     const r = setup();
     await ready(r);

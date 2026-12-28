@@ -1,10 +1,11 @@
 import * as React from 'react';
 import type { DataFs } from '../../../lib/store/fs-store';
 import type { ExportResult } from '../../data/save-export';
-import { restoreStrings, useRestoreBackupState, type RestoreBackupState } from '../../shared/restore';
+import type { RestoreBackupState } from '../../shared/restore';
 import { setSettings, useSettings, type Settings } from '../../shared/settings';
 import { showToast } from '../../toast';
 import { strings } from './strings';
+import { useSettingsRestoreState } from './useSettingsRestoreState';
 
 /** What the state hook needs from the app. */
 export interface SettingsOptions {
@@ -113,11 +114,7 @@ export function useSettingsState({
     }
   }, [pending, changeFolder, resetSampleData]);
 
-  const onRestored = React.useCallback(async () => {
-    await restored();
-    showToast(restoreStrings.done);
-  }, [restored]);
-  const restore = useRestoreBackupState({ open: restoreTarget, onRestored });
+  const restore = useSettingsRestoreState({ sampleData, restoreTarget, restored });
 
   return {
     ...settings,

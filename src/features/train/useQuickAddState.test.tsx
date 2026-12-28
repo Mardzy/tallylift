@@ -31,7 +31,7 @@ function setup(back: string | null = null) {
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
-  return renderHook(() => useQuickAddState({ store, back }), { wrapper });
+  return { ...renderHook(() => useQuickAddState({ store, back }), { wrapper }), client };
 }
 
 const ready = (r: ReturnType<typeof setup>) => waitFor(() => expect(r.result.current.status).toBe('ready'));
@@ -49,6 +49,17 @@ describe('useQuickAddState', () => {
     expect(r.result.current.options.map(o => o.id)).toEqual(['Bench', 'Squat']);
     expect(r.result.current.exercise).toBe('Bench');
     expect(r.result.current.back).toBe('#/more');
+  });
+
+  it('keeps the form and what is typed when a later read fails', async () => {
+    const r = setup();
+    await ready(r);
+    fill(r, '62.5', '8');
+    vi.spyOn(store, 'readExerciseNames').mockRejectedValue(new Error('unreadable'));
+    await act(() => r.client.invalidateQueries());
+    await waitFor(() => expect(r.result.current.loadError).toBe('unreadable'));
+    expect(r.result.current.status).toBe('ready');
+    expect(r.result.current.load).toBe('62.5');
   });
 
   it('cannot save until the weight and reps are valid', async () => {

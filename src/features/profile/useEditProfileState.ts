@@ -99,7 +99,8 @@ export function useEditProfileState({ store }: EditProfileOptions): EditProfileS
   );
 
   return {
-    status: query.isError ? 'failed' : query.data ? 'ready' : 'loading',
+    // A failed re-read keeps the form, and what is typed in it, on what was read before.
+    status: query.data ? 'ready' : query.isError ? 'failed' : 'loading',
     loadError: query.error ? strings.loadFailed({ message: query.error.message }) : null,
     control: form.control,
     submit: event => void submit(event),

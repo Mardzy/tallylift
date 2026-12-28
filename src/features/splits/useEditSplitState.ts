@@ -86,7 +86,8 @@ export function useEditSplitState({ store }: EditSplitOptions): EditSplitState {
   const moveSession = React.useCallback((index: number, by: -1 | 1) => setOrderEdit(moved(order, index, by)), [order]);
 
   return {
-    status: query.isError ? 'failed' : data ? 'ready' : 'loading',
+    // A failed re-read keeps the form, and what is typed in it, on what was read before.
+    status: data ? 'ready' : query.isError ? 'failed' : 'loading',
     loadError: query.error ? strings.loadFailed({ message: query.error.message }) : null,
     control: form.control,
     submit: event => void submit(event),
