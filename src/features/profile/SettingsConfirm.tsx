@@ -1,3 +1,4 @@
+import { RestoreBackupDialog } from '../../shared/restore';
 import { ConfirmDialog } from '../../ui';
 import { useSettingsContext } from './SettingsContext';
 import { strings } from './strings';
@@ -10,24 +11,30 @@ const ASKS: Record<SettingsAsk, { title: string; text: string; confirm: string }
   stop: { title: text.stopSampleTitle, text: text.stopSampleText, confirm: text.stopSample },
 };
 
-/** Asks before the data folder is changed, the sample data reset or left. */
+/** Asks before the data folder is changed, the sample data reset or left, or a backup restored. */
 export function SettingsConfirm() {
   const pending = useSettingsContext(s => s.pending);
   const mirrored = useSettingsContext(s => s.leftHanded);
   const cancel = useSettingsContext(s => s.cancel);
   const confirm = useSettingsContext(s => s.confirm);
+  const restore = useSettingsContext(s => s.restore);
+  const repo = useSettingsContext(s => s.repo);
+  const sampleData = useSettingsContext(s => s.sampleData);
   const ask = ASKS[pending ?? 'folder'];
   return (
-    <ConfirmDialog
-      open={pending !== null}
-      title={ask.title}
-      text={ask.text}
-      cancelLabel={text.cancel}
-      confirmLabel={ask.confirm}
-      danger={pending !== 'folder'}
-      mirrored={mirrored}
-      onCancel={cancel}
-      onConfirm={confirm}
-    />
+    <>
+      <RestoreBackupDialog restore={restore} repo={repo} sample={sampleData} mirrored={mirrored} />
+      <ConfirmDialog
+        open={pending !== null}
+        title={ask.title}
+        text={ask.text}
+        cancelLabel={text.cancel}
+        confirmLabel={ask.confirm}
+        danger={pending !== 'folder'}
+        mirrored={mirrored}
+        onCancel={cancel}
+        onConfirm={confirm}
+      />
+    </>
   );
 }

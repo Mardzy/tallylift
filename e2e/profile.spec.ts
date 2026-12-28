@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { DISCLAIMER_VERSION } from '../src/shared/storage/disclaimerAck';
-import { more, heading, startSample, clearErrors, appHooks } from './helpers';
+import { more, heading, startSample, clearErrors, appHooks, chooseBackup } from './helpers';
 
 // Silo: Profile, settings and units. Run alone with `pnpm e2e --grep @profile`.
 appHooks();
@@ -173,6 +173,34 @@ test.describe('Profile, settings and units', { tag: '@profile' }, () => {
       await expect(
         page.getByRole('status', { name: 'Notification' }).getByText(/^Saved tallylift-\d{4}-\d{2}-\d{2}\.zip$/),
       ).toBeVisible();
+    });
+
+    test('Restore from a backup asks first, then brings the exported files back', async ({ page }) => {
+      const download = page.waitForEvent('download');
+      await page.getByRole('button', { name: 'Export my data' }).click();
+      const backup = await (await download).path();
+      await page.getByRole('link', { name: 'Train', exact: true }).click();
+      await page.getByRole('button', { name: 'Log set 1' }).click();
+      await expect(page.getByRole('button', { name: 'Edit set 1' })).toBeVisible();
+      await more(page, /Settings/);
+      const dialog = page.getByRole('dialog', { name: 'Restore this backup?' });
+      const before = await demoFiles(page);
+
+      await chooseBackup(page, backup);
+      await expect(dialog).toContainText('will be replaced');
+      await dialog.getByRole('button', { name: 'Cancel' }).click();
+      expect(await demoFiles(page)).toEqual(before);
+
+      await chooseBackup(page, { name: 'x.zip', mimeType: 'application/zip', buffer: Buffer.from('nope') });
+      await expect(page.getByRole('alert')).toContainText("That file isn't a zip");
+      expect(await demoFiles(page)).toEqual(before);
+
+      await chooseBackup(page, backup);
+      await dialog.getByRole('button', { name: 'Restore' }).click();
+      await expect(page.getByRole('status', { name: 'Notification' }).getByText('Backup restored')).toBeVisible();
+      expect(await demoFiles(page)).not.toEqual(before);
+      // The restored files are the person's own now: the sample data's actions are gone.
+      await expect(page.getByRole('button', { name: 'Reset sample data' })).toHaveCount(0);
     });
 
     test('every button is 48 px tall, 12 px apart, 20 px under the note', async ({ page }) => {

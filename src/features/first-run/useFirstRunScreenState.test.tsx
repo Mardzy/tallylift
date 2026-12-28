@@ -10,6 +10,8 @@ const props = (over: Partial<FirstRunProps> = {}): FirstRunProps => ({
   onFolder: vi.fn().mockResolvedValue(undefined),
   onStart: vi.fn().mockResolvedValue(undefined),
   renderGitHub: () => null,
+  restoreTarget: vi.fn(),
+  onRestored: vi.fn(),
   ...over,
 });
 

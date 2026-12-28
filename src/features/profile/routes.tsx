@@ -49,6 +49,8 @@ export const routes: Route[] = [
         changeFolder={c.changeFolder}
         resetSampleData={c.resetSampleData}
         exportData={c.exportData}
+        restoreTarget={c.restoreTarget}
+        restored={c.restored}
         back={c.back}
         sync={c.sync}
       />

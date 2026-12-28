@@ -8,7 +8,7 @@
 //   "more/*"           #/more and anything under it
 // The first row that matches wins, so put fixed segments before :params. Rows keep the order of the modules below.
 import type { ReactNode } from 'react';
-import type { WritableStore } from '../lib/store/fs-store';
+import type { DataFs, WritableStore } from '../lib/store/fs-store';
 import type { GitHubConfig } from './data/github-sync';
 import type { ExportResult } from './data/save-export';
 import { routes as about } from './features/about/routes';
@@ -43,6 +43,10 @@ export type RouteContext = {
   resetSampleData: () => Promise<void>;
   /** Zip the data folder and let the person save it: what was saved, or null when they cancelled. */
   exportData: () => Promise<ExportResult | null>;
+  /** The data folder's files, to restore a backup into. */
+  restoreTarget: () => DataFs;
+  /** A backup was written into the data folder: end the sample data, and read everything again. */
+  restored: () => Promise<void>;
   /** The GitHub sync card for Settings, when sync is set up. */
   sync?: ReactNode;
   /** The path's :params, URI-decoded. */
