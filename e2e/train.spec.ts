@@ -553,6 +553,18 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     await expect(page.getByText('Set 2 · target 50 × 10')).toBeVisible();
   });
 
+  test('Back cancels an edit and stays on Train (#984)', async ({ page }) => {
+    await page.getByRole('button', { name: 'Log set 1' }).click();
+    const url = page.url();
+    await page.getByRole('button', { name: 'Edit set 1' }).click();
+    await expect(page.getByText('Editing set 1')).toBeVisible();
+    await page.goBack();
+    await expect(page.getByText('Editing set 1')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Log set 2' })).toBeVisible();
+    expect(page.url()).toBe(url);
+    await expect(setRow(page, 1)).toContainText('62.5 × 8');
+  });
+
   test("T10 a failed save says 'Not saved', keeps what you typed and writes nothing", async ({ page }) => {
     await page.getByLabel('Reps', { exact: true }).fill('0'); // the form takes it, the store refuses it (a set has at least one rep)
     await page.getByRole('button', { name: 'Log set 1' }).click();

@@ -7,6 +7,7 @@ import {
   writeDoneByHand,
   writeOpenExercise,
 } from '../../shared/storage/useTrainProgressStore';
+import { useBackToClose } from '../../ui/useBackToClose';
 import { isDone } from './entry';
 
 interface Progress {
@@ -36,6 +37,9 @@ export function useTrainProgressState(date: string | null, rows: SessionRow[]) {
     setRevealing(null);
   }
   const { manual, selected, restored } = progress;
+  const cancelEdit = () => setEditing(null);
+  // Back while a set is being edited ends the edit, like Cancel (#984).
+  useBackToClose(editing !== null, cancelEdit);
 
   // A saved exercise that is already complete is not reopened on return: the next one opens instead.
   const chosen = rows.find(r => r.id === selected);
@@ -72,7 +76,7 @@ export function useTrainProgressState(date: string | null, rows: SessionRow[]) {
       setRevealing(id);
     },
     startEdit: setEditing,
-    cancelEdit: () => setEditing(null),
+    cancelEdit,
     markDone: () => {
       if (!row) return;
       select(row.id);
