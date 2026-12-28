@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { DISCLAIMER_VERSION } from '../src/shared/storage/disclaimerAck';
-import { startSample, appHooks, heading, pickExercise } from './helpers';
+import { startSample, appHooks, chooseBackup, heading, more, pickExercise } from './helpers';
 
 // Silo: First run and wizard. Run alone with `pnpm e2e --grep @first-run`.
 appHooks();
@@ -12,6 +12,22 @@ test.describe('First run and wizard', { tag: '@first-run' }, () => {
       await page.evaluate(() => localStorage.clear());
       await page.goto('/');
     }); // start from a fresh install
+
+    test('Restore from a backup asks first and opens the app on the restored days', async ({ page }) => {
+      await startSample(page);
+      await more(page, /Settings/);
+      const download = page.waitForEvent('download');
+      await page.getByRole('button', { name: 'Export my data' }).click();
+      const backup = await (await download).path();
+      await page.evaluate(() => localStorage.clear());
+      await page.goto('/');
+      await page.getByRole('button', { name: 'Get started' }).click();
+      await chooseBackup(page, backup);
+      const dialog = page.getByRole('dialog', { name: 'Restore this backup?' });
+      await expect(dialog).toContainText('days of training');
+      await dialog.getByRole('button', { name: 'Restore' }).click();
+      await expect(heading(page)).toContainText('Underhand Lat Pulldown');
+    });
 
     test('welcome shows the health notice, and Get started remembers the agreement', async ({ page }) => {
       const notice = page.getByRole('region', { name: 'Before you start' });

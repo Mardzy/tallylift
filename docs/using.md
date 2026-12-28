@@ -21,6 +21,7 @@ The first time you open the app it asks **How do you want to start?** and says y
   yours. When you are done, **More > Settings > Data > Stop using sample data** takes you back to this screen, and
   **Reset sample data** puts the sample days back as they were.
 - **Start empty.** Opens the app with nothing in it.
+- **Restore from a backup.** Brings back a zip you saved with **Export my data**.
 - **Sync with GitHub.** For when your training files already live in a GitHub repository (see [step 6](#6-keep-a-copy-github-sync-and-backup)).
 
 A split is your plan: a few **sessions** (say Push, Pull, Legs), each with exercises, sets and reps. The **rotation** is
@@ -97,6 +98,10 @@ copy early. Where they are kept: [Android](install.md#before-you-start-connect-g
 - **Export my data** (**More > Settings > Data**) saves everything in your data folder as one zip, a backup you can open
   on any computer. Closing the save screen saves nothing. Your GitHub token and Anthropic key are never put in the zip;
   if any file is left out, the app lists it. More: [Back up without GitHub](install.md#back-up-without-github).
+- **Restore from a backup** (**More > Settings > Data**, or the first screen) loads such a zip. It asks first: files that
+  differ are replaced with the backup's copy, and files that aren't in the backup are kept. Choose the zip exactly as it
+  was saved; one you unzipped and zipped again is refused. With GitHub sync connected, the restored files are sent to the
+  repository at the next sync.
 
 ## 7. Updating
 

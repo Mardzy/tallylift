@@ -3,6 +3,7 @@ import * as React from 'react';
 import type { SessionRow } from '../../../lib/types';
 import { ActionRow, Button } from '../../ui';
 import { strings } from './strings';
+import { SwapExerciseButton } from './SwapExerciseButton';
 import { useTrainContext } from './TrainContext';
 import { useExerciseStyles } from './useExerciseStyles.styles';
 
@@ -10,6 +11,7 @@ import { useExerciseStyles } from './useExerciseStyles.styles';
 export function ExerciseActions({ row }: { row: SessionRow }) {
   const styles = useExerciseStyles({});
   const mirrored = useTrainContext(s => s.mirrored);
+  const past = useTrainContext(s => s.past);
   const { isRowDone, isManualDone, next, markDone, reopen, open } = useTrainContext(s => s.train);
   const goNext = React.useCallback(() => next && open(next.id), [next, open]);
   if (!isRowDone(row)) {
@@ -18,6 +20,7 @@ export function ExerciseActions({ row }: { row: SessionRow }) {
         className={styles.tight}
         mirrored={mirrored}
         primary={<Button onClick={markDone}>{strings.markDone}</Button>}
+        secondary={!past && !row.did?.length && <SwapExerciseButton row={row} />}
       />
     );
   }

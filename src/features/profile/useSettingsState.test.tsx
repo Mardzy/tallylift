@@ -1,3 +1,4 @@
+import { memoryFs } from '../../../lib/store/memory-fs';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setSettings } from '../../shared/settings';
@@ -21,7 +22,17 @@ beforeEach(() => {
 afterEach(cleanup);
 
 const setup = (sampleData = true) =>
-  renderHook(() => useSettingsState({ dir: '(demo)', sampleData, changeFolder, resetSampleData, exportData }));
+  renderHook(() =>
+    useSettingsState({
+      dir: '(demo)',
+      sampleData,
+      changeFolder,
+      resetSampleData,
+      exportData,
+      restoreTarget: () => memoryFs(),
+      restored: vi.fn(),
+    }),
+  );
 
 describe('useSettingsState', () => {
   it('changes theme, units and left-handed mode, and reads them back', () => {

@@ -5,11 +5,12 @@ import { appDataDir } from '../../data/appDataDir';
 import { seed } from '../../data/sample';
 import { tauriFs } from '../../data/tauri-fs';
 import type { GitHubConfig } from '../../data/github-sync';
-import type { FirstRunProps, StartKind } from '../../features/first-run';
+import { COACH, type FirstRunProps, type StartKind } from '../../features/first-run';
 import { setFirstRun } from '../../shared/onboarding';
 import { leaveOverlay } from '../../ui/useBackToClose';
-import { BROWSER_DIR, clearDemoFiles, saveDemoFiles } from '../dataFolder';
+import { BROWSER_DIR, clearDemoFiles, restoredDemoFs, saveDemoFiles } from '../dataFolder';
 import { useStoreContext } from '../storeContext';
+import { strings } from './strings';
 import { useConnectGitHubState } from './useConnectGitHubState';
 
 /** What the welcome screen needs to open a data folder: the browser demo, the app's own folder, GitHub or a picked folder. */
@@ -58,15 +59,29 @@ export function useFirstRunState(): FirstRunState {
     setDir(target);
   });
 
+  const restoreTarget = useEventCallback(async () => (isTauri() ? tauriFs(await appDataDir()) : restoredDemoFs()));
+
+  const onRestored = useEventCallback(async () => {
+    const out = await restoreTarget();
+    if (!(await out.exists('.coach.json'))) {
+      await out.writeText('.coach.json', COACH((await out.listDirs('athletes'))[0] ?? 'me'));
+    }
+    setFirstRun('empty');
+    setDir(isTauri() ? await appDataDir() : BROWSER_DIR);
+  });
+
   const onGitHub = useConnectGitHubState();
 
   const onFolder = useEventCallback(async () => {
     // Without `recursive` the app may read only the folder's direct children, not athletes/<id>/… (#987).
     const picked = (await open({ directory: true, recursive: true, title: 'Choose data folder' })) as string | null;
-    if (picked) {
-      setDir(picked);
+    if (!picked) return;
+    // A folder without the athlete marker opens to nothing but read errors, so it is refused here.
+    if (!(await tauriFs(picked).exists('.coach.json'))) {
+      throw new Error(strings.folder.pickedNotCoach);
     }
+    setDir(picked);
   });
 
-  return { canPickFolder: isTauri(), onStart, onSample, onGitHub, onFolder };
+  return { canPickFolder: isTauri(), onStart, onSample, onGitHub, onFolder, restoreTarget, onRestored };
 }

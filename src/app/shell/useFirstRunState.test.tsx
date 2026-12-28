@@ -12,6 +12,8 @@ import { useDataFolderStore } from '../../shared/storage/useDataFolderStore';
 import { useFirstRunState } from './useFirstRunState';
 
 const open = vi.hoisted(() => vi.fn());
+const exists = vi.hoisted(() => vi.fn(async () => true));
+vi.mock('../../data/tauri-fs', () => ({ tauriFs: () => ({ exists }) }));
 vi.mock('@tauri-apps/plugin-dialog', () => ({ open }));
 
 const wrapper = ({ children }: { children: React.ReactNode }) => (
@@ -37,9 +39,17 @@ describe('useFirstRunState', () => {
   it('asks for access to the picked folder and everything under it', async () => {
     open.mockResolvedValue('/home/me/coach');
     const { result } = setup();
-    await act(() => result.current.first.onFolder?.());
+    await act(() => result.current.first.onFolder());
     expect(open).toHaveBeenCalledWith(expect.objectContaining({ directory: true, recursive: true }));
     expect(result.current.dir).toBe('/home/me/coach');
+  });
+
+  it('refuses a picked folder with no .coach.json', async () => {
+    open.mockResolvedValue('/home/me/coach/athletes/me');
+    exists.mockResolvedValueOnce(false);
+    const { result } = setup();
+    await expect(act(() => result.current.first.onFolder())).rejects.toThrow("isn't a coach data folder");
+    expect(result.current.dir).toBeNull();
   });
 
   it('opens the sample data on the browser demo, with no saved files', async () => {

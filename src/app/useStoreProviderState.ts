@@ -10,6 +10,7 @@ import { saveExportFile, type ExportResult } from '../data/save-export';
 import { invalidateAll, invalidateForPath } from '../data/hooks';
 import { sampleFiles } from '../data/sample';
 import { storeSource } from '../data/source';
+import { setFirstRun, useOnboardingStore } from '../shared/onboarding';
 import { fsFor, readDataDir, writeDataDir } from './dataFolder';
 import { watchWrites } from './watchWrites';
 
@@ -76,7 +77,24 @@ export function useStoreProviderState() {
     return (await saveExportFile(name, bytes)) ? { name, skipped } : null;
   });
 
-  return { dir, fs, store, source, onPulled, setDir, changeFolder, resetSampleData, exportData };
+  const restoreTarget = useEventCallback(() => {
+    if (!fs) throw new Error('no data folder is open');
+    return fs;
+  });
+
+  /** A restored backup is the person's own data, so a sample folder stops counting as one. */
+  const restored = useEventCallback(async () => {
+    if (useOnboardingStore.getState().firstRun === null) setFirstRun('empty');
+    await invalidateAll(client);
+  });
+
+  /** What More's screens can do with the data folder. Every function is stable. */
+  const folderActions = React.useMemo(
+    () => ({ changeFolder, resetSampleData, exportData, restoreTarget, restored }),
+    [changeFolder, resetSampleData, exportData, restoreTarget, restored],
+  );
+
+  return { dir, fs, store, source, onPulled, setDir, changeFolder, resetSampleData, exportData, folderActions };
 }
 
 export type StoreProviderState = ReturnType<typeof useStoreProviderState>;

@@ -111,15 +111,15 @@ function setLoads(logs: Logs, exercise: string, n: number): string[] {
   return loads;
 }
 
+/** One `## Plan` line: the exercise, with each set's weight from last time and the reps given. */
+export function planLine(exercise: string, reps: readonly string[], logs: Logs): string {
+  const loads = setLoads(logs, exercise, reps.length);
+  return `- ${exercise}: ${reps.map((r, i) => `${loads[i]} x ${r}`).join(', ')}`;
+}
+
 /** The planned log text for a session: each set's weight from last time, and the program's reps. */
 export function planText(session: ProgramSession, logs: Logs, date: string): string {
-  const lines = session.sections
-    .flatMap(s => s.slots)
-    .map(k => {
-      const reps = setReps(k.sets);
-      const loads = setLoads(logs, k.exercise, reps.length);
-      return `- ${k.exercise}: ${reps.map((r, i) => `${loads[i]} x ${r}`).join(', ')}`;
-    });
+  const lines = session.sections.flatMap(s => s.slots).map(k => planLine(k.exercise, setReps(k.sets), logs));
   return `---\ndate: ${date}\nsession: ${session.name}\nstatus: planned\n---\n\n## Plan\n${lines.join('\n')}\n`;
 }
 

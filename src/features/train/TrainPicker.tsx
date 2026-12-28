@@ -1,3 +1,4 @@
+import { AddExerciseButton } from './AddExerciseButton';
 import { ExerciseRow } from './ExerciseRow';
 import { ExerciseSummary } from './ExerciseSummary';
 import { strings } from './strings';
@@ -16,6 +17,7 @@ export function TrainPicker() {
           <ExerciseRow key={row.id} row={row} />
         ))}
       </ol>
+      <AddExerciseButton />
     </div>
   );
 }

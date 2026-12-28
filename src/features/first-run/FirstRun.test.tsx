@@ -16,6 +16,8 @@ const show = (over: Partial<FirstRunProps> = {}) => {
     canPickFolder: false,
     onSample: vi.fn().mockResolvedValue(undefined),
     onFolder: vi.fn().mockResolvedValue(undefined),
+    restoreTarget: vi.fn(),
+    onRestored: vi.fn(),
     onStart: vi.fn().mockResolvedValue(undefined),
     renderGitHub: onBack => <button onClick={onBack}>GitHub form back</button>,
     ...over,
