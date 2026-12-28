@@ -15,7 +15,14 @@ describe('settings store', () => {
     localStorage.setItem('tallylift.settings', JSON.stringify({ theme: 'dark', leftHanded: true, units: 'imperial' }));
     const { SETTINGS_KEY, useSettingsStore } = await import('./useSettingsStore');
     expect(SETTINGS_KEY).toBe('tallylift.settings');
-    expect(useSettingsStore.getState()).toEqual({ theme: 'dark', leftHanded: true, units: 'imperial' });
+    expect(useSettingsStore.getState()).toEqual({ theme: 'dark', leftHanded: true, units: 'imperial', warmups: false });
+  });
+
+  it('keeps warm-up tracking off unless it was turned on (#971)', async () => {
+    const { toSettings } = await import('./useSettingsStore');
+    expect(toSettings({}).warmups).toBe(false);
+    expect(toSettings({ warmups: 'yes' }).warmups).toBe(false);
+    expect(toSettings({ warmups: true }).warmups).toBe(true);
   });
 
   it('saves under that key and applies the choice to <html>', async () => {

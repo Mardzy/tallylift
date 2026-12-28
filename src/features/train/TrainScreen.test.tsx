@@ -22,7 +22,7 @@ let store: WritableStore;
 let client: QueryClient;
 beforeEach(() => {
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  useSettingsStore.setState({ units: 'metric', leftHanded: false });
+  useSettingsStore.setState({ units: 'metric', leftHanded: false, warmups: false });
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-11T18:00:00') });
   // Like the app: every write tells the queries that read the file.
   const fs = memoryFs({ ...sampleFiles });
@@ -72,7 +72,14 @@ function sizeWindow(width: number, height: number) {
 }
 
 describe('TrainScreen', () => {
+  it('offers no warm-up button until the setting is on', async () => {
+    show();
+    await screen.findByRole('heading', { name: 'Underhand Lat Pulldown' });
+    expect(screen.queryByRole('button', { name: 'Add warm-up' })).toBeNull();
+  });
+
   it('logs a warm-up set apart: shown with W, not counted, then deleted', async () => {
+    useSettingsStore.setState({ warmups: true });
     show();
     await screen.findByRole('heading', { name: 'Underhand Lat Pulldown' });
     fireEvent.click(screen.getByRole('button', { name: 'Add warm-up' }));

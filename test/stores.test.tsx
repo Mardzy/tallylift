@@ -13,7 +13,7 @@ describe('settings store', () => {
   it('loads the bare object saved before zustand', async () => {
     localStorage.setItem('tallylift.settings', JSON.stringify({ theme: 'dark', leftHanded: true, units: 'imperial' }));
     const { useSettingsStore } = await import('../src/settings');
-    expect(useSettingsStore.getState()).toEqual({ theme: 'dark', leftHanded: true, units: 'imperial' });
+    expect(useSettingsStore.getState()).toEqual({ theme: 'dark', leftHanded: true, units: 'imperial', warmups: false });
     expect(document.documentElement.dataset.theme).toBe('dark');
     expect(document.documentElement.dataset.hand).toBe('left');
   });

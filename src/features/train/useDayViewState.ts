@@ -22,6 +22,7 @@ export function useDayViewState({ store, day }: DayViewOptions) {
   const train = useTrainState(store, day);
   const units = useSettingsStore(s => s.units);
   const mirrored = useSettingsStore(s => s.leftHanded);
+  const warmups = useSettingsStore(s => s.warmups);
   // The day's `## Cardio` lines. Starts with `data`, so a save or a delete reads them again.
   const found = useQuery({
     queryKey: ['data', 'dayActivities', day],
@@ -76,7 +77,7 @@ export function useDayViewState({ store, day }: DayViewOptions) {
   if (train.error ?? found.error) mode = 'error';
   else if (train.loading || found.isLoading) mode = 'loading';
   else if (!train.date) mode = activities.length ? 'activities' : 'none';
-  return { mode, day, train, activities, activityError, onDeleteActivity, units, mirrored, store, past: true };
+  return { mode, day, train, activities, activityError, onDeleteActivity, units, mirrored, warmups, store, past: true };
 }
 
 export type DayViewState = ReturnType<typeof useDayViewState>;

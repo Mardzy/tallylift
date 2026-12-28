@@ -42,6 +42,7 @@ export interface SettingsState extends Settings {
   setUnits: (units: Settings['units']) => void;
   /** A Switch's onChange. */
   setLeftHanded: (event: unknown, data: { checked: boolean }) => void;
+  setWarmups: (event: unknown, data: { checked: boolean }) => void;
   askFolder: () => void;
   askReset: () => void;
   askStop: () => void;
@@ -132,6 +133,7 @@ export function useSettingsState({
     setTheme: theme => setSettings({ theme }),
     setUnits: units => setSettings({ units }),
     setLeftHanded: (_, data) => setSettings({ leftHanded: data.checked }),
+    setWarmups: (_, data) => setSettings({ warmups: data.checked }),
     askFolder: () => setPending('folder'),
     askReset: () => setPending('reset'),
     askStop: () => setPending('stop'),

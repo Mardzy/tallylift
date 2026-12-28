@@ -22,6 +22,7 @@ export function CurrentExercise({ row }: { row: SessionRow }) {
   const at = useTrainContext(s => s.train.setIndex);
   const logged = row.did?.length ?? 0;
   const warmup = useTrainContext(s => s.train.warmup);
+  const tracksWarmups = useTrainContext(s => s.warmups);
   const startWarmup = useTrainContext(s => s.train.startWarmup);
   const addWarmup = React.useCallback(() => startWarmup('new'), [startWarmup]);
   const ref = useRevealOpened<HTMLLIElement>(row.id, useTrainContext(s => s.train.revealing) === row.id);
@@ -50,7 +51,7 @@ export function CurrentExercise({ row }: { row: SessionRow }) {
           {strings.details}
         </Button>
         <Caption1 className={c.muted}>{done ? '✓' : strings.progress({ logged, goals: row.goals.length })}</Caption1>
-        {warmup === null && (
+        {tracksWarmups && warmup === null && (
           <Button appearance="subtle" icon={<PlusIcon />} onClick={addWarmup} aria-label={strings.warmupAdd}>
             {strings.warmupShort}
           </Button>

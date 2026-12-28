@@ -6,10 +6,11 @@ import { useSettingsContext } from './SettingsContext';
 import { SettingsData } from './SettingsData';
 import { SettingsHealth } from './SettingsHealth';
 import { SettingsUnits } from './SettingsUnits';
+import { SettingsWorkout } from './SettingsWorkout';
 import { strings } from './strings';
 import { useSettingsStyles } from './useSettingsStyles.styles';
 
-/** The Settings screen's frame: title bar, the three groups, and the confirm. */
+/** The Settings screen's frame: title bar, the groups, and the confirm. */
 export function SettingsBody({
   back,
   sync,
@@ -31,6 +32,7 @@ export function SettingsBody({
       <div className={classes.root}>
         <SettingsAppearance />
         <SettingsUnits />
+        <SettingsWorkout />
         <SettingsData sync={sync} />
         <SettingsHealth />
       </div>

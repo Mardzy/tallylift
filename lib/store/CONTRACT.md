@@ -42,7 +42,7 @@ The plugin's grammar lives in its `scripts/lib/parse-sets.mjs` and `scripts/lib/
 
 ## Warm-up sets
 
-A logged warm-up set (#971) goes under `## Warmup`, between `## Plan` and `## Actual`, one `- <exercise>: <sets>` line
+Warm-up logging is a setting, off by default. A logged warm-up set (#971) goes under `## Warmup`, between `## Plan` and `## Actual`, one `- <exercise>: <sets>` line
 per exercise in the same grammar as `## Actual`. Nothing is planned there and nothing counts it: not set progress,
 records, volume, last-time numbers or progression, and it never changes `status:` or moves the rotation.
 
