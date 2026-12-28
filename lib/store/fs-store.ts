@@ -36,6 +36,7 @@ import { applyAliases, parseAliases, parseCoachRows, parseLog } from '../parse-l
 import { parseReview } from '../parse-review.ts';
 import { NEW_PROGRAM, parseProgram, setMetaLine, setSplitInfo, type SplitStatus } from '../program.ts';
 import { removeExerciseRow, upsertExerciseRow } from '../exercise-edit.ts';
+import { editDayPlan, type PlanEditRefusal, type PlanExerciseEdit } from '../plan-edit.ts';
 import type { ExerciseDisplay, ExerciseNames, Logs, Reviews } from '../types.ts';
 import type { TrainingStore } from './types.ts';
 
@@ -170,6 +171,11 @@ export interface WritableStore extends TrainingStore {
   updateProfile(athlete: string, change: (markdown: string | null) => string): Promise<string>;
   /** Remove an app-side exercise entry (a custom exercise disappears; a bundled one reverts to its defaults). */
   removeExercise(id: string): Promise<void>;
+  /**
+   * Change one day's exercises during a workout (`editDayPlan`): the file is read and written under one lock, so a set
+   * logged meanwhile is seen. A day with no file is refused as `no_plan`.
+   */
+  editPlanExercise(athlete: string, date: string, edit: PlanExerciseEdit): Promise<'done' | PlanEditRefusal>;
 }
 
 export interface MoveOptions {
@@ -445,6 +451,18 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
     },
 
     takePlan,
+
+    async editPlanExercise(athlete, date, edit) {
+      if (!DATE.test(date)) throw new Error(`bad date "${date}"`);
+      const path = `${logDir(athlete)}/${date}.md`;
+      return serial(path, async () => {
+        if (!(await fs.exists(path))) return 'no_plan';
+        const result = editDayPlan(await fs.readText(path), edit, await readAliases());
+        if ('refused' in result) return result.refused;
+        await write(path, result.text);
+        return 'done';
+      });
+    },
 
     async removePlan(athlete, date) {
       return (await takePlan(athlete, date)).change;

@@ -45,6 +45,7 @@ import { chip, filterSheet, more, openEx, heading, setRow, sheet, appHooks, pick
 //  T35 An activity planned on a day with a planned session moves that session to the next day (#572)
 //  T36 Starting a session early moves its planned day to today (#878)
 //  T37 A note on an exercise and on a set is saved with the day and shows on Train (#964)
+//  T38 Swap an exercise with no sets, or add one, for this workout only (#967)
 //  T30 (c to g) Planning from the calendar: one day or several weeks, with Undo (#875, #877)
 appHooks();
 
@@ -131,6 +132,25 @@ test.describe('Train: log a workout', { tag: '@train' }, () => {
     await expect(page.getByLabel('Reps', { exact: true })).toHaveValue('8');
     await expect(page.getByLabel('Weight (kg)', { exact: true })).toHaveAttribute('inputmode', 'decimal');
     await expect(page.getByLabel('Reps', { exact: true })).toHaveAttribute('inputmode', 'numeric');
+  });
+
+  test('T38 swaps an exercise and adds one, on this day only (#967)', async ({ page }) => {
+    const pick = async (name: string) => {
+      const box = page.getByRole('combobox', { name: 'Exercise' });
+      await box.click();
+      await box.fill(name);
+      await page.getByRole('option', { name, exact: true }).click();
+    };
+    await page.getByRole('button', { name: 'Swap exercise' }).click();
+    await pick('Barbell Full Squat');
+    await page.getByRole('button', { name: 'Swap', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Barbell Full Squat' })).toBeVisible();
+    await expect(page.locator('ol[aria-label=Exercises]')).not.toContainText('Underhand Lat Pulldown');
+    await page.getByRole('button', { name: 'Add exercise' }).click();
+    await pick('Box Squat');
+    await page.getByRole('button', { name: 'Add', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Box Squat' })).toBeVisible();
+    await expect(page.locator('ol[aria-label=Exercises] > li')).toHaveCount(3);
   });
 
   test('T3 logging a set stays on the exercise and advances to its next set', async ({ page }) => {
