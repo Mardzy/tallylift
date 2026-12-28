@@ -38,7 +38,7 @@ export function useSessionEditorState({
   const addSlot = React.useCallback(
     (exercise: string) => {
       addId();
-      apply([...session.slots, newSlot(session, exercise)]);
+      apply([...session.slots, newSlot(exercise)]);
     },
     [session, apply, addId],
   );
