@@ -37,6 +37,11 @@ describe('supersetTurn', () => {
     expect(supersetTurn(pair, 'b', isDone)).toMatchObject({ row: { id: 'a' }, rest: true });
   });
 
+  it('stays within the neighbours that are drawn together', () => {
+    const apart = [row('a', 'A'), row('b', 'A'), row('c'), row('d', 'A'), row('e', 'A')];
+    expect(supersetTurn(apart, 'b', isDone)).toMatchObject({ row: { id: 'a' }, rest: true });
+  });
+
   it('is nothing for an exercise on its own, or once the others are finished', () => {
     expect(supersetTurn(pair, 'c', isDone)).toBeNull();
     expect(supersetTurn([row('a', 'A'), row('b', 'A', 2)], 'a', isDone)).toBeNull();

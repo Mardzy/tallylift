@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest';
+import { parseLog } from './parse-log.ts';
 import { editDayPlan, editDaySuperset } from './plan-edit.ts';
+import { buildSession } from './session.ts';
 import { breakAfter, linkNext, supersetOf, unlink, withSuperset } from './superset.ts';
 
 describe('the tag', () => {
@@ -72,6 +74,12 @@ describe("a day's plan", () => {
     expect(editDaySuperset(DAY, 'Squat', 'link', none)).toBe(DAY);
     expect(editDaySuperset(DAY, 'Row', 'link', none)).toBe(DAY);
     expect(editDaySuperset(DAY, 'Row', 'unlink', none)).toBe(DAY);
+  });
+
+  test('shows no superset for tags moved apart, and keeps them in the file', () => {
+    const apart = DAY.replace('10 x 10, 10 x 10', '10 x 10 — superset A').replace('40 x 8', '40 x 8 — superset A');
+    const rows = buildSession({ '2026-12-01': parseLog(apart) }, {}, '2026-12-01').rows;
+    expect(rows.map(r => r.superset)).toEqual([undefined, undefined, undefined]);
   });
 
   test('keeps the superset when one of its exercises is swapped', () => {

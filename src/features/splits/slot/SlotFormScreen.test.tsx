@@ -60,6 +60,20 @@ describe('SlotFormScreen', () => {
       cleanup();
     };
     await flip(['superset A; per side', 'superset A']);
+    // The tag is not in the Notes field, so retyping or clearing the note keeps the superset on either exercise.
+    const retype = async (at: string, typed: string, notes: string[]) => {
+      show(at);
+      const box = (await screen.findByRole('textbox', { name: /Notes/ })) as HTMLTextAreaElement;
+      await waitFor(() => expect(box.value).not.toContain('superset'));
+      fireEvent.change(box, { target: { value: typed } });
+      fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+      await waitFor(async () => expect((await slots()).map(s => s.notes)).toEqual(notes));
+      cleanup();
+    };
+    await retype('0-0', 'slow eccentrics', ['superset A; slow eccentrics', 'superset A']);
+    await retype('0-1', 'left first', ['superset A; slow eccentrics', 'superset A; left first']);
+    await retype('0-1', '', ['superset A; slow eccentrics', 'superset A']);
+    await retype('0-0', 'per side', ['superset A; per side', 'superset A']);
     await flip(['per side', '']);
   });
 

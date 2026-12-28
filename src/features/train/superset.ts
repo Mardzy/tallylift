@@ -32,12 +32,12 @@ export interface Turn {
  * it is in none or every other one is finished, so the rest runs as for an exercise on its own.
  */
 export function supersetTurn(rows: SessionRow[], id: string, isDone: (row: SessionRow) => boolean): Turn | null {
-  const at = rows.findIndex(r => r.id === id);
-  const letter = rows[at]?.superset;
-  if (!letter) return null;
-  const after = [...rows.slice(at + 1), ...rows.slice(0, at)];
-  const row = after.find(r => r.superset === letter && !isDone(r));
-  return row ? { row, rest: rows.indexOf(row) < at } : null;
+  // The drawn group: neighbours only, as the bracket shows.
+  const group = groupRows(rows).find(g => g.superset && g.rows.some(r => r.id === id))?.rows;
+  if (!group) return null;
+  const at = group.findIndex(r => r.id === id);
+  const row = [...group.slice(at + 1), ...group.slice(0, at)].find(r => !isDone(r));
+  return row ? { row, rest: group.indexOf(row) < at } : null;
 }
 
 /** The entry that takes focus once set `index` of `row` is logged (#768): the next set's, or the partner's. */

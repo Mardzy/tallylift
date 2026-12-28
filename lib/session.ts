@@ -66,15 +66,25 @@ function notesOf(logs: Logs, today: Logs[string], last: string | undefined, exer
   return { ...(notes && { notes }), ...(previousNotes && { previousNotes }) };
 }
 
-/** The superset each planned exercise is in; a letter only one exercise has is no superset. */
+/**
+ * The superset each planned exercise is in. A superset is neighbours with the same letter: a letter on an exercise whose
+ * neighbours lack it (moved apart, or only one has it) is no superset.
+ */
 function supersets(log: Logs[string]): Map<string, string> {
-  const tagged = new Map<string, string>();
-  for (const { exercise, note } of log.plan) {
-    const letter = supersetOf(note);
-    if (letter && !tagged.has(exercise)) tagged.set(exercise, letter);
-  }
-  const letters = [...tagged.values()];
-  return new Map([...tagged].filter(([, l]) => letters.indexOf(l) !== letters.lastIndexOf(l)));
+  const names = [...new Set(log.plan.map(p => p.exercise))];
+  const letters = names.map(
+    name =>
+      log.plan
+        .filter(p => p.exercise === name)
+        .map(p => supersetOf(p.note))
+        .find(Boolean) ?? null,
+  );
+  return new Map(
+    names.flatMap((name, i): [string, string][] => {
+      const letter = letters[i];
+      return letter && (letters[i - 1] === letter || letters[i + 1] === letter) ? [[name, letter]] : [];
+    }),
+  );
 }
 
 /** Today's warm-up sets of an exercise, only when there are some. */

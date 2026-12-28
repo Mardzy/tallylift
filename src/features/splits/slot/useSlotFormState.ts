@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import * as React from 'react';
 import { useForm, type Control } from 'react-hook-form';
 import { setSession, type Slot } from '../../../../lib/program';
+import { supersetOf, withSuperset } from '../../../../lib/superset';
 import type { WritableStore } from '../../../../lib/store/fs-store';
 import { useDirtyGuard } from '../../../shared/forms';
 import { useSettingsStore } from '../../../shared/settings';
@@ -33,6 +34,14 @@ const message = (error: unknown) => (error instanceof Error ? error.message : St
 const href = (name: string) => `#/splits/${routeSegment(name)}`;
 const empty: SlotValues = { exercise: '', sets: '', rpe: '', notes: '', superset: false };
 
+/** The slot as typed, with the superset tag its note already had put back. */
+const typedSlot = (values: SlotValues, letter: string | null): Slot => ({
+  exercise: values.exercise,
+  sets: values.sets.trim(),
+  rpe: values.rpe.trim(),
+  notes: letter ? withSuperset(values.notes, letter) : values.notes,
+});
+
 /** Add exercise and Edit exercise: one slot of a session, written back to program.md. */
 export function useSlotFormState({ store, session: sessionName, slot: address }: SlotFormOptions) {
   const client = useQueryClient();
@@ -47,6 +56,8 @@ export function useSlotFormState({ store, session: sessionName, slot: address }:
   const place = session ? flatSlots(session).findIndex(x => x.si === at?.si && x.ki === at.ki) : -1;
   const hasNext = place >= 0 && place + 1 < exerciseCount(session!);
   const linked = session ? supersetWithNext(session, place) : false;
+  // The superset tag is kept out of the Notes field, so retyping or clearing the note never drops it (#971).
+  const letter = supersetOf(existing?.notes);
   const options = React.useMemo(
     () =>
       Object.entries(data?.names ?? {})
@@ -60,7 +71,8 @@ export function useSlotFormState({ store, session: sessionName, slot: address }:
   const dirty = form.formState.isDirty;
   React.useEffect(() => {
     if (!data || dirty || existing === undefined) return;
-    form.reset(existing ? { ...existing, superset: linked } : { ...empty, exercise: options[0]?.value ?? '' });
+    const filled = existing && { ...existing, notes: withSuperset(existing.notes, null), superset: linked };
+    form.reset(filled ?? { ...empty, exercise: options[0]?.value ?? '' });
   }, [data, existing, linked, options, dirty, form]);
   const guard = useDirtyGuard(dirty);
   const [saving, setSaving] = React.useState(false);
@@ -71,12 +83,7 @@ export function useSlotFormState({ store, session: sessionName, slot: address }:
       if (!data || !session || !at) return;
       setSaving(true);
       setFailure(null);
-      const slot: Slot = {
-        exercise: values.exercise,
-        sets: values.sets.trim(),
-        rpe: values.rpe.trim(),
-        notes: values.notes,
-      };
+      const slot = typedSlot(values, letter);
       try {
         const saved = withSlotSaved(session, at, slot);
         const next =
@@ -91,7 +98,7 @@ export function useSlotFormState({ store, session: sessionName, slot: address }:
         setSaving(false);
       }
     },
-    [data, session, at, adding, hasNext, linked, place, store, client, guard],
+    [data, session, at, adding, hasNext, linked, letter, place, store, client, guard],
   );
   const submit = React.useMemo(() => form.handleSubmit(save), [form, save]);
   return {

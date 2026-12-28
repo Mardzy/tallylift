@@ -58,7 +58,7 @@ line format. It is shown greyed with a W and counts toward nothing; the coach pl
 ([CONTRACT.md](../lib/store/CONTRACT.md#warm-up-sets)).
 
 A superset is a `superset A` tag at the start of the note of each of its `## Plan` lines, and of the Notes cell of its
-rows in `program.md`; the same letter means the same group
+rows in `program.md`; the same letter on neighbouring exercises means one superset
 ([CONTRACT.md](../lib/store/CONTRACT.md#supersets)).
 
 Notes written in the app go in that same note: the exercise's first, then each noted set as `set <n>: <note>`, joined with

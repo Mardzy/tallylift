@@ -61,7 +61,7 @@ records, volume, last-time numbers or progression, and it never changes `status:
 
 Exercises done back to back (#971) are marked with a tag at the start of the note of their `## Plan` lines, and of the
 Notes cell of their rows in `program.md`: `superset <letter>`, alone or followed by `;` and the rest of the note. The
-same letter on the same day (or session) means the same group.
+same letter on neighbouring exercises of a day (or session) means they are one superset.
 
 ```md
 ## Plan
@@ -72,7 +72,9 @@ same letter on the same day (or session) means the same group.
 - The coach plugin reads the tag as part of an ordinary note, so `validate` and its statistics are unchanged.
   `/coach:plan` may leave it off a plan it writes; the split in `program.md` keeps it for the next plan the app writes.
 - Only one letter `A`-`Z` followed by `;` or the end of the note counts, in any case. "superset a bit heavy" is a note.
-- A letter only one exercise of the day has is not a superset: it is kept as written and not shown.
+- A letter on an exercise whose neighbours lack it (moved apart, or the only one with it) is not a superset: it is kept
+  as written and not shown.
+- The split editor keeps the tag out of the Notes field and writes it back on save, so editing a note never drops it.
 - A day planned from a session takes the session's tags, and nothing else from its Notes cells. Swapping an exercise
   during a workout gives the new one the old one's tag; "Save as a session" keeps the tags.
 - "Superset with next" and "Remove from superset" on Train change only the tags of that day's `## Plan`; in the split
