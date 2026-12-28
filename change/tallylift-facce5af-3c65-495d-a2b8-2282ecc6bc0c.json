@@ -1,0 +1,5 @@
+{
+  "type": "patch",
+  "comment": "fix: Try with sample data now shows the sample history after you had started empty",
+  "packageName": "tallylift"
+}
