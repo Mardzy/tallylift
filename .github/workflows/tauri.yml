@@ -1,6 +1,7 @@
 name: native builds
 # Compile-checks the native shell (src-tauri) for Android (aarch64) and Windows (x86_64 MSVC). The desktop Linux check is the `cargo check`
 # job in check.yml, which runs on every PR so it can be required.
+# A change to the web app (src/) can't break the Rust or Gradle build, so it doesn't start these: check.yml builds it.
 # The Android check needs no SDK or NDK: it type-checks the Rust side, including the mobile entry point.
 # Only aarch64 is checked; `pnpm android:build` also targets armv7, i686 and x86_64, which this does not cover.
 # The `android-apk` job goes further and assembles a release APK (aarch64 only) signed with a throwaway key made on the
@@ -12,7 +13,6 @@ on:
       [
         src-tauri/**,
         '!src-tauri/**/*.md',
-        src/**,
         scripts/with-cargo.sh,
         scripts/check-android-signing.ts,
         scripts/set-version.ts,
@@ -28,7 +28,6 @@ on:
       [
         src-tauri/**,
         '!src-tauri/**/*.md',
-        src/**,
         scripts/with-cargo.sh,
         scripts/check-android-signing.ts,
         scripts/set-version.ts,

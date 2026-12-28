@@ -1,174 +1,212 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   affected,
-  FEATURE_DIRS,
+  ALSO,
+  diskRepo,
   e2eGroups,
-  SHELL_FANOUT,
+  FEATURE_DIRS,
   githubOutputs,
-  SILO_FILES,
+  graph,
+  MOUNTS,
+  screenshotOutputs,
   SILO_TAGS,
   SMOKE_SPEC,
   summary,
+  type Repo,
 } from '../scripts/ci-affected.ts';
 
 const ALL = [...SILO_TAGS, 'untagged'];
 
-describe('which CI jobs a PR needs', () => {
-  it('docs and editor config: lint only', () => {
-    expect(
-      affected([
-        '.claude/settings.json',
-        'README.md',
-        'AGENTS.md',
-        'CLAUDE.md',
-        'docs/data-format.md',
-        'eslint.config.js',
-        'eslint-rules/fluentui.js',
-        'prettier.config.js',
-        '.prettierignore',
-      ]),
-    ).toMatchObject({
-      app: false,
-      e2e: [],
-      visual: false,
-      cargo: false,
-    });
+// The real tree, read once.
+const disk = diskRepo();
+const cache = new Map<string, string>();
+const repo: Repo = {
+  ...disk,
+  read: path => {
+    if (!cache.has(path)) cache.set(path, disk.read(path));
+    return cache.get(path)!;
+  },
+};
+
+/** A made-up tree: path -> source. */
+const tree = (sources: Record<string, string>): Repo => ({
+  files: Object.keys(sources),
+  exists: path => path in sources,
+  read: path => sources[path] ?? '',
+});
+
+const APP = {
+  'src/main.tsx': "import { Shell } from './app/Shell';\nimport { ROUTES } from './routes';",
+  'src/app/Shell.tsx': "import { ChatFrame, CoachButton } from '../features/chat';\nexport const Shell = () => null;",
+  'src/routes.tsx': "import { routes as train } from './features/train/routes';\nexport const ROUTES = [train];",
+  'src/features/chat/index.ts':
+    "export { ChatFrame } from './ChatFrame';\nexport { CoachButton } from './CoachButton';",
+  'src/features/chat/ChatFrame.tsx': "import { say } from './say';\nexport const ChatFrame = say;",
+  'src/features/chat/CoachButton.tsx': 'export const CoachButton = 1;',
+  'src/features/chat/say.ts': 'export const say = 1;',
+  'src/features/train/routes.tsx': "import { TrainScreen } from './TrainScreen';\nexport const routes = [TrainScreen];",
+  'src/features/train/TrainScreen.tsx':
+    "import { sum } from '../../../lib/sum';\nimport type { Kind } from '../../../lib/types';\nexport const TrainScreen = sum;",
+  'lib/sum.ts': 'export const sum = 1;',
+  'lib/types.ts': 'export type Kind = string;',
+  'lib/sum.test.ts': "import { sum } from './sum';",
+  'test/docs.test.ts': "import { readFileSync } from 'node:fs';",
+};
+
+const run = (files: string[]) => affected(files, repo);
+const screens = (files: string[]) => run(files).visual.map(v => v.grep);
+const none = { app: false, build: false, smoke: false, e2e: [], visual: [], cargo: false };
+
+describe('following imports', () => {
+  const made = tree(APP);
+
+  it("runs the silos that use a file, wherever it lives, and the screens they're on", () => {
+    const a = affected(['lib/sum.ts'], made);
+    expect(a.e2e).toEqual(['@train', '@shell', '@results', '@chat']);
+    expect(a.visual.map(v => v.grep)).toEqual(Array(3).fill('@train|@results|@chat'));
+    expect(a.unit).toEqual(['lib/sum.test.ts', 'test/docs.test.ts']);
+    expect(a).toMatchObject({ app: true, build: true, smoke: true, cargo: false });
   });
 
-  it('change files: lint only, so a docs PR with one runs no e2e', () => {
-    expect(affected(['docs/ci.md', 'change/x.json'])).toMatchObject({
-      app: false,
-      e2e: [],
-      visual: false,
-      cargo: false,
-    });
+  it('stops at a mounted feature component, but not at what the shell always shows', () => {
+    expect(affected(['src/features/chat/say.ts'], made).e2e).toEqual(['@shell', '@chat']);
+    expect(affected(['src/features/chat/CoachButton.tsx'], made).e2e).toEqual(ALL);
   });
 
-  it('a change file next to code does not reduce what the code runs', () => {
-    expect(affected(['src/features/train/WorkoutContainer.tsx', 'change/x.json'])).toEqual(
-      expect.objectContaining({ app: true, e2e: ['@train', '@shell'], visual: true }),
-    );
+  it('a barrel stands for all it re-exports', () => {
+    expect(affected(['src/features/chat/index.ts'], made).e2e).toEqual(ALL);
   });
 
-  it('anything else under change/ is not a change file: every e2e job', () => {
-    expect(affected(['change/nested/x.json']).e2e).toEqual(ALL);
-    expect(affected(['change/x.ts']).e2e).toEqual(ALL);
+  it('a type-only import reaches nothing at run time', () => {
+    expect(affected(['lib/types.ts'], made)).toMatchObject({ app: true, e2e: [], visual: [], smoke: false });
+    expect(graph(made).importers.get('lib/types.ts')).toBeUndefined();
   });
 
-  it('a silo file: that silo, @shell and visual', () => {
-    expect(affected(['e2e/train.spec.ts'])).toMatchObject({
-      app: true,
-      e2e: ['@train', '@shell'],
-      visual: true,
-      cargo: false,
-    });
-    expect(affected(['e2e/results.spec.ts', 'e2e/library.spec.ts']).e2e).toEqual(['@shell', '@library', '@results']);
-  });
-
-  it('the smoke spec: typecheck, no silo e2e (the smoke job runs it on every PR)', () => {
-    expect(affected(['e2e/smoke.spec.ts'])).toMatchObject({ app: true, e2e: [], visual: false, cargo: false });
-  });
-
-  it('a feature folder: that feature, @shell and visual, with no list to update', () => {
-    expect(affected(['src/features/train/WorkoutContainer.tsx'])).toMatchObject({
-      app: true,
-      e2e: ['@train', '@shell'],
-      visual: true,
-    });
-    expect(affected(['src/features/first-run/wizard/steps/EditStep.tsx']).e2e).toEqual(['@shell', '@first-run']);
-    expect(affected(['src/features/about/AboutScreen.tsx']).e2e).toEqual(['@shell']);
-  });
-
-  it('the More screens and the app shell: @shell and visual, not every job (#182)', () => {
-    for (const f of ['src/features/more/MoreScreen.tsx', 'src/features/more/routes.tsx', 'src/app/shell/NavBar.tsx']) {
-      expect(affected([f]), f).toMatchObject({ app: true, e2e: ['@shell'], visual: true, cargo: false });
-    }
-    // Shell files that reach into first run, chat or sync run every job: the shell spec does not cover those.
-    for (const f of SHELL_FANOUT) expect(affected([f]).e2e, f).toEqual(ALL);
-    // The shared app files next to the shell still run everything.
-    expect(affected(['src/app/AppProviders.tsx']).e2e).toEqual(ALL);
-  });
-
-  it('every mapped path still exists, so a deleted screen cannot linger in the map', () => {
-    const stale = [...Object.values(SILO_FILES).flat(), ...Object.keys(FEATURE_DIRS)].filter(path => !existsSync(path));
+  it('every MOUNTS file and feature folder still exists, so nothing stale is left in the script', () => {
+    const stale = [...Object.keys(MOUNTS), ...Object.keys(FEATURE_DIRS)].filter(path => !existsSync(path));
     expect(stale).toEqual([]);
+    const tags = [...Object.values(MOUNTS), ...Object.values(FEATURE_DIRS), ...Object.values(ALSO)].flat();
+    expect(tags.filter(t => !SILO_TAGS.includes(t))).toEqual([]);
   });
 
-  it('a test next to the code: typecheck, unit and build only', () => {
-    for (const f of ['src/features/first-run/wizard/planEdits.test.ts', 'lib/commands/define.test.ts']) {
-      expect(affected([f])).toMatchObject({ app: true, e2e: [], visual: false });
+  it('every folder under src/features/ is a silo', () => {
+    const missing = readdirSync('src/features').filter(dir => !FEATURE_DIRS[`src/features/${dir}/`]);
+    expect(missing).toEqual([]);
+  });
+});
+
+describe('which checks a change needs', () => {
+  it('docs and change files: no app checks, only the tests that read files', () => {
+    for (const f of ['README.md', 'docs/data-format.md', '.claude/settings.json', 'src-tauri/README.md']) {
+      const a = run([f, 'change/x.json']);
+      expect(a, f).toMatchObject(none);
+      expect(a.unit, f).toContain('test/disclaimer-readme.test.ts');
+      expect(a.unit, f).not.toContain('test/units.test.ts');
     }
   });
 
-  it('new shared folders run every e2e job', () => {
-    for (const f of ['src/ui/Stepper/Stepper.tsx', 'src/shared/strings.ts', 'src/app/Shell.tsx']) {
-      expect(affected([f]).e2e).toEqual(ALL);
-    }
+  it('lint config and change files alone: lint only', () => {
+    expect(run(['eslint.config.js', 'change/x.json'])).toMatchObject({ ...none, unit: [] });
   });
 
-  it('a shared or unknown file: every e2e job', () => {
+  it("a feature's screen: its silo, @shell, and its screenshots at every size", () => {
+    const a = run(['src/features/profile/SettingsScreen.tsx', 'change/x.json']);
+    expect(a).toMatchObject({ app: true, build: true, smoke: true, e2e: ['@shell', '@profile'], cargo: false });
+    expect(a.visual).toEqual([
+      { name: 'phone', sizes: 'phone', grep: '@profile', a11y: true },
+      { name: 'more-1', sizes: 'phone-landscape tablet tablet-landscape', grep: '@profile', a11y: false },
+      { name: 'more-2', sizes: 'laptop desktop wide', grep: '@profile', a11y: false },
+    ]);
+  });
+
+  it('screens that show another silo bring it along', () => {
+    expect(screens(['src/features/train/TrainScreen.tsx'])[0]).toBe('@train|@results|@chat');
+    expect(screens(['src/features/results/ResultsContainer.tsx'])[0]).toBe('@train|@results');
+    expect(run(['src/features/first-run/popular/PopularSplits.tsx']).e2e).toEqual(['@shell', '@splits', '@first-run']);
+  });
+
+  it('the app entry, the router and unknown files run everything', () => {
     for (const f of [
-      'lib/types.ts',
-      'src/settings.ts',
-      'src/Shell.tsx',
+      'src/main.tsx',
       'src/routes.tsx',
-      'src/data/tauri-fs.ts',
+      'src/theme.ts',
       'sample-data/athletes/sam/log/2026-12-11.md',
       'sample-data/README.md',
-      'sample-data/athletes/sam/README.md',
-      'src/NOTREADME.md',
-      'e2e/helpers.ts',
+      'index.html',
+      'public/theme-init.js',
+      'vite.config.ts',
       'playwright.config.ts',
-      'src/brand-new.tsx',
-      'e2e/new.spec.ts',
+      'CHANGELOG.md',
+      'brand-new.cfg',
     ]) {
-      expect(affected([f]).e2e, f).toEqual(ALL);
+      expect(run([f]), f).toMatchObject({ app: true, unit: 'all', build: true, smoke: true, e2e: ALL, cargo: false });
+      expect(screens([f]), f).toEqual(['', '', '']);
     }
   });
 
   it('CI and toolchain files: everything, cargo included', () => {
     for (const f of ['.github/workflows/check.yml', 'package.json', 'pnpm-lock.yaml', 'scripts/ci-affected.ts']) {
-      expect(affected([f]), f).toMatchObject({ app: true, e2e: ALL, visual: true, cargo: true });
+      expect(run([f]), f).toMatchObject({ app: true, unit: 'all', e2e: ALL, cargo: true });
     }
   });
 
-  it('release plumbing: typecheck, unit and build only, no e2e or visual', () => {
-    for (const f of [
-      '.github/workflows/release.yml',
-      '.github/workflows/updater-manifest.yml',
-      'scripts/find-apk.ts',
-      'scripts/apk-signer.ts',
-      'scripts/release-version.ts',
-      'scripts/updater-manifest.ts',
-    ]) {
-      expect(affected([f]), f).toMatchObject({ app: true, e2e: [], visual: false, cargo: false });
+  it('other workflows and GitHub settings: only the tests that read files', () => {
+    for (const f of ['.github/workflows/release.yml', '.github/CODEOWNERS', 'scripts/adopt-baselines.sh']) {
+      expect(run([f]), f).toMatchObject(none);
+      expect(run([f]).unit, f).toContain('test/changes.test.ts');
     }
   });
 
-  it('a docs file under src-tauri/ is lint only, not cargo', () => {
-    expect(affected(['src-tauri/README.md'])).toMatchObject({ app: false, e2e: [], visual: false, cargo: false });
+  it('a script: typecheck and its tests', () => {
+    const a = run(['scripts/agent-guard.ts']);
+    expect(a).toMatchObject({ ...none, app: true });
+    expect(a.unit).toContain('test/factory-rails.test.ts');
   });
 
-  it('native shell: cargo only', () => {
-    expect(affected(['src-tauri/src/lib.rs'])).toMatchObject({ app: false, e2e: [], visual: false, cargo: true });
+  it('native shell: cargo, no web build', () => {
+    expect(run(['src-tauri/src/lib.rs'])).toMatchObject({ ...none, cargo: true });
   });
 
-  it('unit tests and visual baselines run only their own job', () => {
-    expect(affected(['test/units.test.ts'])).toMatchObject({ app: true, e2e: [], visual: false });
-    expect(affected(['e2e/visual/__screenshots__/train-light.png'])).toMatchObject({ e2e: [], visual: true });
-    expect(affected(['e2e/a11y/known.ts'])).toMatchObject({ e2e: [], visual: true });
+  it('a unit test: typecheck and that test', () => {
+    const a = run(['test/units.test.ts']);
+    expect(a).toMatchObject({ ...none, app: true });
+    expect(a.unit).toContain('test/units.test.ts');
+    expect(a.unit).not.toContain('test/cardio.test.ts');
   });
 
-  it('every e2e spec in the repo is mapped to its own silo (the smoke spec has its own job)', () => {
+  it('a silo spec runs that silo; the smoke spec, smoke only', () => {
+    expect(run(['e2e/library.spec.ts'])).toMatchObject({ e2e: ['@shell', '@library'], visual: [], build: false });
+    expect(run([SMOKE_SPEC])).toMatchObject({ ...none, app: true, smoke: true });
+  });
+
+  it('end-to-end helpers run what imports them', () => {
+    expect(run(['e2e/helpers.ts'])).toMatchObject({ e2e: SILO_TAGS, smoke: true });
+    expect(screens(['e2e/helpers.ts'])).toEqual(['', '', '']);
+    expect(screens(['e2e/visual/screens.ts'])).toEqual(['', '', '']);
+    expect(run(['e2e/a11y/known.ts'])).toMatchObject({ e2e: [], smoke: false });
+  });
+
+  it('every e2e spec is run by a change to it (the smoke spec has its own step)', () => {
     for (const spec of readdirSync('e2e').filter(f => f.endsWith('.spec.ts') && `e2e/${f}` !== SMOKE_SPEC)) {
-      const tag = `@${spec.replace('.spec.ts', '')}`;
-      expect(affected([`e2e/${spec}`]).e2e, spec).toContain(tag);
-      expect(affected([`e2e/${spec}`]).e2e, spec).not.toContain('untagged');
+      expect(run([`e2e/${spec}`]).e2e, spec).toContain(`@${spec.replace('.spec.ts', '')}`);
     }
+  });
+
+  it('baselines alone: those screens at those sizes, and no scan', () => {
+    const shots = 'e2e/visual/__screenshots__';
+    const a = run([`${shots}/tablet/bar-dark-left.png`, `${shots}/wide/about-light.png`]);
+    expect(a).toMatchObject({ app: false, build: false, e2e: [] });
+    expect(a.visual).toEqual([
+      { name: 'more-1', sizes: 'tablet', grep: ' (bar dark-left)( @|$)', a11y: false },
+      { name: 'more-2', sizes: 'wide', grep: ' (about light)( @|$)', a11y: false },
+    ]);
+    const grep = new RegExp(a.visual[0]!.grep);
+    expect(grep.test('visual-tablet screens.visual.ts dark-left bar dark-left @shell')).toBe(true);
+    expect(grep.test('visual-tablet screens.visual.ts dark-left sidebar dark-left @shell')).toBe(false);
   });
 });
 
@@ -192,75 +230,22 @@ describe('e2eGroups', () => {
 
 // What the `changes` job writes with --github: its outputs and the run's summary page.
 describe('GitHub outputs and summary', () => {
-  const why = (...reasons: string[]) => ['', '<details><summary>Why</summary>', '', ...reasons, '', '</details>', ''];
-
-  it('a docs-only change', () => {
-    const a = affected(['docs/data-format.md']);
-    expect(githubOutputs(a)).toBe('app=false\nvisual=false\ncargo=false\ne2e=[]\n');
-    expect(summary(a)).toBe(
-      [
-        '### Jobs this PR runs',
-        '',
-        '- typecheck, unit, build: false',
-        '- e2e: none',
-        '- visual: false',
-        '- cargo check: false',
-        ...why('- docs/data-format.md: docs or editor config, lint only'),
-      ].join('\n'),
-    );
+  it('a change that needs no app checks', () => {
+    const a = run(['eslint.config.js']);
+    expect(githubOutputs(a)).toBe('app=false\nunit=\nbuild=false\nsmoke=false\nvisual=[]\ncargo=false\ne2e=[]\n');
+    expect(screenshotOutputs(a)).toBe('wanted=all\nscreens=\n');
+    expect(summary(a)).toContain('- e2e: none\n- visual: none\n');
+    expect(summary(a)).toContain('- eslint.config.js: lint only');
   });
 
   it("one silo's change", () => {
-    const a = affected(['src/features/train/x.ts']);
-    expect(githubOutputs(a)).toBe(
-      'app=true\nvisual=true\ncargo=false\ne2e=[{"name":"group-1","silos":"@train"},{"name":"group-2","silos":"@shell"}]\n',
+    const a = run(['src/features/profile/SettingsScreen.tsx']);
+    expect(githubOutputs(a)).toContain('build=true\nsmoke=true\nvisual=[{"name":"phone"');
+    expect(githubOutputs(a)).toContain('e2e=[{"name":"group-2","silos":"@shell @profile"}]\n');
+    expect(screenshotOutputs(a)).toBe(
+      'wanted=phone phone-landscape tablet tablet-landscape laptop desktop wide\nscreens=@profile\n',
     );
-    expect(summary(a)).toBe(
-      [
-        '### Jobs this PR runs',
-        '',
-        '- typecheck, unit, build: true',
-        '- e2e: @train, @shell',
-        '- visual: true',
-        '- cargo check: false',
-        ...why('- src/features/train/x.ts: feature folder, e2e @train'),
-      ].join('\n'),
-    );
-  });
-
-  it('package.json: everything', () => {
-    const a = affected(['package.json']);
-    expect(githubOutputs(a)).toBe(`app=true\nvisual=true\ncargo=true\ne2e=${JSON.stringify(e2eGroups(ALL))}\n`);
-    expect(summary(a)).toBe(
-      [
-        '### Jobs this PR runs',
-        '',
-        '- typecheck, unit, build: true',
-        `- e2e: ${ALL.join(', ')}`,
-        '- visual: true',
-        '- cargo check: true',
-        ...why('- package.json: CI or toolchain, everything'),
-      ].join('\n'),
-    );
-  });
-
-  it('no e2e: unit tests only', () => {
-    const a = affected(['test/plan.test.ts', 'README.md']);
-    expect(githubOutputs(a)).toBe('app=true\nvisual=false\ncargo=false\ne2e=[]\n');
-    expect(summary(a)).toBe(
-      [
-        '### Jobs this PR runs',
-        '',
-        '- typecheck, unit, build: true',
-        '- e2e: none',
-        '- visual: false',
-        '- cargo check: false',
-        ...why(
-          '- test/plan.test.ts: unit tests, typecheck/unit/build',
-          '- README.md: docs or editor config, lint only',
-        ),
-      ].join('\n'),
-    );
+    expect(summary(a)).toContain('- e2e: @shell, @profile\n');
   });
 });
 
@@ -275,25 +260,32 @@ describe('the --github CLI', () => {
     dirs.push(dir);
     return { output: join(dir, 'output'), summary: join(dir, 'summary') };
   };
-  const run = (env: Record<string, string>, args = ['--github']) => {
+  const cli = (env: Record<string, string>, args = ['--github']) => {
     const { GITHUB_OUTPUT: _o, GITHUB_STEP_SUMMARY: _s, ...rest } = process.env;
     return spawnSync(process.execPath, ['scripts/ci-affected.ts', ...args], {
-      input: 'src/features/train/x.ts\n',
+      input: 'src/features/train/TrainScreen.tsx\n',
       encoding: 'utf8',
       env: { ...rest, ...env },
     });
   };
-  const a = affected(['src/features/train/x.ts']);
+  const a = affected(['src/features/train/TrainScreen.tsx'], repo);
 
   it('appends the outputs and summary, keeping what the files already hold, and prints pretty JSON', () => {
     const f = files();
     writeFileSync(f.output, 'earlier=1\n');
     writeFileSync(f.summary, '# Earlier step\n');
-    const r = run({ GITHUB_OUTPUT: f.output, GITHUB_STEP_SUMMARY: f.summary });
+    const r = cli({ GITHUB_OUTPUT: f.output, GITHUB_STEP_SUMMARY: f.summary });
     expect(r.status).toBe(0);
     expect(readFileSync(f.output, 'utf8')).toBe(`earlier=1\n${githubOutputs(a)}`);
     expect(readFileSync(f.summary, 'utf8')).toBe(`# Earlier step\n${summary(a)}`);
     expect(r.stdout).toBe(`${JSON.stringify(a, null, 2)}\n`);
+  });
+
+  it('--screenshots: the sizes and screens the label remakes', () => {
+    const f = files();
+    const r = cli({ GITHUB_OUTPUT: f.output, GITHUB_STEP_SUMMARY: f.summary }, ['--screenshots']);
+    expect(r.status).toBe(0);
+    expect(readFileSync(f.output, 'utf8')).toBe(screenshotOutputs(a));
   });
 
   it.each([
@@ -304,7 +296,7 @@ describe('the --github CLI', () => {
     const env = Object.fromEntries(
       Object.entries(which).map(([k, v]) => [k, v === 'output' ? f.output : f.summary]),
     ) as Record<string, string>;
-    const r = run(env);
+    const r = cli(env);
     expect(r.status).toBe(1);
     expect(r.stderr).toContain('--github needs GITHUB_OUTPUT and GITHUB_STEP_SUMMARY');
     expect(r.stdout).toBe('');
@@ -313,48 +305,9 @@ describe('the --github CLI', () => {
 
   it('without --github: one line of JSON and no files touched', () => {
     const f = files();
-    const r = run({ GITHUB_OUTPUT: f.output, GITHUB_STEP_SUMMARY: f.summary }, []);
+    const r = cli({ GITHUB_OUTPUT: f.output, GITHUB_STEP_SUMMARY: f.summary }, []);
     expect(r.status).toBe(0);
     expect(r.stdout).toBe(`${JSON.stringify(a)}\n`);
     expect(readdirSync(dirname(f.output))).toEqual([]);
   });
-});
-
-// A file mapped to one silo must only be imported by that silo's own files: otherwise a change to it can break
-// another silo's screens while CI runs only this silo's e2e job. Files imported more widely stay unmapped (run all).
-describe('silo files are only used inside their silo', () => {
-  const sources: string[] = [];
-  const walk = (dir: string) => {
-    for (const name of readdirSync(dir)) {
-      const path = join(dir, name);
-      if (statSync(path).isDirectory()) walk(path);
-      else if (/\.tsx?$/.test(name)) sources.push(path);
-    }
-  };
-  for (const dir of ['src', 'lib', 'e2e', 'scripts']) walk(dir);
-  const importers = new Map<string, string[]>();
-  for (const file of sources) {
-    for (const m of readFileSync(file, 'utf8').matchAll(/(?:from|import)\s*\(?\s*["'](\.{1,2}\/[^"']+)["']/g)) {
-      const base = join(dirname(file), m[1] as string);
-      const target = [base, `${base}.ts`, `${base}.tsx`].find(c => sources.includes(c));
-      if (target) importers.set(target, [...(importers.get(target) ?? []), file]);
-    }
-  }
-  // The router, its per-feature route modules and the entry point import every screen. A screen that crashes on load
-  // breaks the whole app, which the @shell job (always run next to a silo's job) catches.
-  const ROUTERS = ['src/routes.tsx', 'src/main.tsx'];
-  const isRouter = (file: string) => ROUTERS.includes(file) || /^src\/features\/[^/]+\/routes\.tsx$/.test(file);
-  // A feature folder is part of its silo (FEATURE_DIRS), so it may still import the silo's legacy files until they move in.
-  const inFeature = (file: string, tag: string) =>
-    Object.entries(FEATURE_DIRS).some(([dir, t]) => t === tag && file.startsWith(dir));
-  for (const [tag, files] of Object.entries(SILO_FILES)) {
-    it(tag, () => {
-      const leaks = files.flatMap(file =>
-        (importers.get(file) ?? [])
-          .filter(i => !files.includes(i) && !inFeature(i, tag) && !isRouter(i))
-          .map(i => `${file} <- ${i}`),
-      );
-      expect(leaks).toEqual([]);
-    });
-  }
 });

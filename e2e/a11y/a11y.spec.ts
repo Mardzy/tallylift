@@ -85,13 +85,13 @@ for (const [mode, settings] of Object.entries(MODES)) {
       await page.addInitScript(s => localStorage.setItem('tallylift.settings', JSON.stringify(s)), settings);
     });
 
-    test(`welcome ${mode}`, async ({ page }) => {
+    test(`welcome ${mode}`, { tag: '@first-run' }, async ({ page }) => {
       await page.goto('/');
       await expect(page.getByRole('button', { name: 'Get started' })).toBeVisible();
       await scan(page, 'welcome', mode);
     });
 
-    test(`start-choice ${mode}`, async ({ page }) => {
+    test(`start-choice ${mode}`, { tag: '@first-run' }, async ({ page }) => {
       await page.goto('/');
       await page.getByRole('button', { name: 'Get started' }).click();
       await expect(page.getByRole('button', { name: 'Build my split' })).toBeVisible();
@@ -99,7 +99,7 @@ for (const [mode, settings] of Object.entries(MODES)) {
     });
 
     for (const s of SHOTS) {
-      test(`${s.name} ${mode}`, async ({ page }) => {
+      test(`${s.name} ${mode}`, { tag: s.tag }, async ({ page }) => {
         test.skip(s.skipFrom !== undefined && page.viewportSize()!.width >= s.skipFrom, 'never shown at this width');
         await page.goto('/');
         await startSample(page);

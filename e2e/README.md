@@ -48,7 +48,7 @@ the literal text is what catches an unintended wording change.
 | `shell.spec.ts` | `@shell` | 7 App shell and navigation |
 | `github-sync.spec.ts` | `@github-sync` | GitHub sync (#16), against a fake GitHub API via `page.route` |
 | `chat.spec.ts` | `@chat` | The AI coach (#117): settings (#127), sheet and side panel (#168) and conversation (#174), against a mocked `api.anthropic.com`: `page.route` for the key check, `chat-mock.ts` (installs `src/shared/testing/chatMock.ts`, shared with the screen stories: canned streamed replies and tool calls; replaces `fetch` so a reply can stall for Stop) for the chat |
-| `smoke.spec.ts` | `@smoke` | Not a silo: one fast test of the core journey (open the demo, log a set, reload), run by the `smoke` CI job on every PR |
+| `smoke.spec.ts` | `@smoke` | Not a silo: one fast test of the core journey (open the demo, log a set, reload), run by CI whenever the app can change |
 
 `helpers.ts` holds the shared locators and `appHooks()`: each test starts on the sample data, and any console error fails it.
 
@@ -75,7 +75,8 @@ factor in `visual/sizes.ts`. A PR is gated on the **phone** size only; the other
 The **key screens** are tagged `@key` (`key: true` in the spec): one of each layout and sheet style, so a restyle
 can't break a wide layout unseen. States that only differ inside one card (a logged set, a wizard step) stay at
 phone size. To cover a screen at every size, mark it `key: true`; to add a size, add it to `visual/sizes.ts` and to
-the `visual-more` job's `group` matrix in `check.yml` (`test/visual-sizes.test.ts` checks the two match).
+`SIZE_GROUPS` in `scripts/ci-affected.ts` (`test/visual-sizes.test.ts` checks the two match). Tag a new screen with the
+silo whose files draw it: CI picks screenshots by tag.
 
 The clock is frozen at 2026-12-11 09:00, fonts are bundled, animations and the caret are off, and each screen opens
 scrolled to its top. Long pages grow the window to their full height, so the bottom bar stays at the bottom. A pixel
@@ -88,18 +89,17 @@ CI job compares in. Fonts render slightly differently on a Mac, so don't commit 
 **Baselines change only through the `update screenshots` workflow.** In CI a missing baseline fails the test instead
 of being written. To accept an intended change on a PR:
 
-- add the **automation/update-screenshots** label: every screen at the phone size; or
+- add the **automation/update-screenshots** label: the screens and sizes the PR's files can reach; or
 - run **Actions > update screenshots > Run workflow** on the PR's branch, optionally narrowed to some `sizes`
-  (`tablet laptop`, `rest` for all but phone, `all`; the default is `phone`) and `screens` (a `--grep`, such as `@train`). Tick `fresh` to remake a size's folder from
+  (`tablet laptop`, `rest` for all but phone, `all`; the default is `all`) and `screens` (a `--grep`, such as `@train`). Tick `fresh` to remake a size's folder from
   scratch, which also drops the baselines of screens that no longer exist.
 
 Each size is made in its own job and compared once more. The images go in one commit to the scratch branch
 `screenshots/<branch>`, which the PR's thread adopts with `scripts/adopt-baselines.sh <branch>` as its own commit (the
 label is removed again; see [Updating screenshots](../docs/ci.md#updating-screenshots)). Only images that differ are rewritten, so the PR diff shows exactly the screens that
-changed; review them there. The `visual (phone)` CI job is the PR gate; when it fails, its
-`visual-report-phone` artifact has the expected, actual and diff image for each screen, and its run summary says how
-to accept the change. The other six sizes run in the advisory `visual more` jobs on main (they block nothing); when
-one goes red, refresh those baselines in a single PR with `sizes` = `rest`.
+changed; review them there. The `visual` CI jobs are the gate, at every size; when one fails, its
+`visual-report-<group>` artifact has the expected, actual and diff image for each screen, and its run summary says how
+to accept the change.
 
 For a restyle that changes many screens at once (#47), add the label once the PR's visuals are final, review the
 images in the diff, and add it again after any later visual fix.
@@ -119,7 +119,7 @@ otherwise reports as `aria-hidden-focus` on every screen.
 the issue that removes it. The list only shrinks: an entry that no longer fires fails the run ("remove it from known.ts"). To fix one, fix the screen and delete
 its line. Add a screen to `SHOTS` and both specs pick it up; a new screen that fails must be fixed, not listed. An entry is per rule and screen, not per element: a second offending element on a listed screen stays hidden until the entry is removed, so fix a listed screen's problems together. The spec also checks that every entry names a screen that is still scanned.
 
-In CI this runs as a required step of the `visual (phone)` job (no extra job). axe finds roughly a third to half of
+In CI this runs as a required step of the `visual (phone)` job (no extra job), on the screens the change reaches. axe finds roughly a third to half of
 WCAG problems: keyboard order and screen-reader wording still need a manual pass, and the states the visual spec
 doesn't open (confirm dialogs, toasts, the log-set sheet) are not scanned.
 

@@ -23,8 +23,8 @@ Imports point down: `app` → `features` → `shared` → `ui` → Fluent. A fea
 features need moves down to `shared/` (domain) or `ui/` (generic) when the second one needs it, not before. ESLint and
 `test/code-rules.test.ts` enforce this.
 
-Each feature folder maps to one e2e job (`scripts/ci-affected.ts`, `FEATURE_DIRS`), so a PR inside one feature runs
-only that feature's tests.
+Each feature folder is one silo (`scripts/ci-affected.ts`, `FEATURE_DIRS`), so a PR inside one feature runs only that
+feature's tests.
 
 ## Components: state hook, context, container, presentational
 

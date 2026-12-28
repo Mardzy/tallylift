@@ -4,9 +4,9 @@
 #   -f sizes="tablet laptop" -f screens=@train`). With "screens", the matching baselines are always remade from
 #   scratch (a text-only change under the comparison tolerance is not kept). "fresh" also drops baselines of
 #   screens that no longer exist.
-# - Label: add the label "automation/update-screenshots" (formerly "update-screenshots", still accepted) to the PR: every screen at the phone size (the only size a PR is gated
-#   on; the other sizes are refreshed together with sizes "rest", see docs/ci.md), rewriting only the images that
-#   differ (the label is removed again when the run ends).
+# - Label: add the label "automation/update-screenshots" (formerly "update-screenshots", still accepted) to the PR:
+#   the screens and sizes the PR's files can reach (scripts/ci-affected.ts, what `check` compares), rewriting only the
+#   images that differ (the label is removed again when the run ends).
 # Each size is made in its own job in the Playwright image (the same one the visual check uses) and checked once
 # more there; one last job commits them all in a single commit that names the sizes and pushes it to the scratch
 # branch screenshots/<branch>, NOT to the PR's branch. A commit by github-actions[bot] on the PR's branch leaves the
@@ -19,7 +19,7 @@ on:
     inputs:
       sizes:
         description: 'Sizes, space-separated (phone phone-landscape tablet tablet-landscape laptop desktop wide), "rest" (all but phone) or "all"'
-        default: phone
+        default: all
       screens:
         description: 'Only screens matching this Playwright --grep (a silo tag such as @train, or a screen name). Empty: every screen'
         default: ''
@@ -48,8 +48,12 @@ jobs:
       (contains(fromJSON('["update-screenshots","automation/update-screenshots"]'), github.event.label.name) && github.event.pull_request.head.repo.full_name == github.repository && !startsWith(github.event.pull_request.head.ref, 'screenshots/'))
     runs-on: ubuntu-latest
     timeout-minutes: 3
+    permissions:
+      contents: read
+      pull-requests: read
     outputs:
       sizes: ${{ steps.pick.outputs.sizes }}
+      screens: ${{ steps.reach.outputs.screens }}
       sha: ${{ steps.pick.outputs.sha }}
     steps:
       - uses: actions/checkout@v7
@@ -67,11 +71,21 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
+      # For the label: what the PR's files can reach. The default branch's scripts read the PR's tree.
+      - name: Pick the screens the PR reaches
+        id: reach
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          node .base/scripts/pr-files.ts files > "$RUNNER_TEMP/changed.txt"
+          node .base/scripts/ci-affected.ts --screenshots < "$RUNNER_TEMP/changed.txt"
       # The sizes come from the branch's e2e/visual/sizes.ts, so a new size needs no change here.
       - name: Pick the sizes
         id: pick
         env:
-          WANTED: ${{ inputs.sizes || 'phone' }}
+          WANTED: ${{ inputs.sizes || steps.reach.outputs.wanted || 'all' }}
           SCREENS: ${{ inputs.screens }}
           FRESH: ${{ inputs.fresh || false }}
           SIZES_FILE: e2e/visual/sizes.ts
@@ -95,7 +109,9 @@ jobs:
       options: --init
     env:
       SIZE: ${{ matrix.size }}
-      SCREENS: ${{ inputs.screens }}
+      SCREENS: ${{ inputs.screens || needs.pick.outputs.screens }}
+      # Only a manual "screens" filter remakes matching images whatever they differ by.
+      REMAKE: ${{ inputs.screens }}
       FRESH: ${{ inputs.fresh || false }}
     steps:
       - uses: actions/checkout@v7
@@ -113,7 +129,7 @@ jobs:
           # With a screens filter, drop the baselines of the matching tests first: "changed" keeps an image that
           # differs less than the tolerance, so a text-only change would silently keep the old picture (#644).
           # A title "about dark-left" is the file "about-dark-left.png" (the name is the last part of the list line).
-          if [ -n "$SCREENS" ]; then
+          if [ -n "$REMAKE" ]; then
             # Listed into a variable first: a crashed --list stops the step here (a pipe would hide its exit code
             # and silently skip the deletes), and a filter that matches nothing is an error, not a quiet no-op.
             listed=$(pnpm exec playwright test --list --project="visual-$SIZE" --grep "$SCREENS")
@@ -124,7 +140,8 @@ jobs:
               rm -f "e2e/visual/__screenshots__/$SIZE/$name.png"
             done
           fi
-          pnpm exec playwright test --project="visual-$SIZE" --update-snapshots=changed ${SCREENS:+--grep "$SCREENS"}
+          # --pass-with-no-tests: beyond the phone a size takes only the key screens, so it may have none of these.
+          pnpm exec playwright test --project="visual-$SIZE" --update-snapshots=changed ${SCREENS:+--grep "$SCREENS" --pass-with-no-tests}
       # A push made with GITHUB_TOKEN doesn't start check.yml, so prove the new baselines are stable here.
       - name: Compare again with the new baselines
         run: pnpm exec playwright test --project="visual-$SIZE"
@@ -171,7 +188,7 @@ jobs:
           BRANCH: ${{ github.head_ref || github.ref_name }}
           MADE_FROM: ${{ needs.pick.outputs.sha }}
           SIZES: ${{ join(fromJSON(needs.pick.outputs.sizes), ' ') }}
-          SCREENS: ${{ inputs.screens }}
+          SCREENS: ${{ inputs.screens || needs.pick.outputs.screens }}
           ACTOR: ${{ github.actor }}
           BASELINES: ${{ runner.temp }}/baselines
         run: |

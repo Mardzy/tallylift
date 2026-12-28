@@ -2,8 +2,8 @@ name: check
 # Every PR and every push to main. The cheap checks share one job (`checks`); e2e, visual and cargo are separate jobs
 # so they run in parallel and a failure names the silo or size that broke.
 # Run any of them locally with the command in docs/ci.md.
-# On a PR, the `changes` job picks the jobs its files need (scripts/ci-affected.ts): a docs-only PR runs lint only,
-# a silo's PR runs that silo's e2e job. Pushes to main and manual runs always run everything.
+# The `changes` job picks what the changed files can reach (scripts/ci-affected.ts), the same way for a PR and for a
+# push to main, so main never fails on something the PR skipped. Manual runs always run everything.
 on:
   pull_request:
   push:
@@ -23,11 +23,14 @@ jobs:
     timeout-minutes: 3
     outputs:
       app: ${{ steps.pick.outputs.app }}
+      unit: ${{ steps.pick.outputs.unit }}
+      build: ${{ steps.pick.outputs.build }}
+      smoke: ${{ steps.pick.outputs.smoke }}
       e2e: ${{ steps.pick.outputs.e2e }}
       visual: ${{ steps.pick.outputs.visual }}
       cargo: ${{ steps.pick.outputs.cargo }}
     steps:
-      # The PR's merge commit: its first parent is the base, so the diff is exactly what the PR changes.
+      # The PR's merge commit, or the commit pushed to main: its first parent is what it is compared with.
       - uses: actions/checkout@v7
         with:
           fetch-depth: 2
@@ -38,21 +41,31 @@ jobs:
         id: pick
         env:
           EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
         run: |
-          # The script comes from the base branch, so a change to it takes effect only after it merges. This guards
+          # The script comes from the base commit, so a change to it takes effect only after it merges. This guards
           # against mistakes, not a hostile PR: on pull_request this workflow file itself comes from the PR.
-          if [ "$EVENT" = pull_request ] && git show HEAD^1:scripts/ci-affected.ts > "$RUNNER_TEMP/ci-affected.ts" 2>/dev/null; then
-            git diff --name-only --no-renames HEAD^1 HEAD > changed.txt   # a rename lists both paths
-          else
-            cp scripts/ci-affected.ts "$RUNNER_TEMP/ci-affected.ts"
-            echo package.json > changed.txt   # not a PR, or the base has no script yet: run everything
+          base=
+          if [ "$EVENT" = pull_request ]; then
+            base=HEAD^1
+          elif [ "$EVENT" = push ]; then
+            # Everything since the last push, which is more than one commit only if someone pushed several.
+            if git fetch -q --depth=1 origin "$BEFORE"; then base=$BEFORE; fi
           fi
-          node "$RUNNER_TEMP/ci-affected.ts" --github < changed.txt
+          script="$RUNNER_TEMP/ci-affected.ts"
+          # SIZE_GROUPS marks a base script new enough to write every output this workflow reads.
+          if [ -n "$base" ] && git show "$base:scripts/ci-affected.ts" > "$script" 2>/dev/null && grep -q SIZE_GROUPS "$script"; then
+            git diff --name-only --no-renames "$base" HEAD > changed.txt   # a rename lists both paths
+          else
+            cp scripts/ci-affected.ts "$script"
+            echo package.json > changed.txt   # a manual run, or nothing to compare with: run everything
+          fi
+          node "$script" --github < changed.txt
 
   # The cheap checks in one job: a runner, a checkout and a pnpm install for all of them, instead of five jobs each
   # waiting in the queue (#326). Every step runs even after an earlier one failed, so one run shows every failure;
   # the failed step names what broke. In the Playwright image because smoke needs Chromium.
-  # lint and smoke always run; typecheck, unit and build only when the `changes` job says the PR needs them.
+  # lint and format always run; typecheck, unit, build and smoke only when the `changes` job says the change needs them.
   checks:
     name: build, format, lint, typecheck + unit
     needs: changes
@@ -63,6 +76,7 @@ jobs:
       options: --init
     env:
       APP: ${{ needs.changes.outputs.app }}
+      UNIT: ${{ needs.changes.outputs.unit }}
     steps:
       # Two commits: the PR's merge commit and its base, which the change file step compares.
       - uses: actions/checkout@v7
@@ -96,17 +110,19 @@ jobs:
       - name: typecheck
         if: ${{ !cancelled() && env.APP == 'true' }}
         run: pnpm typecheck
+      # Either every test, or the files the change can reach (test paths have no spaces).
       - name: unit
-        if: ${{ !cancelled() && env.APP == 'true' }}
-        run: pnpm test
+        if: ${{ !cancelled() && env.UNIT != '' }}
+        run: |
+          if [ "$UNIT" = all ]; then pnpm test; else pnpm test $UNIT; fi
       - name: build
-        if: ${{ !cancelled() && env.APP == 'true' }}
+        if: ${{ !cancelled() && needs.changes.outputs.build == 'true' }}
         run: pnpm build
-      # The core journey (open the demo, log a set, reload) on every PR, whatever it touches, so a change in one silo
+      # The core journey (open the demo, log a set, reload) whenever the app can change, so a change in one silo
       # can't break logging without any e2e running. One spec (e2e/smoke.spec.ts), so it stays under a minute.
       - name: smoke
         id: smoke
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && needs.changes.outputs.smoke == 'true' }}
         run: pnpm e2e --grep @smoke
       - uses: actions/upload-artifact@v7
         if: ${{ failure() && steps.smoke.outcome == 'failure' }}
@@ -167,29 +183,51 @@ jobs:
             test-results/
 
   # Screenshots are compared inside the same Playwright image that makes the baselines (see screenshots.yml), so
-  # fonts and rendering match exactly. A PR is gated on the phone size only: it takes every screen, and it is the only
-  # size whose baselines a PR updates. The other sizes run in `visual-more` after a merge (see below).
+  # fonts and rendering match exactly. The `changes` job picks the screens and sizes: the same on a PR and on main.
+  # The groups of sizes are SIZE_GROUPS in scripts/ci-affected.ts; the phone group also runs the accessibility scan.
   visual:
-    name: visual (phone)
+    name: visual (${{ matrix.group.name }})
     needs: changes
-    if: needs.changes.outputs.visual == 'true'
+    if: needs.changes.outputs.visual != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     container:
       image: mcr.microsoft.com/playwright:v1.66.1-noble
       options: --init
+    strategy:
+      fail-fast: false
+      matrix:
+        group: ${{ fromJSON(needs.changes.outputs.visual) }}
+    env:
+      SIZES: ${{ matrix.group.sizes }}
+      SCREENS: ${{ matrix.group.grep }}
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
-      - name: visual (phone)
+      - name: visual ${{ matrix.group.sizes }}
         id: visual
-        run: pnpm exec playwright test --project=visual-phone
-      # The accessibility scan (axe on every screen above, e2e/a11y/) shares this job's image and checkout, so it adds no
-      # job. Required: a red scan fails this job, and so `ci gate`. e2e/a11y/known.ts is empty; an old problem that can't be
-      # fixed in a PR goes in it with the issue that removes it.
+        env:
+          PLAYWRIGHT_HTML_REPORT: playwright-report/visual
+        run: |
+          args=(--output test-results/visual)
+          for size in $SIZES; do args+=("--project=visual-$size"); done
+          # A size may have none of the chosen screens: only the key ones are taken beyond the phone.
+          if [ -n "$SCREENS" ]; then args+=(--grep "$SCREENS" --pass-with-no-tests); fi
+          pnpm exec playwright test "${args[@]}"
+        shell: bash
+      # The accessibility scan (axe on every screen above, e2e/a11y/) shares the phone job's image and checkout, so it
+      # adds no job. Required: a red scan fails this job, and so `ci gate`. e2e/a11y/known.ts is empty; an old problem that
+      # can't be fixed in a PR goes in it with the issue that removes it.
       - name: accessibility (axe)
         id: a11y
-        run: pnpm a11y
+        if: ${{ !cancelled() && matrix.group.a11y }}
+        env:
+          PLAYWRIGHT_HTML_REPORT: playwright-report/a11y
+        run: |
+          args=(--output test-results/a11y)
+          if [ -n "$SCREENS" ]; then args+=(--grep "$SCREENS" --pass-with-no-tests); fi
+          pnpm a11y "${args[@]}"
+        shell: bash
       - name: accessibility (axe) is red
         if: failure() && steps.a11y.outcome == 'failure'
         run: |
@@ -205,74 +243,27 @@ jobs:
         with:
           name: a11y-report
           path: |
-            playwright-report/
-            test-results/
+            playwright-report/a11y/
+            test-results/a11y/
       - name: How to accept the change
         if: failure() && steps.visual.outcome == 'failure'
         run: |
           {
-            echo "### visual (phone) differs from its baselines"
+            echo "### visual ($SIZES) differs from its baselines"
             echo
-            echo "The \`visual-report-phone\` artifact has the expected, actual and diff image of each screen."
-            echo "If the change is intended, add the \`automation/update-screenshots\` label to the PR, or run **Actions > update screenshots**"
-            echo "on the branch (the default size is phone), then run \`scripts/adopt-baselines.sh <branch>\`."
+            echo "The \`visual-report-${{ matrix.group.name }}\` artifact has the expected, actual and diff image of each screen."
+            echo "If the change is intended, add the \`automation/update-screenshots\` label to the PR (it remakes the screens"
+            echo "and sizes this PR reaches), or run **Actions > update screenshots** on the branch, then"
+            echo "\`scripts/adopt-baselines.sh <branch>\`."
           } >> "$GITHUB_STEP_SUMMARY"
       # The HTML report shows expected, actual and diff for each failed screenshot.
       - uses: actions/upload-artifact@v7
         if: failure() && steps.visual.outcome == 'failure'
         with:
-          name: visual-report-phone
-          path: |
-            playwright-report/
-            test-results/
-
-  # The other six sizes, on pushes to main and manual runs only, never on a PR. Advisory: a red job is not part of
-  # `ci gate` and blocks nothing. It means those baselines have drifted from main; refresh them with `update screenshots`
-  # (sizes `rest`) in one PR (docs/ci.md). The sizes here and the phone job must cover e2e/visual/sizes.ts.
-  visual-more:
-    name: visual more (${{ matrix.group.name }})
-    needs: changes
-    if: needs.changes.outputs.visual == 'true' && github.event_name != 'pull_request'
-    continue-on-error: true
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
-    container:
-      image: mcr.microsoft.com/playwright:v1.66.1-noble
-      options: --init
-    strategy:
-      fail-fast: false
-      matrix:
-        group:
-          - { name: more-1, sizes: 'phone-landscape tablet tablet-landscape' }
-          - { name: more-2, sizes: 'laptop desktop wide' }
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
-      - name: visual ${{ matrix.group.sizes }}
-        env:
-          SIZES: ${{ matrix.group.sizes }}
-        run: |
-          args=""
-          for size in $SIZES; do args="$args --project=visual-$size"; done
-          pnpm exec playwright test $args
-      - name: How to refresh the baselines
-        if: failure()
-        run: |
-          # The job shows green (continue-on-error), so say it loudly: a warning annotation on the run page too.
-          echo "::warning title=visual more (${{ matrix.group.name }}) is red::${{ matrix.group.sizes }} differ from their baselines on main (advisory). Open the run summary."
-          {
-            echo "### visual (${{ matrix.group.sizes }}) differs from its baselines on main"
-            echo
-            echo "Advisory: this blocks nothing. Run **Actions > update screenshots** on a branch with sizes \`rest\`,"
-            echo "then \`scripts/adopt-baselines.sh <branch>\`, and open one PR with the new images."
-          } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v7
-        if: failure()
-        with:
           name: visual-report-${{ matrix.group.name }}
           path: |
-            playwright-report/
-            test-results/
+            playwright-report/visual/
+            test-results/visual/
 
   # Compile-checks the Rust shell (src-tauri) for desktop Linux on every PR, so it can be required.
   # tauri.yml (path-filtered) adds the Android check.
@@ -301,9 +292,9 @@ jobs:
       - working-directory: src-tauri
         run: cargo check --locked
 
-  # One check to require in the Main ruleset. e2e and visual only run when a PR needs them, so they can't be
+  # One check to require in the Main ruleset. e2e and visual only run when a change needs them, so they can't be
   # required themselves; this job waits for every job and fails if any of them failed or was cancelled.
-  # A skipped job is fine: ci-affected.ts decided the PR doesn't need it.
+  # A skipped job is fine: ci-affected.ts decided the change doesn't need it.
   ci:
     name: ci gate
     needs: [changes, checks, e2e, visual, cargo]

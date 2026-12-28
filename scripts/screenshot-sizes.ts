@@ -12,7 +12,7 @@ import { appendFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-/** The size left out of `rest`: the one every PR is gated on. */
+/** The size left out of `rest`: phone, which takes every screen. */
 export const GATED_SIZE = 'phone';
 export const SIZES_FILE = 'e2e/visual/sizes.ts';
 /** Where the baselines of one size live. */
