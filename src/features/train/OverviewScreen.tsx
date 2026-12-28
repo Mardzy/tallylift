@@ -1,9 +1,9 @@
+import { DoneGlyph } from './DoneGlyph';
 import { MessageBar, MessageBarBody } from '@fluentui/react-components';
 import { EmptyState, IconTile, ListGroup, ListRow, SectionHeader, SkeletonRows, TitleBar } from '../../ui';
 import { useSettingsStore } from '../../shared/settings';
 import { RuleCards } from './RuleCards';
 import { SessionGlyph } from './SessionGlyph';
-import { sessionTile } from './sessionTile';
 import { strings } from './strings';
 import { useOverviewState, type OverviewOptions } from './useOverviewState';
 import { useTrainWorkoutStyles } from './useTrainWorkoutStyles.styles';
@@ -36,11 +36,7 @@ export function OverviewScreen({ store, back }: OverviewOptions & { back: string
                   secondary={goals}
                   trailing={strings.progress({ logged: row.did?.length ?? 0, goals: row.goals.length })}
                   mirrored={mirrored}
-                  tile={
-                    <IconTile color={done ? 'green' : sessionTile(title)}>
-                      <SessionGlyph />
-                    </IconTile>
-                  }
+                  tile={<IconTile>{done ? <DoneGlyph /> : <SessionGlyph />}</IconTile>}
                 />
               ))}
             </ListGroup>

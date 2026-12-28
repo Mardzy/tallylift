@@ -1,26 +1,13 @@
 // The look of the page as a Fluent UI theme.
 //
 // Fluent UI components read every colour and font from the theme, so this file is
-// the one place to restyle the page: green-tinted neutrals, one mint/teal accent, a tinted
+// the one place to restyle the page: green-tinted neutrals, one green accent (forest in light, mint in dark), a tinted
 // title band and the fonts (spec: docs/design/flows/README.md, Token plan). Every session uses the same theme.
 import { createDarkTheme, createLightTheme } from '@fluentui/react-components';
 import type { BrandVariants, Theme } from '@fluentui/react-components';
 
 /** Headline font (session name, exercise names, weights). Body text uses Barlow. */
 export const displayFont = '"Barlow Condensed", sans-serif';
-
-/** The tile colours a session name can map to (spec, Icon tiles). The sessions no longer paint the theme. */
-export type ColourName = 'red' | 'blue' | 'green' | 'yellow' | 'orange' | 'slate';
-
-export const SESSION_COLOUR: Record<string, ColourName> = {
-  'push a': 'blue',
-  'pull a': 'red',
-  'push b': 'green',
-  'pull b': 'yellow',
-  legs: 'orange',
-  review: 'slate',
-  'mock review': 'slate',
-};
 
 /** Fluent needs a 16-step brand ramp; mix the accent with black and white. */
 function brandRamp(hex: string): BrandVariants {
@@ -51,11 +38,11 @@ const LIGHT = {
   colorNeutralForeground3: '#566a64',
   colorNeutralStroke1: '#c3d3cd',
   colorNeutralStroke2: '#dfe9e5',
-  colorBrandBackground: '#0b6e58',
+  colorBrandBackground: '#1f6135',
   colorNeutralForegroundOnBrand: '#ffffff',
-  colorBrandForeground1: '#0b6e58',
-  colorBrandForegroundLink: '#0b6e58',
-  colorStatusSuccessForeground1: '#1a7f37',
+  colorBrandForeground1: '#1f6135',
+  colorBrandForegroundLink: '#1f6135',
+  colorStatusSuccessForeground1: '#1f6135',
   colorStatusWarningForeground1: '#9a6700',
   colorStatusWarningBackground1: '#fff8c5',
   colorStatusDangerForeground1: '#a40e26',
@@ -85,7 +72,7 @@ const DARK = {
   colorNeutralForegroundOnBrand: '#06130e',
   colorBrandForeground1: '#43d3a4',
   colorBrandForegroundLink: '#43d3a4',
-  colorStatusSuccessForeground1: '#3fb950',
+  colorStatusSuccessForeground1: '#43d3a4',
   colorStatusWarningForeground1: '#d29922',
   colorStatusWarningBackground1: '#2b2111',
   colorStatusDangerForeground1: '#ffa198',

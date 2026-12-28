@@ -23,7 +23,7 @@ export function ReviewRows() {
             title={reviewLabel(id)}
             secondary={strings.reviewSecondary}
             tile={
-              <IconTile color="slate">
+              <IconTile>
                 <ResultsGlyph kind="review" />
               </IconTile>
             }

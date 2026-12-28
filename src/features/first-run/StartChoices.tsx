@@ -11,28 +11,20 @@ export function StartChoices() {
   const s = useFirstRunContext(x => x);
   return (
     <ListGroup>
-      <Choice title={strings.build} note={strings.buildNote} glyph="build" color="blue" onClick={s.build} />
-      <Choice title={strings.empty} note={strings.emptyNote} glyph="empty" color="slate" onClick={s.startEmpty} />
-      <Choice
-        title={strings.importSplit}
-        note={strings.importNote}
-        glyph="import"
-        color="purple"
-        onClick={noop}
-        disabled
-      />
-      <Choice title={strings.github} note={strings.githubNote} glyph="github" color="green" onClick={s.toGitHub} />
+      <Choice title={strings.build} note={strings.buildNote} glyph="build" onClick={s.build} />
+      <Choice title={strings.empty} note={strings.emptyNote} glyph="empty" onClick={s.startEmpty} />
+      <Choice title={strings.importSplit} note={strings.importNote} glyph="import" onClick={noop} disabled />
+      <Choice title={strings.github} note={strings.githubNote} glyph="github" onClick={s.toGitHub} />
       <Choice
         title={restoreStrings.row}
         note={restoreStrings.hint}
         glyph="restore"
-        color="pink"
         onClick={s.restore.pick}
         disabled={s.restore.busy}
       />
-      <Choice title={strings.sample} note={strings.sampleNote} glyph="sample" color="orange" onClick={s.trySample} />
+      <Choice title={strings.sample} note={strings.sampleNote} glyph="sample" onClick={s.trySample} />
       {s.canPickFolder && (
-        <Choice title={strings.folder} note={strings.folderNote} glyph="folder" color="teal" onClick={s.pickFolder} />
+        <Choice title={strings.folder} note={strings.folderNote} glyph="folder" onClick={s.pickFolder} />
       )}
     </ListGroup>
   );

@@ -21,7 +21,7 @@ export function CoachScreen({ className }: { className?: string }) {
           secondary={state.statusText}
           mirrored={state.mirrored}
           tile={
-            <IconTile color="purple">
+            <IconTile>
               <CoachGlyph name="sparkle" />
             </IconTile>
           }
@@ -45,7 +45,7 @@ export function CoachScreen({ className }: { className?: string }) {
           href="#/more/coach/about"
           mirrored={state.mirrored}
           tile={
-            <IconTile color="pink">
+            <IconTile>
               <CoachGlyph name="info" />
             </IconTile>
           }

@@ -13,7 +13,7 @@ export function MonthRows({ group }: { group: MonthGroup }) {
       {group.days.map(d => {
         const href = `#/history/${d.day}`;
         const tile = (
-          <IconTile color={d.tile}>
+          <IconTile>
             <ResultsGlyph kind="session" />
           </IconTile>
         );

@@ -1,4 +1,4 @@
-import { IconTile, ListRow, type IconTileColour } from '../../ui';
+import { IconTile, ListRow } from '../../ui';
 import { ChoiceGlyph, type ChoiceGlyphKind } from './ChoiceGlyph';
 import { useFirstRunContext } from './firstRunContext';
 
@@ -7,7 +7,6 @@ export function Choice(props: {
   title: string;
   note: string;
   glyph: ChoiceGlyphKind;
-  color: IconTileColour;
   onClick: () => void;
   disabled?: boolean;
 }) {
@@ -17,7 +16,7 @@ export function Choice(props: {
       title={props.title}
       secondary={props.note}
       tile={
-        <IconTile color={props.color}>
+        <IconTile>
           <ChoiceGlyph kind={props.glyph} />
         </IconTile>
       }
