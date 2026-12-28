@@ -26,6 +26,7 @@ A new push to a PR cancels that PR's run still in progress, so only the latest c
 A PR and a push to `main` run only what the changed files can reach, picked the same way for both, so `main` never
 fails on something the PR skipped. The first job, `changes`, passes the files to `scripts/ci-affected.ts`, and the
 run's summary page shows what it picked and why, file by file. Manual runs run everything.
+Every push to `main` gets its own run, so a quick series of merges leaves none unchecked.
 
 The script follows each changed source file up through the files that import it. It stops at a feature's route module,
 or at a component the shell mounts that only shows in some places (`MOUNTS`), and runs the silos it passed. So a file in
