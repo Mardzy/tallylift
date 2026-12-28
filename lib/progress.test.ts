@@ -77,4 +77,25 @@ describe('weeklyVolume', () => {
     ]);
     expect(mondayOf('2027-01-03')).toBe('2026-12-28');
   });
+
+  it("puts every word of the coach table's muscle column in a group", () => {
+    const words = {
+      abs: 'abdominals',
+      'back-lats': 'back',
+      'back-upper': 'back',
+      biceps: 'biceps',
+      calves: 'calves',
+      chest: 'chest',
+      forearms: 'forearms',
+      glutes: 'glutes',
+      hamstrings: 'hamstrings',
+      'lower-back': 'back',
+      quads: 'quadriceps',
+      'shoulders-front': 'shoulders',
+      'shoulders-rear': 'shoulders',
+      'shoulders-side': 'shoulders',
+      triceps: 'triceps',
+    };
+    expect(Object.fromEntries(Object.keys(words).map(w => [w, muscleGroup(w)]))).toEqual(words);
+  });
 });

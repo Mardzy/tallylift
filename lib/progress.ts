@@ -69,10 +69,15 @@ export type MuscleGroup = (typeof GROUPS)[number][0] | 'forearms' | 'adductors' 
 
 const ORDER: MuscleGroup[] = [...GROUPS.map(([g]) => g), 'forearms', 'adductors', 'abductors', 'neck', 'other'];
 
-/** The group a first muscle counts for, in the catalog's words or the coach table's ("back-lats"). */
+/** The coach table's words that don't name their group. */
+const COACH_WORDS: Record<string, MuscleGroup> = { quads: 'quadriceps', abs: 'abdominals', 'lower-back': 'back' };
+
+/** The group a first muscle counts for, in the catalog's words or the coach table's ("back-lats", "shoulders-side"). */
 export function muscleGroup(muscle: string | undefined): MuscleGroup {
   const m = muscle?.toLowerCase() ?? '';
   if (m === 'back' || m.startsWith('back-')) return 'back';
+  if (m.startsWith('shoulders-')) return 'shoulders';
+  if (Object.hasOwn(COACH_WORDS, m)) return COACH_WORDS[m]!;
   const group = GROUPS.find(([, ms]) => (ms as readonly string[]).includes(m))?.[0];
   return group ?? ORDER.find(g => g === m) ?? 'other';
 }
