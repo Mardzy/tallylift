@@ -100,6 +100,37 @@ describe('TrainScreen', () => {
     expect(screen.getByText('0/2 done')).toBeTruthy();
   });
 
+  it('swaps an exercise with no sets for another, on this day only (#967)', async () => {
+    const program = await store.readProgramMd('sam');
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Swap exercise' }));
+    const box = await screen.findByRole('combobox', { name: 'Exercise' });
+    fireEvent.click(box);
+    fireEvent.change(box, { target: { value: 'Barbell Back Squat' } });
+    fireEvent.click(await screen.findByRole('option', { name: 'Barbell Back Squat' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Swap' }));
+    expect(await screen.findByRole('heading', { name: 'Barbell Back Squat' })).toBeTruthy();
+    expect(screen.queryByText('Underhand Lat Pulldown')).toBeNull();
+    const logs = await store.readLogs('sam');
+    expect(logs['2026-12-11']!.plan.map(p => p.exercise)[0]).toBe('Barbell Back Squat');
+    expect(await store.readProgramMd('sam')).toBe(program);
+  });
+
+  it('adds an exercise to the day, and offers no swap once it has a set (#967)', async () => {
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Log set 1' }));
+    await screen.findByRole('button', { name: '62.5 × 8 Edit set 1' });
+    expect(screen.queryByRole('button', { name: 'Swap exercise' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Add exercise' }));
+    const box = await screen.findByRole('combobox', { name: 'Exercise' });
+    fireEvent.click(box);
+    fireEvent.change(box, { target: { value: 'Barbell Back Squat' } });
+    fireEvent.click(await screen.findByRole('option', { name: 'Barbell Back Squat' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    expect(await screen.findByRole('heading', { name: 'Barbell Back Squat' })).toBeTruthy();
+    expect(screen.getByRole('list', { name: 'Exercises' }).children).toHaveLength(3);
+  });
+
   it('logs a set, writes it to the day, moves to the next set and starts the rest timer', async () => {
     const original = HTMLElement.prototype.scrollIntoView;
     const scrollIntoView = vi.fn();

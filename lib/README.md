@@ -31,6 +31,7 @@ Until the two are shared as a package, **a parser fix in one must be mirrored in
 | `agent/` | The AI coach's engine, with no UI: the Messages API client (`client.ts`, the only SDK import), the loop (`loop.ts`), the system prompt, Undo (`undo.ts`), and `tools/` (read and write tools over `lib/commands/`, with the guards). How it works and how to add a tool: [docs/agent.md](../docs/agent.md). Tests sit next to it (`pnpm test lib/agent`) | 1 |
 | `export-zip.ts` | `exportZip(fs)`: every file of the data folder, plus set-aside sync conflict copies, as a stored zip named `tallylift-YYYY-MM-DD.zip`; never a token or key (and from the app's own folder only the data files), and it returns the data files it left out (#307) | 1 |
 | `import-zip.ts` | `readBackupZip(bytes)`: reads an exported zip back to its files and checks all of it before anything is written; refuses with a code (#972) | 1 |
+| `restore-backup.ts` | `planRestore` and `applyRestore`: which files of a read backup are new or differ, and writing them, put back if a write fails; nothing is deleted (#973) | 1 |
 | `parse-log.ts` | Parse one day's log | 1 |
 | `log-set.ts` | Add, edit or delete a set in a day's `## Actual` | 1 |
 | `cardio.ts`, `cardio-line.ts` | Activities in a day's `## Cardio`: read a line, add or remove one, plan a session over a cardio-only day, the names used before | 1 |
@@ -44,6 +45,7 @@ Until the two are shared as a package, **a parser fix in one must be mirrored in
 | `program-rules.ts` | The bullets of a split's progression rules, as Train shows them | 2 |
 | `session.ts` | Parsed logs to the data one session page shows | 2 |
 | `plans.ts` | Dated plans: the rotation laid over weekdays (#876), which are missed and the moves that bump them along (#577) | 2 |
+| `plan-edit.ts` | Swap or add an exercise on one day's plan during a workout (#967) | 3 |
 | `dates.ts` | yyyy-mm-dd for people, yyyy-mm-dd in files | 2 |
 | `progress.ts` | Personal records and weekly sets per muscle from the logged days (#970) | 4 |
 | `review.ts`, `parse-review.ts` | `/coach:review` files to the review page's data | 4 |

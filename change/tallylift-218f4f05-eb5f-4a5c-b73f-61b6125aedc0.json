@@ -1,0 +1,5 @@
+{
+  "type": "minor",
+  "comment": "feat: During a workout you can swap an exercise you haven't started for another, or add one, for that day only",
+  "packageName": "tallylift"
+}

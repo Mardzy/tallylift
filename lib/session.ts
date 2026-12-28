@@ -101,11 +101,10 @@ export function buildSession(logs: Logs, exercises: ExerciseNames, date: string)
     };
   });
 
-  // Sets or warm-ups logged for an exercise the plan does not have (Quick add, #821, a swapped day) get a row of
-  // their own, after the plan's.
+  // Sets logged for an exercise the plan does not have (Quick add, #821) get a row of their own, after the plan's.
+  // Warm-ups alone do not: a row with no goals reads as done, and warm-ups count nowhere.
   const inPlan = new Set(log.plan.map(p => p.exercise));
-  const logged = [...log.actual, ...(log.warmup ?? [])].filter(a => a.sets.length).map(a => a.exercise);
-  const extra = [...new Set(logged)]
+  const extra = [...new Set(log.actual.filter(a => a.sets.length).map(a => a.exercise))]
     .filter(id => !inPlan.has(id))
     .map((id): SessionRow => {
       const shown = exercises[id];
@@ -118,7 +117,7 @@ export function buildSession(logs: Logs, exercises: ExerciseNames, date: string)
         previous: last ? last.sets.map(fmt) : [],
         previousDate: last ? shortDate(last.date) : '',
         goals: [],
-        did: setsOf(log.actual, id).length ? setsOf(log.actual, id).map(fmt) : null,
+        did: setsOf(log.actual, id).map(fmt),
         ...warmupsOf(log, id),
         ...notesOf(logs, log, last?.date, id),
       };
