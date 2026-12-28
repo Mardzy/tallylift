@@ -32,6 +32,8 @@ const useStyles = makeStyles({
   entry: { [landscape]: { paddingTop: tokens.spacingVerticalNone, borderTopStyle: 'none' } },
   /** An action row that continues the group above it: 12 px from it, not the 20 px that opens a new group. */
   tight: { paddingTop: tokens.spacingVerticalNone },
+  /** "Superset with next" and "Remove from superset", under the exercise's actions. */
+  superset: { display: 'flex', flexDirection: 'column' },
   collapsed: { padding: tokens.spacingHorizontalNone },
   current: {
     // Scrolled into view when opened (useRevealOpened): stop above the tab bar, not under it.

@@ -8,6 +8,7 @@ import { useRestTimer } from './restTimer';
 import { useLastLogged } from './useLastLogged';
 import { useNoteWriteState } from './useNoteWriteState';
 import { useSaveHold } from './useSaveHold';
+import { useSupersetWritesState } from './useSupersetWritesState';
 import { useWarmupWritesState } from './useWarmupWritesState';
 
 interface Inputs {
@@ -21,6 +22,9 @@ interface Inputs {
   refetch: () => void;
   select: (id: string) => void;
   endEdit: () => void;
+  rows: SessionRow[];
+  isRowDone: (row: SessionRow) => boolean;
+  open: (id: string) => void;
 }
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -66,6 +70,8 @@ export function useSetWritesState(i: Inputs) {
 
   const warmups = useWarmupWritesState({ store, date, row, endEdit: i.endEdit, run });
 
+  const supersets = useSupersetWritesState({ ...i, run });
+
   const save = (load: string, reps: string) => {
     if (!date || !row) return Promise.resolve(false);
     const exercise = row.id;
@@ -81,9 +87,9 @@ export function useSetWritesState(i: Inputs) {
         i.endEdit();
         if (updating) return;
         remember({ date, exercise, index: at, load, reps });
-        // The exercise is finished when this was its last goal: no more rest to count.
-        if (at + 1 >= row.goals.length) rest.stop();
-        else rest.start();
+        // The rest runs while goals remain; in a superset, only once the round is over.
+        if (supersets.turnAfter(exercise) ?? at + 1 < row.goals.length) rest.start();
+        else rest.stop();
       },
     );
   };
@@ -111,5 +117,5 @@ export function useSetWritesState(i: Inputs) {
     );
   };
 
-  return { busy, hold, saveError, lastLogged, rest, save, saveNote, remove, ...warmups, undo };
+  return { busy, hold, saveError, lastLogged, rest, save, saveNote, remove, ...warmups, ...supersets, undo };
 }

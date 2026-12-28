@@ -133,6 +133,7 @@ export const slotStrings = {
   setsPlaceholder: '3 x 6–10',
   rpe: 'Target RPE (optional)',
   notes: 'Notes (optional)',
+  supersetWithNext: 'Superset with next',
   add: 'Add exercise',
   save: 'Save changes',
   cancel: 'Cancel',

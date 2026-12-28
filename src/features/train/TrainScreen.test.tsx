@@ -98,6 +98,30 @@ describe('TrainScreen', () => {
     await waitFor(() => expect(screen.queryByText('W')).toBeNull());
   });
 
+  it('makes a superset today, goes to the partner with no rest, and rests after the round (#971)', async () => {
+    const program = await store.readProgramMd('sam');
+    show();
+    await screen.findByRole('heading', { name: 'Underhand Lat Pulldown' });
+    fireEvent.click(screen.getByRole('button', { name: 'Superset with next' }));
+    const group = await screen.findByRole('list', { name: 'Superset A' });
+    expect(group.children).toHaveLength(2);
+    // Held for a moment after the write, like a logged set.
+    const log = () => screen.getByRole('button', { name: 'Log set 1' }) as HTMLButtonElement;
+    await waitFor(() => expect(log().disabled).toBe(false));
+    fireEvent.click(log());
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Underhand Lat Pulldown' })).toBeNull());
+    expect(screen.queryByText(/^Rest /)).toBeNull();
+    await waitFor(() => expect(log().disabled).toBe(false));
+    fireEvent.click(log());
+    expect(await screen.findByRole('heading', { name: 'Underhand Lat Pulldown' })).toBeTruthy();
+    expect(await screen.findByText(/^Rest /)).toBeTruthy();
+    const remove = () => screen.getByRole('button', { name: 'Remove from superset' }) as HTMLButtonElement;
+    await waitFor(() => expect(remove().disabled).toBe(false));
+    fireEvent.click(remove());
+    await waitFor(() => expect(screen.queryByRole('list', { name: 'Superset A' })).toBeNull());
+    expect(await store.readProgramMd('sam')).toBe(program);
+  });
+
   it('shows the day, its exercises and the entry prefilled from the target', async () => {
     show();
     expect(await screen.findByRole('heading', { name: 'Underhand Lat Pulldown' })).toBeTruthy();

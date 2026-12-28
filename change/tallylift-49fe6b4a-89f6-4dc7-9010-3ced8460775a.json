@@ -1,0 +1,5 @@
+{
+  "type": "minor",
+  "comment": "feat: Make two exercises a superset on Train or in the split editor. After a set you move to the partner, and rest starts after the round",
+  "packageName": "tallylift"
+}

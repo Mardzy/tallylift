@@ -38,7 +38,13 @@ import { applyAliases, parseAliases, parseCoachRows, parseLog } from '../parse-l
 import { parseReview } from '../parse-review.ts';
 import { NEW_PROGRAM, parseProgram, setMetaLine, setSplitInfo, type SplitStatus } from '../program.ts';
 import { removeExerciseRow, upsertExerciseRow } from '../exercise-edit.ts';
-import { editDayPlan, type PlanEditRefusal, type PlanExerciseEdit } from '../plan-edit.ts';
+import {
+  editDayPlan,
+  editDaySuperset,
+  type PlanEditRefusal,
+  type PlanExerciseEdit,
+  type SupersetChange,
+} from '../plan-edit.ts';
 import type { ExerciseDisplay, ExerciseNames, Logs, Reviews } from '../types.ts';
 import type { TrainingStore } from './types.ts';
 
@@ -192,6 +198,8 @@ export interface WritableStore extends TrainingStore {
    * logged meanwhile is seen. A day with no file is refused as `no_plan`.
    */
   editPlanExercise(athlete: string, date: string, edit: PlanExerciseEdit): Promise<'done' | PlanEditRefusal>;
+  /** Put an exercise in a superset with the next one of that day's plan, or take it out (`editDaySuperset`). */
+  editPlanSuperset(athlete: string, date: string, exercise: string, change: SupersetChange): Promise<void>;
 }
 
 export interface MoveOptions {
@@ -548,6 +556,17 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
         if ('refused' in result) return result.refused;
         await write(path, result.text);
         return 'done';
+      });
+    },
+
+    async editPlanSuperset(athlete, date, exercise, change) {
+      if (!DATE.test(date)) throw new Error(`bad date "${date}"`);
+      const path = `${logDir(athlete)}/${date}.md`;
+      return serial(path, async () => {
+        if (!(await fs.exists(path))) return;
+        const old = await fs.readText(path);
+        const next = editDaySuperset(old, exercise, change, await readAliases());
+        if (next !== old) await write(path, next);
       });
     },
 
