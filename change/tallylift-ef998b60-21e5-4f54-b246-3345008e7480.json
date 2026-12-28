@@ -1,0 +1,5 @@
+{
+  "type": "patch",
+  "comment": "fix: What you've typed stays on screen, with a warning, when your data can't be read for a moment",
+  "packageName": "tallylift"
+}

@@ -80,10 +80,11 @@ export function useSlotFormState({ store, session: sessionName, slot: address }:
   );
   const submit = React.useMemo(() => form.handleSubmit(save), [form, save]);
   return {
-    status: query.isError
-      ? ('failed' as const)
-      : !data
-        ? ('loading' as const)
+    // A failed re-read keeps the form, and what is typed in it, on what was read before.
+    status: !data
+      ? query.isError
+        ? ('failed' as const)
+        : ('loading' as const)
         : existing === undefined
           ? ('missing' as const)
           : ('ready' as const),

@@ -1,11 +1,15 @@
 import { QueryClientProvider, useQuery } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { createFsStore } from '../../../lib/store/fs-store';
+import { memoryFs } from '../../../lib/store/memory-fs';
 import { DataFileError } from '../../data/tauri-fs';
 import { useDataFolderStore } from '../../shared/storage/useDataFolderStore';
 import { BROWSER_DIR } from '../dataFolder';
 import { createQueryClient } from '../queryClient';
+import { StoreContextProvider } from '../storeContext';
 import { StoreProvider } from '../StoreProvider';
+import type { StoreProviderState } from '../useStoreProviderState';
 import { FolderGate } from './FolderGate';
 
 function Failing() {
@@ -36,7 +40,46 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+/** A folder whose `.coach.json` can be changed under the open screen, then everything re-read, as on window focus. */
+function setupOpened() {
+  const fs = memoryFs({ ...good });
+  const store = createFsStore(fs, {});
+  const client = createQueryClient();
+  render(
+    <QueryClientProvider client={client}>
+      <StoreContextProvider value={{ fs, store, changeFolder: () => undefined } as unknown as StoreProviderState}>
+        <FolderGate keepOpen={false}>
+          <input aria-label="note" />
+        </FolderGate>
+      </StoreContextProvider>
+    </QueryClientProvider>,
+  );
+  return { fs, client, reread: () => act(() => client.invalidateQueries()) };
+}
+
 describe('FolderGate', () => {
+  it.each([
+    ['cannot be read', 'not json'],
+    ['is gone', null],
+  ])('keeps the open screen and what is typed when .coach.json %s on a later check', async (_, text) => {
+    const { fs, client, reread } = setupOpened();
+    const input = await screen.findByLabelText<HTMLInputElement>('note');
+    await waitFor(() => expect(client.getQueryData(['data', 'folder'])).toBe(true));
+    fireEvent.change(input, { target: { value: 'typed' } });
+
+    if (text === null) await fs.remove('.coach.json');
+    else await fs.writeText('.coach.json', text);
+    await reread();
+
+    expect(await screen.findByText("Some of your data couldn't be read.")).toBeTruthy();
+    expect(screen.getByLabelText<HTMLInputElement>('note').value).toBe('typed');
+
+    await fs.writeText('.coach.json', good['.coach.json']);
+    await reread();
+    await waitFor(() => expect(screen.queryByText("Some of your data couldn't be read.")).toBeNull());
+    expect(screen.getByLabelText<HTMLInputElement>('note').value).toBe('typed');
+  });
+
   it('says a folder without .coach.json is not a coach folder, and offers another', async () => {
     setup({});
     expect(await screen.findByText(/isn't a coach data folder/)).toBeTruthy();

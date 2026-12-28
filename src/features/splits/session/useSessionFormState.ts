@@ -71,10 +71,11 @@ export function useSessionFormState({ store, name }: SessionFormOptions) {
   const submit = React.useMemo(() => form.handleSubmit(save), [form, save]);
   const missing = data !== undefined && name !== null && !existing;
   return {
-    status: query.isError
-      ? ('failed' as const)
-      : !data
-        ? ('loading' as const)
+    // A failed re-read keeps the form, and what is typed in it, on what was read before.
+    status: !data
+      ? query.isError
+        ? ('failed' as const)
+        : ('loading' as const)
         : missing
           ? ('missing' as const)
           : ('ready' as const),

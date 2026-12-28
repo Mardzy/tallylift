@@ -40,7 +40,8 @@ export function useTrainState(store: WritableStore, day?: string) {
     longDate: session.data?.longDate ?? '',
     rows,
     loading: index.isLoading || session.isLoading,
-    error: index.error ?? session.error,
+    // Only a read with nothing to show: a failed re-read keeps the day, and a set being typed, on screen.
+    error: (index.data ? null : index.error) ?? (session.data ? null : session.error),
     ...progress,
     ...writes,
     markDone,

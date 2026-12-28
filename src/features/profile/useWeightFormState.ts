@@ -90,13 +90,14 @@ export function useWeightFormState({ store, date }: WeightFormOptions): WeightFo
     [form],
   );
 
-  const status: WeightFormState['status'] = query.isError
-    ? 'failed'
-    : !query.data
-      ? 'loading'
-      : editing && !old && !dirty
-        ? 'missing'
-        : 'ready';
+  // A failed re-read keeps the form, and what is typed in it, on what was read before.
+  const status: WeightFormState['status'] = !query.data
+    ? query.isError
+      ? 'failed'
+      : 'loading'
+    : editing && !old && !dirty
+      ? 'missing'
+      : 'ready';
   return {
     status,
     loadError: query.error ? strings.loadFailed({ message: query.error.message }) : null,
