@@ -70,6 +70,15 @@ describe('ExerciseFormScreen', () => {
     expect(location.hash).toBe('#/exercises/new');
   });
 
+  it('refuses another exercise’s name typed as an alias', async () => {
+    show(null);
+    fireEvent.change(await screen.findByLabelText(/^Name/), { target: { value: 'Fresh' } });
+    fireEvent.change(screen.getByLabelText(/^Aliases/), { target: { value: 'fresh one, back squat' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add exercise' }));
+    expect(await screen.findByText('Another exercise already uses one of these')).toBeTruthy();
+    expect(location.hash).toBe('#/exercises/new');
+  });
+
   it('has no Back when the shell shows none', async () => {
     show('Cable Curl', null);
     expect(await screen.findByRole('button', { name: 'Save changes' })).toBeTruthy();

@@ -128,10 +128,27 @@ export function takenNames(
   return taken;
 }
 
+/** The Aliases field as a list: split at commas and semicolons, extra spaces dropped. */
+export const splitAliases = (text: string) =>
+  text
+    .split(/[,;]/)
+    .map(a => a.trim().replace(/[^\S\n\r]+/g, ' '))
+    .filter(Boolean);
+
+/**
+ * Whether the Aliases field adds a spelling another exercise answers to. Aliases the exercise already had (`kept`)
+ * are left alone, so data that already holds a clash can still be saved.
+ */
+export function addsTakenAlias(text: string, taken: { has(name: string): boolean }, kept: readonly string[] = []) {
+  const had = new Set(kept.map(nameKey));
+  return splitAliases(text).some(a => !had.has(nameKey(a)) && taken.has(nameKey(a)));
+}
+
 /** Validate the form; `taken` holds the `nameKey`s already used by other exercises (`takenNames`). */
 export function validateExercise(
   f: ExerciseForm,
   taken: { has(name: string): boolean },
+  keptAliases: readonly string[] = [],
 ): { errors: Partial<Record<keyof ExerciseForm, string>>; value: ExerciseDisplay | null } {
   const errors: Partial<Record<keyof ExerciseForm, string>> = {};
   const name = f.name.trim().replace(/\s+/g, ' ');
@@ -142,11 +159,9 @@ export function validateExercise(
   const { links, errors: linkErrors } = parseLinks(f.links);
   if (linkErrors.length) errors.links = linkErrors[0] ?? '';
   if (f.kit.length > 60) errors.kit = 'Equipment line is too long';
-  const aliases = f.aliases
-    .split(/[,;]/)
-    .map(a => a.trim())
-    .filter(Boolean);
+  const aliases = splitAliases(f.aliases);
   if (aliases.some(a => /[|\n]/.test(a))) errors.aliases = "Aliases can't contain |";
+  else if (addsTakenAlias(f.aliases, taken, keptAliases)) errors.aliases = 'Another exercise already uses one of these';
   if (Object.keys(errors).length) return { errors, value: null };
   const e: ExerciseDisplay = {
     name,

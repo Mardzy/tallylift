@@ -62,7 +62,7 @@ export function useExerciseFormState({ store, id, back }: ExerciseFormOptions): 
   const table = query.data?.table;
   const existing = id && names ? names[id] : undefined;
   const taken = React.useMemo(() => (names ? takenNames(names, id, table) : new Set<string>()), [names, id, table]);
-  const resolver = React.useMemo(() => zodResolver(exerciseSchema(taken)), [taken]);
+  const resolver = React.useMemo(() => zodResolver(exerciseSchema(taken, existing?.aliases)), [taken, existing]);
   const form = useForm<ExerciseFormValues>({ resolver, defaultValues: startValues(undefined) });
   const dirty = form.formState.isDirty;
   // The saved exercise fills the form, and fills it again when it is read afresh while nothing is typed.
@@ -76,7 +76,7 @@ export function useExerciseFormState({ store, id, back }: ExerciseFormOptions): 
   const save = React.useCallback(
     async (values: ExerciseFormValues) => {
       // The schema holds the same rules; this turns the form into the exercise to write.
-      const { value } = validateExercise(exerciseFormFrom(values), taken);
+      const { value } = validateExercise(exerciseFormFrom(values), taken, existing?.aliases);
       if (!value) return;
       setSaving(true);
       setFailure(null);

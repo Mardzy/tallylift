@@ -199,6 +199,9 @@ describe('save_exercise: add', () => {
       expect(refused.result).toMatchObject({ ok: false, code: 'already_exists', detail: { candidates: [owner] } });
       expect(refused.changed).toEqual({});
     }
+    const aliased = await run(saveExercise, { ...input, name: 'Face Pull', aliases: ['Pull  Apart'] }, { seed });
+    expect(aliased.result).toMatchObject({ code: 'already_exists', detail: { candidates: ['Band Pull Apart'] } });
+    expect(aliased.changed).toEqual({});
     const { changed } = await run(saveExercise, { ...input, name: 'Face   Pull' }, { seed });
     expect(sidecar(changed)['Face Pull']?.name).toBe('Face Pull');
   });
