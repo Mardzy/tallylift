@@ -17,6 +17,14 @@ const line = (sets: string, logs: Parameters<typeof planText>[1]) =>
   planText(session(sets), logs, '2026-12-20').split('## Plan\n')[1]!.trim();
 
 describe('planText targets', () => {
+  test('a bodyweight exercise never logged is planned as bodyweight (#990)', () => {
+    for (const exercise of ['Plank', 'Chin-Up']) {
+      const s = session('1 x 8');
+      s.sections[0]!.slots[0]!.exercise = exercise;
+      expect(planText(s, {}, '2026-12-20')).toContain(`- ${exercise}: BW x 8`);
+    }
+  });
+
   test('a back-off set keeps its own weight', () => {
     const logs = { '2026-12-10': logged('- Curl: 40x8, 30x10, 30x4') };
     expect(plan('3 x 6-10', logs)).toEqual(['40', '30', '30']);

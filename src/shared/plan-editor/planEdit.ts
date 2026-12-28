@@ -1,9 +1,8 @@
-import { exerciseNames } from '../../../lib/exercise-catalog';
-import { defaultKg, validatePlan, type PlanIssue, type PlanSession, type PlanSlot } from '../../../lib/templates';
+import { startingKg } from '../../../lib/starting-weight';
+import { validatePlan, type PlanIssue, type PlanSession, type PlanSlot } from '../../../lib/templates';
 
 export const MIN_SETS = 1;
 export const MAX_SETS = 10;
-const DEFAULT_KG = 20;
 
 /** The list with one item moved one place, or the same list at either end. */
 export function move<T>(list: readonly T[], index: number, by: -1 | 1): T[] {
@@ -15,11 +14,6 @@ export function move<T>(list: readonly T[], index: number, by: -1 | 1): T[] {
 }
 
 export const removeAt = <T>(list: readonly T[], index: number): T[] => list.filter((_, i) => i !== index);
-
-/** The exercise's own placeholder starting weight; 0 is bodyweight. */
-function startingKg(exercise: string): number {
-  return defaultKg(exercise) ?? (exerciseNames[exercise]?.equipment === 'body only' ? 0 : DEFAULT_KG);
-}
 
 /** A new slot: 3 sets of 8-12 at the exercise's placeholder weight. */
 export function newSlot(exercise: string): PlanSlot {
