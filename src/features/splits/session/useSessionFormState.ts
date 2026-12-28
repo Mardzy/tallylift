@@ -76,9 +76,9 @@ export function useSessionFormState({ store, name }: SessionFormOptions) {
       ? query.isError
         ? ('failed' as const)
         : ('loading' as const)
-        : missing
-          ? ('missing' as const)
-          : ('ready' as const),
+      : missing
+        ? ('missing' as const)
+        : ('ready' as const),
     loadError: query.error ? strings.loadFailed({ message: query.error.message }) : null,
     control: form.control as Control<EditSplitValues>,
     submit: (event?: React.BaseSyntheticEvent) => void submit(event),

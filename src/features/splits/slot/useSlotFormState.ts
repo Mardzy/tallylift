@@ -85,9 +85,9 @@ export function useSlotFormState({ store, session: sessionName, slot: address }:
       ? query.isError
         ? ('failed' as const)
         : ('loading' as const)
-        : existing === undefined
-          ? ('missing' as const)
-          : ('ready' as const),
+      : existing === undefined
+        ? ('missing' as const)
+        : ('ready' as const),
     loadError: query.error ? strings.loadFailed({ message: query.error.message }) : null,
     control: form.control as Control<SlotValues>,
     submit: (event?: React.BaseSyntheticEvent) => void submit(event),
