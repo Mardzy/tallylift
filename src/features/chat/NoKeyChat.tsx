@@ -19,7 +19,7 @@ export function NoKeyChat() {
   }, [close]);
   return (
     <div className={classes.root}>
-      <IconTile color="green" className={classes.tile}>
+      <IconTile className={classes.tile}>
         <AiCoachIcon />
       </IconTile>
       <Subtitle1 as="h3">{noKeyStrings.heading}</Subtitle1>

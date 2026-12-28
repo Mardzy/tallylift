@@ -17,7 +17,7 @@ export function ProgressRows() {
         title={strings.records}
         secondary={strings.recordsSecondary}
         tile={
-          <IconTile color="slate">
+          <IconTile>
             <ResultsGlyph kind="records" />
           </IconTile>
         }
@@ -29,7 +29,7 @@ export function ProgressRows() {
         title={strings.volume}
         secondary={strings.volumeSecondary}
         tile={
-          <IconTile color="slate">
+          <IconTile>
             <ResultsGlyph kind="volume" />
           </IconTile>
         }

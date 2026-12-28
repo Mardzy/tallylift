@@ -46,7 +46,7 @@ describe('ListRow', () => {
   it('shows its tile before the title', () => {
     const { container } = row({
       title: 'Push A',
-      tile: <IconTile color="blue">x</IconTile>,
+      tile: <IconTile>x</IconTile>,
     });
     const li = container.querySelector('li')!;
     expect(li.querySelector('[aria-hidden="true"]')).not.toBeNull();

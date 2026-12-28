@@ -42,7 +42,7 @@ export const WithTiles: Story = {
         secondary={text.detail}
         href="#"
         tile={
-          <IconTile color="blue">
+          <IconTile>
             <StoryGlyph />
           </IconTile>
         }
@@ -52,7 +52,7 @@ export const WithTiles: Story = {
         title={text.second}
         href="#"
         tile={
-          <IconTile color="green">
+          <IconTile>
             <StoryGlyph />
           </IconTile>
         }

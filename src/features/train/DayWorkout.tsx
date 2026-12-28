@@ -4,7 +4,6 @@ import { IconTile } from '../../ui';
 import { ExerciseList } from './ExerciseList';
 import { RuleCards } from './RuleCards';
 import { SessionGlyph } from './SessionGlyph';
-import { sessionTile } from './sessionTile';
 import { strings } from './strings';
 import { useTrainContext } from './TrainContext';
 import { useSplitRulesState } from './useSplitRulesState';
@@ -22,7 +21,7 @@ export function DayWorkout({ day }: { day: string }) {
   return (
     <section aria-label={strings.pastWorkout} className={c.day}>
       <div className={mergeClasses(h.heading, mirrored && h.headingMirrored)}>
-        <IconTile color={sessionTile(title)}>
+        <IconTile>
           <SessionGlyph />
         </IconTile>
         <Body1>{strings.pastWorkoutOn({ title, date: formatDate(day) })}</Body1>

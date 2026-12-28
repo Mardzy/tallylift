@@ -12,7 +12,7 @@ export function CoachKeyGroup({ mirrored, onRemove }: { mirrored: boolean; onRem
         href="#/more/coach/key"
         mirrored={mirrored}
         tile={
-          <IconTile color="slate">
+          <IconTile>
             <CoachGlyph name="key" />
           </IconTile>
         }
@@ -22,7 +22,7 @@ export function CoachKeyGroup({ mirrored, onRemove }: { mirrored: boolean; onRem
         secondary={strings.removeKeyHint}
         mirrored={mirrored}
         tile={
-          <IconTile color="red">
+          <IconTile>
             <CoachGlyph name="trash" />
           </IconTile>
         }

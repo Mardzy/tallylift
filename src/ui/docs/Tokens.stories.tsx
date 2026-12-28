@@ -8,9 +8,6 @@ import {
   buttonHeight,
   contentMaxWidth,
   detailMaxWidth,
-  iconTileColours,
-  iconTileGlyphs,
-  ICON_TILE_COLOURS,
   iconTileSize,
   listPaneWidth,
   railWidth,
@@ -18,7 +15,6 @@ import {
   tapTarget,
 } from '../tokens';
 import { TokenTable, type TokenRow } from './TokenTable';
-import { tokenName } from './TokenTable/tokenName';
 
 // Plain story text, in one place: lint keeps literals out of JSX.
 const text = {
@@ -33,8 +29,6 @@ const text = {
     type: 'Type',
     size: 'Size and space',
     constants: 'Constants',
-    tile: 'Icon tile',
-    glyph: 'Icon glyph',
   },
 };
 
@@ -127,17 +121,6 @@ const CONSTANT_ROWS: TokenRow[] = [
   { role: 'Detail maximum width', value: detailMaxWidth, name: 'detailMaxWidth' },
 ];
 
-const TILE_ROWS: TokenRow[] = ICON_TILE_COLOURS.map(name => ({ role: name, value: iconTileColours[name] }));
-const GLYPH_ROWS: TokenRow[] = ICON_TILE_COLOURS.map(name => ({
-  role: `Glyph on ${name}`,
-  value: iconTileGlyphs[name],
-  name: `${name}: ${tokenName(iconTileGlyphs[name])}`,
-}));
-
-/**
- * The tables on the Tokens docs page. Each one reads its values from the theme it sits in, so the Theme toolbar
- * switches them between light and dark. Nothing here is a hand-copied hex or px value.
- */
 const meta = {
   title: 'Docs/Tokens tables',
   tags: ['!autodocs'],
@@ -158,10 +141,4 @@ export const SizeAndSpace: Story = {
 };
 export const Constants: Story = {
   render: () => <TokenTable label={text.labels.constants} headings={text.headings} rows={CONSTANT_ROWS} />,
-};
-export const TileColours: Story = {
-  render: () => <TokenTable label={text.labels.tile} headings={text.headings} rows={TILE_ROWS} swatch />,
-};
-export const GlyphColours: Story = {
-  render: () => <TokenTable label={text.labels.glyph} headings={text.headings} rows={GLYPH_ROWS} swatch />,
 };

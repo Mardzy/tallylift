@@ -9,19 +9,6 @@ import type { BrandVariants, Theme } from '@fluentui/react-components';
 /** Headline font (session name, exercise names, weights). Body text uses Barlow. */
 export const displayFont = '"Barlow Condensed", sans-serif';
 
-/** The tile colours a session name can map to (spec, Icon tiles). The sessions no longer paint the theme. */
-export type ColourName = 'red' | 'blue' | 'green' | 'yellow' | 'orange' | 'slate';
-
-export const SESSION_COLOUR: Record<string, ColourName> = {
-  'push a': 'blue',
-  'pull a': 'red',
-  'push b': 'green',
-  'pull b': 'yellow',
-  legs: 'orange',
-  review: 'slate',
-  'mock review': 'slate',
-};
-
 /** Fluent needs a 16-step brand ramp; mix the accent with black and white. */
 function brandRamp(hex: string): BrandVariants {
   const rgb = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
@@ -55,7 +42,7 @@ const LIGHT = {
   colorNeutralForegroundOnBrand: '#ffffff',
   colorBrandForeground1: '#0b6e58',
   colorBrandForegroundLink: '#0b6e58',
-  colorStatusSuccessForeground1: '#1a7f37',
+  colorStatusSuccessForeground1: '#0b6e58',
   colorStatusWarningForeground1: '#9a6700',
   colorStatusWarningBackground1: '#fff8c5',
   colorStatusDangerForeground1: '#a40e26',
@@ -85,7 +72,7 @@ const DARK = {
   colorNeutralForegroundOnBrand: '#06130e',
   colorBrandForeground1: '#43d3a4',
   colorBrandForegroundLink: '#43d3a4',
-  colorStatusSuccessForeground1: '#3fb950',
+  colorStatusSuccessForeground1: '#43d3a4',
   colorStatusWarningForeground1: '#d29922',
   colorStatusWarningBackground1: '#2b2111',
   colorStatusDangerForeground1: '#ffa198',

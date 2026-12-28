@@ -25,25 +25,9 @@ Fluent token names are the contract; the values are the look. Role by role, the 
 
 ### Icon tiles
 
-Nine tile colours from Fluent's palette, in `iconTileColours`. The tile is `colorPalette<Name>BorderActive`, which Fluent lightens in dark
-mode, so the glyph flips with the theme: `colorNeutralForegroundInverted` (white in light, `#0b0f17` in dark, set in
-`appTheme`). Marigold is light in both themes, so its glyph is always `colorNeutralForeground1Static`. Reason: white
-glyphs on six of the dark tiles fall under 3:1, and a dark glyph passes on all ten; tokens only, no pinned hex. A unit
-test checks every tile and glyph pair is at least 3:1 in both themes.
-
-The More menu rows do not use these colours: each has a soft accent circle (`colorBrandBackground2`, glyph
-`colorBrandForeground1`), so the menu reads as one list. Colour is kept for what it names, such as a session.
-
-The tiles and their glyph colours are on **Docs > Tokens > Icon tiles**. Which tile each session uses:
-
-| Tile | Sessions (today's `SESSION_COLOUR`) |
-|---|---|
-| red | Pull A, unknown sessions |
-| blue | Push A |
-| green | Push B |
-| orange | Legs |
-| yellow | Pull B |
-| slate | Reviews |
+Every icon tile is a soft accent circle: `colorBrandBackground2` with a `colorBrandForeground1` glyph. There are no
+per-session or per-row colours, and success text uses the accent too, so the app has one green and no red beside it.
+Red is kept for delete buttons, errors and warning badges.
 
 ### Type
 

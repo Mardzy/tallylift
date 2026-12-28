@@ -1,6 +1,5 @@
 import { Button, EmptyState, IconTile, ListGroup, ListRow, SectionHeader } from '../../ui';
 import { SessionGlyph } from './SessionGlyph';
-import { sessionTile } from './sessionTile';
 import { exerciseCount, exerciseLine } from './splitsModel';
 import { strings } from './strings';
 import { useSplitsContext } from './SplitsContext';
@@ -32,7 +31,7 @@ export function SessionsGroup() {
           secondary={exerciseLine(session, names)}
           trailing={strings.sessionCount(exerciseCount(session))}
           tile={
-            <IconTile color={sessionTile(session.name)}>
+            <IconTile>
               <SessionGlyph />
             </IconTile>
           }
