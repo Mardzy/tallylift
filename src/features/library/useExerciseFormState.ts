@@ -3,13 +3,13 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as React from 'react';
 import { useForm, type Control } from 'react-hook-form';
-import { EQUIPMENT, MECHANICS, MUSCLES, validateExercise } from '../../../lib/exercise-edit';
+import { EQUIPMENT, MECHANICS, MUSCLES, takenNames, validateExercise } from '../../../lib/exercise-edit';
 import type { WritableStore } from '../../../lib/store/fs-store';
 import type { ExerciseDisplay } from '../../../lib/types';
 import { useDirtyGuard, type DirtyGuard } from '../../shared/forms';
 import { useSettings } from '../../shared/settings';
 import { showToast } from '../../toast';
-import { exerciseFormFrom, exerciseToSave, startValues, takenNames, type ExerciseFormValues } from './exerciseForm';
+import { exerciseFormFrom, exerciseToSave, startValues, type ExerciseFormValues } from './exerciseForm';
 import { exerciseSchema } from './exerciseSchema';
 import { strings } from './strings';
 import { routeSegment } from '../../shared/route-segment/routeSegment';
@@ -51,14 +51,18 @@ export function useExerciseFormState({ store, id, back }: ExerciseFormOptions): 
   const client = useQueryClient();
   const { leftHanded } = useSettings();
   // Starts with `data`, so a write to the exercises refetches it.
-  const query = useQuery<Record<string, ExerciseDisplay>, Error>({
+  const query = useQuery<{ names: Record<string, ExerciseDisplay>; table: Map<string, string> }, Error>({
     queryKey: ['data', 'library-form'],
-    queryFn: () => store.readExerciseNames(),
+    queryFn: async () => {
+      const [list, aliases] = await Promise.all([store.readExerciseNames(), store.readExerciseAliases()]);
+      return { names: list, table: aliases };
+    },
   });
-  const names = query.data;
+  const names = query.data?.names;
+  const table = query.data?.table;
   const existing = id && names ? names[id] : undefined;
-  const taken = React.useMemo(() => (names ? takenNames(names, id) : new Set<string>()), [names, id]);
-  const resolver = React.useMemo(() => zodResolver(exerciseSchema(taken)), [taken]);
+  const taken = React.useMemo(() => (names ? takenNames(names, id, table) : new Set<string>()), [names, id, table]);
+  const resolver = React.useMemo(() => zodResolver(exerciseSchema(taken, existing?.aliases)), [taken, existing]);
   const form = useForm<ExerciseFormValues>({ resolver, defaultValues: startValues(undefined) });
   const dirty = form.formState.isDirty;
   // The saved exercise fills the form, and fills it again when it is read afresh while nothing is typed.
@@ -72,7 +76,7 @@ export function useExerciseFormState({ store, id, back }: ExerciseFormOptions): 
   const save = React.useCallback(
     async (values: ExerciseFormValues) => {
       // The schema holds the same rules; this turns the form into the exercise to write.
-      const { value } = validateExercise(exerciseFormFrom(values), taken);
+      const { value } = validateExercise(exerciseFormFrom(values), taken, existing?.aliases);
       if (!value) return;
       setSaving(true);
       setFailure(null);

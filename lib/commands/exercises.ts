@@ -12,12 +12,16 @@
 import { z } from 'zod';
 import { isHiddenOld } from '../exercise-legacy.ts';
 import {
+  addsTakenAlias,
   EQUIPMENT,
   formFrom,
   emptyForm,
   LEVELS,
   MECHANICS,
   MUSCLES,
+  nameKey,
+  splitAliases,
+  takenNames,
   validateExercise,
   type ExerciseForm,
 } from '../exercise-edit.ts';
@@ -163,15 +167,19 @@ export const saveExercise = defineCommand({
     }
     const existing = id === null ? undefined : names[id];
     const form = formWith(existing, input);
-    const clash = Object.entries(names).find(
-      ([k, v]) => k !== id && [k, v.name].some(n => n.toLowerCase() === form.name.trim().toLowerCase()),
-    );
-    if (clash) return fail('already_exists', { candidates: [clash[0]] });
-    // The screen's own check, with the same names taken (every other exercise's log name and display name).
-    const taken = new Set(
-      Object.entries(names).flatMap(([k, v]) => (k === id ? [] : [k.toLowerCase(), v.name.toLowerCase()])),
-    );
-    const { errors, value } = validateExercise(form, taken);
+    // The screen's own check, with the same names taken; the command also says which exercise holds the name.
+    const taken = takenNames(names, id, await store.readExerciseAliases());
+    const owner = taken.get(nameKey(form.name));
+    if (owner !== undefined) return fail('already_exists', { candidates: [owner] });
+    const kept = existing?.aliases ?? [];
+    if (input.aliases && addsTakenAlias(form.aliases, taken, kept)) {
+      const had = new Set(kept.map(nameKey));
+      const owners = splitAliases(form.aliases).flatMap(a =>
+        had.has(nameKey(a)) ? [] : (taken.get(nameKey(a)) ?? []),
+      );
+      return fail('already_exists', { candidates: [...new Set(owners)] });
+    }
+    const { errors, value } = validateExercise(form, taken, kept);
     if (!value) return invalid(Object.keys(errors)[0] ?? 'name', 'invalid_string');
     const key = id ?? value.name;
     await store.saveExercise(key, existing ? edited(existing, value) : { ...value, custom: true });

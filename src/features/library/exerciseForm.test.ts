@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ExerciseDisplay } from '../../../lib/types';
-import { exerciseFormFrom, exerciseToSave, startValues, takenNames } from './exerciseForm';
+import { exerciseFormFrom, exerciseToSave, startValues } from './exerciseForm';
 
 const curl: ExerciseDisplay = {
   name: 'Cable Curl',
@@ -33,12 +33,6 @@ describe('exercise form values', () => {
   it('turns the side switch back into L/R or nothing', () => {
     expect(exerciseFormFrom({ ...startValues(curl), sideSeparately: true }).side).toBe('L/R');
     expect(exerciseFormFrom(startValues(curl)).side).toBe('');
-  });
-
-  it('lists names and ids in lower case, leaving out the exercise being edited', () => {
-    const names = { 'Cable Curl': curl, 'Leg Press': { ...curl, name: 'Leg Press' } };
-    expect([...takenNames(names, null)].sort()).toEqual(['cable curl', 'leg press']);
-    expect([...takenNames(names, 'Cable Curl')]).toEqual(['leg press']);
   });
 });
 

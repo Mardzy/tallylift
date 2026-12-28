@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { emptyForm, validateExercise } from '../../../lib/exercise-edit';
 import { formMessage } from '../../shared/forms';
-import { exerciseFormFrom, valuesFromExerciseForm, type ExerciseFormValues } from './exerciseForm';
+import { exerciseFormFrom, startValues, valuesFromExerciseForm, type ExerciseFormValues } from './exerciseForm';
 import { exerciseSchema } from './exerciseSchema';
 
 const taken = new Set(['cable curl']);
@@ -39,5 +39,17 @@ describe('exerciseSchema', () => {
   it.each(cases)('shows the same messages as validateExercise for %s', (_label, over) => {
     const v = values(over);
     expect(shown(v)).toEqual(validateExercise(exerciseFormFrom(v), taken).errors);
+  });
+});
+
+describe('aliases another exercise has', () => {
+  const issuesOf = (aliases: string, kept?: string[]) =>
+    exerciseSchema(new Set(['back squat']), kept)
+      .safeParse({ ...startValues(undefined), name: 'Fresh', aliases })
+      .error?.issues.map(i => i.message) ?? [];
+
+  it('refuses one that is added, and leaves one the exercise already had', () => {
+    expect(issuesOf('Back  Squat')).toEqual(['form.exercise.aliasTaken']);
+    expect(issuesOf('Back Squat, fresh', ['back squat'])).toEqual([]);
   });
 });

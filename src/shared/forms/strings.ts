@@ -40,6 +40,7 @@ export const formMessages = {
   'form.exercise.nameTaken': 'An exercise with this name already exists',
   'form.exercise.kitTooLong': 'Equipment line is too long',
   'form.exercise.aliasChars': "Aliases can't contain |",
+  'form.exercise.aliasTaken': 'Another exercise already uses one of these',
   'form.session.nameRequired': 'Name is required',
   'form.session.nameTooLong': 'Name is too long (50 characters at most)',
   'form.session.nameChars': "Name can't contain | or #",

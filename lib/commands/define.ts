@@ -81,7 +81,14 @@ export function parseInput<S extends CommandInput>(
 /** The store's read side. Writes go through `run`, so every write lands in the right command's `wrote`. */
 export type ReadStore = Pick<
   WritableStore,
-  'defaultAthlete' | 'readLogs' | 'readReviews' | 'readExerciseNames' | 'readProgramMd' | 'listSplits' | 'readProfileMd'
+  | 'defaultAthlete'
+  | 'readLogs'
+  | 'readReviews'
+  | 'readExerciseNames'
+  | 'readExerciseAliases'
+  | 'readProgramMd'
+  | 'listSplits'
+  | 'readProfileMd'
 >;
 
 export interface CommandRunner {

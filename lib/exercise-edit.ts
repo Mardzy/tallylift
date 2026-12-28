@@ -1,6 +1,7 @@
 // Create, edit, archive and delete exercises: validation and the coach `exercises.md` table rows.
 // App-only fields (kit, side, cues, links, archived, ...) live in `exercises.app.json` next to it.
-import type { ExerciseDisplay } from './types.ts';
+import { isHiddenOld } from './exercise-legacy.ts';
+import type { ExerciseDisplay, ExerciseNames } from './types.ts';
 
 export const EQUIPMENT = [
   'cable',
@@ -99,25 +100,68 @@ export function parseLinks(text: string): { links: { title: string; url: string 
   return { links, errors };
 }
 
-/** Validate the form; `taken` are the names (and ids) already used, lower-cased, minus the exercise being edited. */
+/** What two names share when they read as the same one: case and extra spaces don't count. */
+export const nameKey = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase();
+
+/**
+ * Every spelling an exercise other than `editing` answers to (log name, display name, alias, and the names in
+ * exercises.md, `table`), as `nameKey` → that exercise. A new or renamed exercise may not use one: its sets would be
+ * filed under the other. The edited exercise's own log name and display name are never taken, so data that already
+ * holds a clash can still be saved. A hidden old entry's aliases file nothing, so they don't count.
+ */
+export function takenNames(
+  names: ExerciseNames,
+  editing: string | null,
+  table: ReadonlyMap<string, string> = new Map(),
+): Map<string, string> {
+  const taken = new Map<string, string>();
+  const own = editing === null ? [] : [editing, names[editing]?.name ?? editing].map(nameKey);
+  const add = (spelling: string, id: string) => {
+    const key = nameKey(spelling);
+    if (!own.includes(key) && !taken.has(key)) taken.set(key, id);
+  };
+  for (const [id, e] of Object.entries(names)) {
+    if (id === editing) continue;
+    for (const spelling of [id, e.name, ...(isHiddenOld(id, e, names) ? [] : (e.aliases ?? []))]) add(spelling, id);
+  }
+  for (const [spelling, id] of table) if (!editing || nameKey(id) !== nameKey(editing)) add(spelling, id);
+  return taken;
+}
+
+/** The Aliases field as a list: split at commas and semicolons, extra spaces dropped. */
+export const splitAliases = (text: string) =>
+  text
+    .split(/[,;]/)
+    .map(a => a.trim().replace(/[^\S\n\r]+/g, ' '))
+    .filter(Boolean);
+
+/**
+ * Whether the Aliases field adds a spelling another exercise answers to. Aliases the exercise already had (`kept`)
+ * are left alone, so data that already holds a clash can still be saved.
+ */
+export function addsTakenAlias(text: string, taken: { has(name: string): boolean }, kept: readonly string[] = []) {
+  const had = new Set(kept.map(nameKey));
+  return splitAliases(text).some(a => !had.has(nameKey(a)) && taken.has(nameKey(a)));
+}
+
+/** Validate the form; `taken` holds the `nameKey`s already used by other exercises (`takenNames`). */
 export function validateExercise(
   f: ExerciseForm,
-  taken: Set<string>,
+  taken: { has(name: string): boolean },
+  keptAliases: readonly string[] = [],
 ): { errors: Partial<Record<keyof ExerciseForm, string>>; value: ExerciseDisplay | null } {
   const errors: Partial<Record<keyof ExerciseForm, string>> = {};
-  const name = f.name.trim();
+  const name = f.name.trim().replace(/\s+/g, ' ');
   if (!name) errors.name = 'Name is required';
   else if (name.length > 60) errors.name = 'Name is too long (60 characters at most)';
   else if (/[:|\n\r]/.test(name)) errors.name = "Name can't contain : or |";
-  else if (taken.has(name.toLowerCase())) errors.name = 'An exercise with this name already exists';
+  else if (taken.has(nameKey(name))) errors.name = 'An exercise with this name already exists';
   const { links, errors: linkErrors } = parseLinks(f.links);
   if (linkErrors.length) errors.links = linkErrors[0] ?? '';
   if (f.kit.length > 60) errors.kit = 'Equipment line is too long';
-  const aliases = f.aliases
-    .split(/[,;]/)
-    .map(a => a.trim())
-    .filter(Boolean);
+  const aliases = splitAliases(f.aliases);
   if (aliases.some(a => /[|\n]/.test(a))) errors.aliases = "Aliases can't contain |";
+  else if (addsTakenAlias(f.aliases, taken, keptAliases)) errors.aliases = 'Another exercise already uses one of these';
   if (Object.keys(errors).length) return { errors, value: null };
   const e: ExerciseDisplay = {
     name,

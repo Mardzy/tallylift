@@ -1,0 +1,5 @@
+{
+  "type": "patch",
+  "comment": "fix: Stopped a new or renamed exercise from taking another's name or alias, which filed its sets under the other one",
+  "packageName": "tallylift"
+}
