@@ -5,6 +5,6 @@
 export const PLAN_REASONS =
   'already_exists carries detail.reason. taken: that date already has a day with sets, a plan, or only notes, so nothing was planned there. ' +
   'has_sets: sets are logged on that day, so its plan cannot be moved or removed. ' +
-  'has_other: the day has activities or notes written on it; they belong to that date, so its plan stays on it: ' +
+  'has_other: the day has warm-up sets, activities or notes written on it; they belong to that date, so its plan stays on it: ' +
   'tell the person it cannot be moved, and offer to plan the session on the new date instead. ' +
   'A day with activities (a run, a class), with or without notes, and no sets or plan takes plan_session: they are kept.';

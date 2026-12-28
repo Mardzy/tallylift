@@ -20,6 +20,10 @@ const totalSets = (log: ParsedLog) => log.actual.reduce((n, l) => n + l.sets.len
 const linesOf = (log: ParsedLog, exercise: string) =>
   log.actual.filter(l => l.exercise.toLowerCase() === exercise.toLowerCase());
 const setsOf = (log: ParsedLog, exercise: string) => linesOf(log, exercise).reduce((n, l) => n + l.sets.length, 0);
+const warmupsOf = (log: ParsedLog, exercise: string) =>
+  (log.warmup ?? [])
+    .filter(l => l.exercise.toLowerCase() === exercise.toLowerCase())
+    .reduce((n, l) => n + l.sets.length, 0);
 const hasCardio = (md: string) => /^-\s*\S/m.test(section(lf(md), 'Cardio'));
 
 /** Why a file must not be pushed as it is: empty, cut short, or not readable by the coach. Null when it looks whole. */
@@ -95,9 +99,10 @@ export function mergeProblem(path: string, mine: string, theirs: string, merged:
     if (setsOf(out, exercise) > Math.max(setsOf(m, exercise), setsOf(t, exercise)))
       return `Combining the two copies would count ${exercise} sets twice.`;
   }
-  const warmups = (log: ParsedLog) => (log.warmup ?? []).reduce((n, l) => n + l.sets.length, 0);
-  if (warmups(out) > Math.max(warmups(m), warmups(t)))
-    return 'Combining the two copies would count warm-up sets twice.';
+  for (const { exercise } of out.warmup ?? []) {
+    if (warmupsOf(out, exercise) > Math.max(warmupsOf(m, exercise), warmupsOf(t, exercise)))
+      return `Combining the two copies would count ${exercise} warm-up sets twice.`;
+  }
   if (out.status === 'done' && !totalSets(out) && !hasCardio(merged))
     return 'Combining the two copies would leave a finished day with nothing logged.';
   return null;

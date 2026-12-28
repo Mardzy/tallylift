@@ -88,6 +88,9 @@ describe('days that would lose something (#1004)', () => {
 
   it.each([
     ['a set logged since', day('- Squat: 100x5, 100x5'), day('- Squat: 100x5')],
+    ['a warm-up logged since', day('- Squat: 100x5', '\n## Warmup\n- Squat: 60x5\n'), day('- Squat: 100x5')],
+    ['a warm-up a working set would match', day('', '\n## Warmup\n- Squat: 60x5\n'), day('- Squat: 60x5')],
+    ['a note on a warm-up', day('', '\n## Warmup\n- Squat: 60x5 — slow\n'), day('', '\n## Warmup\n- Squat: 60x5\n')],
     ['a set corrected since', day('- Squat: 105x5'), day('- Squat: 100x5')],
     ['a note added since', day('- Squat: 100x5 — deep'), day('- Squat: 100x5')],
     ['an activity added since', day('', '## Cardio\n- Run: 30 min\n'), day('')],

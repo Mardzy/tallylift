@@ -68,6 +68,12 @@ describe('warm-up sets', () => {
     expect(await s.store.movePlan('sam', '2026-12-01', '2026-12-09')).toBe('done');
   });
 
+  it('is not called doubled when two devices warm up different exercises', () => {
+    const other = `${DAY}\n## Warmup\n- Lat Pulldown: 30x5\n`;
+    const both = `${WARMED}- Lat Pulldown: 30x5\n`;
+    expect(mergeProblem(PATH, WARMED, other, both)).toBeNull();
+  });
+
   it('is never dropped or doubled by combining two devices', () => {
     expect(combineNewDay(PATH, WARMED, DAY)).toBeNull();
     const twice = `${WARMED}- Cable Curl: 10x5\n`;
