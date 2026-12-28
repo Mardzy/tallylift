@@ -8,9 +8,9 @@ const LOG = 'athletes/sam/log/2026-12-01.md';
 
 const zipOf = async (files: Record<string, string>) => (await exportZip(memoryFs(files))).bytes;
 
-/** A zip of one file whose name is swapped, in both places, for another of the same length. */
-async function renamed(from: string, to: string): Promise<Uint8Array> {
-  const bytes = await zipOf({ [from]: 'x' });
+/** A zip in which one file's name is swapped, in both places, for another of the same length. */
+async function renamed(from: string, to: string, others: Record<string, string> = {}): Promise<Uint8Array> {
+  const bytes = await zipOf({ ...others, [from]: 'x' });
   const [a, b] = [new TextEncoder().encode(from), new TextEncoder().encode(to)];
   expect(b.length).toBe(a.length);
   for (let i = 0; i + a.length <= bytes.length; i++) if (a.every((c, k) => bytes[i + k] === c)) bytes.set(b, i);
@@ -81,6 +81,25 @@ describe('readBackupZip', () => {
     const twice = new TextDecoder().decode(bytes).replaceAll('b.md', 'a.md');
     expect(errorOf(new TextEncoder().encode(twice))).toBe('damaged');
     expect(errorOf(await zipOf({ 'athletes/sam': 'x', 'athletes/sam/log.md': 'y' }))).toBe('damaged');
+  });
+
+  test.each(['.TallyLift/state.json', '.tallylift./state.json', '.tallylift /state.json', '.TALLYLIFT/conflicts/a.md'])(
+    'refuses %j, the app folder under another spelling',
+    async path => {
+      // Export itself leaves some of these out, so the name is swapped in afterwards.
+      const stand = 'z'.repeat(path.length);
+      const bytes = await renamed(stand, path, { 'athletes/sam/program.md': 'ok' });
+      expect(readBackupZip(bytes)).toEqual({ ok: false, error: 'not_a_backup', path });
+    },
+  );
+
+  test('checks very deep names quickly', async () => {
+    // Swapped in too: exporting a folder that deep would be the slow part.
+    const deep = `athletes/${'a/'.repeat(30_000)}x.md`;
+    const bytes = await renamed('z'.repeat(deep.length), deep);
+    const start = performance.now();
+    expect(errorOf(bytes)).toBeNull();
+    expect(performance.now() - start).toBeLessThan(2000);
   });
 
   test.each([

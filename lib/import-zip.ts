@@ -30,6 +30,7 @@ class Refused extends Error {
   }
 }
 
+const APP_DIR = '.tallylift';
 const END_SIZE = 22;
 const ENTRY_SIZE = 46;
 const LOCAL_SIZE = 30;
@@ -40,6 +41,16 @@ const LOCAL_SIZE = 30;
  */
 const isSafePath = (path: string) =>
   !/[\\\u0000-\u001f]/.test(path) && path.split('/').every(part => !/^[. ]*$/.test(part) && !/^[a-z]:/i.test(part));
+
+/**
+ * The app's own folder under another spelling (`.TallyLift`, `.tallylift.`), which macOS and Windows would write into
+ * the real one. Only the exact conflict copies folder may be restored there.
+ */
+const isAppState = (path: string) =>
+  path
+    .split('/')[0]!
+    .toLowerCase()
+    .replace(/[. ]+$/, '') === APP_DIR && !path.startsWith(`${COPIES}/`);
 
 function decode(bytes: Uint8Array, path?: string): string {
   try {
@@ -65,7 +76,7 @@ function readEntry(bytes: Uint8Array, v: DataView, at: number, dirStart: number)
   if (folder && size === 0) return { next, size, file: null };
   // Bit 0 of the flags is encryption; method 0 is "stored". Export makes neither encrypted nor compressed entries.
   const encrypted = v.getUint16(at + 8, true) % 2 === 1;
-  if (folder || encrypted || v.getUint16(at + 10, true) !== 0 || !isWanted(path)) {
+  if (folder || encrypted || v.getUint16(at + 10, true) !== 0 || !isWanted(path) || isAppState(path)) {
     throw new Refused('not_a_backup', path);
   }
   const local = v.getUint32(at + 42, true);
@@ -81,18 +92,14 @@ function readEntry(bytes: Uint8Array, v: DataView, at: number, dirStart: number)
   return { next, size, file: { path, text: decode(data, path) } };
 }
 
-/** A name used twice, or used both as a file and as a folder, could not be written back as it is. */
+/**
+ * A name used twice, or used both as a file and as a folder, could not be written back as it is. With a `/` after
+ * every name, either case sorts next to a name that starts with it.
+ */
 function checkNames(files: BackupFile[]): void {
-  const names = new Set<string>();
-  for (const { path } of files) {
-    if (names.has(path)) throw new Refused('damaged', path);
-    names.add(path);
-  }
-  for (const path of names) {
-    const parts = path.split('/');
-    for (let i = 1; i < parts.length; i++) {
-      if (names.has(parts.slice(0, i).join('/'))) throw new Refused('damaged', path);
-    }
+  const keys = files.map(f => `${f.path}/`).sort();
+  for (let i = 1; i < keys.length; i++) {
+    if (keys[i]!.startsWith(keys[i - 1]!)) throw new Refused('damaged', keys[i]!.slice(0, -1));
   }
 }
 
