@@ -10,6 +10,7 @@ import { setFirstRun } from '../../shared/onboarding';
 import { leaveOverlay } from '../../ui/useBackToClose';
 import { BROWSER_DIR, clearDemoFiles, restoredDemoFs, saveDemoFiles } from '../dataFolder';
 import { useStoreContext } from '../storeContext';
+import { strings } from './strings';
 import { useConnectGitHubState } from './useConnectGitHubState';
 
 /** What the welcome screen needs to open a data folder: the browser demo, the app's own folder, GitHub or a picked folder. */
@@ -74,9 +75,12 @@ export function useFirstRunState(): FirstRunState {
   const onFolder = useEventCallback(async () => {
     // Without `recursive` the app may read only the folder's direct children, not athletes/<id>/… (#987).
     const picked = (await open({ directory: true, recursive: true, title: 'Choose data folder' })) as string | null;
-    if (picked) {
-      setDir(picked);
+    if (!picked) return;
+    // A folder without the athlete marker opens to nothing but read errors, so it is refused here.
+    if (!(await tauriFs(picked).exists('.coach.json'))) {
+      throw new Error(strings.folder.pickedNotCoach);
     }
+    setDir(picked);
   });
 
   return { canPickFolder: isTauri(), onStart, onSample, onGitHub, onFolder, restoreTarget, onRestored };

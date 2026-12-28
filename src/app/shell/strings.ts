@@ -15,4 +15,14 @@ export const strings = {
     history: 'Results',
     more: 'More',
   } satisfies Record<Tab, string>,
+  folder: {
+    title: 'Data folder',
+    heading: "Can't open your data",
+    notCoach: "This isn't a coach data folder: it has no .coach.json file.",
+    unreadable: (reason: string) => `Couldn't read this data folder: ${reason}`,
+    someFailed: "Some of your data couldn't be read.",
+    change: 'Change data folder',
+    pickedNotCoach:
+      "That isn't a coach data folder: it has no .coach.json file. Pick the folder that holds .coach.json and athletes.",
+  },
 };
