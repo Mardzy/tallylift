@@ -1,0 +1,5 @@
+{
+  "type": "patch",
+  "comment": "fix: Back on the \"Discard your changes?\" question now keeps you editing instead of doing nothing",
+  "packageName": "tallylift"
+}

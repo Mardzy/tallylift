@@ -12,7 +12,6 @@ export function DirtyGuardDialog({ guard, mirrored = false }: { guard: DirtyGuar
       cancelLabel={formStrings.keepEditing}
       confirmLabel={formStrings.discard}
       danger
-      closeOnBack={false}
       mirrored={mirrored}
       onCancel={guard.stay}
       onConfirm={guard.leave}

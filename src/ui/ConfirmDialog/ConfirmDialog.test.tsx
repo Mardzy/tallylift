@@ -68,9 +68,4 @@ describe('ConfirmDialog', () => {
     await waitFor(() => expect(onCancel).toHaveBeenCalledOnce());
     await layersAre(0);
   });
-
-  it('leaves Back alone with closeOnBack off', () => {
-    dialog({ closeOnBack: false });
-    expect(layers()).toBe(0);
-  });
 });

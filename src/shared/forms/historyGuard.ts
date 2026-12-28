@@ -12,6 +12,8 @@ let index = 0;
 let hash = '';
 let blocker: ((move: BlockedMove) => void) | null = null;
 let reverting = false;
+/** Hands the undone move to its blocker, once the undo has landed. */
+let report: (() => void) | null = null;
 let bypass = false;
 let traversal = false;
 /** The hash of every entry we have seen, by index: what Back would land on. A link drops the entries it leaves ahead. */
@@ -48,6 +50,9 @@ function onHashChange(event: HashChangeEvent) {
   if (reverting && location.hash === hash) {
     reverting = false;
     event.stopImmediatePropagation();
+    const deliver = report;
+    report = null;
+    deliver?.();
     return;
   }
   if (blocker && !bypass) {
@@ -58,16 +63,22 @@ function onHashChange(event: HashChangeEvent) {
     reverting = true;
     // A task later, so the move that fired this event has finished before it is undone.
     setTimeout(() => (delta === null ? history.back() : history.go(-delta)), 0);
-    blocker({
+    const asked = blocker;
+    const move: BlockedMove = {
       proceed: () => {
         bypass = true;
-        if (delta === null) {
-          location.hash = target;
-        } else {
+        // A dialog's Back layer cuts off the entries ahead, so only a step backwards can still be traversed.
+        if (delta !== null && delta < 0) {
           history.go(delta);
+        } else {
+          location.hash = target;
         }
       },
-    });
+    };
+    // Asked once the undo has landed: whatever the answer adds to history then goes on the guarded page.
+    report = () => {
+      if (blocker === asked) asked(move);
+    };
     return;
   }
   bypass = false;
@@ -108,7 +119,7 @@ export function trackHistory() {
 
 /**
  * While set, a move to another hash route is undone with history navigation (the entries stay as they were) and
- * `onBlocked` gets the move. The undone move never reaches other `hashchange` listeners, so a router doesn't follow it.
+ * `onBlocked` then gets the move. The undone move never reaches other `hashchange` listeners, so a router doesn't follow it.
  * Returns the function that lifts the block.
  */
 export function blockNavigation(onBlocked: (move: BlockedMove) => void): () => void {

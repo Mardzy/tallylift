@@ -79,8 +79,8 @@ on width (`#/more` to `#/profile` from 1024 px) lives in the shell and replaces 
   `#/splits/Pull%20A/edit` goes up three times to `#/more`; from 1024 px `#/splits` is a sidebar item and the chain
   ends there.
 - **Overlays close on the system Back** (Android's button, the browser's Back): a sheet, a dialog or the AI coach over
-  the screen closes first and the screen stays (`useBackToClose`). The unsaved-changes dialog keeps its own Back
-  handling. One exception: a link followed from inside an overlay (an answer that opens a day)
+  the screen closes first and the screen stays (`useBackToClose`). On the unsaved-changes dialog, Back is Keep
+  editing. One exception: a link followed from inside an overlay (an answer that opens a day)
   leaves the overlay's history layer behind, so Back from the new screen takes one extra press that shows the old screen
   again before it goes up.
 - **Edit screens** (`…/edit`, `new`) keep Cancel and Save in the action row; Cancel and Back both go to the parent. Cancel steps back in history when the parent is the entry before the form (`CancelLink`), so the system Back never reopens a cancelled form.

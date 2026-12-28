@@ -2,12 +2,15 @@ import { FluentProvider, webLightTheme } from '@fluentui/react-components';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { stubNoAnimation } from '../../ui/noAnimation';
-import { layers } from '../../ui/useBackToClose/layers';
+import { layers, layersAre } from '../../ui/useBackToClose/layers';
 import { DirtyGuardDialog } from './DirtyGuardDialog';
 import { formStrings } from './strings';
 
 beforeAll(stubNoAnimation);
-afterEach(cleanup);
+afterEach(async () => {
+  cleanup();
+  await layersAre(0);
+});
 
 const show = (prompting: boolean, mirrored = false) => {
   const guard = { prompting, stay: vi.fn(), leave: vi.fn(), navigate: vi.fn(), release: vi.fn() };
@@ -51,14 +54,15 @@ describe('DirtyGuardDialog', () => {
     expect(guard.leave).toHaveBeenCalled();
   });
 
-  it('leaves Back to the history guard: no layer is pushed and Back does not stay', async () => {
+  it('keeps editing on the system Back', async () => {
     const guard = show(true);
-    expect(layers()).toBe(0);
+    expect(layers()).toBe(1);
     await act(async () => {
       history.back();
-      await new Promise(resolve => requestAnimationFrame(resolve));
     });
-    await waitFor(() => expect(guard.stay).not.toHaveBeenCalled());
+    await waitFor(() => expect(guard.stay).toHaveBeenCalledOnce());
+    expect(guard.leave).not.toHaveBeenCalled();
+    await layersAre(0);
   });
 
   it('gives focus back to the control that was focused when the dialog opened, on Keep editing and on Escape', async () => {

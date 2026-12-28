@@ -427,6 +427,23 @@ test.describe('Profile, settings and units', { tag: '@profile' }, () => {
       await expect(page.getByRole('region', { name: 'Bodyweight' })).toContainText('No entries yet.');
     });
 
+    test('system Back asks about an unsaved weight, and Back again keeps editing', async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 740 });
+      await page.goto('/#/profile');
+      // The app has to see Profile before the next move, or Back would land on an entry it never numbered.
+      await expect(page.getByRole('heading', { level: 1, name: 'Profile' })).toBeVisible();
+      await page.goto('/#/profile/weight/new');
+      await page.getByLabel('Weight (kg)').fill('80');
+      await page.goBack();
+      await expect(page.getByRole('dialog')).toContainText('Discard your changes?');
+      await page.goBack();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(page.getByLabel('Weight (kg)')).toHaveValue('80');
+      await page.goBack();
+      await page.getByRole('button', { name: 'Discard changes' }).click();
+      await expect(page.getByRole('heading', { level: 1, name: 'Profile' })).toBeVisible();
+    });
+
     test('the date picker fills the date', async ({ page }) => {
       await page.setViewportSize({ width: 360, height: 740 });
       await page.goto('/#/profile/weight/new');

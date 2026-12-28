@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { leaveOverlay } from '../../ui/useBackToClose';
 import { blockNavigation, navigateUnguarded, type BlockedMove } from './historyGuard';
 
 export interface DirtyGuard {
@@ -45,7 +46,8 @@ export function useDirtyGuard(isDirty: boolean): DirtyGuard {
   const stay = React.useCallback(() => setMove(null), []);
   const leave = React.useCallback(() => {
     setMove(null);
-    move?.proceed();
+    // The dialog holds a layer of history for Back: it has to go before the move is made.
+    if (move) leaveOverlay(move.proceed);
   }, [move]);
 
   const release = React.useCallback(() => unblock.current?.(), []);
