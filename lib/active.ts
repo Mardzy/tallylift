@@ -4,7 +4,7 @@ import { isCardioOnlyLog } from './parse-log.ts';
 import { addDays } from './dates.ts';
 import { loggedCount, plannedDates, plannedExercises } from './session.ts';
 import { setReps } from './set-scheme.ts';
-import { defaultKg } from './templates.ts';
+import { startingKg } from './starting-weight.ts';
 import type { LogSet, Logs } from './types.ts';
 
 /** Every planned exercise has all its planned sets logged. */
@@ -93,7 +93,7 @@ function loggedDays(logs: Logs, exercise: string): LogSet[][] {
 
 /** A starting weight for an exercise never logged. */
 function placeholder(exercise: string): string {
-  const kg = defaultKg(exercise) ?? 20;
+  const kg = startingKg(exercise);
   return kg > 0 ? String(kg) : 'BW';
 }
 

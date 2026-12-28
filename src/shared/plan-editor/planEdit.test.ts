@@ -34,8 +34,12 @@ describe('removeAt', () => {
 });
 
 describe('newSlot', () => {
-  it('starts at the weight of the last slot', () => expect(newSlot(session, 'Fly').kg).toBe(0));
-  it('starts at 20 kg in an empty session', () => expect(newSlot({ ...session, slots: [] }, 'Fly').kg).toBe(20));
+  it("starts at the exercise's placeholder weight", () => expect(newSlot('Romanian Deadlift').kg).toBe(45));
+  it('starts a bodyweight exercise at 0', () => {
+    expect(newSlot('Push-Up').kg).toBe(0);
+    expect(newSlot('Plank').kg).toBe(0);
+  });
+  it('starts at 20 kg when the exercise has no placeholder', () => expect(newSlot('Barbell Squat').kg).toBe(20));
 });
 
 describe('editSlot', () => {

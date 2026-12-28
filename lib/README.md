@@ -38,6 +38,7 @@ Until the two are shared as a package, **a parser fix in one must be mirrored in
 | `exercise-edit.ts` | Create, edit, archive and delete exercises (`exercises.md` rows, `exercises.app.json`) | 1 |
 | `program.ts` | `program.md`: file read and write (silo 1), split and rotation (silo 2) | 1, 2 |
 | `templates.ts` | Popular splits as editable examples, and the split builder's logic | 2 |
+| `starting-weight.ts` | The starting weight of an exercise never logged, for the builder and Today | 2 |
 | `active.ts` | What Today shows: the day in progress or planned, else the next session of the split, each set at its weight from last time | 2 |
 | `set-scheme.ts` | A program's "Sets x Reps" cell (the app's or the coach's prose) as one rep target per set | 2 |
 | `program-rules.ts` | The bullets of a split's progression rules, as Train shows them | 2 |

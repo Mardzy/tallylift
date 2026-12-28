@@ -1,8 +1,8 @@
+import { startingKg } from '../../../lib/starting-weight';
 import { validatePlan, type PlanIssue, type PlanSession, type PlanSlot } from '../../../lib/templates';
 
 export const MIN_SETS = 1;
 export const MAX_SETS = 10;
-const DEFAULT_KG = 20;
 
 /** The list with one item moved one place, or the same list at either end. */
 export function move<T>(list: readonly T[], index: number, by: -1 | 1): T[] {
@@ -15,9 +15,9 @@ export function move<T>(list: readonly T[], index: number, by: -1 | 1): T[] {
 
 export const removeAt = <T>(list: readonly T[], index: number): T[] => list.filter((_, i) => i !== index);
 
-/** A new slot: 3 sets of 8-12, starting at the weight of the one before it. */
-export function newSlot(session: PlanSession, exercise: string): PlanSlot {
-  return { exercise, sets: 3, reps: [8, 12], kg: session.slots.at(-1)?.kg ?? DEFAULT_KG };
+/** A new slot: 3 sets of 8-12 at the exercise's placeholder weight. */
+export function newSlot(exercise: string): PlanSlot {
+  return { exercise, sets: 3, reps: [8, 12], kg: startingKg(exercise) };
 }
 
 export const withSlots = (session: PlanSession, slots: PlanSlot[]): PlanSession => ({ ...session, slots });

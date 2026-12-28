@@ -1,0 +1,5 @@
+{
+  "type": "patch",
+  "comment": "fix: An exercise added while building a split no longer copies the previous one's weight, and bodyweight exercises start as bodyweight",
+  "packageName": "tallylift"
+}

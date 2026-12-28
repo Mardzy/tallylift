@@ -27,12 +27,12 @@ describe('useSessionEditorState', () => {
     expect(onChange).toHaveBeenCalledWith({ ...session, name: 'Pull' });
   });
 
-  it('adds an exercise at the end, at the weight of the last one', () => {
+  it('adds an exercise at the end, at its own placeholder weight', () => {
     const { r, onChange } = setup();
     act(() => r.current.addSlot('Fly'));
     const slots = onChange.mock.calls[0]![0].slots;
     expect(slots.map((s: { exercise: string }) => s.exercise)).toEqual(['Bench Press', 'Dips', 'Fly']);
-    expect(slots[2]).toMatchObject({ sets: 3, reps: [8, 12], kg: 0 });
+    expect(slots[2]).toMatchObject({ sets: 3, reps: [8, 12], kg: 20 });
   });
 
   it('moves an exercise up and down', () => {
