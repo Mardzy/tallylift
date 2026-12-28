@@ -73,7 +73,7 @@ export function useDayViewState({ store, day }: DayViewOptions) {
     }
   });
   let mode: DayMode = 'workout';
-  if (train.error ?? found.error) mode = 'error';
+  if (train.error ?? (found.data ? null : found.error)) mode = 'error';
   else if (train.loading || found.isLoading) mode = 'loading';
   else if (!train.date) mode = activities.length ? 'activities' : 'none';
   return { mode, day, train, activities, activityError, onDeleteActivity, units, mirrored, store, past: true };

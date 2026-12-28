@@ -45,6 +45,17 @@ describe('useTrainScreenState', () => {
     expect(result.current.units).toBe('metric');
   });
 
+  it('stays on the workout when a later read of the day fails', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-11T18:00:00') });
+    const { result, client } = setup();
+    await waitFor(() => expect(result.current.mode).toBe('workout'));
+    vi.spyOn(store, 'readLogs').mockRejectedValue(new Error('unreadable'));
+    await act(() => client.invalidateQueries());
+    await waitFor(() => expect(client.getQueryState(['data', 'session', '2026-12-11'])?.status).toBe('error'));
+    expect(result.current.mode).toBe('workout');
+    expect(result.current.train.rows.length).toBeGreaterThan(0);
+  });
+
   it('offers the next session when the active day is finished and older', async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-20T18:00:00') });
     const { result } = setup();

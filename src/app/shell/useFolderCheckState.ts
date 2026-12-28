@@ -24,25 +24,38 @@ function useReadFailed(): boolean {
     client
       .getQueryCache()
       .findAll({ queryKey: ['data'], type: 'active' })
-      .some(query => query.state.error instanceof DataFileError),
+      .some(({ state }) => state.error instanceof DataFileError || (!!state.error && state.data !== undefined)),
   );
 }
 
-/** Whether the data folder can be read: it needs `.coach.json` naming the athlete, which every screen reads first. */
+/**
+ * Whether the data folder can be read: it needs `.coach.json` naming the athlete, which every screen reads first. Only a
+ * folder that never opened takes the screen's place: a later check that fails (the window regaining focus, a sync) is a
+ * warning, so what is typed on the open screen stays.
+ */
 export function useFolderCheckState(): FolderCheckState {
   const fs = useStoreContext(s => s.fs);
   const store = useStoreContext(s => s.store);
   const changeFolder = useStoreContext(s => s.changeFolder);
+  const client = useQueryClient();
   const check = useQuery({
     queryKey: ['data', 'folder'],
     queryFn: async () => {
       if (!fs || !store) throw new Error('no data folder is open');
-      if (!(await fs.exists('.coach.json'))) return strings.folder.notCoach;
+      if (!(await fs.exists('.coach.json'))) {
+        // An answer, not an error, until the folder has opened: a re-read of an error with no data starts over as
+        // pending, and the screens would show for a moment. Once opened, an error keeps what was read.
+        if (client.getQueryData(['data', 'folder']) === true) throw new Error('the .coach.json file is gone');
+        return 'notCoach' as const;
+      }
       await store.defaultAthlete();
-      return null;
+      return true;
     },
   });
-  const reason = check.error ? strings.folder.unreadable(check.error.message) : (check.data ?? null);
   const readFailed = useReadFailed();
-  return { problem: reason, readFailed, changeFolder: useEventCallback(changeFolder) };
+  const opened = check.data === true;
+  let problem: string | null = null;
+  if (!opened && check.error) problem = strings.folder.unreadable(check.error.message);
+  else if (check.data === 'notCoach') problem = strings.folder.notCoach;
+  return { problem, readFailed: readFailed || (opened && check.isError), changeFolder: useEventCallback(changeFolder) };
 }

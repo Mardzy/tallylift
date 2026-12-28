@@ -97,7 +97,8 @@ export function useExerciseFormState({ store, id, back }: ExerciseFormOptions): 
   const submit = React.useMemo(() => form.handleSubmit(save), [form, save]);
 
   return {
-    status: query.isError ? 'failed' : !names ? 'loading' : id && !existing ? 'missing' : 'ready',
+    // A failed re-read keeps the form, and what is typed in it, on what was read before.
+    status: !names ? (query.isError ? 'failed' : 'loading') : id && !existing ? 'missing' : 'ready',
     loadError: query.error ? strings.error(query.error.message) : null,
     control: form.control,
     submit: event => void submit(event),

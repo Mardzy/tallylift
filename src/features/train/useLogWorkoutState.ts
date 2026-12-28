@@ -96,7 +96,8 @@ export function useLogWorkoutState({ store, back }: LogWorkoutOptions) {
   });
 
   return {
-    status: query.isError ? ('failed' as const) : query.isLoading ? ('loading' as const) : ('ready' as const),
+    // A failed re-read keeps the form, and what is typed in it, on what was read before.
+    status: query.data ? ('ready' as const) : query.isError ? ('failed' as const) : ('loading' as const),
     loadError: query.error?.message ?? null,
     options: data?.options ?? [],
     sessions: data?.sessions ?? [],
