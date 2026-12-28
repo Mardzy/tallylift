@@ -1,16 +1,23 @@
 // Restore from a backup, step 2 (#973): choose which of the files read from the zip to write, and write them.
 // Files that are not in the backup stay, apart from the ones the caller names as leftovers of the sample data (#1004).
 import type { BackupFile } from './import-zip.ts';
+import { CARDIO_HEADING } from './cardio-line.ts';
 import { parseLog, section } from './parse-log.ts';
 import type { DataFs } from './store/fs-store.ts';
 import { COPIES, inDataScope } from './store/synced-fs.ts';
+
+/** A sample file that may make way for the backup, and its text as bundled ("" for one added to the sample). */
+export interface Leftover {
+  path: string;
+  bundled: string;
+}
 
 export interface RestorePlan {
   /** The files that are new or differ from what the folder holds now. */
   writes: BackupFile[];
   /** Sample files that are removed, as the backup has none of that name. */
   removes: string[];
-  /** Dates of the days whose copy in the backup lacks something logged in the folder now, oldest first. */
+  /** Dates of the days that lose something logged, by being replaced or removed, oldest first. */
   losing: string[];
   replaced: number;
   added: number;
@@ -38,8 +45,18 @@ function logged(text: string): string[] {
   const sets = parseLog(md).actual.flatMap(({ exercise, sets: done, note }) =>
     [...done, ...(note === undefined ? [] : [note])].map(item => JSON.stringify([exercise.toLowerCase(), item])),
   );
-  const lines = ['Cardio', 'Notes'].flatMap(name => section(md, name).split('\n'));
+  const lines = [...cardioLines(md), ...section(md, 'Notes').split('\n')];
   return [...sets, ...lines.map(line => line.trim()).filter(Boolean)];
+}
+
+/** The lines under the activities heading, however the coach spells it. */
+function cardioLines(md: string): string[] {
+  const lines = md.split('\n');
+  const head = lines.findIndex(line => CARDIO_HEADING.test(line));
+  if (head < 0) return [];
+  const rest = lines.slice(head + 1);
+  const end = rest.findIndex(line => line.startsWith('## '));
+  return end < 0 ? rest : rest.slice(0, end);
 }
 
 /** Whether `after` lacks something `before` has, counting repeats. */
@@ -78,7 +95,7 @@ const read = async (fs: DataFs, path: string) => ((await fs.exists(path)) ? fs.r
 export async function planRestore(
   fs: DataFs,
   files: BackupFile[],
-  leftovers: string[] = [],
+  leftovers: Leftover[] = [],
 ): Promise<RestorePlanResult> {
   const wanted = files.filter(f => isRestored(f.path));
   const path = clash(wanted);
@@ -97,12 +114,18 @@ export async function planRestore(
     }
     plan.writes.push(file);
   }
-  plan.losing = [...losing].sort();
   // A name the disk may treat as one the backup has is the backup's file, so it is not removed.
   const kept = new Set(wanted.map(f => foldPath(f.path)));
-  for (const leftover of leftovers) {
-    if (!kept.has(foldPath(leftover)) && (await fs.exists(leftover))) plan.removes.push(leftover);
+  for (const { path: leftover, bundled } of leftovers) {
+    if (kept.has(foldPath(leftover))) continue;
+    const now = await read(fs, leftover);
+    if (now === null) continue;
+    plan.removes.push(leftover);
+    // What the sample came with is not the person's; anything logged on top of it is.
+    const date = DAY.exec(leftover)?.[1];
+    if (date !== undefined && loses(now, bundled)) losing.add(date);
   }
+  plan.losing = [...losing].sort();
   return { ok: true, plan };
 }
 

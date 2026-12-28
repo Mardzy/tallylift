@@ -100,7 +100,7 @@ copy early. Where they are kept: [Android](install.md#before-you-start-connect-g
   if any file is left out, the app lists it. More: [Back up without GitHub](install.md#back-up-without-github).
 - **Restore from a backup** (**More > Settings > Data**, or the first screen) loads such a zip. It asks first: files that
   differ are replaced with the backup's copy, and files that aren't in the backup are kept (sample data is removed). It
-  names the days that would lose something you logged since the backup. Choose the zip exactly as it was saved; one you unzipped and zipped again is refused. With GitHub sync connected, the restored files are sent to the
+  names the days that would lose something you logged that isn't in the backup. Choose the zip exactly as it was saved; one you unzipped and zipped again is refused. With GitHub sync connected, the restored files are sent to the
   repository at the next sync.
 
 ## 7. Updating

@@ -63,38 +63,47 @@ async function filesUnder(fs: DataFs, dir: string): Promise<string[]> {
   return found;
 }
 
-/** The sample files still as they were bundled: nothing of the person's is in them. */
-async function unchanged(fs: DataFs): Promise<string[]> {
+/** The sample files outside the athlete's folder, or all of them, still as they were bundled. */
+async function unchanged(fs: DataFs, paths: string[]): Promise<string[]> {
   const found: string[] = [];
-  for (const [path, text] of Object.entries(sampleFiles)) {
-    if ((await fs.exists(path)) && (await fs.readText(path)) === text) found.push(path);
+  for (const path of paths) {
+    if ((await fs.exists(path)) && (await fs.readText(path)) === sampleFiles[path]) found.push(path);
   }
   return found;
 }
 
-/** A backup without settings must not be left pointing at the sample athlete: name the backup's own. */
+interface Settings extends CoachConfig {
+  units?: string;
+}
+
+/** Settings that open the sample athlete must not stay when the backup, without its own, brings another athlete. */
 async function withSettings(fs: DataFs, backup: BackupFile[]): Promise<BackupFile[]> {
   const id = backup.map(f => /^athletes\/([^/]+)\//.exec(f.path)?.[1]).find(Boolean);
-  if (id === undefined || id === 'sam' || backup.some(f => f.path === '.coach.json')) return backup;
-  let units = 'kg';
+  if (id === undefined || id.toLowerCase() === 'sam' || backup.some(f => f.path === '.coach.json')) return backup;
+  let config: Settings;
   try {
-    units = (JSON.parse(await fs.readText('.coach.json')) as { units?: string }).units ?? units;
+    config = JSON.parse(await fs.readText('.coach.json')) as Settings;
   } catch {
-    // No readable settings here: kg, as a fresh folder has.
+    return backup;
   }
-  const config = { schema: 1, units, language: 'en', default_athlete: id, athletes: { [id]: { name: id } } };
-  return [...backup, { path: '.coach.json', text: `${JSON.stringify(config)}\n` }];
+  if (config?.default_athlete !== 'sam') return backup;
+  const { sam: _sample, ...others } = config.athletes ?? {};
+  const athletes = { ...others, [id]: others[id] ?? { name: id } };
+  return [
+    ...backup,
+    { path: '.coach.json', text: `${JSON.stringify({ ...config, default_athlete: id, athletes })}\n` },
+  ];
 }
 
 /**
  * What a restore over the sample data writes, and which sample files it removes when the backup has none of that name.
- * With `all`, the folder is the sample data: everything of the sample athlete goes, also what was added to it. Without,
- * only files nobody changed.
+ * With `all`, the folder is the sample data: everything of the sample athlete goes, also what was added to it. Other
+ * files go only when nobody changed them. `.coach.json` is never removed: the app needs it to find an athlete.
  */
 export async function replaceSample(fs: DataFs, backup: BackupFile[], all: boolean) {
-  const leftovers = all
-    ? [...new Set([...Object.keys(sampleFiles), ...(await filesUnder(fs, SAMPLE_ATHLETE))])]
-    : await unchanged(fs);
-  const present = await fs.exists('.coach.json');
-  return { files: present && leftovers.includes('.coach.json') ? await withSettings(fs, backup) : backup, leftovers };
+  const bundled = Object.keys(sampleFiles).filter(path => path !== '.coach.json');
+  const own = all ? await filesUnder(fs, SAMPLE_ATHLETE) : [];
+  const paths = [...new Set([...(await unchanged(fs, bundled)), ...own])];
+  const leftovers = paths.map(path => ({ path, bundled: sampleFiles[path] ?? '' }));
+  return { files: all || paths.length > 0 ? await withSettings(fs, backup) : backup, leftovers };
 }

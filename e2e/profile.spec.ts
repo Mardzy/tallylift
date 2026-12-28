@@ -188,7 +188,7 @@ test.describe('Profile, settings and units', { tag: '@profile' }, () => {
 
       await chooseBackup(page, backup);
       await expect(dialog).toContainText('will be replaced');
-      await expect(dialog).toContainText('1 day will lose something logged since this backup');
+      await expect(dialog).toContainText('1 day will lose something you logged');
       await dialog.getByRole('button', { name: 'Cancel' }).click();
       expect(await demoFiles(page)).toEqual(before);
 

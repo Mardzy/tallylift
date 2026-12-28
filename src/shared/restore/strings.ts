@@ -25,7 +25,7 @@ export const strings = {
   losing: ({ dates }: { dates: string[] }) => {
     const rest = dates.length - NAMED;
     const named = [...dates.slice(0, NAMED).map(formatDate), ...(rest > 0 ? [`${rest} more`] : [])].join(', ');
-    return `${count(dates.length, 'day')} will lose something logged since this backup: ${named}. Export your data first to keep it.`;
+    return `${count(dates.length, 'day')} will lose something you logged that isn't in this backup: ${named}. Export your data first to keep it.`;
   },
   sample: 'Your backup replaces the sample data, with anything you added to it.',
   removesSample: 'The sample files are removed.',

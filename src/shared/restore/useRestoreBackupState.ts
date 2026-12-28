@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { readBackupZip, type BackupFile } from '../../../lib/import-zip';
-import { applyRestore, planRestore, RestoreError, type RestorePlan } from '../../../lib/restore-backup';
+import { applyRestore, planRestore, RestoreError, type Leftover, type RestorePlan } from '../../../lib/restore-backup';
 import type { DataFs } from '../../../lib/store/fs-store';
 import { pickFile } from './pickFile';
 import { strings } from './strings';
@@ -12,7 +12,7 @@ export interface RestoreOptions {
   onRestored: () => void | Promise<void>;
   /** The folder may hold sample data: which of its files make way for the backup, and the backup's files to write. */
   replaceSample?:
-    ((fs: DataFs, files: BackupFile[]) => Promise<{ files: BackupFile[]; leftovers: string[] }>) | undefined;
+    ((fs: DataFs, files: BackupFile[]) => Promise<{ files: BackupFile[]; leftovers: Leftover[] }>) | undefined;
 }
 
 /** A backup that was read and compared, waiting for the person's yes. */
