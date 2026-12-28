@@ -107,7 +107,7 @@ per silo, so the log names the silo that failed. A spec with none of the tags ru
 give a new silo a tag, add it to `E2E_BUCKETS` and to `SILOS` in `check.yml`. `@smoke` is in `SILOS` but not in a bucket (it
 runs on every PR, see above). Keep it to one fast test; behaviour detail belongs in the silo specs.
 
-The e2e and visual jobs run in `mcr.microsoft.com/playwright:v1.66.0-noble`, which ships Chromium and its system
+The e2e and visual jobs run in `mcr.microsoft.com/playwright:v1.66.1-noble`, which ships Chromium and its system
 libraries, so nothing is downloaded or apt-installed per run (the image is the browser cache). When `@playwright/test`
 is bumped, bump the image tag in `check.yml` and `screenshots.yml` to the same version. The containers run with
 `--init` so the Vite dev server Playwright starts is reaped when it exits; without it the second Playwright run in a job

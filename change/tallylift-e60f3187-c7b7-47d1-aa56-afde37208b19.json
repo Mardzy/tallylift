@@ -1,0 +1,5 @@
+{
+  "type": "none",
+  "comment": "chore: Updated six libraries and the browser image the tests run in",
+  "packageName": "tallylift"
+}
