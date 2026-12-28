@@ -16,6 +16,7 @@ import {
   SILO_TAGS,
   SMOKE_SPEC,
   summary,
+  WRAPPERS,
   type Repo,
 } from '../scripts/ci-affected.ts';
 
@@ -81,13 +82,25 @@ describe('following imports', () => {
     expect(affected(['src/features/chat/index.ts'], made).e2e).toEqual(ALL);
   });
 
+  it('a barrel that also re-exports types is still a barrel', () => {
+    const made2 = tree({
+      ...APP,
+      'lib/index.ts': "export * from './sum';\nexport type { Kind } from './types';",
+    });
+    expect(affected(['lib/index.ts'], made2).e2e).toEqual(['@train', '@shell', '@results', '@chat']);
+    // In the real tree too.
+    for (const f of ['lib/commands/index.ts', 'lib/releases/index.ts', 'src/shared/dictation/index.ts']) {
+      expect(run([f]).build, f).toBe(true);
+    }
+  });
+
   it('a type-only import reaches nothing at run time', () => {
     expect(affected(['lib/types.ts'], made)).toMatchObject({ app: true, e2e: [], visual: [], smoke: false });
     expect(graph(made).importers.get('lib/types.ts')).toBeUndefined();
   });
 
   it('every MOUNTS file and feature folder still exists, so nothing stale is left in the script', () => {
-    const stale = [...Object.keys(MOUNTS), ...Object.keys(FEATURE_DIRS)].filter(path => !existsSync(path));
+    const stale = [...Object.keys(MOUNTS), ...WRAPPERS, ...Object.keys(FEATURE_DIRS)].filter(path => !existsSync(path));
     expect(stale).toEqual([]);
     const tags = [...Object.values(MOUNTS), ...Object.values(FEATURE_DIRS), ...Object.values(ALSO)].flat();
     expect(tags.filter(t => !SILO_TAGS.includes(t))).toEqual([]);
@@ -148,6 +161,13 @@ describe('which checks a change needs', () => {
     }
   });
 
+  it('what wraps every screen runs everything, though the rest of its feature is mounted', () => {
+    for (const f of WRAPPERS) {
+      expect(run([f]), f).toMatchObject({ e2e: ALL });
+      expect(screens([f]), f).toEqual(['', '', '']);
+    }
+  });
+
   it('CI and toolchain files: everything, cargo included', () => {
     for (const f of ['.github/workflows/check.yml', 'package.json', 'pnpm-lock.yaml', 'scripts/ci-affected.ts']) {
       expect(run([f]), f).toMatchObject({ app: true, unit: 'all', e2e: ALL, cargo: true });
@@ -181,6 +201,12 @@ describe('which checks a change needs', () => {
   it('a silo spec runs that silo; the smoke spec, smoke only', () => {
     expect(run(['e2e/library.spec.ts'])).toMatchObject({ e2e: ['@shell', '@library'], visual: [], build: false });
     expect(run([SMOKE_SPEC])).toMatchObject({ ...none, app: true, smoke: true });
+  });
+
+  it('a file under e2e/ runs the unit tests that import it', () => {
+    expect(run(['e2e/visual/sizes.ts']).unit).toEqual(
+      expect.arrayContaining(['test/visual-sizes.test.ts', 'test/screenshot-sizes.test.ts']),
+    );
   });
 
   it('end-to-end helpers run what imports them', () => {

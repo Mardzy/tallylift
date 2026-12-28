@@ -60,6 +60,9 @@ export const MOUNTS: Record<string, string[]> = {
   'src/features/train/DayView.tsx': ['@train', '@results'],
 };
 
+// Parts of a mounted feature that wrap every screen, open or not: a change to one is seen everywhere.
+export const WRAPPERS = ['src/features/chat/ChatFrame.tsx', 'src/features/chat/useChatFrameStyles.styles.ts'];
+
 // Silos whose specs and screenshots show another silo's screens: Results opens Train's day view, the coach's shots sit
 // over Train, and the popular splits guide (under Splits) is a first-run file.
 export const ALSO: Record<string, string[]> = {
@@ -122,6 +125,7 @@ export function diskRepo(): Repo {
 // Imports and re-exports that exist at run time (`import type` is erased), with the names they take.
 const IMPORT = /^\s*(import|export)\s+(?!type[\s{])([\w*{][^'"]*?)\s+from\s+['"]([^'"]+)['"]/gm;
 const STAR = /^\s*export\s+\*\s+from\s+['"]([^'"]+)['"]/gm;
+const TYPE_REEXPORT = /^\s*export\s+type\s+[{*][^'"]*?\s+from\s+['"][^'"]+['"]/gm;
 const BARE_IMPORT = /(?:^\s*import\s+|\bimport\s*\(\s*(?:\/\*[^*]*\*\/\s*)?|new URL\(\s*)['"]([^'"]+)['"]/gm;
 
 type Graph = {
@@ -202,9 +206,11 @@ export function graph(repo: Repo): Graph {
       if (target) edge(file, target);
     }
     if (reexports.length) {
+      // `export type … from` is erased, so it doesn't stop a file being only re-exports.
       const rest = source
         .replace(IMPORT, '')
         .replace(STAR, '')
+        .replace(TYPE_REEXPORT, '')
         .replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
       if (/^[\s;]*$/.test(rest)) g.barrels.set(file, reexports);
     }
@@ -391,7 +397,7 @@ export function affected(changed: string[], repo: Repo = diskRepo()): Affected {
           everything();
           why(f, 'deleted, everything');
         }
-      } else if (r.everywhere) {
+      } else if (r.everywhere || WRAPPERS.includes(f)) {
         everything();
         why(f, 'reaches the whole app, everything');
       } else if (f.startsWith('e2e/')) {
@@ -435,7 +441,7 @@ export function affected(changed: string[], repo: Repo = diskRepo()): Affected {
   });
 
   if (allUnit) out.unit = 'all';
-  else if (files.some(f => !isChangeFile(f) && !isLintConfig(f) && !f.startsWith('e2e/'))) {
+  else if (files.some(f => !isChangeFile(f) && !isLintConfig(f))) {
     out.unit = unitTests(files, g, repo);
   }
   return out;

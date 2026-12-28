@@ -9,10 +9,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-# A new push to a PR cancels that PR's older run. Runs on main are never cancelled. Keyed by PR number, not branch
-# name, so two PRs whose branches share a name (one from a fork) don't cancel each other.
+# A new push to a PR cancels that PR's older run. Runs on main are never cancelled: each commit has its own group,
+# because a shared one would drop a waiting run, and each run checks only its own push. PRs are keyed by number, not
+# branch name, so two PRs whose branches share a name (one from a fork) don't cancel each other.
 concurrency:
-  group: check-${{ github.event.pull_request.number || github.ref }}
+  group: check-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 permissions:
   contents: read

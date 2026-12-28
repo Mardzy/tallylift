@@ -1,0 +1,5 @@
+{
+  "type": "none",
+  "comment": "ci: Check every change in full where it can be seen, also when several merges arrive together",
+  "packageName": "tallylift"
+}
