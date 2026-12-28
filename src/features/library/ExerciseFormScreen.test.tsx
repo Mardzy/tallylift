@@ -1,10 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import exercises from '../../../exercises.json';
+import { exerciseNames } from '../../../lib/exercise-catalog';
 import { createFsStore, type WritableStore } from '../../../lib/store/fs-store';
 import { memoryFs } from '../../../lib/store/memory-fs';
-import type { ExerciseNames } from '../../../lib/types';
 import { sampleFiles } from '../../data/sample';
 import { trackHistory } from '../../shared/forms';
 import { setSettings } from '../../shared/settings';
@@ -19,7 +18,7 @@ let store: WritableStore;
 beforeEach(() => {
   window.location.hash = '#/exercises/new';
   setSettings({ units: 'metric', leftHanded: false });
-  store = createFsStore(memoryFs({ ...sampleFiles }), exercises as ExerciseNames);
+  store = createFsStore(memoryFs({ ...sampleFiles }), exerciseNames);
 });
 afterEach(cleanup);
 
@@ -60,6 +59,14 @@ describe('ExerciseFormScreen', () => {
     fireEvent.change(screen.getByLabelText(/^Form links/), { target: { value: 'nonsense' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add exercise' }));
     expect(await screen.findByText(/is not a link/)).toBeTruthy();
+    expect(location.hash).toBe('#/exercises/new');
+  });
+
+  it.each(['Back Squat', 'barbell   squat'])('refuses %j, which another exercise answers to', async name => {
+    show(null);
+    fireEvent.change(await screen.findByLabelText(/^Name/), { target: { value: name } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add exercise' }));
+    expect(await screen.findByText(/already exists/)).toBeTruthy();
     expect(location.hash).toBe('#/exercises/new');
   });
 

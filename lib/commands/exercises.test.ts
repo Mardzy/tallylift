@@ -185,6 +185,24 @@ describe('save_exercise: add', () => {
     }
   });
 
+  it('refuses another exercise’s alias, extra spaces, and a name exercises.md gives to another', async () => {
+    const seed = {
+      ...seedFiles(),
+      [COACH]: sampleFiles()[COACH]!.replace(/\n*$/, '') + '\n| Hammer Curl | my curl | | | no |\n',
+    };
+    for (const [name, owner] of [
+      ['Pull Apart', 'Band Pull Apart'],
+      ['band   pull  apart', 'Band Pull Apart'],
+      ['My  Curl', 'Hammer Curl'],
+    ]) {
+      const refused = await run(saveExercise, { ...input, name }, { seed });
+      expect(refused.result).toMatchObject({ ok: false, code: 'already_exists', detail: { candidates: [owner] } });
+      expect(refused.changed).toEqual({});
+    }
+    const { changed } = await run(saveExercise, { ...input, name: 'Face   Pull' }, { seed });
+    expect(sidecar(changed)['Face Pull']?.name).toBe('Face Pull');
+  });
+
   it('refuses a name another exercise has (log name or display name, any case)', async () => {
     for (const name of ['cable curl', ' Band Pull Apart ', 'old machine row']) {
       const { result: refused, changed } = await run(saveExercise, { ...input, name });

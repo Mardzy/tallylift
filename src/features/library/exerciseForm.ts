@@ -19,15 +19,6 @@ export function startValues(existing: ExerciseDisplay | undefined): ExerciseForm
   return valuesFromExerciseForm(existing ? formFrom(existing) : emptyForm());
 }
 
-/** Every name and id in use, lower-cased, except the exercise being edited: a name may not repeat one of them. */
-export function takenNames(names: Record<string, ExerciseDisplay>, editing: string | null): Set<string> {
-  return new Set(
-    Object.entries(names).flatMap(([id, exercise]) =>
-      id === editing ? [] : [id.toLowerCase(), exercise.name.toLowerCase()],
-    ),
-  );
-}
-
 /**
  * What to write for a validated form. A new exercise is custom. An edited one keeps every field the form doesn't
  * hold, drops description, cues and links when they were cleared, and when renamed keeps the old name searchable as

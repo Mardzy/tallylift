@@ -55,6 +55,8 @@ export interface DataFs {
 }
 
 export interface WritableStore extends TrainingStore {
+  /** Every other spelling logged lines resolve (exercises.md and old names), lower-cased, → the log name. */
+  readExerciseAliases(): Promise<Map<string, string>>;
   /** Append one set to a day's `## Actual`, creating the day's log if needed. Returns the new file text. */
   appendSet(athlete: string, date: string, exercise: string, load: string, reps: string): Promise<string>;
   /**
@@ -330,6 +332,8 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
       }
       return reviews;
     },
+
+    readExerciseAliases: readAliases,
 
     async readExerciseNames() {
       const known = { ...exercises, ...(await readSidecar()) };
