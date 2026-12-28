@@ -81,3 +81,57 @@ describe('applyRestore', () => {
     expect((error as RestoreError).undone).toBe(false);
   });
 });
+
+describe('days that would lose something (#1004)', () => {
+  const day = (actual: string, rest = '') => `---\ndate: 2026-01-02\n---\n\n## Actual\n${actual}\n${rest}`;
+  const losing = async (now: string, backup: string) => (await plan({ [DAY]: now }, { [DAY]: backup })).losing;
+
+  it.each([
+    ['a set logged since', day('- Squat: 100x5, 100x5'), day('- Squat: 100x5')],
+    ['a set corrected since', day('- Squat: 105x5'), day('- Squat: 100x5')],
+    ['a note added since', day('- Squat: 100x5 — deep'), day('- Squat: 100x5')],
+    ['an activity added since', day('', '## Cardio\n- Run: 30 min\n'), day('')],
+    ['an activity under a Russian heading', day('', '## Кардио\n- Бег 30 мин\n'), day('')],
+  ])('names a day with %s', async (_, now, backup) => {
+    expect(await losing(now, backup)).toEqual(['2026-01-02']);
+  });
+
+  it('says nothing when the backup only has more', async () => {
+    expect(await losing(day('- Squat: 100x5'), day('- Squat: 100x5, 100x5'))).toEqual([]);
+  });
+});
+
+describe('leftovers of the sample data (#1004)', () => {
+  const now = { 'exercises.md': 'sample', [DAY]: 'sample', 'athletes/me/log/2026-01-02.md': 'mine' };
+
+  it('removes the named files the backup has none of, under any spelling', async () => {
+    const fs = memoryFs(now);
+    const backup = files({ 'athletes/Sam/log/2026-01-02.md': 'theirs' });
+    const leftovers = ['exercises.md', DAY, 'gym.md'].map(path => ({ path, bundled: '' }));
+    const result = await planRestore(fs, backup, leftovers);
+    expect(result).toMatchObject({ ok: true, plan: { removes: ['exercises.md'] } });
+  });
+
+  it('names a removed day only when more was logged than the sample came with', async () => {
+    const bundled = '## Actual\n- Squat: 100x5\n';
+    const added = 'athletes/sam/log/2026-01-09.md';
+    const fs = memoryFs({ [DAY]: bundled, [added]: bundled });
+    const leftovers = [
+      { path: DAY, bundled },
+      { path: added, bundled: '' },
+    ];
+    const result = await planRestore(fs, files({ 'gym.md': 'g' }), leftovers);
+    expect(result).toMatchObject({ plan: { removes: [DAY, added], losing: ['2026-01-09'] } });
+  });
+
+  it('puts a removed file back when a later removal fails', async () => {
+    const fs = memoryFs(now);
+    const remove = fs.remove;
+    fs.remove = async path => {
+      if (path === DAY) throw new Error('locked');
+      await remove(path);
+    };
+    await expect(applyRestore(fs, [], ['exercises.md', DAY])).rejects.toMatchObject({ undone: true });
+    expect(fs.files).toEqual(now);
+  });
+});

@@ -12,10 +12,15 @@ export interface RestoreBackupDialogProps {
   mirrored: boolean;
 }
 
-function describe({ name, days, writes, replaced, added }: PendingRestore, repo: string | null, sample: boolean) {
+function describe(pending: PendingRestore, repo: string | null, sample: boolean) {
+  const { name, days, writes, removes, losing, replaced, added } = pending;
   const sentences = [strings.holds({ name, days })];
-  sentences.push(writes.length === 0 ? strings.noChanges : strings.changes({ replaced, added }));
+  sentences.push(
+    writes.length === 0 ? strings.noChanges : strings.changes({ replaced, added, removing: removes.length > 0 }),
+  );
+  if (losing.length > 0) sentences.push(strings.losing({ dates: losing }));
   if (sample) sentences.push(strings.sample);
+  else if (removes.length > 0) sentences.push(strings.removesSample);
   if (repo !== null && writes.length > 0) sentences.push(strings.repo({ repo }));
   return sentences.join(' ');
 }
@@ -30,7 +35,7 @@ export function RestoreBackupDialog({ restore, repo = null, sample = false, mirr
       text={pending ? describe(pending, repo, sample) : ''}
       cancelLabel={strings.cancel}
       confirmLabel={strings.confirm}
-      danger={(pending?.replaced ?? 0) > 0}
+      danger={(pending?.replaced ?? 0) + (pending?.removes.length ?? 0) > 0}
       mirrored={mirrored}
       onCancel={restore.cancel}
       onConfirm={restore.confirm}
