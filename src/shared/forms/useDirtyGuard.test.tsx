@@ -1,6 +1,11 @@
-import { act, cleanup, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { FluentProvider, webLightTheme } from '@fluentui/react-components';
+import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { stubNoAnimation } from '../../ui/noAnimation';
+import { layers } from '../../ui/useBackToClose/layers';
+import { DirtyGuardDialog } from './DirtyGuardDialog';
 import { trackHistory } from './historyGuard';
+import { formStrings } from './strings';
 import { useDirtyGuard } from './useDirtyGuard';
 
 const settle = () => new Promise(done => setTimeout(done, 80));
@@ -23,6 +28,7 @@ async function back() {
   });
 }
 
+beforeAll(stubNoAnimation);
 beforeEach(async () => {
   trackHistory(); // the app does this at start, so every entry it visits is numbered
   await go('#/today');
@@ -130,5 +136,62 @@ describe('useDirtyGuard', () => {
     expect(closing()).toBe(true);
     rerender({ dirty: false });
     expect(closing()).toBe(false);
+  });
+});
+
+describe('useDirtyGuard with its dialog', () => {
+  function Form() {
+    const guard = useDirtyGuard(true);
+    return (
+      <FluentProvider theme={webLightTheme}>
+        <DirtyGuardDialog guard={guard} />
+      </FluentProvider>
+    );
+  }
+  const asked = () => screen.queryByText(formStrings.discardTitle);
+  const discard = async () => {
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: formStrings.discard }));
+      await settle();
+    });
+  };
+
+  it('closes on a second Back and stays on the form, then asks again', async () => {
+    render(<Form />);
+    await back();
+    expect(asked()).not.toBeNull();
+    expect(layers()).toBe(1);
+    await back();
+    expect(asked()).toBeNull();
+    expect(location.hash).toBe('#/profile/edit');
+    expect(layers()).toBe(0);
+    await back();
+    expect(asked()).not.toBeNull();
+  });
+
+  it('goes back on discard, past the layer of the dialog', async () => {
+    render(<Form />);
+    await back();
+    await discard();
+    expect(location.hash).toBe('#/today');
+  });
+
+  it('follows a link on discard', async () => {
+    render(<Form />);
+    await go('#/history');
+    await discard();
+    expect(location.hash).toBe('#/history');
+  });
+
+  it('goes forward on discard, though the layer cut off the entry ahead', async () => {
+    await go('#/results');
+    await back();
+    render(<Form />);
+    await act(async () => {
+      history.forward();
+      await settle();
+    });
+    await discard();
+    expect(location.hash).toBe('#/results');
   });
 });

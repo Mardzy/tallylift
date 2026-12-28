@@ -24,11 +24,6 @@ export interface ConfirmDialogProps {
   onCancel: () => void;
   /** For something that can't be undone: a danger icon and outline on the confirm button, never the accent fill. */
   danger?: boolean;
-  /**
-   * Whether the system Back cancels the dialog (default). Turn it off where Back is already handled, such as the
-   * unsaved-changes guard, which owns the history entries itself.
-   */
-  closeOnBack?: boolean;
   /** Left-handed mode mirrors the buttons. */
   mirrored?: boolean;
   /** Extra classes, merged last so the caller wins. */
@@ -45,13 +40,12 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
   danger = false,
-  closeOnBack = true,
   mirrored = false,
   className,
 }: ConfirmDialogProps) {
   const classes = useConfirmDialogStyles({ className });
   const onOpenChange = React.useCallback((_: unknown, data: { open: boolean }) => !data.open && onCancel(), [onCancel]);
-  useBackToClose(open && closeOnBack, onCancel);
+  useBackToClose(open, onCancel);
   useRestoreFocus(open);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
