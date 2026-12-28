@@ -29,11 +29,11 @@ const EXPECTED: Record<'light' | 'dark', Partial<Record<keyof Theme, string>>> =
     colorNeutralForeground3: '#566a64',
     colorNeutralStroke1: '#c3d3cd',
     colorNeutralStroke2: '#dfe9e5',
-    colorBrandBackground: '#0b6e58',
+    colorBrandBackground: '#1f6135',
     colorNeutralForegroundOnBrand: '#ffffff',
-    colorBrandForeground1: '#0b6e58',
-    colorBrandForegroundLink: '#0b6e58',
-    colorStatusSuccessForeground1: '#1a7f37',
+    colorBrandForeground1: '#1f6135',
+    colorBrandForegroundLink: '#1f6135',
+    colorStatusSuccessForeground1: '#1f6135',
     colorStatusWarningForeground1: '#9a6700',
     colorStatusWarningBackground1: '#fff8c5',
     colorStatusDangerForeground1: '#a40e26',
@@ -60,7 +60,7 @@ const EXPECTED: Record<'light' | 'dark', Partial<Record<keyof Theme, string>>> =
     colorNeutralForegroundOnBrand: '#06130e',
     colorBrandForeground1: '#43d3a4',
     colorBrandForegroundLink: '#43d3a4',
-    colorStatusSuccessForeground1: '#3fb950',
+    colorStatusSuccessForeground1: '#43d3a4',
     colorStatusWarningForeground1: '#d29922',
     colorStatusWarningBackground1: '#2b2111',
     colorStatusDangerForeground1: '#ffa198',
@@ -110,14 +110,6 @@ const TEXT_PAIRS: [keyof Theme, keyof Theme][] = [
   ['colorStatusDangerForeground1', 'colorStatusDangerBackground1'],
 ];
 
-/** Icon tile and glyph token pairs that must reach 3:1 (spec, Icon tiles). */
-const TILE_PAIRS: [keyof Theme, keyof Theme][] = [
-  ...(['Red', 'Blue', 'Green', 'DarkOrange', 'Purple', 'Steel', 'Pink', 'Teal'] as const).map(
-    name => [`colorPalette${name}BorderActive`, 'colorNeutralForegroundInverted'] as [keyof Theme, keyof Theme],
-  ),
-  ['colorPaletteMarigoldBorderActive', 'colorNeutralForeground1Static'],
-];
-
 describe.each(MODES)('appTheme (%s)', (mode, dark) => {
   const theme = appTheme(dark);
 
@@ -141,10 +133,6 @@ describe.each(MODES)('appTheme (%s)', (mode, dark) => {
 
   it('tells a selected row from a hovered one', () => {
     expect(theme.colorNeutralBackground1Selected).not.toBe(theme.colorNeutralBackground1Hover);
-  });
-
-  it.each(TILE_PAIRS)('tile %s with glyph %s reaches 3:1', (tile, glyph) => {
-    expect(contrast(String(theme[tile]), String(theme[glyph]))).toBeGreaterThanOrEqual(3);
   });
 });
 

@@ -1,7 +1,5 @@
-// Values with no Fluent token, as named constants (Code rule 2), and the colours of the nine icon tiles.
+// Values with no Fluent token, as named constants (Code rule 2).
 // Everything else in a styles file is a Fluent token. Lengths are CSS strings so a styles file can use them as is.
-import { tokens } from '@fluentui/react-components';
-
 /** The smallest height and width of anything the thumb presses. */
 export const tapTarget = '48px';
 export const buttonHeight = '48px';
@@ -63,37 +61,6 @@ export const diagnosticsMaxHeight = '192px';
 /** Stories only: a short scroll box and the tall filler inside it, to show a sticky child sticking. */
 export const storyScrollHeight = '240px';
 export const storyFillerHeight = '480px';
-
-/** The nine icon-tile backgrounds. Fluent lightens each in dark mode. */
-export const iconTileColours = {
-  red: tokens.colorPaletteRedBorderActive,
-  blue: tokens.colorPaletteBlueBorderActive,
-  green: tokens.colorPaletteGreenBorderActive,
-  orange: tokens.colorPaletteDarkOrangeBorderActive,
-  purple: tokens.colorPalettePurpleBorderActive,
-  yellow: tokens.colorPaletteMarigoldBorderActive,
-  slate: tokens.colorPaletteSteelBorderActive,
-  pink: tokens.colorPalettePinkBorderActive,
-  teal: tokens.colorPaletteTealBorderActive,
-} as const;
-
-export type IconTileColour = keyof typeof iconTileColours;
-
-/** Every tile colour, in display order. */
-export const ICON_TILE_COLOURS = Object.keys(iconTileColours) as IconTileColour[];
-
-/** The glyph on a tile: white in light and near black in dark (from the theme), except on yellow, which is always dark. */
-export const iconTileGlyphs: Record<IconTileColour, string> = {
-  red: tokens.colorNeutralForegroundInverted,
-  blue: tokens.colorNeutralForegroundInverted,
-  green: tokens.colorNeutralForegroundInverted,
-  orange: tokens.colorNeutralForegroundInverted,
-  purple: tokens.colorNeutralForegroundInverted,
-  yellow: tokens.colorNeutralForeground1Static,
-  slate: tokens.colorNeutralForegroundInverted,
-  pink: tokens.colorNeutralForegroundInverted,
-  teal: tokens.colorNeutralForegroundInverted,
-};
 
 /** How faint a row that can't be used yet looks. Fluent has no opacity token. */
 export const disabledOpacity = 0.5;

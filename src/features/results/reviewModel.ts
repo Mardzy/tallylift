@@ -32,20 +32,20 @@ export function groupLifts(lifts: readonly ReviewLift[]): LiftGroup[] {
   return [...groups].map(([session, items]) => ({ session, lifts: items }));
 }
 
-export type DecisionTone = 'success' | 'danger' | 'warning' | 'subtle';
+export type DecisionTone = 'brand' | 'danger' | 'warning' | 'subtle';
 
 /** Badge tone by the decision's first word: applied or accepted, declined or rejected, undecided, anything else. */
 export function decisionTone(decision: Proposal['decision']): DecisionTone {
   const word = decision.toLowerCase();
-  if (word.startsWith('applied') || word.startsWith('accepted')) return 'success';
+  if (word.startsWith('applied') || word.startsWith('accepted')) return 'brand';
   if (word.startsWith('declined') || word.startsWith('rejected')) return 'danger';
   if (word.startsWith('undecided')) return 'subtle';
   return 'warning';
 }
 
-export type TrendTone = 'success' | 'informative' | 'danger';
+export type TrendTone = 'brand' | 'informative' | 'danger';
 
-const TREND_TONES: Record<Exclude<Trend, 'once'>, TrendTone> = { up: 'success', flat: 'informative', down: 'danger' };
+const TREND_TONES: Record<Exclude<Trend, 'once'>, TrendTone> = { up: 'brand', flat: 'informative', down: 'danger' };
 
 /** The badge tone of a trend. A lift done once has no trend, so no badge. */
 export const trendTone = (trend: Exclude<Trend, 'once'>): TrendTone => TREND_TONES[trend];

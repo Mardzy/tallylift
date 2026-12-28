@@ -1,14 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Logs, ParsedLog } from '../../../lib/types';
-import {
-  groupByMonth,
-  newestFirst,
-  reviewLabel,
-  tileFor,
-  visibleMonths,
-  visibleReviews,
-  type MonthGroup,
-} from './resultsModel';
+import { groupByMonth, newestFirst, reviewLabel, visibleMonths, visibleReviews, type MonthGroup } from './resultsModel';
 
 const log = (session: string, sets: number): ParsedLog => ({
   session,
@@ -49,14 +41,6 @@ describe('groupByMonth', () => {
 
   it('is empty without logs', () => {
     expect(groupByMonth({}, '2026-12-20')).toEqual([]);
-  });
-});
-
-describe('tileFor', () => {
-  it('follows the session colours, any case, and falls back to red', () => {
-    expect(tileFor('push a')).toBe('blue');
-    expect(tileFor('Legs')).toBe('orange');
-    expect(tileFor('Some one-off')).toBe('red');
   });
 });
 

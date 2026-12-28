@@ -57,14 +57,14 @@ describe('groupLifts', () => {
 
 describe('tones', () => {
   it('colours a decision by its first word', () => {
-    expect(decisionTone('applied 2026-12-10')).toBe('success');
-    expect(decisionTone('Accepted')).toBe('success');
+    expect(decisionTone('applied 2026-12-10')).toBe('brand');
+    expect(decisionTone('Accepted')).toBe('brand');
     expect(decisionTone('declined')).toBe('danger');
     expect(decisionTone('undecided')).toBe('subtle');
     expect(decisionTone('later')).toBe('warning');
   });
 
   it('colours a trend', () => {
-    expect([trendTone('up'), trendTone('flat'), trendTone('down')]).toEqual(['success', 'informative', 'danger']);
+    expect([trendTone('up'), trendTone('flat'), trendTone('down')]).toEqual(['brand', 'informative', 'danger']);
   });
 });

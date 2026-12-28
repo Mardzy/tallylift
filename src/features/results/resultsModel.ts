@@ -1,6 +1,5 @@
 import { MONTHS, formatDate } from '../../../lib/dates';
 import type { Logs } from '../../../lib/types';
-import type { IconTileColour } from '../../ui';
 import { strings } from './strings';
 
 export interface DayRow {
@@ -12,7 +11,6 @@ export interface DayRow {
   sets: number;
   /** The day is today or later, so with no sets it is still to come, not missed. */
   upcoming: boolean;
-  tile: IconTileColour;
 }
 
 export interface MonthGroup {
@@ -22,17 +20,6 @@ export interface MonthGroup {
   label: string;
   days: DayRow[];
 }
-
-const SESSION_TILES: Record<string, IconTileColour> = {
-  'push a': 'blue',
-  'pull a': 'red',
-  'push b': 'green',
-  'pull b': 'yellow',
-  legs: 'orange',
-};
-
-/** The tile of a session, as in the design's colour table; unknown sessions are red. */
-export const tileFor = (session: string): IconTileColour => SESSION_TILES[session.toLowerCase()] ?? 'red';
 
 /** "2026-W50" gives "Week 50, 2026", "2026-W50-mock" adds " (dry run)". Any other id is returned as it is. */
 export function reviewLabel(id: string): string {
@@ -57,7 +44,6 @@ export function groupByMonth(logs: Logs, today: string): MonthGroup[] {
       date: formatDate(day),
       sets: log.actual.reduce((n, line) => n + line.sets.length, 0),
       upcoming: day >= today,
-      tile: tileFor(log.session),
     };
     const last = groups.at(-1);
     if (last?.key === key) last.days.push(row);

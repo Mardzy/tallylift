@@ -45,7 +45,7 @@ export const WithTile: Story = {
     secondary: 'Secondary text',
     href: '#',
     tile: (
-      <IconTile color="blue">
+      <IconTile>
         <StoryGlyph />
       </IconTile>
     ),
@@ -61,7 +61,7 @@ export const Mirrored: Story = {
     secondary: 'Secondary text',
     href: '#',
     tile: (
-      <IconTile color="yellow">
+      <IconTile>
         <StoryGlyph />
       </IconTile>
     ),

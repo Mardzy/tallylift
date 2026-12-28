@@ -3,7 +3,6 @@ import type { ReviewLift } from '../../../lib/types';
 import { showSet } from '../../../lib/units';
 import { IconTile, ListRow } from '../../ui';
 import { useReviewContext } from './reviewContext';
-import { tileFor } from './resultsModel';
 import { ResultsGlyph } from './ResultsGlyph';
 import { trendTone } from './reviewModel';
 import { strings } from './strings';
@@ -23,7 +22,7 @@ export function LiftRow({ lift, mirrored }: { lift: ReviewLift; mirrored: boolea
         latest: strings.setOn(inUnits(lift.latest)),
       })}
       tile={
-        <IconTile color={tileFor(lift.session)}>
+        <IconTile>
           <ResultsGlyph kind="session" />
         </IconTile>
       }
