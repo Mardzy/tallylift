@@ -376,7 +376,7 @@ export function validatePlan(plan: Plan): PlanIssue[] {
   });
 }
 
-const GROUPS: [string, string[]][] = [
+export const GROUPS = [
   ['chest', ['chest']],
   ['back', ['lats', 'middle back', 'lower back', 'traps']],
   ['shoulders', ['shoulders']],
@@ -387,7 +387,7 @@ const GROUPS: [string, string[]][] = [
   ['glutes', ['glutes']],
   ['calves', ['calves']],
   ['abdominals', ['abdominals']],
-];
+] as const satisfies readonly (readonly [string, readonly string[]])[];
 
 /** Direct sets per muscle group in one trip round the rotation. */
 export function roundSets(plan: Plan, names: ExerciseNames): Record<string, number> {
@@ -396,7 +396,7 @@ export function roundSets(plan: Plan, names: ExerciseNames): Record<string, numb
   for (const sess of plan.sessions) {
     for (const k of sess.slots) {
       const m = names[k.exercise]?.primaryMuscles?.[0];
-      const g = GROUPS.find(([, ms]) => m && ms.includes(m))?.[0];
+      const g = GROUPS.find(([, ms]) => m && (ms as readonly string[]).includes(m))?.[0];
       if (g) out[g] = (out[g] ?? 0) + k.sets * times(sess.name);
     }
   }

@@ -125,6 +125,27 @@ test.describe('Results and past days', { tag: '@results' }, () => {
       await page.setViewportSize({ width: 360, height: 740 });
     });
 
+    test('Personal records and weekly sets open from Results and Back returns there', async ({ page }) => {
+      await page.goto('/#/history');
+      await page.getByRole('link', { name: /^Personal records/ }).click();
+      await expect(page).toHaveURL(/#\/history\/records$/);
+      await expect(
+        page
+          .getByRole('main')
+          .getByText(/^Heaviest /)
+          .first(),
+      ).toBeVisible();
+      await page.getByRole('link', { name: 'Back', exact: true }).click();
+      await page.getByRole('link', { name: /^Weekly sets per muscle/ }).click();
+      await expect(page).toHaveURL(/#\/history\/volume$/);
+      await expect(
+        page
+          .getByRole('main')
+          .getByRole('heading', { name: /^Week of / })
+          .first(),
+      ).toBeVisible();
+    });
+
     test('Results lists the weekly review, then the days newest first under a month header', async ({ page }) => {
       await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Results' }).click();
       await expect(page).toHaveURL(/#\/history$/);
@@ -134,6 +155,7 @@ test.describe('Results and past days', { tag: '@results' }, () => {
         '#/history/review/2026-W50',
       );
       await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText([
+        'Progress',
         'Weekly reviews',
         'Dec. 2026',
       ]);

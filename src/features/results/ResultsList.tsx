@@ -3,6 +3,7 @@ import { Button, EmptyState, SkeletonRows } from '../../ui';
 import { EarlierControl } from './EarlierControl';
 import { MONTHS_PER_PAGE } from './resultsModel';
 import { MonthRows } from './MonthRows';
+import { ProgressRows } from './ProgressRows';
 import { ReviewRows } from './ReviewRows';
 import { useResultsContext } from './resultsContext';
 import { strings } from './strings';
@@ -43,6 +44,7 @@ export function ResultsList() {
   }
   return (
     <div className={classes.list}>
+      <ProgressRows />
       <ReviewRows />
       {months.map(group => (
         <MonthRows key={group.key} group={group} />

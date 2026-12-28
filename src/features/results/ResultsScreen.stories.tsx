@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { withScreen } from '../../../.storybook/scene/screen';
 import { noHistory } from '../../../.storybook/scene/screenData';
 import { WithStore } from '../../../.storybook/scene/withStore';
+import { ProgressContainer } from './ProgressContainer';
 import { ResultsContainer } from './ResultsContainer';
 import { ReviewContainer } from './ReviewContainer';
 
@@ -42,4 +43,16 @@ export const LongHistory: Story = {
 export const Review: Story = {
   decorators: [withScreen({ route: 'history/review/2026-W50' })],
   render: () => <WithStore>{store => <ReviewContainer store={store} id="2026-W50" />}</WithStore>,
+};
+
+/** Every exercise's heaviest set and best estimated 1RM. */
+export const Records: Story = {
+  decorators: [withScreen({ route: 'history/records' })],
+  render: () => <WithStore>{store => <ProgressContainer store={store} view="records" />}</WithStore>,
+};
+
+/** Sets per muscle, week by week. */
+export const WeeklySets: Story = {
+  decorators: [withScreen({ route: 'history/volume' })],
+  render: () => <WithStore>{store => <ProgressContainer store={store} view="volume" />}</WithStore>,
 };

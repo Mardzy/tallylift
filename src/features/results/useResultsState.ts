@@ -13,6 +13,7 @@ import {
   visibleMonths,
   visibleReviews,
 } from './resultsModel';
+import type { ProgressView } from './useProgressState';
 
 export interface ResultsStateProps {
   store: WritableStore;
@@ -22,13 +23,18 @@ export interface ResultsStateProps {
   back: string | null;
   /** The picked review's id, or null. A day and a review are never picked together. */
   review?: string | null;
+  /** The picked page of records or weekly sets. Never picked with a day or a review. */
+  progress?: ProgressView | null;
+  /** That page. */
+  renderProgress?: (view: ProgressView) => React.ReactNode;
   /** The day screen, passed in by the app: Results can't import Train. */
   renderDay: (day: string) => React.ReactNode;
   /** The review page of an id. */
   renderReview?: (id: string) => React.ReactNode;
 }
 
-export function useResultsState({ store, day, back, renderDay, review = null, renderReview }: ResultsStateProps) {
+export function useResultsState({ store, day, back, renderDay, ...rest }: ResultsStateProps) {
+  const { review = null, renderReview, progress = null, renderProgress } = rest;
   // Starts with `data`, so a write to a log refetches it.
   const logs = useQuery({
     queryKey: ['data', 'results'],
@@ -66,6 +72,10 @@ export function useResultsState({ store, day, back, renderDay, review = null, re
     review,
     renderDay,
     renderReview,
+    progress,
+    renderProgress,
+    /** True once any set is logged. */
+    logged: allMonths.some(m => m.days.some(d => d.sets > 0)),
     months,
     /** True while older months are not drawn yet. */
     monthTotal: allMonths.length,
