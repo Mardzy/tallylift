@@ -39,11 +39,20 @@ export class RestoreError extends Error {
 
 const DAY = /^athletes\/[^/]+\/log\/([^/]+)\.md$/;
 
-/** What a person logged in a day: each set, note, activity and notes line. Planned sets are not counted. */
+/** What a person logged in a day: each set, warm-up set, note, activity and notes line. Planned sets are not counted. */
 function logged(text: string): string[] {
   const md = text.replace(/\r\n?/g, '\n');
-  const sets = parseLog(md).actual.flatMap(({ exercise, sets: done, note }) =>
-    [...done, ...(note === undefined ? [] : [note])].map(item => JSON.stringify([exercise.toLowerCase(), item])),
+  const log = parseLog(md);
+  // Warm-ups are told apart from working sets (#971), so one can't stand in for the other.
+  const sets = [
+    { kind: 'actual', rows: log.actual },
+    { kind: 'warmup', rows: log.warmup ?? [] },
+  ].flatMap(({ kind, rows }) =>
+    rows.flatMap(({ exercise, sets: done, note }) =>
+      [...done, ...(note === undefined ? [] : [note])].map(item =>
+        JSON.stringify([kind, exercise.toLowerCase(), item]),
+      ),
+    ),
   );
   const lines = [...cardioLines(md), ...section(md, 'Notes').split('\n')];
   return [...sets, ...lines.map(line => line.trim()).filter(Boolean)];

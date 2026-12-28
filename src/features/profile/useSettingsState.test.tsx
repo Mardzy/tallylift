@@ -40,7 +40,8 @@ describe('useSettingsState', () => {
     act(() => result.current.setTheme('dark'));
     act(() => result.current.setUnits('imperial'));
     act(() => result.current.setLeftHanded(null, { checked: true }));
-    expect(result.current).toMatchObject({ theme: 'dark', units: 'imperial', leftHanded: true });
+    act(() => result.current.setWarmups(null, { checked: true }));
+    expect(result.current).toMatchObject({ theme: 'dark', units: 'imperial', leftHanded: true, warmups: true });
   });
 
   it('asks before anything is done, and Cancel does nothing', () => {

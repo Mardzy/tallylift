@@ -31,6 +31,7 @@ export function useTrainScreenState({ store }: TrainScreenOptions) {
   const split = useSplitInfoState(store);
   const units = useSettingsStore(s => s.units);
   const mirrored = useSettingsStore(s => s.leftHanded);
+  const warmups = useSettingsStore(s => s.warmups);
   // From 1024 px the exercises sit beside the open one; in phone landscape the title bar shrinks and the entry sits beside the sets.
   const wide = useMediaQuery(`(min-width: ${breakpointLarge})`);
   const compact = useMediaQuery(phoneLandscape);
@@ -90,6 +91,7 @@ export function useTrainScreenState({ store }: TrainScreenOptions) {
     proposal,
     units,
     mirrored,
+    warmups,
     wide,
     compact,
     reset,

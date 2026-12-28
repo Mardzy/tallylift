@@ -53,6 +53,10 @@ Cyrillic `х` or `*`. A note starts at ` — `, ` – `, ` -- ` or ` - ` and nev
 extends that exercise's line under `## Actual` (before any note), or adds a line; if the day has no file yet, it is
 created with `status: done`.
 
+A warm-up set logged in the app (Settings, Track warm-up sets; off by default) goes under its own `## Warmup` heading, between `## Plan` and `## Actual`, in the same
+line format. It is shown greyed with a W and counts toward nothing; the coach plugin ignores the section
+([CONTRACT.md](../lib/store/CONTRACT.md#warm-up-sets)).
+
 Notes written in the app go in that same note: the exercise's first, then each noted set as `set <n>: <note>`, joined with
 `;` (`— felt strong; set 2: L8 R10`).
 

@@ -15,6 +15,22 @@ const formats = readdirSync(ROOT).filter(n => statSync(`${ROOT}/${n}`).isDirecto
 
 test('there is a fixture folder for every released format', () => {
   expect(formats).toContain('v0.1');
+  expect(formats).toContain('v0.3');
+});
+
+test('format v0.3 reads its warm-up sets apart from the working sets', async () => {
+  const { store } = storeOver(readTree(`${ROOT}/v0.3`));
+  const day = (await store.readLogs('casey'))['2026-12-03']!;
+  expect(day.warmup).toEqual([
+    {
+      exercise: 'Chest Press',
+      sets: [
+        { load: '20', reps: '5' },
+        { load: '30', reps: '3' },
+      ],
+    },
+  ]);
+  expect(day.actual[0]?.sets).toHaveLength(3);
 });
 
 describe.each(formats)('format %s opens in this version', format => {

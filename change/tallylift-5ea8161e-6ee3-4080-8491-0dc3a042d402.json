@@ -1,0 +1,5 @@
+{
+  "type": "minor",
+  "comment": "feat: Turn on Track warm-up sets in Settings to log warm-ups. They are shown apart and never count toward sets, records or volume",
+  "packageName": "tallylift"
+}

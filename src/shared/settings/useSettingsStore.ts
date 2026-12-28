@@ -1,4 +1,4 @@
-// App settings (theme, units, left-handed mode), saved on the device and applied to <html> before the first paint
+// App settings (theme, units, left-handed mode, warm-up tracking), saved on the device and applied to <html> before the first paint
 // (see the inline script in index.html), so there is no flash. Read them from any feature through this store.
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
@@ -12,6 +12,8 @@ export interface Settings {
   leftHanded: boolean;
   /** Weights and heights on screen; files always hold kg and cm. */
   units: 'metric' | 'imperial';
+  /** Offer warm-up logging on Train (#971). Off unless the person turns it on. */
+  warmups: boolean;
 }
 
 export const SETTINGS_KEY = 'tallylift.settings';
@@ -27,6 +29,7 @@ export function toSettings(saved: unknown): Settings {
   return {
     theme: s.theme === 'dark' || s.theme === 'system' ? s.theme : 'light',
     leftHanded: s.leftHanded === true,
+    warmups: s.warmups === true,
     units: s.units === 'imperial' || s.units === 'metric' ? s.units : regionUnits(),
   };
 }

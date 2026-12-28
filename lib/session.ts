@@ -65,6 +65,12 @@ function notesOf(logs: Logs, today: Logs[string], last: string | undefined, exer
   return { ...(notes && { notes }), ...(previousNotes && { previousNotes }) };
 }
 
+/** Today's warm-up sets of an exercise, only when there are some. */
+function warmupsOf(log: Logs[string], exercise: string) {
+  const sets = setsOf(log.warmup ?? [], exercise);
+  return sets.length ? { warmups: sets.map(fmt) } : {};
+}
+
 /**
  * The session page's data for one day.
  * @param logs       from TrainingStore.readLogs
@@ -90,11 +96,13 @@ export function buildSession(logs: Logs, exercises: ExerciseNames, date: string)
       previousDate: last ? shortDate(last.date) : '',
       goals: sets,
       did: did.length ? did.map(fmt) : null,
+      ...warmupsOf(log, exercise),
       ...notesOf(logs, log, last?.date, exercise),
     };
   });
 
   // Sets logged for an exercise the plan does not have (Quick add, #821) get a row of their own, after the plan's.
+  // Warm-ups alone do not: a row with no goals reads as done, and warm-ups count nowhere.
   const inPlan = new Set(log.plan.map(p => p.exercise));
   const extra = [...new Set(log.actual.filter(a => a.sets.length).map(a => a.exercise))]
     .filter(id => !inPlan.has(id))
@@ -110,6 +118,7 @@ export function buildSession(logs: Logs, exercises: ExerciseNames, date: string)
         previousDate: last ? shortDate(last.date) : '',
         goals: [],
         did: setsOf(log.actual, id).map(fmt),
+        ...warmupsOf(log, id),
         ...notesOf(logs, log, last?.date, id),
       };
     });

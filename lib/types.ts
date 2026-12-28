@@ -32,9 +32,11 @@ export interface ParsedLog {
   status: string | null;
   plan: ExerciseLine[];
   actual: ExerciseLine[];
+  /** Warm-up sets under `## Warmup` (#971): shown, never counted. Absent when there are none. */
+  warmup?: ExerciseLine[];
   /** Activity lines under `## Cardio` (see lib/cardio.ts). Absent on a log built by hand in a test. */
   cardio?: number;
-  /** True when `## Cardio` or `## Notes` has any non-blank line, as the store counts it (`hasCardioOrNotes`); absent otherwise. Such a day's plan does not move. */
+  /** True when `## Cardio` or `## Notes` has any non-blank line, or `## Warmup` has a logged set, as the store counts it (`holdsDay`); absent otherwise. Such a day's plan does not move. */
   held?: true;
   /** True when `## Plan` has text but no exercise line the app can read (a hand-written plan); absent otherwise. */
   freePlan?: true;
@@ -96,6 +98,8 @@ export interface SessionRow {
   goals: SetGoal[];
   /** Sets reported today, formatted "85 × 9"; null until the exercise is reported. */
   did: string[] | null;
+  /** Today's logged warm-up sets, formatted like `did`; absent when there are none. */
+  warmups?: string[];
   /** Today's notes; absent when there are none. */
   notes?: RowNotes;
   /** Last time's notes; absent when there are none. */

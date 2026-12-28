@@ -6,6 +6,8 @@ import type { TrainScreenState } from './useTrainScreenState';
 export type TrainCoreState = Pick<TrainScreenState, 'train' | 'units' | 'mirrored' | 'store'> & {
   /** A past day opened from Results, not today's workout. */
   past?: boolean;
+  /** The warm-up setting: off unless turned on (#971). */
+  warmups?: boolean;
 };
 
 const TrainContext = createContext<TrainScreenState | TrainCoreState | undefined>(undefined);
