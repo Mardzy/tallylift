@@ -9,7 +9,7 @@ Fluent token names are the contract; the values are the look. Role by role, the 
 
 ### Colour
 
-- **One accent, green**: deep teal (`#0b6e58`) in light, mint (`#43d3a4`) in dark, with dark text on the mint. Reason:
+- **One accent, green**: forest green (`#1f6135`) in light, mint (`#43d3a4`) in dark, with dark text on the mint. Reason:
   Paul picked this look on 2026-12-26 (#885).
 - **The screen title sits on a tinted band** (`colorBrandBackground2`: soft mint in light, navy in dark), and the
   content is a rounded sheet over it. The light theme has no dark header. Reason: it gives every screen a clear top.

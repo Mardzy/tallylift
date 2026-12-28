@@ -1,7 +1,7 @@
 // The look of the page as a Fluent UI theme.
 //
 // Fluent UI components read every colour and font from the theme, so this file is
-// the one place to restyle the page: green-tinted neutrals, one mint/teal accent, a tinted
+// the one place to restyle the page: green-tinted neutrals, one green accent (forest in light, mint in dark), a tinted
 // title band and the fonts (spec: docs/design/flows/README.md, Token plan). Every session uses the same theme.
 import { createDarkTheme, createLightTheme } from '@fluentui/react-components';
 import type { BrandVariants, Theme } from '@fluentui/react-components';
@@ -38,11 +38,11 @@ const LIGHT = {
   colorNeutralForeground3: '#566a64',
   colorNeutralStroke1: '#c3d3cd',
   colorNeutralStroke2: '#dfe9e5',
-  colorBrandBackground: '#0b6e58',
+  colorBrandBackground: '#1f6135',
   colorNeutralForegroundOnBrand: '#ffffff',
-  colorBrandForeground1: '#0b6e58',
-  colorBrandForegroundLink: '#0b6e58',
-  colorStatusSuccessForeground1: '#0b6e58',
+  colorBrandForeground1: '#1f6135',
+  colorBrandForegroundLink: '#1f6135',
+  colorStatusSuccessForeground1: '#1f6135',
   colorStatusWarningForeground1: '#9a6700',
   colorStatusWarningBackground1: '#fff8c5',
   colorStatusDangerForeground1: '#a40e26',
