@@ -1,0 +1,5 @@
+{
+  "type": "patch",
+  "comment": "fix: Back while editing a logged set now cancels the edit and stays on Train",
+  "packageName": "tallylift"
+}

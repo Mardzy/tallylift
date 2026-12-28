@@ -1,4 +1,4 @@
-import { act, cleanup, renderHook } from '@testing-library/react';
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { SessionRow } from '../../../lib/types';
 import { useTrainProgressState } from './useTrainProgressState';
@@ -23,6 +23,17 @@ const row = (id: string, did: string[] | null = null): SessionRow => ({
 const rows = [row('a', ['50 × 8']), row('b'), row('c')];
 
 describe('useTrainProgressState', () => {
+  it('ends the edit on Back, without leaving the page', async () => {
+    const { result } = renderHook(() => useTrainProgressState('2026-12-01', rows));
+    const href = location.href;
+    act(() => result.current.startEdit(0));
+    await act(async () => {
+      history.back();
+    });
+    await waitFor(() => expect(result.current.editing).toBeNull());
+    expect(location.href).toBe(href);
+  });
+
   it('opens the first exercise not finished', () => {
     const { result } = renderHook(() => useTrainProgressState('2026-12-01', rows));
     expect(result.current.row?.id).toBe('b');
