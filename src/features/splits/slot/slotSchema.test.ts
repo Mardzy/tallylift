@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { formMessage } from '../../../shared/forms';
 import { slotSchema } from './slotSchema';
 
-const ok = { exercise: 'cable-curl', sets: '3 x 12', rpe: '', notes: '' };
+const ok = { exercise: 'cable-curl', sets: '3 x 12', rpe: '', notes: '', superset: false };
 const firstMessage = (values: object) => {
   const result = slotSchema.safeParse(values);
   return result.success ? null : result.error.issues[0]?.message;

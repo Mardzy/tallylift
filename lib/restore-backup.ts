@@ -4,6 +4,7 @@ import type { BackupFile } from './import-zip.ts';
 import { CARDIO_HEADING } from './cardio-line.ts';
 import { parseLog, section } from './parse-log.ts';
 import type { DataFs } from './store/fs-store.ts';
+import { supersetOf } from './superset.ts';
 import { COPIES, inDataScope } from './store/synced-fs.ts';
 
 /** A sample file that may make way for the backup, and its text as bundled ("" for one added to the sample). */
@@ -39,7 +40,10 @@ export class RestoreError extends Error {
 
 const DAY = /^athletes\/[^/]+\/log\/([^/]+)\.md$/;
 
-/** What a person logged in a day: each set, warm-up set, note, activity and notes line. Planned sets are not counted. */
+/**
+ * What a person logged in a day: each set, warm-up set, note, activity and notes line, and which exercises they put in
+ * a superset (#971). Planned sets are not counted.
+ */
 function logged(text: string): string[] {
   const md = text.replace(/\r\n?/g, '\n');
   const log = parseLog(md);
@@ -54,8 +58,12 @@ function logged(text: string): string[] {
       ),
     ),
   );
+  const supersets = log.plan.flatMap(({ exercise, note }) => {
+    const letter = supersetOf(note);
+    return letter ? [JSON.stringify(['superset', exercise.toLowerCase(), letter])] : [];
+  });
   const lines = [...cardioLines(md), ...section(md, 'Notes').split('\n')];
-  return [...sets, ...lines.map(line => line.trim()).filter(Boolean)];
+  return [...sets, ...supersets, ...lines.map(line => line.trim()).filter(Boolean)];
 }
 
 /** The lines under the activities heading, however the coach spells it. */

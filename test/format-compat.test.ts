@@ -4,10 +4,11 @@
 import { readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
-import { nextUp } from '../lib/active.ts';
+import { nextUp, planText } from '../lib/active.ts';
 import { parseAliases } from '../lib/parse-log.ts';
 import { parseProgram, setMetaLine } from '../lib/program.ts';
 import { parseProfile, setProfile } from '../lib/profile.ts';
+import { buildSession } from '../lib/session.ts';
 import { readTree, storeOver } from './store-helpers.ts';
 
 const ROOT = fileURLToPath(new URL('./fixtures/formats', import.meta.url));
@@ -16,6 +17,17 @@ const formats = readdirSync(ROOT).filter(n => statSync(`${ROOT}/${n}`).isDirecto
 test('there is a fixture folder for every released format', () => {
   expect(formats).toContain('v0.1');
   expect(formats).toContain('v0.3');
+  expect(formats).toContain('v0.4');
+});
+
+test('format v0.4 reads its superset from the plan and the split', async () => {
+  const files = readTree(`${ROOT}/v0.4`);
+  const { store } = storeOver(files);
+  const logs = await store.readLogs('casey');
+  const rows = buildSession(logs, await store.readExerciseNames(), '2026-12-05').rows;
+  expect(rows.map(r => r.superset)).toEqual(['A', 'A']);
+  const pull = parseProgram(files['athletes/casey/program.md']!).sessions[0]!;
+  expect(planText(pull, logs, '2026-12-06')).toContain('— superset A\n- Cable Curl');
 });
 
 test('format v0.3 reads its warm-up sets apart from the working sets', async () => {

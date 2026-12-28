@@ -41,6 +41,10 @@ On **Train** you see today's session and the one **Up next**. If it shows **Star
 6. When the exercise is finished, tap **Mark exercise done**. **Next:** takes you to the following one. When they are all
    done, the page says **Session complete**.
 
+**Supersets.** To do two exercises back to back, open the first and tap **Superset with next**. After a set you are
+taken to the partner, and the rest time starts once you have done both. **Remove from superset** undoes it. This is for
+today only; to make it every time, edit the exercise in your split and turn on **Superset with next**.
+
 If your split has progression rules (the coach plugin writes them), they are on the screen under **Rules**.
 
 **Did a different workout?** The **More actions** menu on Train has **Do a different session** (the rotation carries on

@@ -2,6 +2,7 @@ import { formatDate } from './dates.ts';
 // Turn parsed logs into the data one session page shows.
 // Pure functions: no file or network access. Data comes from a TrainingStore (lib/store/).
 import { rowNotes } from './notes.ts';
+import { supersetOf } from './superset.ts';
 import type { ExerciseLine, ExerciseNames, LogSet, Logs, SessionData, SessionRow, SetGoal } from './types.ts';
 
 /** The usual order of the split; reviews list exercises in it. */
@@ -65,6 +66,17 @@ function notesOf(logs: Logs, today: Logs[string], last: string | undefined, exer
   return { ...(notes && { notes }), ...(previousNotes && { previousNotes }) };
 }
 
+/** The superset each planned exercise is in; a letter only one exercise has is no superset. */
+function supersets(log: Logs[string]): Map<string, string> {
+  const tagged = new Map<string, string>();
+  for (const { exercise, note } of log.plan) {
+    const letter = supersetOf(note);
+    if (letter && !tagged.has(exercise)) tagged.set(exercise, letter);
+  }
+  const letters = [...tagged.values()];
+  return new Map([...tagged].filter(([, l]) => letters.indexOf(l) !== letters.lastIndexOf(l)));
+}
+
 /** Today's warm-up sets of an exercise, only when there are some. */
 function warmupsOf(log: Logs[string], exercise: string) {
   const sets = setsOf(log.warmup ?? [], exercise);
@@ -82,6 +94,7 @@ export function buildSession(logs: Logs, exercises: ExerciseNames, date: string)
   if (!log) throw new Error(`no log file for ${date}; plan the session first`);
   if (!log.plan.length && !hasSets(log)) throw new Error(`${date} has no "## Plan" lines`);
 
+  const grouped = supersets(log);
   const planned = plannedExercises(log).map(({ exercise, sets }): SessionRow => {
     // A name the list does not have (deleted, or written by the coach) shows as written; one must not empty Train (#911).
     const shown = exercises[exercise];
@@ -97,6 +110,7 @@ export function buildSession(logs: Logs, exercises: ExerciseNames, date: string)
       goals: sets,
       did: did.length ? did.map(fmt) : null,
       ...warmupsOf(log, exercise),
+      ...(grouped.has(exercise) && { superset: grouped.get(exercise)! }),
       ...notesOf(logs, log, last?.date, exercise),
     };
   });

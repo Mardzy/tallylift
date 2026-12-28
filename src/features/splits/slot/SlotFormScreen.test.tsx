@@ -40,6 +40,29 @@ describe('SlotFormScreen', () => {
     expect(((await screen.findByRole('textbox', { name: /Notes/ })) as HTMLTextAreaElement).value).toBe('per side');
   });
 
+  it('offers no superset switch for the last exercise', async () => {
+    show('0-0');
+    await screen.findByRole('textbox', { name: 'Sets x reps' });
+    expect(screen.queryByRole('switch', { name: 'Superset with next' })).toBeNull();
+  });
+
+  it('joins an exercise with the next one, and splits them again (#971)', async () => {
+    show('new-0');
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Sets x reps' }), { target: { value: '3 x 12' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add exercise' }));
+    await waitFor(async () => expect(await slots()).toHaveLength(2));
+    cleanup();
+    const flip = async (notes: string[]) => {
+      show('0-0');
+      fireEvent.click(await screen.findByRole('switch', { name: 'Superset with next' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+      await waitFor(async () => expect((await slots()).map(s => s.notes)).toEqual(notes));
+      cleanup();
+    };
+    await flip(['superset A; per side', 'superset A']);
+    await flip(['per side', '']);
+  });
+
   it('needs sets before it adds', async () => {
     show('new-0');
     fireEvent.click(await screen.findByRole('button', { name: 'Add exercise' }));

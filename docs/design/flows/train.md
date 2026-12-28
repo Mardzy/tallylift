@@ -31,6 +31,16 @@ right whatever the program's rest is.
 - It respects `prefers-reduced-motion` (no ticking animation; the number still updates).
 - Countdown with an alert, from the program's rest, is a later issue if wanted.
 
+## Supersets (#971)
+
+**Exercises in a superset are bracketed under "Superset A". A logged set opens the partner, and the rest timer starts
+only when the round is over.** Reason: the point of a superset is no rest between its two exercises.
+
+- "Superset with next" and "Remove from superset" under the open exercise change today only. The split editor's switch
+  of the same name makes it part of the session.
+- When the partner is finished, the remaining sets behave as for an exercise on its own.
+- The format is a tag in the plan line's note: [CONTRACT.md](../../../lib/store/CONTRACT.md#supersets).
+
 ## Calendar (#874)
 
 **The calendar icon on Train opens a month view at `#/today/calendar`, in every Train state.** It replaces the week

@@ -34,6 +34,9 @@ function setup(store: Partial<WritableStore>, over: { editing?: number | null; s
       refetch,
       select,
       endEdit,
+      rows: [],
+      isRowDone: () => false,
+      open: vi.fn(),
     }),
   );
   return { ...hook, refetch, endEdit, select };

@@ -90,6 +90,11 @@ describe('days that would lose something (#1004)', () => {
     ['a set logged since', day('- Squat: 100x5, 100x5'), day('- Squat: 100x5')],
     ['a warm-up logged since', day('- Squat: 100x5', '\n## Warmup\n- Squat: 60x5\n'), day('- Squat: 100x5')],
     ['a warm-up a working set would match', day('', '\n## Warmup\n- Squat: 60x5\n'), day('- Squat: 60x5')],
+    [
+      'a superset made since',
+      day('', '\n## Plan\n- Squat: 100 x 5 — superset A\n- Row: 40 x 8 — superset A\n'),
+      day('', '\n## Plan\n- Squat: 100 x 5\n- Row: 40 x 8\n'),
+    ],
     ['a note on a warm-up', day('', '\n## Warmup\n- Squat: 60x5 — slow\n'), day('', '\n## Warmup\n- Squat: 60x5\n')],
     ['a set corrected since', day('- Squat: 105x5'), day('- Squat: 100x5')],
     ['a note added since', day('- Squat: 100x5 — deep'), day('- Squat: 100x5')],

@@ -100,6 +100,8 @@ export interface SessionRow {
   did: string[] | null;
   /** Today's logged warm-up sets, formatted like `did`; absent when there are none. */
   warmups?: string[];
+  /** The letter of the superset it is planned in with another exercise (#971); absent for none. */
+  superset?: string;
   /** Today's notes; absent when there are none. */
   notes?: RowNotes;
   /** Last time's notes; absent when there are none. */

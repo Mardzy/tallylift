@@ -8,6 +8,7 @@ import { ExerciseNote } from './ExerciseNote';
 import { PlusIcon } from './PlusIcon';
 import { SetEntry } from './SetEntry';
 import { SetTable } from './SetTable';
+import { SupersetActions } from './SupersetActions';
 import { strings } from './strings';
 import { useExerciseStyles } from './useExerciseStyles.styles';
 import { useRevealOpened } from './useRevealOpened';
@@ -67,6 +68,7 @@ export function CurrentExercise({ row }: { row: SessionRow }) {
       </div>
       <ExerciseNote row={row} />
       <ExerciseActions row={row} />
+      <SupersetActions row={row} />
     </li>
   );
 }

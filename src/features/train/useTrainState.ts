@@ -24,6 +24,9 @@ export function useTrainState(store: WritableStore, day?: string) {
     refetch: session.refetch,
     select: progress.select,
     endEdit: progress.cancelEdit,
+    rows,
+    isRowDone: progress.isRowDone,
+    open: progress.open,
   });
   // Which set's entry takes focus when it mounts: the next set after a logged one (#768). Set by the entry that saved,
   // cleared by the one that took it, so an entry opened any other way (Next, a tap) never steals focus.

@@ -57,6 +57,10 @@ A warm-up set logged in the app (Settings, Track warm-up sets; off by default) g
 line format. It is shown greyed with a W and counts toward nothing; the coach plugin ignores the section
 ([CONTRACT.md](../lib/store/CONTRACT.md#warm-up-sets)).
 
+A superset is a `superset A` tag at the start of the note of each of its `## Plan` lines, and of the Notes cell of its
+rows in `program.md`; the same letter means the same group
+([CONTRACT.md](../lib/store/CONTRACT.md#supersets)).
+
 Notes written in the app go in that same note: the exercise's first, then each noted set as `set <n>: <note>`, joined with
 `;` (`— felt strong; set 2: L8 R10`).
 

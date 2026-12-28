@@ -1,5 +1,5 @@
 import { MessageBar, MessageBarBody } from '@fluentui/react-components';
-import { DropdownField, TextField, CancelLink } from '../../../shared/forms';
+import { DropdownField, SwitchField, TextField, CancelLink } from '../../../shared/forms';
 import { ActionRow, Button } from '../../../ui';
 import { slotStrings as strings } from '../strings';
 import { NotesField } from './NotesField';
@@ -16,6 +16,7 @@ export function SlotForm() {
   const adding = useSlotFormContext(s => s.adding);
   const parent = useSlotFormContext(s => s.parent);
   const mirrored = useSlotFormContext(s => s.mirrored);
+  const hasNext = useSlotFormContext(s => s.hasNext);
   const classes = useSlotFormStyles({});
   return (
     <form onSubmit={submit} noValidate className={classes.root}>
@@ -23,6 +24,7 @@ export function SlotForm() {
       <TextField control={control} name="sets" label={strings.sets} placeholder={strings.setsPlaceholder} />
       <TextField control={control} name="rpe" label={strings.rpe} />
       <NotesField control={control} />
+      {hasNext && <SwitchField control={control} name="superset" label={strings.supersetWithNext} />}
       {failure && (
         <MessageBar intent="error" role="alert">
           <MessageBarBody>{failure}</MessageBarBody>

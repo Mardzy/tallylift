@@ -2,6 +2,8 @@ import { AddExerciseButton } from './AddExerciseButton';
 import { ExerciseRow } from './ExerciseRow';
 import { ExerciseSummary } from './ExerciseSummary';
 import { strings } from './strings';
+import { groupRows } from './superset';
+import { SupersetGroup } from './SupersetGroup';
 import { useTrainContext } from './TrainContext';
 import { useTrainWorkoutStyles } from './useTrainWorkoutStyles.styles';
 
@@ -13,9 +15,13 @@ export function TrainPicker() {
     <div className={c.day}>
       <ExerciseSummary />
       <ol className={c.list} aria-label={strings.exercises}>
-        {rows.map(row => (
-          <ExerciseRow key={row.id} row={row} />
-        ))}
+        {groupRows(rows).map(group =>
+          group.superset ? (
+            <SupersetGroup key={group.key} letter={group.superset} rows={group.rows} Item={ExerciseRow} />
+          ) : (
+            <ExerciseRow key={group.key} row={group.rows[0]!} />
+          ),
+        )}
       </ol>
       <AddExerciseButton />
     </div>

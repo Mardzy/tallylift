@@ -29,6 +29,8 @@ function setup(train: Record<string, unknown> = {}) {
     units: 'metric',
     train: {
       row,
+      rows: [row],
+      isRowDone: () => false,
       setIndex: 0,
       editing: null,
       busy: false,

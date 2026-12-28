@@ -7,7 +7,15 @@ import type { WritableStore } from '../../../../lib/store/fs-store';
 import { useDirtyGuard } from '../../../shared/forms';
 import { useSettingsStore } from '../../../shared/settings';
 import { showToast } from '../../../toast';
-import { parseSlotAddress, slotAtAddress, withSlotSaved } from '../splitsModel';
+import {
+  exerciseCount,
+  flatSlots,
+  parseSlotAddress,
+  slotAtAddress,
+  supersetWithNext,
+  withSlotSaved,
+  withSupersetWithNext,
+} from '../splitsModel';
 import { slotStrings as strings } from '../strings';
 import { useSplitsQuery } from '../useSplitsState';
 import { slotSchema, type SlotValues } from './slotSchema';
@@ -23,7 +31,7 @@ export interface SlotFormOptions {
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 const href = (name: string) => `#/splits/${routeSegment(name)}`;
-const empty: SlotValues = { exercise: '', sets: '', rpe: '', notes: '' };
+const empty: SlotValues = { exercise: '', sets: '', rpe: '', notes: '', superset: false };
 
 /** Add exercise and Edit exercise: one slot of a session, written back to program.md. */
 export function useSlotFormState({ store, session: sessionName, slot: address }: SlotFormOptions) {
@@ -35,6 +43,10 @@ export function useSlotFormState({ store, session: sessionName, slot: address }:
   const at = parseSlotAddress(address);
   const existing = session && at ? slotAtAddress(session, at) : undefined;
   const adding = at?.ki === null;
+  // Its place in the session as one list, and whether another exercise follows it there.
+  const place = session ? flatSlots(session).findIndex(x => x.si === at?.si && x.ki === at.ki) : -1;
+  const hasNext = place >= 0 && place + 1 < exerciseCount(session!);
+  const linked = session ? supersetWithNext(session, place) : false;
   const options = React.useMemo(
     () =>
       Object.entries(data?.names ?? {})
@@ -48,8 +60,8 @@ export function useSlotFormState({ store, session: sessionName, slot: address }:
   const dirty = form.formState.isDirty;
   React.useEffect(() => {
     if (!data || dirty || existing === undefined) return;
-    form.reset(existing ?? { ...empty, exercise: options[0]?.value ?? '' });
-  }, [data, existing, options, dirty, form]);
+    form.reset(existing ? { ...existing, superset: linked } : { ...empty, exercise: options[0]?.value ?? '' });
+  }, [data, existing, linked, options, dirty, form]);
   const guard = useDirtyGuard(dirty);
   const [saving, setSaving] = React.useState(false);
   const [failure, setFailure] = React.useState<string | null>(null);
@@ -66,7 +78,10 @@ export function useSlotFormState({ store, session: sessionName, slot: address }:
         notes: values.notes,
       };
       try {
-        await store.updateProgram(data.athlete, md => setSession(md, session.name, withSlotSaved(session, at, slot)));
+        const saved = withSlotSaved(session, at, slot);
+        const next =
+          hasNext && values.superset !== linked ? withSupersetWithNext(saved, place, values.superset) : saved;
+        await store.updateProgram(data.athlete, md => setSession(md, session.name, next));
         await client.invalidateQueries({ queryKey: ['data'] });
         showToast(adding ? strings.added : strings.saved);
         guard.navigate(href(session.name));
@@ -76,7 +91,7 @@ export function useSlotFormState({ store, session: sessionName, slot: address }:
         setSaving(false);
       }
     },
-    [data, session, at, adding, store, client, guard],
+    [data, session, at, adding, hasNext, linked, place, store, client, guard],
   );
   const submit = React.useMemo(() => form.handleSubmit(save), [form, save]);
   return {
@@ -97,6 +112,7 @@ export function useSlotFormState({ store, session: sessionName, slot: address }:
     failure,
     mirrored,
     adding,
+    hasNext,
     /** Where Back and Cancel go: the session. */
     parent: href(sessionName),
   };

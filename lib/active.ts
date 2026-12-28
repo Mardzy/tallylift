@@ -1,4 +1,5 @@
 // What "today" should show: the day in progress or planned, else the next session of the split.
+import { supersetOf, withSuperset } from './superset.ts';
 import { parseProgram, type Program, type ProgramSession } from './program.ts';
 import { isCardioOnlyLog } from './parse-log.ts';
 import { addDays } from './dates.ts';
@@ -112,14 +113,23 @@ function setLoads(logs: Logs, exercise: string, n: number): string[] {
 }
 
 /** One `## Plan` line: the exercise, with each set's weight from last time and the reps given. */
-export function planLine(exercise: string, reps: readonly string[], logs: Logs): string {
+export function planLine(
+  exercise: string,
+  reps: readonly string[],
+  logs: Logs,
+  superset: string | null = null,
+): string {
   const loads = setLoads(logs, exercise, reps.length);
-  return `- ${exercise}: ${reps.map((r, i) => `${loads[i]} x ${r}`).join(', ')}`;
+  const tag = superset ? ` — ${withSuperset('', superset)}` : '';
+  return `- ${exercise}: ${reps.map((r, i) => `${loads[i]} x ${r}`).join(', ')}${tag}`;
 }
 
 /** The planned log text for a session: each set's weight from last time, and the program's reps. */
 export function planText(session: ProgramSession, logs: Logs, date: string): string {
-  const lines = session.sections.flatMap(s => s.slots).map(k => planLine(k.exercise, setReps(k.sets), logs));
+  const lines = session.sections
+    .flatMap(s => s.slots)
+    // The split's superset tag goes onto the day with its exercise (#971); the rest of the Notes cell stays in the split.
+    .map(k => planLine(k.exercise, setReps(k.sets), logs, supersetOf(k.notes)));
   return `---\ndate: ${date}\nsession: ${session.name}\nstatus: planned\n---\n\n## Plan\n${lines.join('\n')}\n`;
 }
 

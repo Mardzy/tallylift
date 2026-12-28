@@ -57,6 +57,30 @@ records, volume, last-time numbers or progression, and it never changes `status:
 - Combining two copies of a day never drops or doubles warm-up sets: when they differ, the person picks.
 - An app version from before #971 keeps the section but may remove a day file that holds nothing else.
 
+## Supersets
+
+Exercises done back to back (#971) are marked with a tag at the start of the note of their `## Plan` lines, and of the
+Notes cell of their rows in `program.md`: `superset <letter>`, alone or followed by `;` and the rest of the note. The
+same letter on the same day (or session) means the same group.
+
+```md
+## Plan
+- Cable Lateral Raise: 10.2 x 10, 7.9 x 10 — superset A
+- Katana Triceps Extension: 10.2 x 12, 7.9 x 12 — superset A; record L/R
+```
+
+- The coach plugin reads the tag as part of an ordinary note, so `validate` and its statistics are unchanged.
+  `/coach:plan` may leave it off a plan it writes; the split in `program.md` keeps it for the next plan the app writes.
+- Only one letter `A`-`Z` followed by `;` or the end of the note counts, in any case. "superset a bit heavy" is a note.
+- A letter only one exercise of the day has is not a superset: it is kept as written and not shown.
+- A day planned from a session takes the session's tags, and nothing else from its Notes cells. Swapping an exercise
+  during a workout gives the new one the old one's tag; "Save as a session" keeps the tags.
+- "Superset with next" and "Remove from superset" on Train change only the tags of that day's `## Plan`; in the split
+  editor only the tags of the Notes cells. The rest of each note stays.
+- `## Actual` holds no tag, and the order sets were done across the two exercises is not recorded.
+- Restoring a backup whose copy of a day lacks a superset the folder has counts as losing something from that day, so
+  the app warns first.
+
 ## Reading: where the app is more tolerant than the coach
 
 These differences are deliberate: the app reads hand-edited files without failing. They never show up in what the app writes.

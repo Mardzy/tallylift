@@ -1,18 +1,22 @@
 import { useTrainWorkoutStyles } from './useTrainWorkoutStyles.styles';
-import { CurrentExercise } from './CurrentExercise';
-import { ExerciseRow } from './ExerciseRow';
+import { ListedExercise } from './ListedExercise';
 import { strings } from './strings';
+import { groupRows } from './superset';
+import { SupersetGroup } from './SupersetGroup';
 import { useTrainContext } from './TrainContext';
 
-/** Every exercise of the session, the open one expanded. */
+/** Every exercise of the session, the open one expanded and each superset drawn as one group. */
 export function ExerciseList() {
   const c = useTrainWorkoutStyles({});
   const rows = useTrainContext(s => s.train.rows);
-  const openId = useTrainContext(s => s.train.openId);
   return (
     <ol className={c.list} aria-label={strings.exercises}>
-      {rows.map(row =>
-        row.id === openId ? <CurrentExercise key={row.id} row={row} /> : <ExerciseRow key={row.id} row={row} />,
+      {groupRows(rows).map(group =>
+        group.superset ? (
+          <SupersetGroup key={group.key} letter={group.superset} rows={group.rows} Item={ListedExercise} />
+        ) : (
+          <ListedExercise key={group.key} row={group.rows[0]!} />
+        ),
       )}
     </ol>
   );

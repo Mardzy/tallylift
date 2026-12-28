@@ -4,14 +4,14 @@ import { showLoad } from '../../../lib/units';
 import { useUnusualConfirm } from '../../shared/unusual-entry';
 import { showToast } from '../../toast';
 import { isValidEntry, prefill, toStoredLoad } from './entry';
+import { nextEntry } from './superset';
 import { strings } from './strings';
 import { useTrainContext } from './TrainContext';
 
 export function useSetEntryState() {
   const units = useTrainContext(s => s.units);
-  const { row, setIndex, editing, busy, hold, save, remove, undo, cancelEdit, focusSet, setFocusSet } = useTrainContext(
-    s => s.train,
-  );
+  const { row, rows, isRowDone, setIndex, editing, busy, hold, ...train } = useTrainContext(s => s.train);
+  const { save, remove, undo, cancelEdit, focusSet, setFocusSet } = train;
   const start = row ? prefill(row, setIndex) : { load: '', reps: '' };
   const shownLoad = showLoad(start.load, units);
   const [load, setLoad] = React.useState(shownLoad);
@@ -56,7 +56,7 @@ export function useSetEntryState() {
     const stored = toStoredLoad(load, shownLoad, start.load, units);
     const set = `${showLoad(stored, units)} × ${reps.trim()}`;
     // Asked before the save: the next set's entry mounts as the save lands and reads it then.
-    if (!updating) setFocusSet(`${row?.id}-${setIndex + 1}`);
+    if (!updating && row) setFocusSet(nextEntry(rows, row, setIndex, isRowDone));
     if (!(await save(stored, reps.trim()))) {
       setFocusSet(null);
       return;

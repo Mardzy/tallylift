@@ -3,6 +3,7 @@ import * as React from 'react';
 import { useForm } from 'react-hook-form';
 import { parseProgram, setRotation, setSession } from '../../../lib/program';
 import type { WritableStore } from '../../../lib/store/fs-store';
+import { supersetOf, withSuperset } from '../../../lib/superset';
 import { showToast } from '../../toast';
 import { saveAsSessionSchema, type SaveAsSessionValues } from './saveAsSessionSchema';
 import { strings } from './strings';
@@ -32,7 +33,8 @@ export function useSaveAsSessionState({ store, info, date, sessionName, onClose,
         exercise: p.exercise,
         sets: `${p.sets.length} x ${p.sets[0]?.reps.replace(/\+$/, '') ?? '8'}`,
         rpe: '',
-        notes: '',
+        // A superset of today's workout stays one in the session (#971).
+        notes: withSuperset('', supersetOf(p.note)),
       }));
       const saved = values.name.trim();
       const inRotation = values.where === 'rotation';

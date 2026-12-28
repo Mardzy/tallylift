@@ -1,4 +1,5 @@
 import { moveSession, parseProgram, type Program, type ProgramSession, type Slot } from '../../../lib/program';
+import { breakAfter, linkedToNext, linkNext, supersetOf, withSuperset } from '../../../lib/superset';
 import type { ExerciseNames } from '../../../lib/types';
 import { dataKeys } from '../../data/hooks';
 
@@ -170,5 +171,25 @@ export function withSlotSaved(session: ProgramSession, at: SlotAddress, slot: Sl
   if (!target) return session;
   if (at.ki === null) target.slots.push(slot);
   else target.slots[at.ki] = slot;
+  return { ...session, sections };
+}
+
+/** Whether the exercise at flat place `n` is in a superset with the one after it (#971). */
+export const supersetWithNext = (session: ProgramSession, n: number): boolean =>
+  linkedToNext(
+    flatSlots(session).map(x => supersetOf(x.slot.notes)),
+    n,
+  );
+
+/** The session with the exercise at flat place `n` joined with the next one, or split from it: only tags change. */
+export function withSupersetWithNext(session: ProgramSession, n: number, on: boolean): ProgramSession {
+  if (supersetWithNext(session, n) === on) return session;
+  const flat = flatSlots(session);
+  const groups = flat.map(x => supersetOf(x.slot.notes));
+  const next = on ? linkNext(groups, n) : breakAfter(groups, n);
+  const sections = copySections(session);
+  flat.forEach(({ si, ki, slot }, i) => {
+    if (next[i] !== groups[i]) sections[si]!.slots[ki] = { ...slot, notes: withSuperset(slot.notes, next[i]!) };
+  });
   return { ...session, sections };
 }

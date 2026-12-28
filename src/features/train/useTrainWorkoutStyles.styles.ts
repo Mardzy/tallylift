@@ -36,6 +36,18 @@ const useStyles = makeStyles({
     listStyleType: 'none',
   },
   day: { display: 'flex', flexDirection: 'column', rowGap: tokens.spacingVerticalM },
+  /** A superset: its name, and a bracket down the side of its exercises. */
+  superset: {
+    display: 'flex',
+    flexDirection: 'column',
+    rowGap: tokens.spacingVerticalXS,
+    listStyleType: 'none',
+    paddingInlineStart: tokens.spacingHorizontalS,
+    borderInlineStartStyle: 'solid',
+    borderInlineStartWidth: tokens.strokeWidthThicker,
+    borderInlineStartColor: tokens.colorBrandStroke1,
+  },
+  supersetName: { color: tokens.colorBrandForeground1, textTransform: 'uppercase' },
   foot: { color: tokens.colorNeutralForeground3 },
 });
 
