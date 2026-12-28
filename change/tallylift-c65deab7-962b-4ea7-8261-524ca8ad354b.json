@@ -1,0 +1,5 @@
+{
+  "type": "minor",
+  "comment": "feat: Results now shows your personal records and your weekly sets per muscle, from the workouts you have logged.",
+  "packageName": "tallylift"
+}

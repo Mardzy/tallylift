@@ -32,7 +32,8 @@ and (from 1024 px) the sidebar items has one. A screen with its own `TitleBar` s
   workout for today only (Log a workout), which never changes the rotation or the saved sessions, or add an activity
   (`#/activity`, or `#/activity/<date>` from the calendar: a run, a spin class or a game, saved in the day's `## Cardio`;
   it never moves the rotation).
-- **Results** lists every logged day, newest first; a day opens in the workout view.
+- **Results** lists every logged day, newest first; a day opens in the workout view. Once a set is logged it also leads to
+  **Personal records** (`#/history/records`) and **Weekly sets per muscle** (`#/history/volume`).
 - **More** (`features/more/`) is a list in three groups: **Profile** (`#/profile`: details, bodyweight, body
   measurements) and **Quick add** (`#/profile/quick-add`: log a set on any day); **Splits** (`#/splits`: sessions, their
   exercises and the rotation) and **Exercises** (`#/exercises`: search and edit the library); **Settings**
