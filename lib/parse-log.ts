@@ -105,18 +105,29 @@ export function isCardioOnlyLog(log: ParsedLog): boolean {
   return (log.cardio ?? 0) > 0 && !log.plan.length && !log.freePlan && !log.actual.some(a => a.sets.length);
 }
 
+/**
+ * Whether `## Warmup` holds logged sets (#971). Free text there (a hand-written "bike 5 minutes") is not a logged
+ * warm-up, so it neither pins the day's plan to its date nor stands in a merge's way.
+ */
+export const hasWarmupSets = (markdown: string): boolean =>
+  exerciseLines(markdown.replace(/\r\n?/g, '\n'), 'Warmup').some(l => l.sets.length);
+
 /** Everything the page needs from one log file. */
 export function parseLog(markdown: string): ParsedLog {
   const md = markdown.replace(/\r\n?/g, '\n');
   const plan = exerciseLines(md, 'Plan');
+  const warmup = exerciseLines(md, 'Warmup');
   return {
     session: field(md, 'session') || 'Session',
     status: field(md, 'status') ?? null,
     plan,
     ...(!plan.length && section(md, 'Plan').trim() ? { freePlan: true as const } : {}),
     actual: exerciseLines(md, 'Actual'),
+    ...(warmup.length ? { warmup } : {}),
     cardio: cardioCount(md),
-    ...(section(md, 'Cardio').trim() || section(md, 'Notes').trim() ? { held: true as const } : {}),
+    ...(section(md, 'Cardio').trim() || section(md, 'Notes').trim() || hasWarmupSets(md)
+      ? { held: true as const }
+      : {}),
     activities: activitiesIn(md.split('\n')),
   };
 }
@@ -167,5 +178,10 @@ export function parseCoachRows(markdown: string): CoachRow[] {
 export function applyAliases(log: ParsedLog, aliases: Map<string, string>): ParsedLog {
   const rename = (lines: ExerciseLine[]) =>
     lines.map(l => ({ ...l, exercise: aliases.get(l.exercise.toLowerCase()) ?? l.exercise }));
-  return { ...log, plan: rename(log.plan), actual: rename(log.actual) };
+  return {
+    ...log,
+    plan: rename(log.plan),
+    actual: rename(log.actual),
+    ...(log.warmup && { warmup: rename(log.warmup) }),
+  };
 }

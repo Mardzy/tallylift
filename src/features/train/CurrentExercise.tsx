@@ -5,12 +5,14 @@ import { useExercisePeek } from '../../shared/exercise-peek';
 import { Button } from '../../ui';
 import { ExerciseActions } from './ExerciseActions';
 import { ExerciseNote } from './ExerciseNote';
+import { PlusIcon } from './PlusIcon';
 import { SetEntry } from './SetEntry';
 import { SetTable } from './SetTable';
 import { strings } from './strings';
 import { useExerciseStyles } from './useExerciseStyles.styles';
 import { useRevealOpened } from './useRevealOpened';
 import { useTrainContext } from './TrainContext';
+import { WarmupEntry } from './WarmupEntry';
 
 /** The exercise being done: its sets, the entry for the next one, and what to do when it is finished. */
 export function CurrentExercise({ row }: { row: SessionRow }) {
@@ -19,6 +21,9 @@ export function CurrentExercise({ row }: { row: SessionRow }) {
   const editing = useTrainContext(s => s.train.editing);
   const at = useTrainContext(s => s.train.setIndex);
   const logged = row.did?.length ?? 0;
+  const warmup = useTrainContext(s => s.train.warmup);
+  const startWarmup = useTrainContext(s => s.train.startWarmup);
+  const addWarmup = React.useCallback(() => startWarmup('new'), [startWarmup]);
   const ref = useRevealOpened<HTMLLIElement>(row.id, useTrainContext(s => s.train.revealing) === row.id);
   // A button, not a link: on Android a link's node text is its URL, so the screen reader said "Barbell%20Back%20Squat".
   // It opens in a peek over the workout (#739), so what was typed in the entry fields stays.
@@ -45,10 +50,19 @@ export function CurrentExercise({ row }: { row: SessionRow }) {
           {strings.details}
         </Button>
         <Caption1 className={c.muted}>{done ? '✓' : strings.progress({ logged, goals: row.goals.length })}</Caption1>
+        {warmup === null && (
+          <Button appearance="subtle" icon={<PlusIcon />} onClick={addWarmup} aria-label={strings.warmupAdd}>
+            {strings.warmupShort}
+          </Button>
+        )}
       </div>
       <div className={c.body}>
         <SetTable row={row} />
-        <SetEntry key={`${row.id}-${at}-${editing !== null}-${row.did?.[at] ?? ''}`} className={c.entry} />
+        {warmup === null ? (
+          <SetEntry key={`${row.id}-${at}-${editing !== null}-${row.did?.[at] ?? ''}`} className={c.entry} />
+        ) : (
+          <WarmupEntry key={`${row.id}-${warmup}`} at={warmup} className={c.entry} />
+        )}
       </div>
       <ExerciseNote row={row} />
       <ExerciseActions row={row} />

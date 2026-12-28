@@ -8,6 +8,7 @@ import { useRestTimer } from './restTimer';
 import { useLastLogged } from './useLastLogged';
 import { useNoteWriteState } from './useNoteWriteState';
 import { useSaveHold } from './useSaveHold';
+import { useWarmupWritesState } from './useWarmupWritesState';
 
 interface Inputs {
   store: WritableStore;
@@ -63,6 +64,8 @@ export function useSetWritesState(i: Inputs) {
     }
   };
 
+  const warmups = useWarmupWritesState({ store, date, row, endEdit: i.endEdit, run });
+
   const save = (load: string, reps: string) => {
     if (!date || !row) return Promise.resolve(false);
     const exercise = row.id;
@@ -108,5 +111,5 @@ export function useSetWritesState(i: Inputs) {
     );
   };
 
-  return { busy, hold, saveError, lastLogged, rest, save, saveNote, remove, undo };
+  return { busy, hold, saveError, lastLogged, rest, save, saveNote, remove, ...warmups, undo };
 }

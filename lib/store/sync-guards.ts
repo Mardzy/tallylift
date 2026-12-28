@@ -2,7 +2,7 @@
 // (shown to the person) when the file should be held back instead, or null when it is fine.
 // From the storage deep dive: a merge must never count an exercise twice, a damaged file must never be pushed,
 // and a day created on both the phone and GitHub is combined by its structure, not by asking.
-import { field, parseLog, section } from '../parse-log.ts';
+import { field, hasWarmupSets, parseLog, section } from '../parse-log.ts';
 import { parseProfile, profileBlocks } from '../profile.ts';
 import type { ParsedLog } from '../types.ts';
 
@@ -95,6 +95,9 @@ export function mergeProblem(path: string, mine: string, theirs: string, merged:
     if (setsOf(out, exercise) > Math.max(setsOf(m, exercise), setsOf(t, exercise)))
       return `Combining the two copies would count ${exercise} sets twice.`;
   }
+  const warmups = (log: ParsedLog) => (log.warmup ?? []).reduce((n, l) => n + l.sets.length, 0);
+  if (warmups(out) > Math.max(warmups(m), warmups(t)))
+    return 'Combining the two copies would count warm-up sets twice.';
   if (out.status === 'done' && !totalSets(out) && !hasCardio(merged))
     return 'Combining the two copies would leave a finished day with nothing logged.';
   return null;
@@ -129,12 +132,14 @@ function withStatus(md: string, status: string): string {
 export function combineNewDay(path: string, mine: string, theirs: string): string | null {
   if (!isLogPath(path)) return null;
   const [m, t] = [parseLog(mine), parseLog(theirs)];
-  if (!totalSets(m) && !hasCardio(mine) && !section(lf(mine), 'Notes').trim()) {
+  if (!totalSets(m) && !hasCardio(mine) && !section(lf(mine), 'Notes').trim() && !hasWarmupSets(mine)) {
     // A plan here gives way to GitHub's file, but not to a cardio-only day: that would drop the plan for no reason.
     const planHere = section(lf(mine), 'Plan').trim();
     return planHere && hasCardio(theirs) && !section(lf(theirs), 'Plan').trim() ? null : theirs;
   }
   if (totalSets(t)) return null;
+  // Warm-up sets logged here that GitHub's copy lacks or has differently: the person picks, as with activities below.
+  if (hasWarmupSets(mine) && section(lf(mine), 'Warmup').trim() !== section(lf(theirs), 'Warmup').trim()) return null;
   for (const name of ['Cardio', 'Notes'])
     if (section(lf(mine), name).trim() && !section(lf(theirs), name).trim()) return null;
   // Activities on both sides: the person picks, rather than one side's lines being dropped.

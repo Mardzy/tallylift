@@ -1,0 +1,5 @@
+{
+  "type": "minor",
+  "comment": "feat: Log warm-up sets on an exercise. They are shown apart and never count toward sets, records or volume",
+  "packageName": "tallylift"
+}

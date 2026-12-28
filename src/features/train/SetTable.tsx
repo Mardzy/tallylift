@@ -4,6 +4,7 @@ import type { SessionRow } from '../../../lib/types';
 import { LoggedSet } from './LoggedSet';
 import { SetNoteText } from './SetNoteText';
 import { strings } from './strings';
+import { WarmupRows } from './WarmupRows';
 import { useSetTableStyles } from './useSetTableStyles.styles';
 import { useTrainContext } from './TrainContext';
 
@@ -36,6 +37,7 @@ export function SetTable({ row, className }: { row: SessionRow; className?: stri
         </tr>
       </thead>
       <tbody>
+        <WarmupRows row={row} hasLast={hasLast} />
         {Array.from({ length: lines }, (_, i) => {
           const goal = row.goals[i];
           const did = row.did?.[i];

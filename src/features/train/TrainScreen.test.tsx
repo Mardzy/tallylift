@@ -72,6 +72,25 @@ function sizeWindow(width: number, height: number) {
 }
 
 describe('TrainScreen', () => {
+  it('logs a warm-up set apart: shown with W, not counted, then deleted', async () => {
+    show();
+    await screen.findByRole('heading', { name: 'Underhand Lat Pulldown' });
+    fireEvent.click(screen.getByRole('button', { name: 'Add warm-up' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Weight (kg)' }), { target: { value: '30' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Reps' }), { target: { value: '5' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Log warm-up' }));
+    const logged = await screen.findByRole('button', { name: '30 × 5 Edit warm-up 1' });
+    expect(screen.getByText('W')).toBeTruthy();
+    // The working set is still the first one.
+    expect(await screen.findByRole('button', { name: 'Log set 1' })).toBeTruthy();
+    fireEvent.click(logged);
+    await waitFor(() =>
+      expect((screen.getByRole('button', { name: 'Delete warm-up' }) as HTMLButtonElement).disabled).toBe(false),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Delete warm-up' }));
+    await waitFor(() => expect(screen.queryByText('W')).toBeNull());
+  });
+
   it('shows the day, its exercises and the entry prefilled from the target', async () => {
     show();
     expect(await screen.findByRole('heading', { name: 'Underhand Lat Pulldown' })).toBeTruthy();

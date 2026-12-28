@@ -28,18 +28,24 @@ const load = (date: string | null): Progress => ({
 export function useTrainProgressState(date: string | null, rows: SessionRow[]) {
   const [progress, setProgress] = React.useState<Progress>(() => load(date));
   const [editing, setEditing] = React.useState<number | null>(null);
+  /** The warm-up entry, when it is open (#971): a new warm-up set, or the number of the one being edited. */
+  const [warmup, setWarmup] = React.useState<number | 'new' | null>(null);
   /** The exercise the person just opened (Next, a tap in the list): its card is scrolled into view (#605). */
   const [revealing, setRevealing] = React.useState<string | null>(null);
   // A new day starts from what was saved for it (adjusting state while rendering, not in an effect).
   if (progress.date !== date) {
     setProgress(load(date));
     setEditing(null);
+    setWarmup(null);
     setRevealing(null);
   }
   const { manual, selected, restored } = progress;
-  const cancelEdit = () => setEditing(null);
+  const cancelEdit = () => {
+    setEditing(null);
+    setWarmup(null);
+  };
   // Back while a set is being edited ends the edit, like Cancel (#984).
-  useBackToClose(editing !== null, cancelEdit);
+  useBackToClose(editing !== null || warmup !== null, cancelEdit);
 
   // A saved exercise that is already complete is not reopened on return: the next one opens instead.
   const chosen = rows.find(r => r.id === selected);
@@ -64,6 +70,7 @@ export function useTrainProgressState(date: string | null, rows: SessionRow[]) {
     openId,
     next,
     editing,
+    warmup,
     revealing,
     setIndex: editing ?? row?.did?.length ?? 0,
     doneCount: rows.filter(r => isDone(r, manual)).length,
@@ -72,10 +79,19 @@ export function useTrainProgressState(date: string | null, rows: SessionRow[]) {
     select,
     open: (id: string) => {
       select(id);
-      setEditing(null);
+      cancelEdit();
       setRevealing(id);
     },
-    startEdit: setEditing,
+    startEdit: (index: number) => {
+      setWarmup(null);
+      setEditing(index);
+    },
+    startWarmup: (at: number | 'new') => {
+      if (!row) return;
+      select(row.id);
+      setEditing(null);
+      setWarmup(at);
+    },
     cancelEdit,
     markDone: () => {
       if (!row) return;

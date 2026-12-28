@@ -9,13 +9,14 @@
 //   - the day's `status:` is `done` once it has a logged set (the coach ignores sets on a `planned` or
 //     `skipped` day). When every set is deleted again it goes back to `planned` (the coach rejects `done`
 //     with nothing logged), unless the day has cardio; a day left with nothing at all is removed by the store;
+//   - a warm-up set goes under `## Warmup` (#971), which nothing counts: it never changes `status:`;
 //   - what the app does not manage is kept as it was: `x<count>` shorthands and `@<rpe>` on sets it does
 //     not touch, a trailing `(miss: ...)` marker (a set added after one goes on a new line), the note after
 //     the dash, the file's line endings (LF or CRLF), and every other line. Saving a set unchanged returns
 //     the text unchanged. A changed set drops its `@<rpe>`, which described the old set.
 // See lib/store/CONTRACT.md.
 import { asExerciseNote, cleanNote, formatNote, parseNote, withoutSet } from './notes.ts';
-import { parseSets, section, splitLine } from './parse-log.ts';
+import { hasWarmupSets, parseSets, section, splitLine } from './parse-log.ts';
 import type { LogSet } from './types.ts';
 
 export interface SetToLog {
@@ -113,12 +114,15 @@ const hasContent = (markdown: string, name: string) =>
 
 /** No plan, no sets, no cardio and no notes: what is left of a day the app created once its only set is deleted. */
 export function isEmptyDay(markdown: string): boolean {
-  return ['Plan', 'Actual', 'Cardio', 'Notes'].every(s => !hasContent(markdown, s));
+  return ['Plan', 'Warmup', 'Actual', 'Cardio', 'Notes'].every(s => !hasContent(markdown, s));
 }
 
-/** [head, end) of `## Actual`, or null. */
-function actualRange(lines: string[]): [number, number] | null {
-  const head = lines.findIndex(l => /^## Actual\s*$/.test(l));
+/** The sections that hold logged sets: the working sets, and the warm-ups before them. */
+export type SetSection = 'Actual' | 'Warmup';
+
+/** [head, end) of `## Actual` or `## Warmup`, or null. */
+function sectionRange(lines: string[], part: SetSection = 'Actual'): [number, number] | null {
+  const head = lines.findIndex(l => new RegExp(`^## ${part}\\s*$`).test(l));
   if (head === -1) return null;
   let end = lines.findIndex((l, i) => i > head && /^## /.test(l));
   if (end === -1) end = lines.length;
@@ -132,26 +136,19 @@ export const fromLines = (lines: string[], original: string) => {
   return lines.join(eol) + eol;
 };
 
-export function addSetToLog(markdown: string | null, { date, exercise, load, reps }: SetToLog): string {
-  const name = exercise.trim();
-  if (!name || /[:\n]/.test(name)) throw new SetRejectedError('name', 'exercise name is empty or has a colon');
-  const text = formatSet(load, reps);
+/** A new section goes in the coach's order: Plan, Warmup, Actual, Cardio, Notes. */
+function addSection(lines: string[], part: SetSection, line: string): void {
+  const after = part === 'Warmup' ? /^## (Actual|Cardio|Notes)\s*$/ : /^## Notes\s*$/;
+  const at = lines.findIndex(l => after.test(l));
+  if (at === -1) lines.push('', `## ${part}`, line);
+  else lines.splice(at, 0, `## ${part}`, line, '');
+}
 
-  if (markdown === null)
-    return `---\ndate: ${date}\nsession: Session\nstatus: done\n---\n\n## Actual\n- ${name}: ${text}\n`;
-
-  const lines = toLines(markdown);
-  setStatus(lines, ['planned', 'skipped'], 'done');
-  const range = actualRange(lines);
-  if (!range) {
-    // Before `## Notes` when there is one (the coach's section order), else at the end.
-    const notes = lines.findIndex(l => /^## Notes\s*$/.test(l));
-    if (notes === -1) lines.push('', '## Actual', `- ${name}: ${text}`);
-    else lines.splice(notes, 0, '## Actual', `- ${name}: ${text}`, '');
-    return fromLines(lines, markdown);
-  }
+/** `text` added to the exercise's last line in a section (ahead of any miss marker and note), or on a new line. */
+function addToSection(lines: string[], part: SetSection, name: string, text: string): void {
+  const range = sectionRange(lines, part);
+  if (!range) return addSection(lines, part, `- ${name}: ${text}`);
   const [head, end] = range;
-  // Extend the exercise's last line in this section, ahead of any miss marker and note.
   for (let i = end - 1; i > head; i--) {
     const m = (lines[i] ?? '').match(LINE);
     if (!m || (m[1] ?? '').trim().toLowerCase() !== name.toLowerCase()) continue;
@@ -159,12 +156,39 @@ export function addSetToLog(markdown: string | null, { date, exercise, load, rep
     // A miss marker belongs to the line's last set, so a new set goes on a line of its own.
     if (miss) lines.splice(i + 1, 0, `- ${(m[1] ?? '').trim()}: ${text}`);
     else lines[i] = `- ${(m[1] ?? '').trim()}: ${joinBody([...tokens, text], miss, note)}`;
-    return fromLines(lines, markdown);
+    return;
   }
   // New exercise: after the section's last line with content.
   let last = end - 1;
   while (last > head && !(lines[last] ?? '').trim()) last--;
   lines.splice(last + 1, 0, `- ${name}: ${text}`);
+}
+
+function setLine({ exercise, load, reps }: SetToLog): { name: string; text: string } {
+  const name = exercise.trim();
+  if (!name || /[:\n]/.test(name)) throw new SetRejectedError('name', 'exercise name is empty or has a colon');
+  return { name, text: formatSet(load, reps) };
+}
+
+export function addSetToLog(markdown: string | null, set: SetToLog): string {
+  const { name, text } = setLine(set);
+  if (markdown === null)
+    return `---\ndate: ${set.date}\nsession: Session\nstatus: done\n---\n\n## Actual\n- ${name}: ${text}\n`;
+
+  const lines = toLines(markdown);
+  setStatus(lines, ['planned', 'skipped'], 'done');
+  addToSection(lines, 'Actual', name, text);
+  return fromLines(lines, markdown);
+}
+
+/** Add a warm-up set to `## Warmup`. `status:` stays: a warm-up alone is not a workout (the coach counts none). */
+export function addWarmupToLog(markdown: string | null, set: SetToLog): string {
+  const { name, text } = setLine(set);
+  if (markdown === null)
+    return `---\ndate: ${set.date}\nsession: Session\nstatus: planned\n---\n\n## Warmup\n- ${name}: ${text}\n`;
+
+  const lines = toLines(markdown);
+  addToSection(lines, 'Warmup', name, text);
   return fromLines(lines, markdown);
 }
 
@@ -198,8 +222,8 @@ function expand(token: string): string[] {
 }
 
 /** The `## Actual` lines of an exercise: where each is, what it holds and how many sets come before it. */
-function exerciseRows(lines: string[], exercise: string, aliases?: Aliases) {
-  const range = actualRange(lines);
+function exerciseRows(lines: string[], exercise: string, aliases?: Aliases, part: SetSection = 'Actual') {
+  const range = sectionRange(lines, part);
   const rows = [];
   let before = 0;
   for (let i = (range?.[0] ?? 0) + 1; range && i < range[1]; i++) {
@@ -214,8 +238,15 @@ function exerciseRows(lines: string[], exercise: string, aliases?: Aliases) {
 }
 
 /** Keep the note of an exercise's removed line (was at `at`) on a line the exercise still has, if any. */
-function keepExerciseNote(lines: string[], at: number, note: string, exercise: string, aliases?: Aliases): void {
-  const row = exerciseRows(lines, exercise, aliases)[0];
+function keepExerciseNote(
+  lines: string[],
+  at: number,
+  note: string,
+  exercise: string,
+  aliases?: Aliases,
+  part: SetSection = 'Actual',
+): void {
+  const row = exerciseRows(lines, exercise, aliases, part)[0];
   if (!note || !row) return;
   const both = row.i >= at ? [note, row.parsed.text] : [row.parsed.text, note];
   row.parsed.text = both.filter(Boolean).join('; ');
@@ -233,10 +264,11 @@ export function updateSetInLog(
   index: number,
   change: SetChange | null,
   aliases?: Aliases,
+  part: SetSection = 'Actual',
 ): string {
   const replacement = change ? formatSet(change.load, change.reps) : null;
   const lines = toLines(markdown);
-  const range = actualRange(lines);
+  const range = sectionRange(lines, part);
   let seen = 0;
   for (let i = (range?.[0] ?? 0) + 1; range && i < range[1]; i++) {
     const m = (lines[i] ?? '').match(LINE);
@@ -267,8 +299,9 @@ export function updateSetInLog(
     if (tokens.length) lines[i] = `- ${(m[1] ?? '').trim()}: ${joinBody(tokens, miss, kept)}`;
     else {
       lines.splice(i, 1);
-      keepExerciseNote(lines, i, notes.text, exercise, aliases);
+      keepExerciseNote(lines, i, notes.text, exercise, aliases, part);
     }
+    if (part === 'Warmup') return dropEmptySection(fromLines(lines, markdown), part);
     // A day with no set left is not done any more (the coach rejects `done` with nothing logged), unless it has cardio.
     const out = fromLines(lines, markdown);
     if (!hasContent(out, 'Actual') && !hasContent(out, 'Cardio')) {
@@ -277,7 +310,17 @@ export function updateSetInLog(
     }
     return out;
   }
-  throw new Error(`no set ${index + 1} of "${exercise}" in ## Actual`);
+  throw new Error(`no set ${index + 1} of "${exercise}" in ## ${part}`);
+}
+
+/** The text without the section's heading once nothing is left under it. */
+function dropEmptySection(markdown: string, name: SetSection): string {
+  if (hasContent(markdown, name)) return markdown;
+  const lines = toLines(markdown);
+  const [head, end] = sectionRange(lines, name)!;
+  lines.splice(head, end - head);
+  while (lines.length && !lines.at(-1)!.trim()) lines.pop();
+  return fromLines(lines, markdown);
 }
 
 /**
@@ -330,9 +373,15 @@ export function noteAt(markdown: string, exercise: string, set: number | null, a
   return row?.parsed.sets.get(set - row.before) ?? '';
 }
 
-/** The Nth logged set of an exercise in `## Actual` (same counting and alias matching as updateSetInLog), or null. */
-export function setAt(markdown: string, exercise: string, index: number, aliases?: Aliases): LogSet | null {
-  const sets = section(markdown.replace(/\r\n?/g, '\n'), 'Actual')
+/** The Nth logged set of an exercise in a section (same counting and alias matching as updateSetInLog), or null. */
+export function setAt(
+  markdown: string,
+  exercise: string,
+  index: number,
+  aliases?: Aliases,
+  name: SetSection = 'Actual',
+): LogSet | null {
+  const sets = section(markdown.replace(/\r\n?/g, '\n'), name)
     .split('\n')
     .flatMap(l => {
       const m = l.match(LINE);
@@ -413,9 +462,9 @@ export function removePlanFromLog(markdown: string): string {
   return fromLines(lines, markdown);
 }
 
-/** A day has cardio or notes written on it, which belong to that date. */
-export const hasCardioOrNotes = (markdown: string): boolean =>
-  hasContent(markdown, 'Cardio') || hasContent(markdown, 'Notes');
+/** A day has warm-ups, cardio or notes written on it, which belong to that date. */
+export const holdsDay = (markdown: string): boolean =>
+  hasWarmupSets(markdown) || hasContent(markdown, 'Cardio') || hasContent(markdown, 'Notes');
 
 /** A day has a `## Plan` with a line in it. */
 export const hasPlan = (markdown: string): boolean => hasContent(markdown, 'Plan');

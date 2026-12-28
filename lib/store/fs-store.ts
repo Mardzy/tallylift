@@ -19,7 +19,8 @@ import {
   addSetToLog,
   noteAt,
   setNoteInLog,
-  hasCardioOrNotes,
+  addWarmupToLog,
+  holdsDay,
   hasPlan,
   isEmptyDay,
   removePlanFromLog,
@@ -29,6 +30,7 @@ import {
   swapPlan,
   updateSetInLog,
   type SetChange,
+  type SetSection,
 } from '../log-set.ts';
 import { withCoachName } from '../coach-table.ts';
 import { coachEntries, withLegacyNames } from '../exercise-legacy.ts';
@@ -66,6 +68,20 @@ export interface WritableStore extends TrainingStore {
    * written and StaleLogError is thrown. Pass it whenever the page knows it.
    */
   updateSet(
+    athlete: string,
+    date: string,
+    exercise: string,
+    index: number,
+    change: SetChange | null,
+    expected?: SetChange,
+  ): Promise<string>;
+  /**
+   * Append one warm-up set to a day's `## Warmup` (#971). `status:` stays, and nothing counts it. Returns the new
+   * file text.
+   */
+  appendWarmup(athlete: string, date: string, exercise: string, load: string, reps: string): Promise<string>;
+  /** `updateSet` for the Nth warm-up set; `expected` works the same way. */
+  updateWarmup(
     athlete: string,
     date: string,
     exercise: string,
@@ -207,13 +223,15 @@ export class StaleLogError extends Error {
   }
 }
 
-/** An exercise's logged sets in a log text, as one comparable string. */
-const setsIn = (markdown: string, exercise: string, aliases: Map<string, string>): string =>
-  JSON.stringify(
-    applyAliases(parseLog(markdown), aliases)
-      .actual.filter(a => a.exercise.toLowerCase() === exercise.trim().toLowerCase())
+/** An exercise's logged sets in one section of a log text, as one comparable string. */
+const setsIn = (markdown: string, exercise: string, aliases: Map<string, string>, section: SetSection): string => {
+  const log = applyAliases(parseLog(markdown), aliases);
+  return JSON.stringify(
+    (section === 'Warmup' ? (log.warmup ?? []) : log.actual)
+      .filter(a => a.exercise.toLowerCase() === exercise.trim().toLowerCase())
       .flatMap(a => a.sets),
   );
+};
 
 export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableStore {
   const logDir = (athlete: string) => `athletes/${athlete}/log`;
@@ -302,6 +320,75 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
     });
   const readSidecar = async (): Promise<ExerciseNames> =>
     (await fs.exists(SIDECAR)) ? (JSON.parse(await fs.readText(SIDECAR)) as ExerciseNames) : {};
+  /** One set added to a day with `add` (working sets and warm-ups differ only in where it lands). */
+  const append = async (
+    athlete: string,
+    date: string,
+    exercise: string,
+    load: string,
+    reps: string,
+    add: typeof addSetToLog,
+  ): Promise<string> => {
+    if (!DATE.test(date)) throw new Error(`bad date "${date}"`);
+    const path = `${logDir(athlete)}/${date}.md`;
+    // Appending re-reads the file just before writing, so a change made elsewhere is kept.
+    return serial(path, async () => {
+      const before = (await fs.exists(path)) ? await fs.readText(path) : null;
+      const after = add(before, { date, exercise, load, reps });
+      await fs.mkdirp(logDir(athlete));
+      await fs.writeText(path, after);
+      // Only the app's own change counts as seen: a change made elsewhere is still news to the page.
+      if (before === null || seen.get(path) === before) seen.set(path, after);
+      await nameInCoachTable(exercise);
+      return after;
+    });
+  };
+  /** Change or delete the Nth set of a section, refused when it is not the one the page showed. */
+  const update = async (
+    section: SetSection,
+    athlete: string,
+    date: string,
+    exercise: string,
+    index: number,
+    change: SetChange | null,
+    expected?: SetChange,
+  ): Promise<string> => {
+    if (!DATE.test(date)) throw new Error(`bad date "${date}"`);
+    const path = `${logDir(athlete)}/${date}.md`;
+    return serial(path, async () => {
+      const current = await fs.readText(path);
+      // The page counts an exercise's sets across lines written under any of its aliases (readLogs); so does the edit.
+      const aliases = await readAliases();
+      // The set number came from the page. Changes to anything else are fine (the edit is applied to the
+      // current text), but if the set there is not the one the page showed, the edit could hit another set.
+      if (expected) {
+        const there = setAt(current, exercise, index, aliases, section);
+        const same = (a: string, b: string) =>
+          a.trim().replace(/\s+/g, '').toLowerCase() === b.trim().replace(/\s+/g, '').toLowerCase();
+        if (!there || !same(there.load, expected.load) || !same(there.reps, expected.reps))
+          throw new StaleLogError(path, exercise);
+      } else {
+        // Without the shown set, fall back to the text last read for the page: refused if that exercise's sets
+        // changed since. Weaker (any screen's read counts), so callers should pass `expected`.
+        const shown = seen.get(path);
+        if (
+          shown !== undefined &&
+          shown !== current &&
+          setsIn(shown, exercise, aliases, section) !== setsIn(current, exercise, aliases, section)
+        )
+          throw new StaleLogError(path, exercise);
+      }
+      const after = updateSetInLog(current, exercise, index, change, aliases, section);
+      // A day left with nothing at all (no plan, sets, cardio or notes) is removed rather than kept as an empty file.
+      if (isEmptyDay(after)) {
+        await fs.remove(path);
+        seen.delete(path);
+        return '';
+      }
+      await write(path, after);
+      return after;
+    });
+  };
   return {
     async defaultAthlete() {
       const config = JSON.parse(await fs.readText('.coach.json')) as { default_athlete?: string };
@@ -414,7 +501,7 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
           const found = await readPlan(a);
           if ('refused' in found) return found.refused;
           // Cardio and notes belong to the date they were written on, so a day that has them stays put.
-          if (hasCardioOrNotes(found.text)) return 'has_other';
+          if (holdsDay(found.text)) return 'has_other';
           const moved = setPlanDate(found.text, to);
           let next: string | null = moved;
           if (await fs.exists(b))
@@ -571,21 +658,8 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
       }
     },
 
-    async appendSet(athlete, date, exercise, load, reps) {
-      if (!DATE.test(date)) throw new Error(`bad date "${date}"`);
-      const path = `${logDir(athlete)}/${date}.md`;
-      // Appending re-reads the file just before writing, so a change made elsewhere is kept.
-      return serial(path, async () => {
-        const before = (await fs.exists(path)) ? await fs.readText(path) : null;
-        const after = addSetToLog(before, { date, exercise, load, reps });
-        await fs.mkdirp(logDir(athlete));
-        await fs.writeText(path, after);
-        // Only the app's own change counts as seen: a change made elsewhere is still news to the page.
-        if (before === null || seen.get(path) === before) seen.set(path, after);
-        await nameInCoachTable(exercise);
-        return after;
-      });
-    },
+    appendSet: (athlete, date, exercise, load, reps) => append(athlete, date, exercise, load, reps, addSetToLog),
+    appendWarmup: (athlete, date, exercise, load, reps) => append(athlete, date, exercise, load, reps, addWarmupToLog),
 
     async appendActivity(athlete, date, activity) {
       if (!DATE.test(date)) throw new Error(`bad date "${date}"`);
@@ -628,42 +702,9 @@ export function createFsStore(fs: DataFs, exercises: ExerciseNames): WritableSto
       });
     },
 
-    async updateSet(athlete, date, exercise, index, change, expected) {
-      if (!DATE.test(date)) throw new Error(`bad date "${date}"`);
-      const path = `${logDir(athlete)}/${date}.md`;
-      return serial(path, async () => {
-        const current = await fs.readText(path);
-        // The page counts an exercise's sets across lines written under any of its aliases (readLogs); so does the edit.
-        const aliases = await readAliases();
-        // The set number came from the page. Changes to anything else are fine (the edit is applied to the
-        // current text), but if the set there is not the one the page showed, the edit could hit another set.
-        if (expected) {
-          const there = setAt(current, exercise, index, aliases);
-          const same = (a: string, b: string) =>
-            a.trim().replace(/\s+/g, '').toLowerCase() === b.trim().replace(/\s+/g, '').toLowerCase();
-          if (!there || !same(there.load, expected.load) || !same(there.reps, expected.reps))
-            throw new StaleLogError(path, exercise);
-        } else {
-          // Without the shown set, fall back to the text last read for the page: refused if that exercise's sets
-          // changed since. Weaker (any screen's read counts), so callers should pass `expected`.
-          const shown = seen.get(path);
-          if (
-            shown !== undefined &&
-            shown !== current &&
-            setsIn(shown, exercise, aliases) !== setsIn(current, exercise, aliases)
-          )
-            throw new StaleLogError(path, exercise);
-        }
-        const after = updateSetInLog(current, exercise, index, change, aliases);
-        // A day left with nothing at all (no plan, sets, cardio or notes) is removed rather than kept as an empty file.
-        if (isEmptyDay(after)) {
-          await fs.remove(path);
-          seen.delete(path);
-          return '';
-        }
-        await write(path, after);
-        return after;
-      });
-    },
+    updateSet: (athlete, date, exercise, index, change, expected) =>
+      update('Actual', athlete, date, exercise, index, change, expected),
+    updateWarmup: (athlete, date, exercise, index, change, expected) =>
+      update('Warmup', athlete, date, exercise, index, change, expected),
   };
 }
