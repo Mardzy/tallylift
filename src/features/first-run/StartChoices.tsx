@@ -13,20 +13,12 @@ export function StartChoices() {
     <ListGroup>
       <Choice title={strings.build} note={strings.buildNote} glyph="build" onClick={s.build} />
       <Choice title={strings.empty} note={strings.emptyNote} glyph="empty" onClick={s.startEmpty} />
-      <Choice
-        title={strings.importSplit}
-        note={strings.importNote}
-        glyph="import"
-
-        onClick={noop}
-        disabled
-      />
+      <Choice title={strings.importSplit} note={strings.importNote} glyph="import" onClick={noop} disabled />
       <Choice title={strings.github} note={strings.githubNote} glyph="github" onClick={s.toGitHub} />
       <Choice
         title={restoreStrings.row}
         note={restoreStrings.hint}
         glyph="restore"
-
         onClick={s.restore.pick}
         disabled={s.restore.busy}
       />

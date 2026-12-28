@@ -121,6 +121,10 @@ const CONSTANT_ROWS: TokenRow[] = [
   { role: 'Detail maximum width', value: detailMaxWidth, name: 'detailMaxWidth' },
 ];
 
+/**
+ * The tables on the Tokens docs page. Each one reads its values from the theme it sits in, so the Theme toolbar
+ * switches them between light and dark. Nothing here is a hand-copied hex or px value.
+ */
 const meta = {
   title: 'Docs/Tokens tables',
   tags: ['!autodocs'],

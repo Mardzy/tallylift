@@ -32,7 +32,7 @@ const useStyles = makeStyles({
     paddingBottom: tokens.spacingVerticalS,
     paddingInline: tokens.spacingHorizontalL,
   },
-  tile: { flexShrink: '0', width: iconTileSize, height: iconTileSize, borderRadius: tokens.borderRadiusLarge },
+  tile: { flexShrink: '0', width: iconTileSize, height: iconTileSize, borderRadius: tokens.borderRadiusCircular },
   lines: { display: 'flex', flexDirection: 'column', flexGrow: '1', rowGap: tokens.spacingVerticalXS },
   title: { width: '60%', height: tokens.lineHeightBase300 },
   secondary: { width: '40%', height: tokens.lineHeightBase200 },
