@@ -50,6 +50,7 @@ const EXPECTED: Record<'light' | 'dark', Partial<Record<keyof Theme, string>>> =
     colorNeutralBackground1: '#0b0f17',
     colorNeutralBackground1Hover: '#1c2436',
     colorNeutralBackground1Pressed: '#1c2436',
+    colorNeutralBackground1Selected: '#252e45',
     colorNeutralForeground1: '#eef1f7',
     colorNeutralForeground2: '#929bad',
     colorNeutralForeground3: '#858ea0',
@@ -91,6 +92,9 @@ const TEXT_PAIRS: [keyof Theme, keyof Theme][] = [
       ] as const
     ).map(bg => [fg, bg] as [keyof Theme, keyof Theme]),
   ),
+  // A selected row or day. Its only Foreground3 is a glyph (the chevron, the activity dot), checked at 3:1 below.
+  ['colorNeutralForeground1', 'colorNeutralBackground1Selected'],
+  ['colorNeutralForeground2', 'colorNeutralBackground1Selected'],
   ['colorNeutralForegroundOnBrand', 'colorBrandBackground'],
   ['colorNeutralForegroundOnBrand', 'colorBrandBackgroundHover'],
   ['colorNeutralForegroundOnBrand', 'colorBrandBackgroundPressed'],
@@ -127,6 +131,16 @@ describe.each(MODES)('appTheme (%s)', (mode, dark) => {
 
   it.each(TEXT_PAIRS)('%s on %s reaches 4.5:1', (fg, bg) => {
     expect(contrast(String(theme[fg]), String(theme[bg]))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('keeps a glyph on the selected background at 3:1', () => {
+    expect(
+      contrast(String(theme.colorNeutralForeground3), String(theme.colorNeutralBackground1Selected)),
+    ).toBeGreaterThanOrEqual(3);
+  });
+
+  it('tells a selected row from a hovered one', () => {
+    expect(theme.colorNeutralBackground1Selected).not.toBe(theme.colorNeutralBackground1Hover);
   });
 
   it.each(TILE_PAIRS)('tile %s with glyph %s reaches 3:1', (tile, glyph) => {
