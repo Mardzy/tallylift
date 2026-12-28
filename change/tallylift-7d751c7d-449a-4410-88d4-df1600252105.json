@@ -1,0 +1,5 @@
+{
+  "type": "patch",
+  "comment": "fix: Said why your data can't be read, with a button to change folder, and refused folders that aren't coach data",
+  "packageName": "tallylift"
+}
