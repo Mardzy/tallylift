@@ -2,7 +2,7 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import type * as React from 'react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useOnboardingStore } from '../../shared/onboarding';
 import { BROWSER_DIR, DATA_DIR_KEY, DEMO_KEY } from '../dataFolder';
 import { createQueryClient } from '../queryClient';
@@ -10,6 +10,9 @@ import { StoreProvider } from '../StoreProvider';
 import { useStoreContext } from '../storeContext';
 import { useDataFolderStore } from '../../shared/storage/useDataFolderStore';
 import { useFirstRunState } from './useFirstRunState';
+
+const open = vi.hoisted(() => vi.fn());
+vi.mock('@tauri-apps/plugin-dialog', () => ({ open }));
 
 const wrapper = ({ children }: { children: React.ReactNode }) => (
   <QueryClientProvider client={createQueryClient()}>
@@ -29,6 +32,14 @@ afterEach(cleanup);
 describe('useFirstRunState', () => {
   it('cannot pick a folder in the browser', () => {
     expect(setup().result.current.first.canPickFolder).toBe(false);
+  });
+
+  it('asks for access to the picked folder and everything under it', async () => {
+    open.mockResolvedValue('/home/me/coach');
+    const { result } = setup();
+    await act(() => result.current.first.onFolder?.());
+    expect(open).toHaveBeenCalledWith(expect.objectContaining({ directory: true, recursive: true }));
+    expect(result.current.dir).toBe('/home/me/coach');
   });
 
   it('opens the sample data on the browser demo, with no saved files', async () => {
