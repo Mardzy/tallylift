@@ -41,8 +41,8 @@ beforeEach(() => {
 afterEach(cleanup);
 
 /** A folder whose `.coach.json` can be changed under the open screen, then everything re-read, as on window focus. */
-function setupOpened() {
-  const fs = memoryFs({ ...good });
+function setupOpened(files: Record<string, string> = good) {
+  const fs = memoryFs({ ...files });
   const store = createFsStore(fs, {});
   const client = createQueryClient();
   render(
@@ -86,6 +86,25 @@ describe('FolderGate', () => {
     expect(screen.queryByText('the screen')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Change data folder' }));
     expect(useDataFolderStore.getState().dir).toBeNull();
+  });
+
+  it('never shows the screens of a folder that is not a coach folder while it is read again', async () => {
+    const { fs, client } = setupOpened({});
+    expect(await screen.findByText(/isn't a coach data folder/)).toBeTruthy();
+    let answer: (found: boolean) => void = () => undefined;
+    fs.exists = () => new Promise<boolean>(resolve => (answer = resolve));
+    let reread: Promise<void> = Promise.resolve();
+    act(() => {
+      reread = client.invalidateQueries();
+    });
+    await waitFor(() => expect(client.isFetching()).toBe(1));
+    expect(screen.queryByLabelText('note')).toBeNull();
+    expect(screen.getByText(/isn't a coach data folder/)).toBeTruthy();
+    await act(async () => {
+      answer(false);
+      await reread;
+    });
+    expect(screen.queryByLabelText('note')).toBeNull();
   });
 
   it('gives the reason when .coach.json names no athlete', async () => {
