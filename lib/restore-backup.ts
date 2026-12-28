@@ -1,12 +1,17 @@
 // Restore from a backup, step 2 (#973): choose which of the files read from the zip to write, and write them.
-// Nothing is deleted: files that are not in the backup stay.
+// Files that are not in the backup stay, apart from the ones the caller names as leftovers of the sample data (#1004).
 import type { BackupFile } from './import-zip.ts';
+import { parseLog, section } from './parse-log.ts';
 import type { DataFs } from './store/fs-store.ts';
 import { COPIES, inDataScope } from './store/synced-fs.ts';
 
 export interface RestorePlan {
   /** The files that are new or differ from what the folder holds now. */
   writes: BackupFile[];
+  /** Sample files that are removed, as the backup has none of that name. */
+  removes: string[];
+  /** Dates of the days whose copy in the backup lacks something logged in the folder now, oldest first. */
+  losing: string[];
   replaced: number;
   added: number;
   /** Logged and planned days in the backup. */
@@ -25,7 +30,28 @@ export class RestoreError extends Error {
   }
 }
 
-const DAY = /^athletes\/[^/]+\/log\/[^/]+\.md$/;
+const DAY = /^athletes\/[^/]+\/log\/([^/]+)\.md$/;
+
+/** What a person logged in a day: each set, note, activity and notes line. Planned sets are not counted. */
+function logged(text: string): string[] {
+  const md = text.replace(/\r\n?/g, '\n');
+  const sets = parseLog(md).actual.flatMap(({ exercise, sets: done, note }) =>
+    [...done, ...(note === undefined ? [] : [note])].map(item => JSON.stringify([exercise.toLowerCase(), item])),
+  );
+  const lines = ['Cardio', 'Notes'].flatMap(name => section(md, name).split('\n'));
+  return [...sets, ...lines.map(line => line.trim()).filter(Boolean)];
+}
+
+/** Whether `after` lacks something `before` has, counting repeats. */
+function loses(before: string, after: string): boolean {
+  const left = logged(after);
+  return logged(before).some(item => {
+    const at = left.indexOf(item);
+    if (at < 0) return true;
+    left.splice(at, 1);
+    return false;
+  });
+}
 
 /** A backup of a picked folder also holds the folder's other files; only the app's data and conflict copies go back. */
 const isRestored = (path: string) => inDataScope(path) || path.startsWith(`${COPIES}/`);
@@ -49,17 +75,33 @@ function clash(files: BackupFile[]): string | null {
 const read = async (fs: DataFs, path: string) => ((await fs.exists(path)) ? fs.readText(path) : null);
 
 /** Compares the backup with the folder. Writes nothing. */
-export async function planRestore(fs: DataFs, files: BackupFile[]): Promise<RestorePlanResult> {
+export async function planRestore(
+  fs: DataFs,
+  files: BackupFile[],
+  leftovers: string[] = [],
+): Promise<RestorePlanResult> {
   const wanted = files.filter(f => isRestored(f.path));
   const path = clash(wanted);
   if (path !== null) return { ok: false, error: 'name_clash', path };
-  const plan: RestorePlan = { writes: [], replaced: 0, added: 0, days: wanted.filter(f => DAY.test(f.path)).length };
+  const days = wanted.filter(f => DAY.test(f.path)).length;
+  const plan: RestorePlan = { writes: [], removes: [], losing: [], replaced: 0, added: 0, days };
+  const losing = new Set<string>();
   for (const file of wanted) {
     const now = await read(fs, file.path);
     if (now === file.text) continue;
     if (now === null) plan.added++;
-    else plan.replaced++;
+    else {
+      plan.replaced++;
+      const date = DAY.exec(file.path)?.[1];
+      if (date !== undefined && loses(now, file.text)) losing.add(date);
+    }
     plan.writes.push(file);
+  }
+  plan.losing = [...losing].sort();
+  // A name the disk may treat as one the backup has is the backup's file, so it is not removed.
+  const kept = new Set(wanted.map(f => foldPath(f.path)));
+  for (const leftover of leftovers) {
+    if (!kept.has(foldPath(leftover)) && (await fs.exists(leftover))) plan.removes.push(leftover);
   }
   return { ok: true, plan };
 }
@@ -71,23 +113,25 @@ async function write(fs: DataFs, path: string, text: string): Promise<void> {
 }
 
 /**
- * Writes the files. Every file is read first, so a failure part way puts back what was there and removes what was
- * added.
+ * Writes the files, then removes the leftovers. Every file is read first, so a failure part way puts back what was
+ * there and removes what was added.
  */
-export async function applyRestore(fs: DataFs, writes: BackupFile[]): Promise<void> {
+export async function applyRestore(fs: DataFs, writes: BackupFile[], removes: string[] = []): Promise<void> {
+  const changes = [...writes, ...removes.map(path => ({ path, text: null }))];
   const before: (string | null)[] = [];
-  for (const file of writes) before.push(await read(fs, file.path));
+  for (const { path } of changes) before.push(await read(fs, path));
   let done = 0;
   try {
-    for (const file of writes) {
-      // Counted before the write: one that fails part way may still have changed the file.
+    for (const { path, text } of changes) {
+      // Counted before the change: one that fails part way may still have changed the file.
       done++;
-      await write(fs, file.path, file.text);
+      if (text === null) await fs.remove(path);
+      else await write(fs, path, text);
     }
   } catch (error) {
     let undone = true;
     for (let i = done - 1; i >= 0; i--) {
-      const { path } = writes[i]!;
+      const { path } = changes[i]!;
       const old = before[i] ?? null;
       try {
         if (old === null) await fs.remove(path);

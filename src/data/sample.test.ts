@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createFsStore } from '../../lib/store/fs-store';
 import { memoryFs } from '../../lib/store/memory-fs';
 import { COACH } from '../features/first-run/coach';
-import { sampleFiles, seed } from './sample';
+import { replaceSample, sampleFiles, seed } from './sample';
 
 const sampleLog = 'athletes/sam/log/2026-12-08.md';
 
@@ -39,5 +39,26 @@ describe('seed', () => {
     const fs = memoryFs({ '.coach.json': 'not json' });
     await seed(fs);
     expect(fs.files['.coach.json']).toBe(sampleFiles['.coach.json']);
+  });
+});
+
+describe('replaceSample', () => {
+  const backup = [{ path: 'athletes/me/log/2026-12-20.md', text: 'mine' }];
+  const added = 'athletes/sam/log/2026-12-20.md';
+
+  it('on the sample data, names every sample file and what was added to it', async () => {
+    const fs = memoryFs({ ...sampleFiles, [sampleLog]: 'changed', [added]: 'tried' });
+    const { files, leftovers } = await replaceSample(fs, backup, true);
+    expect(leftovers).toEqual(expect.arrayContaining([...Object.keys(sampleFiles), added]));
+    // The backup has no settings of its own, so it gets ones that open its athlete.
+    expect(JSON.parse(files.find(f => f.path === '.coach.json')!.text)).toMatchObject({ default_athlete: 'me' });
+  });
+
+  it('elsewhere, names only the sample files nobody changed', async () => {
+    const fs = memoryFs({ ...sampleFiles, [sampleLog]: 'changed', [added]: 'mine' });
+    const { leftovers } = await replaceSample(fs, backup, false);
+    expect(leftovers).toContain('exercises.md');
+    expect(leftovers).not.toContain(sampleLog);
+    expect(leftovers).not.toContain(added);
   });
 });
