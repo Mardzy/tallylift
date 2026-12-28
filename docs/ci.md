@@ -21,37 +21,37 @@ The workflows and their shared setup step.
 A new push to a PR cancels that PR's run still in progress, so only the latest commit is checked. Runs on
 `main` are never cancelled.
 
-## Which jobs a PR runs
+## Which jobs run
 
-A PR runs only the jobs its files need. The first job, `changes`, lists the files the PR changes and passes them to
-`scripts/ci-affected.ts`, which decides. The run's summary page shows what it picked and why, file by file.
-`smoke` isn't picked: it runs on every PR, whatever the PR changes, on top of the jobs below.
-`lint`, `typecheck`, `unit`, `build` and `smoke` are steps of one job, `build, format, lint, typecheck + unit` (job id `checks`; one runner and one install instead of five
-queued jobs); a step the PR doesn't need is skipped, and a failed step doesn't stop the later ones.
+A PR and a push to `main` run only what the changed files can reach, picked the same way for both, so `main` never
+fails on something the PR skipped. The first job, `changes`, passes the files to `scripts/ci-affected.ts`, and the
+run's summary page shows what it picked and why, file by file. Manual runs run everything.
 
-| The PR changes | Jobs that run |
+The script follows each changed source file up through the files that import it. It stops at a feature's route module,
+or at a component the shell mounts that only shows in some places (`MOUNTS`), and runs the silos it passed. So a file in
+`lib/` or `src/shared/` runs only the features that use it, and there is no list of files to keep up to date. When it
+can't tell what reads a file, everything runs.
+
+| The change | What runs, besides `lint` and `format` |
 |---|---|
-| Only docs or editor config (`README.md` files outside `sample-data/`, `CONTRIBUTING.md`, `AGENTS.md`, `CLAUDE.md`, `docs/`, `.claude/`, `eslint.config.js`, `eslint-rules/`, `prettier.config.js`, `.prettierignore`), with or without change files (`change/*.json`, which the `change file` step validates) | `lint` |
-| A screen or component only its own silo uses (`SILO_FILES` in the script), or that silo's spec | `lint`, `typecheck`, `unit`, `build`, that silo's e2e group plus the `@shell` group, `visual` |
-| Anything else: `lib/`, `sample-data/`, shared pieces such as `settings.ts`, `Shell.tsx`, `routes.tsx`, `e2e/helpers.ts`, a new file | every job except `cargo check` |
-| Release plumbing (`release.yml`, `updater-manifest.yml`, `scripts/find-apk.ts`, `apk-signer.ts`, `release-version.ts`, `updater-manifest.ts`) | `lint`, `typecheck`, `unit`, `build` |
-| `src-tauri/` or `scripts/with-cargo.sh` | `lint`, `cargo check` |
-| `test/` | `lint`, `typecheck`, `unit`, `build` |
-| `e2e/visual/` | `lint`, `typecheck`, `unit`, `build`, `visual` |
+| Only docs or editor config, other workflows, GitHub settings, shell scripts | the unit tests that read files from disk |
+| Only change files (`change/*.json`, checked by the `change file` step) or lint config | nothing |
+| Source that only some silos use | `typecheck`, the unit tests that import it, `build`, `smoke`, those silos' e2e, their screenshots at **every size**, and the accessibility scan of the same screens |
+| Source the whole app uses (`src/main.tsx`, the router, the shell's always-visible parts, theme), sample data, config, assets, anything unknown | everything except `cargo check` |
+| Unit tests, stories, scripts | `typecheck` and the unit tests concerned |
+| An e2e spec or helper | `typecheck`, unit, the e2e that imports it (screenshots too when the screenshot tests import it) |
+| Screenshot baselines only | those screens at those sizes |
+| `src-tauri/` or `scripts/with-cargo.sh` | `cargo check`, the unit tests that read files |
 | CI or toolchain (`check.yml`, `.github/actions/`, `package.json`, the lockfile, `.nvmrc`, the script itself) | everything |
 
-Every e2e job runs `@shell` alongside the silo's own job because navigation crosses every screen. When in doubt the
-script runs everything. `SILO_FILES` lists only files that nothing outside their silo imports (apart from `routes.tsx`
-and `main.tsx`); `test/ci-affected.test.ts` scans the imports and fails if that stops being true, so a file that becomes
-shared has to come off the list. A PR is checked with the script from `main`, so a change to the script takes effect
-once it merges. That guards against mistakes, not a hostile PR: on `pull_request` the workflow file itself comes from
-the PR, so review changes under `.github/` and `scripts/` with care.
-Pushes to `main` and manual runs always run everything.
+The unit tests that read files (`node:fs`, `import.meta.glob`) run whenever unit tests run, because no import shows
+what they depend on. Every e2e run includes `@shell`, because navigation crosses every screen. A silo whose screens show
+another's brings it along (`ALSO`: Results opens Train's day view, for one).
 
-New code needs no list: a file under `src/features/<name>/` runs that feature's e2e job (`FEATURE_DIRS` in the script),
-and a test next to the code (`src/**/*.test.ts(x)`) runs typecheck, unit and build only. For a file outside those
-folders that only one silo uses, add it to `SILO_FILES` to get the faster run. `pnpm test` checks the script (`test/ci-affected.test.ts`). To see what a branch would run:
-`git diff --name-only origin/main... | node scripts/ci-affected.ts`.
+The script comes from the commit being compared with, so a change to it takes effect once it merges. That guards
+against mistakes, not a hostile PR: on `pull_request` the workflow file itself comes from the PR, so review changes
+under `.github/` and `scripts/` with care. To see what a branch would run:
+`git diff --name-only --no-renames origin/main... | node scripts/ci-affected.ts`.
 
 ## Checks
 
@@ -63,11 +63,10 @@ folders that only one silo uses, add it to `SILO_FILES` to get the faster run. `
 | `unit` | Vitest tests in `test/` and next to the code in `src/` and `lib/` | `pnpm test` |
 | `build` | Vite production build | `pnpm build` |
 | `e2e (group-1)` … `e2e (group-3)` | The silos' end-to-end tests in three jobs (`@train` `@results`; `@shell` `@profile` `@chat`; `@library` `@splits` `@first-run` `@github-sync` and untagged), each silo a separate step in its job, so the log names the silo that failed | `pnpm e2e --grep @train` (any tag) |
-| `smoke` | The core journey on every PR, even a docs-only one: open the demo, log a set, it shows as logged and survives a reload (`e2e/smoke.spec.ts`, `@smoke`) | `pnpm e2e --grep @smoke` |
+| `smoke` | The core journey whenever the app can change: open the demo, log a set, it shows as logged and survives a reload (`e2e/smoke.spec.ts`, `@smoke`) | `pnpm e2e --grep @smoke` |
 | untagged (in `e2e (group-3)`) | Any e2e test without one of those tags or `@smoke`, so a new spec is never skipped | `pnpm e2e --grep-invert "@train\|@shell\|@profile\|@library\|@splits\|@first-run\|@results\|@github-sync\|@chat\|@smoke"` |
-| `visual (phone)` | Every screen's screenshot at phone size against its baseline, in the Playwright image (below). The only visual job a PR runs | `pnpm exec playwright test --project=visual-phone`, or `pnpm visual` for all sizes; matches CI only inside that image |
-| accessibility (axe), a step of `visual (phone)` | axe-core on every screen the visual spec opens, in light and dark + left-handed, at phone size (`e2e/a11y/`). **Required**: a red scan fails `visual (phone)` and leaves a run summary and the `a11y-report` artifact. A violation not listed in `e2e/a11y/known.ts` fails it, and so does a listed one that no longer fires | `pnpm a11y` (needs the Playwright image's browsers, like `pnpm e2e`) |
-| `visual more (more-1)`, `(more-2)` | The other six sizes against their baselines. Only on pushes to main and manual runs, **advisory** (`continue-on-error`, not part of `ci gate`): a red one means those baselines drifted, refresh them as described under Updating screenshots | `pnpm exec playwright test --project=visual-tablet` (any size) |
+| `visual (phone)`, `(more-1)`, `(more-2)` | The affected screens' screenshots against their baselines, at phone size and the other six, in the Playwright image (below). Required, on PRs and `main` alike | `pnpm exec playwright test --project=visual-phone`, or `pnpm visual` for all sizes; matches CI only inside that image |
+| accessibility (axe), a step of `visual (phone)` | axe-core on the same screens, in light and dark + left-handed, at phone size (`e2e/a11y/`). **Required**: a red scan fails `visual (phone)` and leaves a run summary and the `a11y-report` artifact. A violation not listed in `e2e/a11y/known.ts` fails it, and so does a listed one that no longer fires | `pnpm a11y` (needs the Playwright image's browsers, like `pnpm e2e`) |
 | `launch check` (steps of the release workflow's `windows` and `linux` jobs, dry run and tag run) | The built Windows program and the Linux AppImage each start and stay up for 15 seconds (Linux under `xvfb-run`). A crash at startup turns the job red; it does not click anything. What it cannot see is in [desktop-smoke.md](native/desktop-smoke.md) | `pnpm tauri build --bundles nsis` (Windows) or `--bundles appimage` (Linux), then `scripts/desktop-launch-check.sh <program> 15` (`xvfb-run -a` in front on Linux) |
 | `cargo check` | The Rust shell in `src-tauri` compiles for desktop Linux | `pnpm build && cd src-tauri && cargo check` |
 | `ci gate` | Waits for every job above and fails if one failed or was cancelled (a skipped job is fine). The one check to require | runs on GitHub only |
@@ -105,7 +104,7 @@ Each silo's spec tags its `describe` with its silo (`{ tag: "@train" }`). The `c
 buckets (`E2E_BUCKETS` in `scripts/ci-affected.ts`) and the `e2e` job runs one bucket per matrix entry, one step
 per silo, so the log names the silo that failed. A spec with none of the tags runs as `untagged` in the third bucket. To
 give a new silo a tag, add it to `E2E_BUCKETS` and to `SILOS` in `check.yml`. `@smoke` is in `SILOS` but not in a bucket (it
-runs on every PR, see above). Keep it to one fast test; behaviour detail belongs in the silo specs.
+runs whenever the app can change, see above). Keep it to one fast test; behaviour detail belongs in the silo specs.
 
 The e2e and visual jobs run in `mcr.microsoft.com/playwright:v1.66.1-noble`, which ships Chromium and its system
 libraries, so nothing is downloaded or apt-installed per run (the image is the browser cache). When `@playwright/test`
@@ -118,17 +117,15 @@ finds the old server's PID in Vite's lock and refuses to start.
 Baselines must be made in the Playwright image the `visual` job uses; fonts render differently on a Mac. To accept
 an intended visual change on a PR:
 
-- add the label **automation/update-screenshots** to the PR (every screen at the phone size, the only size a PR is gated on); or
+- add the label **automation/update-screenshots** to the PR (the screens and sizes the PR's files can reach, the same
+  ones `check` compares); or
 - **Actions > update screenshots > Run workflow**, choose the PR's branch under "Use workflow from", and optionally
   narrow it to some `sizes` and `screens`, or `gh workflow run "update screenshots" --ref <branch> -f sizes="tablet
   laptop" -f screens=@train`. With `screens`, the matching baselines are deleted first, so they are always remade (a
   text-only change under the comparison tolerance is not kept). `fresh` remakes a size from scratch, dropping
   baselines of removed screens.
 
-A PR updates the **phone** baselines only. The advisory `visual more` jobs compare the other sizes after a merge. They
-show green in the checks list, so look at the run page: a failed one leaves a warning, a summary and a
-`visual-report-more-N` artifact. Refresh them in one PR when that happens, not in every UI PR: run **update screenshots** on a branch with `sizes` = `rest` (all sizes but phone), adopt the scratch
-commit, and open the PR. `sizes` = `all` does phone and the rest at once.
+A PR that changes how a screen looks updates that screen's baselines at **every size** it is taken at, in the same PR.
 
 The manual run uses the branch's own copy of `screenshots.yml`, so a branch made before the manual trigger
 reached `main` fails with "does not have a workflow_dispatch trigger": merge `main` into it first, or use the label.
@@ -247,7 +244,8 @@ Revert first, fix later. `workflows/auto-revert.yml` watches every `check` run o
 
 It does nothing when a later commit on `main` has already passed `check`, when the failing commit is itself a revert,
 or when `revert/<short sha>` already exists. It never reverts more than one commit, never pushes to `main` and never
-touches tags. If the revert conflicts with later commits it opens no PR and asks the author, on the original PR, to fix
+touches tags. A push to `main` runs only what its files reach, so a later passing run doesn't
+prove that an earlier failure is gone: run `check` by hand to see the whole of `main`. If the revert conflicts with later commits it opens no PR and asks the author, on the original PR, to fix
 `main` by hand.
 
 The revert commit is made by `github-actions[bot]`, so like a screenshot update its runs may wait at "action

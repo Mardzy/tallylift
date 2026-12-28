@@ -1,0 +1,5 @@
+{
+  "type": "none",
+  "comment": "ci: Run only the checks a change can affect, the same way on pull requests and main",
+  "packageName": "tallylift"
+}

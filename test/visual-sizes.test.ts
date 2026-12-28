@@ -1,17 +1,12 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { FULL_SIZE, SIZES } from '../e2e/visual/sizes.ts';
+import { SIZE_GROUPS } from '../scripts/ci-affected.ts';
 
-// check.yml names the sizes by hand (screenshots.yml reads them from sizes.ts): the `visual` job gates a PR on the
-// phone size, and the `visual-more` matrix groups cover the rest after a merge. A size missing from both would never
-// be compared, so together they must match.
+// screenshots.yml reads the sizes from sizes.ts; scripts/ci-affected.ts, which makes check.yml's screenshot jobs, is run
+// on its own from a temporary folder, so it names them by hand. A size missing there would never be compared.
 describe('visual sizes', () => {
-  it('check.yml compares every size in e2e/visual/sizes.ts', () => {
-    const check = readFileSync('.github/workflows/check.yml', 'utf8');
-    const groups = [...check.matchAll(/^\s+- \{ name: [\w-]+, sizes: '([^']*)' \}$/gm)].map(m => m[1] ?? '');
-    const matrix = ['phone', ...groups.flatMap(g => g.split(' '))];
-    expect(check).toContain('--project=visual-phone');
-    expect(matrix.sort()).toEqual(Object.keys(SIZES).sort());
+  it('ci-affected.ts compares every size in e2e/visual/sizes.ts', () => {
+    expect(SIZE_GROUPS.flatMap(g => g.sizes).sort()).toEqual(Object.keys(SIZES).sort());
   });
 
   it('phone portrait is the size that takes every screen', () => {

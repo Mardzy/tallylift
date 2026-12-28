@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { chip, heading, setRow, appHooks } from './helpers';
 
-// Smoke: the core journey, run on every PR whatever it touches (the `smoke` job in .github/workflows/check.yml).
+// Smoke: the core journey, run by .github/workflows/check.yml whenever the app can change.
 // Keep it to this one fast test; behaviour detail belongs in the silo specs. Run alone with `pnpm e2e --grep @smoke`.
 appHooks(); // opens the demo on the sample data, and fails on any console error
 
