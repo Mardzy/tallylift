@@ -9,7 +9,8 @@ const APP_DIR = '.tallylift';
 const SECRET_NAME = /token|secret|api[-_.]?key|keystore|credential|password/i;
 
 const isSecret = (path: string) => path.split('/').some(part => SECRET_NAME.test(part));
-const isWanted = (path: string) =>
+/** Whether Export puts this path in a zip; the reader (`import-zip.ts`) accepts no other. */
+export const isWanted = (path: string) =>
   !isSecret(path) &&
   (!(path === APP_DIR || path.startsWith(`${APP_DIR}/`)) || path === COPIES || path.startsWith(`${COPIES}/`));
 
@@ -65,7 +66,7 @@ const CRC_TABLE = Uint32Array.from({ length: 256 }, (_, n) => {
   return c >>> 0;
 });
 
-function crc32(bytes: Uint8Array): number {
+export function crc32(bytes: Uint8Array): number {
   let c = 0xffffffff;
   for (const b of bytes) c = CRC_TABLE[(c ^ b) & 0xff]! ^ (c >>> 8);
   return (c ^ 0xffffffff) >>> 0;
