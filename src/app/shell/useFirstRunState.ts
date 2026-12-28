@@ -61,7 +61,8 @@ export function useFirstRunState(): FirstRunState {
   const onGitHub = useConnectGitHubState();
 
   const onFolder = useEventCallback(async () => {
-    const picked = (await open({ directory: true, title: 'Choose data folder' })) as string | null;
+    // Without `recursive` the app may read only the folder's direct children, not athletes/<id>/… (#987).
+    const picked = (await open({ directory: true, recursive: true, title: 'Choose data folder' })) as string | null;
     if (picked) {
       setDir(picked);
     }

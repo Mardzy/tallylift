@@ -1,0 +1,5 @@
+{
+  "type": "patch",
+  "comment": "fix: Using an existing data folder on a computer now shows your training instead of a read error. If you already picked one, pick it again.",
+  "packageName": "tallylift"
+}
