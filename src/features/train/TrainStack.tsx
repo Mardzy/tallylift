@@ -1,3 +1,4 @@
+import { AddExerciseButton } from './AddExerciseButton';
 import { ExerciseList } from './ExerciseList';
 import { ExerciseSummary } from './ExerciseSummary';
 import { TrainCards } from './TrainCards';
@@ -10,6 +11,7 @@ export function TrainStack() {
       <TrainCards />
       <ExerciseSummary />
       <ExerciseList />
+      <AddExerciseButton />
       <TrainRules />
     </>
   );

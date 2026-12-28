@@ -1,4 +1,5 @@
 import type * as React from 'react';
+import { ExercisePickSheet } from './ExercisePickSheet';
 import { SessionPickerSheet } from './SessionPickerSheet';
 import { useTrainScreenContext } from './TrainContext';
 import { TrainTitleBar } from './TrainTitleBar';
@@ -13,6 +14,7 @@ export function TrainPage({ children }: { children: React.ReactNode }) {
       <TrainTitleBar />
       <div className={c.root}>{children}</div>
       <SessionPickerSheet />
+      <ExercisePickSheet />
     </main>
   );
 }

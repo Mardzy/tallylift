@@ -10,6 +10,7 @@ import { useSettingsStore } from '../../shared/settings';
 import { useToday } from '../../shared/useToday';
 import { breakpointLarge, phoneLandscape, useMediaQuery } from '../../ui';
 import { useBumpMissedState } from './useBumpMissedState';
+import { useExercisePickState } from './useExercisePickState';
 import { useSessionSwapState } from './useSessionSwapState';
 import { useSplitActionsState } from './useSplitActionsState';
 import { useSplitInfoState } from './useSplitInfoState';
@@ -61,6 +62,7 @@ export function useTrainScreenState({ store }: TrainScreenOptions) {
     onClose: closeSheet,
     onDone: reset,
   });
+  const exercisePick = useExercisePickState({ store, date: train.date, rows: train.rows, onPicked: train.open });
   const actions = useSplitActionsState({ store, split, proposal, reset });
   const today = useToday();
   // The newest day up to today: a plan ahead is not the day the screen is on.
@@ -98,6 +100,7 @@ export function useTrainScreenState({ store }: TrainScreenOptions) {
     openSession,
     openSave,
     swap,
+    exercisePick,
     actions,
   };
 }
