@@ -25,7 +25,10 @@ export type Facts = {
   onMain: boolean;
   /** Its subject line, when it is on main. */
   subject: string;
-  /** Head of the latest push to main that passed `check`, if any. */
+  /**
+   * Head of the latest run of the whole of `check` on main that passed, if any. Only a run started by hand
+   * (`workflow_dispatch`) counts: a push runs only what its own files reach, so it may skip what failed (#1020).
+   */
   greenSha: string;
   /** That green commit has the failing commit in its history. */
   greenContains: boolean;
@@ -50,7 +53,10 @@ export function decide(facts: Facts): Decision {
     return { revert: false, reason: `${short} is itself a revert; a human looks at it.` };
   }
   if (facts.greenSha && facts.greenSha !== facts.sha && facts.greenContains) {
-    return { revert: false, reason: `a later commit (${shortSha(facts.greenSha)}) already passed check on main.` };
+    return {
+      revert: false,
+      reason: `a later commit (${shortSha(facts.greenSha)}) already passed the whole of check on main.`,
+    };
   }
   if (facts.branchExists) return { revert: false, reason: `branch ${branch} already exists.` };
   return { revert: true, branch, short };
@@ -135,7 +141,7 @@ export async function gatherFacts(ctx: Context): Promise<Facts> {
   const runs = await api<{ workflow_runs?: { head_sha?: string }[] }>(
     ctx,
     'GET',
-    `repos/${ctx.repo}/actions/workflows/check.yml/runs?branch=main&event=push&status=success&per_page=1`,
+    `repos/${ctx.repo}/actions/workflows/check.yml/runs?branch=main&event=workflow_dispatch&status=success&per_page=1`,
   );
   const greenSha = runs.workflow_runs?.[0]?.head_sha ?? '';
   const greenContains = greenSha !== '' && succeeds(git, ['merge-base', '--is-ancestor', sha, greenSha]);

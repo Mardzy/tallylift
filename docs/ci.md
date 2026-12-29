@@ -244,11 +244,11 @@ Revert first, fix later. `workflows/auto-revert.yml` watches every `check` run o
    doesn't start workflows, so the job starts `check` on the branch by dispatch; its results land on the PR's head
    commit.
 
-It does nothing when a later commit on `main` has already passed `check`, when the failing commit is itself a revert,
-or when `revert/<short sha>` already exists. It never reverts more than one commit, never pushes to `main` and never
-touches tags. A push to `main` runs only what its files reach, so a later passing run doesn't
-prove that an earlier failure is gone: run `check` by hand to see the whole of `main`. If the revert conflicts with later commits it opens no PR and asks the author, on the original PR, to fix
-`main` by hand.
+It does nothing when the failing commit is itself a revert, when `revert/<short sha>` already exists, or when the whole
+of `check`, run by hand on a later commit of `main`, has already passed. A later push that passed doesn't count: it runs
+only what its own files reach, so it may have skipped what failed. So a revert PR can open for something a later commit
+already fixed; close it if so. It never reverts more than one commit, never pushes to `main` and never touches tags. If
+the revert conflicts with later commits it opens no PR and asks the author, on the original PR, to fix `main` by hand.
 
 The revert commit is made by `github-actions[bot]`, so like a screenshot update its runs may wait at "action
 required" until Paul approves them. For the workflow to open PRs at all, Settings > Actions > General > Workflow

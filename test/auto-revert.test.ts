@@ -43,10 +43,10 @@ describe('decide', () => {
     });
   });
 
-  it('skips when a later commit containing this one already passed check', () => {
+  it('skips when a later commit containing this one already passed the whole of check', () => {
     expect(decide(facts({ greenSha: GREEN, greenContains: true }))).toEqual({
       revert: false,
-      reason: 'a later commit (1234567) already passed check on main.',
+      reason: 'a later commit (1234567) already passed the whole of check on main.',
     });
   });
 
@@ -146,7 +146,7 @@ function world(opts: WorldOptions) {
     ...opts.git,
   };
   const apiAnswers: Record<string, unknown> = {
-    'GET repos/o/r/actions/workflows/check.yml/runs?branch=main&event=push&status=success&per_page=1': {
+    'GET repos/o/r/actions/workflows/check.yml/runs?branch=main&event=workflow_dispatch&status=success&per_page=1': {
       workflow_runs: [],
     },
     [`GET repos/o/r/commits/${SHA}/pulls`]: [
@@ -204,15 +204,28 @@ describe('run', () => {
   it('decide: skips with the reason in the summary when a later commit is green', async () => {
     const w = world({
       api: {
+        'GET repos/o/r/actions/workflows/check.yml/runs?branch=main&event=workflow_dispatch&status=success&per_page=1':
+          {
+            workflow_runs: [{ head_sha: GREEN }],
+          },
+      },
+    });
+    await run({ step: 'decide', sha: SHA, dryRun: false }, w.ctx, {});
+    expect(w.gitCalls).toContain(`merge-base --is-ancestor ${SHA} ${GREEN}`);
+    expect(w.outputs).toEqual({ skip: 'true' });
+    expect(w.summary).toEqual(['Not reverting: a later commit (1234567) already passed the whole of check on main.']);
+  });
+
+  it('decide: a later push that passed does not count, as it may not have run what failed', async () => {
+    const w = world({
+      api: {
         'GET repos/o/r/actions/workflows/check.yml/runs?branch=main&event=push&status=success&per_page=1': {
           workflow_runs: [{ head_sha: GREEN }],
         },
       },
     });
     await run({ step: 'decide', sha: SHA, dryRun: false }, w.ctx, {});
-    expect(w.gitCalls).toContain(`merge-base --is-ancestor ${SHA} ${GREEN}`);
-    expect(w.outputs).toEqual({ skip: 'true' });
-    expect(w.summary).toEqual(['Not reverting: a later commit (1234567) already passed check on main.']);
+    expect(w.outputs).toMatchObject({ branch: 'revert/abcdef1' });
   });
 
   it('decide: a commit off main skips without reading its subject', async () => {
@@ -306,7 +319,7 @@ describe('run', () => {
     const w = world({ git: { [`revert --no-edit ${SHA}`]: new Error('conflict') } });
     await run({ step: 'all', sha: SHA, dryRun: false }, w.ctx, {});
     expect(w.apiCalls.map(c => `${c.method} ${c.path}`)).toEqual([
-      'GET repos/o/r/actions/workflows/check.yml/runs?branch=main&event=push&status=success&per_page=1',
+      'GET repos/o/r/actions/workflows/check.yml/runs?branch=main&event=workflow_dispatch&status=success&per_page=1',
       `GET repos/o/r/commits/${SHA}/pulls`,
       'POST repos/o/r/issues/42/comments',
     ]);
