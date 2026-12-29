@@ -1,0 +1,5 @@
+/* A screen story shows its screen: the app's menu and the AI button are on every screen, and have their own story. */
+.sb-screen-only nav,
+.sb-screen-only .tl-CoachButton {
+  display: none;
+}

@@ -2,12 +2,17 @@ import type { Decorator } from '@storybook/react-vite';
 import { useState } from 'react';
 import { Shell } from '../../src/app/shell';
 import { clearDraft, saveDraft, type Draft } from '../../src/shared/onboarding';
+import './screenOnly.css';
 
 /**
- * The story's render for a screen story: the app (navigation and screen) drawn at the route `withScreen` set. Stories in
- * `src/features` cannot import `app/`, so they take this from the harness.
+ * The story's render for a screen story: the app at the route `withScreen` set, showing the screen without the menu.
+ * Stories in `src/features` cannot import `app/`, so they take this from the harness.
  */
-export const renderApp = () => <Shell />;
+export const renderApp = () => (
+  <div className="sb-screen-only">
+    <Shell />
+  </div>
+);
 
 function DraftSeed({ draft, children }: { draft: Draft | null; children: React.ReactNode }) {
   // Saved in the first render, after the seed outside it cleared the keys and before the builder reads them.

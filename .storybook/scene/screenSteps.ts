@@ -7,7 +7,7 @@ import { sceneContext } from './steps';
  */
 export async function openSetEditor({ canvasElement }: { canvasElement: HTMLElement }): Promise<void> {
   const { canvas } = sceneContext(canvasElement);
-  await userEvent.click(await canvas.findByRole('button', { name: 'Edit set 1' }));
+  await userEvent.click(await canvas.findByRole('button', { name: /Edit set 1$/ }));
   await waitFor(() => expect(canvas.getByText('Editing set 1')).toBeVisible());
 }
 
@@ -23,5 +23,5 @@ export const openDialogFrom =
   async ({ canvasElement }: { canvasElement: HTMLElement }): Promise<void> => {
     const { canvas } = sceneContext(canvasElement);
     await userEvent.click(await canvas.findByRole('button', { name: button }));
-    await waitFor(() => expect(page(canvasElement).getByText(title)).toBeVisible()); // it fades in
+    await waitFor(() => expect(page(canvasElement).getByRole('heading', { name: title })).toBeVisible()); // it fades in
   };

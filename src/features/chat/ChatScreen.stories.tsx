@@ -2,22 +2,21 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { coachPlay, seeEmptyChat } from '../../../.storybook/scene/chatScreen';
 import { withScreen } from '../../../.storybook/scene/screen';
 import { oneSetLogged } from '../../../.storybook/scene/screenData';
-import { CoachButton } from './CoachButton';
 
 const LAT_PULLDOWN = 'Underhand Lat Pulldown';
 
 /**
  * The AI coach, one story per state, on the sample data (athlete Sam, Pull A) with the clock at 2026-12-11 09:00 and a
- * mocked Claude: no request leaves the page. Each story opens the coach from its button and, where the state needs it,
+ * mocked Claude: no request leaves the page. Each story opens the coach's drawer and, where the state needs it,
  * sends one message. Each story sets up its own
  * `withScreen`, because two of them would mount the coach twice.
  * A story is a state, not a journey: the taps between states are in the Playwright specs.
  */
 const meta = {
-  title: 'Screens/AI coach',
+  title: 'Screens/AI coach/Chat',
   parameters: { layout: 'fullscreen', docs: { disable: true } },
   tags: ['!autodocs'],
-  render: () => <CoachButton />,
+  render: () => <></>,
 } satisfies Meta;
 export default meta;
 type Story = StoryObj<typeof meta>;

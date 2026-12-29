@@ -8,7 +8,7 @@ import { exampleDraft } from '../../shared/onboarding';
  * data, each story the app opened on one screen. Clicking through them is Playwright's.
  */
 const meta = {
-  title: 'Screens/First run',
+  title: 'Screens/Intro',
   tags: ['autodocs'],
   parameters: { layout: 'fullscreen' },
   render: renderApp,

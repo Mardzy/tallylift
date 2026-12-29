@@ -1,5 +1,5 @@
 import { expect, userEvent, waitFor, within } from 'storybook/test';
-import { sceneContext } from './steps';
+import { chatStore } from '../../src/features/chat/useChatStore';
 
 /** The whole page: the AI coach is a drawer, drawn outside the story's canvas, in a portal. */
 const page = (canvasElement: HTMLElement) => within(canvasElement.ownerDocument.body);
@@ -7,6 +7,24 @@ const page = (canvasElement: HTMLElement) => within(canvasElement.ownerDocument.
 /** The AI coach's drawer, found by name. */
 export const coach = async (canvasElement: HTMLElement) =>
   within(await page(canvasElement).findByRole('dialog', { name: 'AI coach' }));
+
+/**
+ * The drawer once the data folder and key are read: the composer, or Set up with no key. The app draws the drawer
+ * anew when the folder arrives, so it is looked up again each try rather than held on to.
+ */
+async function readyCoach(canvasElement: HTMLElement) {
+  return waitFor(
+    async () => {
+      const drawer = await coach(canvasElement);
+      const ready =
+        drawer.queryByRole('textbox', { name: 'Message the AI coach' }) ??
+        drawer.queryByRole('button', { name: /^Set up/ });
+      await expect(ready).not.toBeNull();
+      return drawer;
+    },
+    { timeout: 10_000 },
+  );
+}
 
 /** Type a message and send it. */
 export async function send(canvasElement: HTMLElement, text: string): Promise<void> {
@@ -32,15 +50,14 @@ export interface CoachState {
 }
 
 /**
- * For a coach story's `play`: open the AI coach from its button, send one message if the state needs one, and wait for
+ * For a coach story's `play`: open the AI coach's drawer (no button: the app has it in the title bar), send one message if the state needs one, and wait for
  * what the state shows. It is one tap and one message, not a journey; the `await`s live here because Code rule 5 keeps
  * them out of `src` files.
  */
 export function coachPlay(state: CoachState = {}) {
   return async ({ canvasElement }: { canvasElement: HTMLElement }): Promise<void> => {
-    const { canvas } = sceneContext(canvasElement);
-    await userEvent.click(await canvas.findByRole('button', { name: 'AI coach' }));
-    const drawer = await coach(canvasElement);
+    chatStore.getState().open();
+    const drawer = await readyCoach(canvasElement);
     if (!state.message) return;
     await send(canvasElement, state.message);
     const options = state.timeout ? { timeout: state.timeout } : undefined;

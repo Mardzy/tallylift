@@ -1,0 +1,5 @@
+{
+  "type": "none",
+  "comment": "fix: Fixed the Storybook sidebar, two broken stories and added a CI story check",
+  "packageName": "tallylift"
+}

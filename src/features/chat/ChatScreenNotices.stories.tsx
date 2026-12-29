@@ -2,7 +2,6 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { coachPlay } from '../../../.storybook/scene/chatScreen';
 import { withScreen } from '../../../.storybook/scene/screen';
 import { oneSetLogged } from '../../../.storybook/scene/screenData';
-import { CoachButton } from './CoachButton';
 
 const LAT_PULLDOWN = 'Underhand Lat Pulldown';
 
@@ -12,10 +11,10 @@ const LAT_PULLDOWN = 'Underhand Lat Pulldown';
  * story sets up its own `withScreen`, because two of them would mount the coach twice.
  */
 const meta = {
-  title: 'Screens/AI coach notices',
+  title: 'Screens/AI coach/Notices',
   parameters: { layout: 'fullscreen', docs: { disable: true } },
   tags: ['!autodocs'],
-  render: () => <CoachButton />,
+  render: () => <></>,
 } satisfies Meta;
 export default meta;
 type Story = StoryObj<typeof meta>;

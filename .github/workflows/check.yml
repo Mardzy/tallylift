@@ -71,7 +71,7 @@ jobs:
     name: build, format, lint, typecheck + unit
     needs: changes
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 15
     container:
       image: mcr.microsoft.com/playwright:v1.66.1-noble
       options: --init
@@ -119,6 +119,10 @@ jobs:
       - name: build
         if: ${{ !cancelled() && needs.changes.outputs.build == 'true' }}
         run: pnpm build
+      # Every story in the built Storybook loads and its play steps pass, so the published site has no broken page.
+      - name: stories
+        if: ${{ !cancelled() && env.APP == 'true' }}
+        run: pnpm stories:check
       # The core journey (open the demo, log a set, reload) whenever the app can change, so a change in one silo
       # can't break logging without any e2e running. One spec (e2e/smoke.spec.ts), so it stays under a minute.
       - name: smoke

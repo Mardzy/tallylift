@@ -64,6 +64,7 @@ under `.github/` and `scripts/` with care. To see what a branch would run:
 | `unit` | Vitest tests in `test/` and next to the code in `src/` and `lib/` | `pnpm test` |
 | `build` | Vite production build | `pnpm build` |
 | `e2e (group-1)` … `e2e (group-3)` | The silos' end-to-end tests in three jobs (`@train` `@results`; `@shell` `@profile` `@chat`; `@library` `@splits` `@first-run` `@github-sync` and untagged), each silo a separate step in its job, so the log names the silo that failed | `pnpm e2e --grep @train` (any tag) |
+| `stories` | A story in the built Storybook that does not load, or whose `play` steps fail (`scripts/check-stories.ts`); runs whenever the app, its stories or their harness can change | `pnpm stories:check` |
 | `smoke` | The core journey whenever the app can change: open the demo, log a set, it shows as logged and survives a reload (`e2e/smoke.spec.ts`, `@smoke`) | `pnpm e2e --grep @smoke` |
 | untagged (in `e2e (group-3)`) | Any e2e test without one of those tags or `@smoke`, so a new spec is never skipped | `pnpm e2e --grep-invert "@train\|@shell\|@profile\|@library\|@splits\|@first-run\|@results\|@github-sync\|@chat\|@smoke"` |
 | `visual (phone)`, `(more-1)`, `(more-2)` | The affected screens' screenshots against their baselines, at phone size and the other six, in the Playwright image (below). Required, on PRs and `main` alike | `pnpm exec playwright test --project=visual-phone`, or `pnpm visual` for all sizes; matches CI only inside that image |
