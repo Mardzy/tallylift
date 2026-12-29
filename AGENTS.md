@@ -19,7 +19,7 @@ This file is a map, not a manual: follow the links, read the code, and decide ho
 | End-to-end and visual tests | [e2e/README.md](e2e/README.md) |
 | Desktop and Android | [src-tauri/README.md](src-tauri/README.md) |
 | CI jobs and how to run each one locally | [docs/ci.md](docs/ci.md) |
-| Component stories, theme, design docs | [docs/development.md](docs/development.md#storybook) (`pnpm storybook`) |
+| Component stories, theme, design docs | [docs/development.md](docs/development.md#storybook) (`pnpm storybook`, MCP at `.mcp.json`) |
 | Commands | `package.json` scripts |
 
 ## Code rules
