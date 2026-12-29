@@ -248,7 +248,8 @@ It does nothing when the failing commit is itself a revert, when `revert/<short 
 of `check`, run by hand on a later commit of `main`, has already passed. A later push that passed doesn't count: it runs
 only what its own files reach, so it may have skipped what failed. So a revert PR can open for something a later commit
 already fixed; close it if so. It never reverts more than one commit, never pushes to `main` and never touches tags. If
-the revert conflicts with later commits it opens no PR and asks the author, on the original PR, to fix `main` by hand.
+the revert conflicts with later commits it opens no PR and asks the author, on the original PR, to fix `main` by hand, even
+if a later commit already has.
 
 The revert commit is made by `github-actions[bot]`, so like a screenshot update its runs may wait at "action
 required" until Paul approves them. For the workflow to open PRs at all, Settings > Actions > General > Workflow
