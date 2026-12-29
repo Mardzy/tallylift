@@ -50,7 +50,7 @@ Every `src/ui` component has a story with autodocs and TSDoc ([Code rule 10](../
 fails without one. Stories are exempt from rule 3 (UI text) only.
 
 Stories are documentation and the way agents see and run a component (`pnpm stories:run`, `pnpm stories:shots`, on
-demand). Visual regression covers the app's screens only: there are no story baselines.
+demand). CI loads every story and runs its `play` steps (`pnpm stories:check`). Visual regression covers the app's screens only: there are no story baselines.
 
 **Reproduce a bug from a story.** A bug report's **Story** field names the story that shows it (for example
 `ui-button--disabled` or `screens-train--set-logged`; bugs outside the UI say "none (not a UI bug)"). Open it in

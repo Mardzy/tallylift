@@ -11,6 +11,7 @@ import '@fontsource/barlow-condensed/800.css';
 import { SIZES } from '../e2e/visual/sizes';
 import { setSettings } from '../src/shared/settings';
 import { sessionTheme } from '../src/theme';
+import { OpenInTab } from './OpenInTab';
 
 /** Storybook's viewports are the visual tests' sizes: one list, imported, never copied. */
 const viewports = Object.fromEntries(
@@ -28,6 +29,7 @@ const withApp: Decorator = (Story, context) => {
   return (
     <FluentProvider theme={sessionTheme(undefined, dark)}>
       <Story />
+      {context.viewMode === 'docs' && <OpenInTab id={context.id} name={context.name} />}
     </FluentProvider>
   );
 };

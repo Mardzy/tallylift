@@ -81,9 +81,9 @@ Entry, steps, branches and exit for each journey, as drawn in the prototype.
 
 | Journey | Issue | Entry | Steps | Branches | Exit |
 |---|---|---|---|---|---|
-| First run: sample data | #48 | Welcome | Start, Train, first set, profile card. Story: `screens-first-run--welcome` | Not now, Add details, Add bodyweight | Settings, Stop using sample data, back to Welcome |
-| First run: build my split | #48, #51 | Start | Builder: how to train, sessions, edit, check. Stories (`screens-first-run--`): `welcome`, `builder-how-to-train`, `builder-edit-sessions`, `builder-check`, `popular-splits` | Not sure or a popular split skips Sessions (3 steps); Save and exit leaves a draft | Train with the first-session hint, or Train with Continue / Discard draft |
-| First run: start empty | #48 | Start | Start empty. Story: `screens-first-run--welcome` | none | Train's empty state with Build my split |
+| First run: sample data | #48 | Welcome | Start, Train, first set, profile card. Story: `screens-intro--welcome` | Not now, Add details, Add bodyweight | Settings, Stop using sample data, back to Welcome |
+| First run: build my split | #48, #51 | Start | Builder: how to train, sessions, edit, check. Stories (`screens-intro--`): `welcome`, `builder-how-to-train`, `builder-edit-sessions`, `builder-check`, `popular-splits` | Not sure or a popular split skips Sessions (3 steps); Save and exit leaves a draft | Train with the first-session hint, or Train with Continue / Discard draft |
+| First run: start empty | #48 | Start | Start empty. Story: `screens-intro--welcome` | none | Train's empty state with Build my split |
 | First run: GitHub or a folder | #48, #55 | Start | Repo, branch, token; connecting | Classic token refused; desktop folder without coach plugin data | Train |
 | Log today's workout | #49 | Train | Inline entry, Log set, Undo, rest timer, AMRAP set 3, extra set, Next. Stories (`screens-train--`): `session-start`, `set-logged`, `editing-a-set`, `session-complete` | Tap a logged set to edit or delete; Mark exercise done | Workout done, then Results |
 | Different session, one-off, past day | #49 | Train | Up next, session picker, `…` menu, Log a workout, calendar | Different session blocked once sets are logged | Results day, or back to Train |
@@ -94,7 +94,7 @@ Entry, steps, branches and exit for each journey, as drawn in the prototype.
 | Settings | #54 | More | Theme, left-handed, units, data folder | Change data folder (confirm); Reset or Stop sample data. Stories (`screens-settings--`): `default`, `reset-sample-asks`, `stop-sample-asks` | Welcome |
 | Sync | #55 | More | Synced, waiting, unreachable, conflict, set-aside copy. Stories (`screens-github-sync--`): `synced`, `change-waiting`, `offline`, `file-needs-a-choice`, `set-aside-copy`; set up in `screens-github-setup--form` | Keep mine or Keep GitHub's; Put back or Delete | Disconnect (confirm), Welcome |
 | Shared states | #56 | Any screen | Offline, loading, error, empty Results, empty Train | Try again | The screen it came from |
-| AI coach (ten journeys) | #118 | The AI coach button on any screen | See [coach.md](coach.md#journey-map), which names the stories (`screens-ai-coach--`, `screens-ai-coach-cards--`, `screens-ai-coach-notices--`) | | |
+| AI coach (ten journeys) | #118 | The AI coach button on any screen | See [coach.md](coach.md#journey-map), which names the stories (`screens-ai-coach-chat--`, `screens-ai-coach-cards--`, `screens-ai-coach-notices--`) | | |
 | App shell | #85 | Any screen | Navigation, Results, a More screen, Settings, Back. Covered by `e2e/shell.spec.ts` (`@shell`), not by stories | The app's Back goes up a level | The screen it came from |
 
 ## Route coverage

@@ -1,3 +1,4 @@
+import { failureOf } from '../scripts/check-stories';
 import { request } from 'node:http';
 import { describe, expect, it } from 'vitest';
 import {
@@ -144,5 +145,23 @@ describe('serveStatic', () => {
     } finally {
       server.close();
     }
+  });
+});
+
+describe('failureOf', () => {
+  const result = { id: 'a--b', passed: true, errors: [] as string[] };
+
+  it('passes a story that rendered with nothing logged', () => {
+    expect(failureOf(result)).toBeUndefined();
+  });
+
+  it('fails a story that logged an error, such as a screen the crash boundary caught', () => {
+    expect(failureOf({ ...result, errors: ['Error: boom\n  at x'] })).toBe('Error: boom');
+  });
+
+  it('gives the reason of a story that did not pass', () => {
+    expect(failureOf({ ...result, passed: false, reason: 'story threw: no', errors: ['other'] })).toBe(
+      'story threw: no',
+    );
   });
 });

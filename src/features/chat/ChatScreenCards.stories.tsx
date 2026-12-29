@@ -2,7 +2,6 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { coachPlay } from '../../../.storybook/scene/chatScreen';
 import { withScreen } from '../../../.storybook/scene/screen';
 import { noHistory } from '../../../.storybook/scene/screenData';
-import { CoachButton } from './CoachButton';
 
 /**
  * The AI coach's cards and lines for structure and the rest, one story per state, on the sample data (athlete Sam,
@@ -11,10 +10,10 @@ import { CoachButton } from './CoachButton';
  * the coach twice.
  */
 const meta = {
-  title: 'Screens/AI coach cards',
+  title: 'Screens/AI coach/Cards',
   parameters: { layout: 'fullscreen', docs: { disable: true } },
   tags: ['!autodocs'],
-  render: () => <CoachButton />,
+  render: () => <></>,
 } satisfies Meta;
 export default meta;
 type Story = StoryObj<typeof meta>;

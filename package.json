@@ -34,6 +34,7 @@
     "visual:update": "playwright test --project=visual-* --update-snapshots",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
+    "stories:check": "node scripts/check-stories.ts",
     "stories:run": "node scripts/run-story.ts",
     "stories:shots": "node scripts/story-shots.ts"
   },
