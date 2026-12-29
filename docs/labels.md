@@ -2,6 +2,8 @@
 
 Every label is `family/value` (lowercase, hyphens inside values), with GitHub's own community labels left as they are. One value per family on an item, except `area/`. Each label has a description in the repository's Labels page.
 
+Use only the names in this table. Adding a label that doesn't exist creates it through the API, so check the name before you add it. A review that passes is `review/approved`.
+
 | Family | Values | Use |
 |---|---|---|
 | `kind/` | `feature`, `bug`, `docs`, `chore`, `test`, `epic`, `revert` | What sort of change. Drives the [release notes](releasing.md#release-notes) (`.github/release.yml`). |

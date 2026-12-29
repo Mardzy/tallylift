@@ -1,0 +1,5 @@
+{
+  "type": "none",
+  "comment": "docs: Listed labels are the only ones to use, so duplicate review labels are not created",
+  "packageName": "tallylift"
+}
