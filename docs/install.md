@@ -2,7 +2,7 @@
 
 This guide covers [Android](#install-by-hand), [Windows](#install-on-windows), [Linux](#install-on-linux) and [Mac](#install-on-a-mac-with-homebrew).
 
-> **Only testing builds exist so far** (marked **Pre-release**), and none has a Mac dmg yet. There is no stable release.
+> **Only testing builds exist so far** (marked **Pre-release**). There is no stable release.
 > (Remove this note when the first stable release ships.)
 
 > **The Windows build has never been run, and Linux only in a test container.** The steps below follow what the
