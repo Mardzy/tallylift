@@ -52,6 +52,14 @@ fails without one. Stories are exempt from rule 3 (UI text) only.
 Stories are documentation and the way agents see and run a component (`pnpm stories:run`, `pnpm stories:shots`, on
 demand). CI loads every story and runs its `play` steps (`pnpm stories:check`). Visual regression covers the app's screens only: there are no story baselines.
 
+**Storybook MCP (optional).** While `pnpm storybook` runs, `.mcp.json` registers its MCP server at http://localhost:6006/mcp
+(`@storybook/addon-mcp`). Its tools: `docs-list` and `docs-show` (component and
+story documentation), `docs-show-story`, `stories-preview` (a story's URL), `stories-find-by-component` (source file to
+stories), `stories-changed` and `review-create`. Use it for a quick look-up when a dev server is already
+running. The server's own instructions suggest steps such as `npx storybook skills`; this repo's rules (AGENTS.md,
+[docs/conventions.md](conventions.md)) win. Without a dev server, read the story files and use `pnpm stories:run`; the server is not part of the static build, so CI
+and the docs site do not use it.
+
 **Reproduce a bug from a story.** A bug report's **Story** field names the story that shows it (for example
 `ui-button--disabled` or `screens-train--set-logged`; bugs outside the UI say "none (not a UI bug)"). Open it in
 `pnpm storybook` at `?path=/story/<id>`, or run `pnpm stories:run <id>` to see it fail in headless Chromium, with no dev server. With "none,
