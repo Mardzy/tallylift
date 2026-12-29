@@ -7,7 +7,7 @@ Adding a label that doesn't exist creates it through the API, so check the name 
 | Family | Values | Use |
 |---|---|---|
 | `kind/` | `feature`, `bug`, `docs`, `chore`, `test`, `epic`, `revert` | What sort of change. Drives the [release notes](releasing.md#release-notes) (`.github/release.yml`). |
-| `area/` | `testing`, `data`, `plan`, `train`, `results`, `library`, `profile`, `shell`, `native`, `release` | Which part of the app owns the files (the "silo" in [CONTRIBUTING.md](../CONTRIBUTING.md)). Omit for work that is not an area (CI, docs). |
+| `area/` | `testing`, `data`, `plan`, `train`, `results`, `library`, `profile`, `shell`, `native`, `release`, `ci` | Which part of the app owns the files (the "silo" in [CONTRIBUTING.md](../CONTRIBUTING.md)). `ci` is for CI work; omit for work that is not an area (docs). |
 | `priority/` | `must-have`, `should-have`, `backlog` | How much the first release needs it. |
 | `status/` | `ready`, `in-progress`, `blocked`, `abandoned` | Where an issue is in the agent loop ([.claude/loop/README.md](../.claude/loop/README.md)). |
 | `review/` | `in-progress`, `approved`, `changes-needed` | Where a PR's agent review stands. |
