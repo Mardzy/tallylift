@@ -2,7 +2,7 @@
 
 Every label is `family/value` (lowercase, hyphens inside values), with GitHub's own community labels left as they are. One value per family on an item, except `area/`. Each label has a description in the repository's Labels page.
 
-Use only the names in this table. Adding a label that doesn't exist creates it through the API, so check the name before you add it. A review that passes is `review/approved`.
+Adding a label that doesn't exist creates it through the API, so check the name against this table before you add it. The only review labels are the three below: a review that passes is `review/approved`, and one that finds blockers is `review/changes-needed`.
 
 | Family | Values | Use |
 |---|---|---|
