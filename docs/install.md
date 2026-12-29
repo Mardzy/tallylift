@@ -2,7 +2,7 @@
 
 This guide covers [Android](#install-by-hand), [Windows](#install-on-windows), [Linux](#install-on-linux) and [Mac](#install-on-a-mac-with-homebrew).
 
-> **Only testing builds exist so far** (marked **Pre-release**), and none has a Mac dmg yet. There is no stable release.
+> **Only testing builds exist so far** (marked **Pre-release**). There is no stable release.
 > (Remove this note when the first stable release ships.)
 
 > **The Windows build has never been run, and Linux only in a test container.** The steps below follow what the
@@ -312,10 +312,10 @@ install `gnome-keyring` and log in again). Logging, plans and Export work either
 
 ## Install on a Mac with Homebrew
 
-> **Not available yet.** None of this works until the release has a dmg and the Homebrew tap `Mardzy/homebrew-tallylift`
-> exists ([#519](https://github.com/Mardzy/tallylift/issues/519); its files are in
-> [`packaging/homebrew-tap`](../packaging/homebrew-tap/SETUP.md)). Until then `brew` will answer that it can't find the
-> tap or the cask. Remove this note when the tap is live and its install has been checked on a Mac.
+> **Homebrew is not available yet.** `brew` needs a stable release with a dmg and the Homebrew tap
+> `Mardzy/homebrew-tallylift` ([#519](https://github.com/Mardzy/tallylift/issues/519); its files are in
+> [`packaging/homebrew-tap`](../packaging/homebrew-tap/SETUP.md)). Until then, [install a dmg by
+> hand](#install-a-mac-dmg-by-hand). Remove this note when the tap is live and its install has been checked on a Mac.
 
 [Homebrew](https://brew.sh/) is a package manager for macOS. It installs TallyLift from a *tap*, which is a GitHub
 repository of install recipes. Ours is `Mardzy/homebrew-tallylift`, and its recipe for TallyLift is a *cask* that
