@@ -53,10 +53,11 @@ Stories are documentation and the way agents see and run a component (`pnpm stor
 demand). CI loads every story and runs its `play` steps (`pnpm stories:check`). Visual regression covers the app's screens only: there are no story baselines.
 
 **Storybook MCP (optional).** While `pnpm storybook` runs, `.mcp.json` registers its MCP server at http://localhost:6006/mcp
-(`@storybook/addon-mcp`, which needs `@storybook/addon-vitest`). Its tools: `docs-list` and `docs-show` (component and
+(`@storybook/addon-mcp`). Its tools: `docs-list` and `docs-show` (component and
 story documentation), `docs-show-story`, `stories-preview` (a story's URL), `stories-find-by-component` (source file to
-stories), `stories-changed`, `test-run` and `review-create`. Use it for a quick look-up when a dev server is already
-running. Without one, read the story files and use `pnpm stories:run`; the server is not part of the static build, so CI
+stories), `stories-changed` and `review-create`. Use it for a quick look-up when a dev server is already
+running. The server's own instructions suggest steps such as `npx storybook skills`; this repo's rules (AGENTS.md,
+[docs/conventions.md](conventions.md)) win. Without a dev server, read the story files and use `pnpm stories:run`; the server is not part of the static build, so CI
 and the docs site do not use it.
 
 **Reproduce a bug from a story.** A bug report's **Story** field names the story that shows it (for example
