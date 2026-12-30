@@ -22,7 +22,7 @@ here without a TallyLift PR; pin a commit in the links if that ever needs to sto
 
 ## Labels
 
-Renamed from `agent-ready`, `agent-working`, `blocked`, `agent-failed`, `agent-reviewing`, `agent-reviewed`, `agent-changes` and `hold` (label plan, phase 3). A thread that still uses an old name means the same as the new one; use the new name when you add or remove a label.
+Use exactly the names in this table when you add or remove a label. Old names map like this, and are never added again, with or without a prefix: `agent-ready` → `status/ready`, `agent-working` → `status/in-progress`, `blocked` → `status/blocked`, `agent-failed` → `status/abandoned`, `agent-reviewing` → `review/in-progress`, `agent-reviewed` → `review/approved`, `agent-changes` → `review/changes-needed`, `hold` → `do-not-merge/hold`.
 
 | Label | On | Means |
 |---|---|---|
