@@ -20,7 +20,9 @@ const logged = (row: SessionRow) => row.did?.length ?? 0;
 const open = (row: SessionRow) => logged(row) < row.goals.length;
 
 /** The first exercise with sets left; in a superset, the one of the group that is furthest behind. */
-export function nextSet(rows: SessionRow[]): NextSet | null {
+export function nextSet(all: SessionRow[], doneByHand: readonly string[] = []): NextSet | null {
+  // An exercise marked done on Train is finished, whatever its sets say.
+  const rows = all.filter(r => !doneByHand.includes(r.id));
   const at = rows.findIndex(open);
   if (at < 0) return null;
   const first = rows[at]!;
@@ -36,10 +38,17 @@ export function nextSet(rows: SessionRow[]): NextSet | null {
   return { row, index, load: goal.load || (before?.split(' × ')[0] ?? ''), reps: goal.reps };
 }
 
-export function voiceDay(logs: Logs, names: ExerciseNames, today: string, hour: number): VoiceDay {
+/** `doneByHand`: the exercises of a day marked done on this device. */
+export function voiceDay(
+  logs: Logs,
+  names: ExerciseNames,
+  today: string,
+  hour: number,
+  doneByHand: (date: string) => readonly string[] = () => [],
+): VoiceDay {
   const date = activeDates(logs, today, hour).at(-1);
   if (!date) return { state: 'no-workout' };
-  const next = isComplete(logs[date]) ? null : nextSet(buildSession(logs, names, date).rows);
+  const next = isComplete(logs[date]) ? null : nextSet(buildSession(logs, names, date).rows, doneByHand(date));
   if (next) return { state: 'open', date, next };
   return date === today ? { state: 'done', date } : { state: 'no-workout' };
 }

@@ -28,12 +28,22 @@ describe('a set', () => {
     expect(parseVoiceCommand('180 pounds for 8', 'imperial')).toEqual({ kind: 'set', load: '180', reps: 8 });
   });
 
-  test.each(['80', '80 8', '80 to 8', '8048', '80 for 0', 'I did 80 for 8 or maybe 7', 'constructor', ''])(
-    'nothing is made of "%s"',
-    heard => {
-      expect(metric(heard)).toEqual({ kind: 'unknown' });
-    },
-  );
+  test.each([
+    '80',
+    '80 8',
+    '1,000 for 8',
+    '1,800 for 8',
+    '3 times 10',
+    '5x5',
+    '80 to 8',
+    '8048',
+    '80 for 0',
+    'I did 80 for 8 or maybe 7',
+    'constructor',
+    '',
+  ])('nothing is made of "%s"', heard => {
+    expect(metric(heard)).toEqual({ kind: 'unknown' });
+  });
 });
 
 test.each([

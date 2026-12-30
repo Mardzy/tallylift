@@ -47,7 +47,10 @@ async function open() {
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
-  const view = renderHook(() => useVoiceState({ store, dictationApi, speakApi }), { wrapper });
+  const view = renderHook((api: DictationApi) => useVoiceState({ store, dictationApi: api, speakApi }), {
+    wrapper,
+    initialProps: dictationApi,
+  });
   await waitFor(() => expect(spoken).toContain('Bench, set 1: 80 kilos for 8.'));
   return view;
 }
@@ -69,6 +72,18 @@ describe('useVoiceState', () => {
     expect(await file()).toContain('- Bench: 80x7');
     expect(await say(view, 'undo')).toBe('Removed the last set. Bench, set 1: 80 kilos for 8.');
     expect(await file()).not.toContain('80x7');
+  });
+
+  it('drops the listening error once a set is confirmed', async () => {
+    const view = await open();
+    await say(view, '1800 for 8');
+    const silent: DictationApi = { ...dictationApi, start: () => Promise.reject('ERR_NO_SPEECH') };
+    view.rerender(silent);
+    act(() => view.result.current.press());
+    await waitFor(() => expect(view.result.current.problem).not.toBe(''));
+    act(() => view.result.current.yes());
+    await waitFor(() => expect(view.result.current.said).toContain('Logged 1800 kilos'));
+    expect(view.result.current.problem).toBe('');
   });
 
   it('writes nothing for words it does not understand', async () => {

@@ -12,12 +12,14 @@ import type { VoiceCommand } from './voice-phrases.ts';
 export interface VoiceClock {
   today: string;
   hour: number;
+  /** The exercises of a day marked done on this device. */
+  doneByHand?: (date: string) => readonly string[];
 }
 
-export async function readVoiceDay(store: WritableStore, { today, hour }: VoiceClock): Promise<VoiceDay> {
+export async function readVoiceDay(store: WritableStore, { today, hour, doneByHand }: VoiceClock): Promise<VoiceDay> {
   const athlete = await store.defaultAthlete();
   const logs = await store.readLogs(athlete);
-  return voiceDay(logs, await store.readExerciseNames(), today, hour);
+  return voiceDay(logs, await store.readExerciseNames(), today, hour, doneByHand);
 }
 
 /** A set as said, with the weight filled in. */
@@ -80,14 +82,13 @@ async function save({ store, clock, memory }: Context, set: SaidSet): Promise<Vo
   const ctx = { athlete: await store.defaultAthlete(), units: set.units, today: clock.today };
   const done = await logSets.run(store, ctx, parsed.input);
   if (!done.ok) return failed;
-  const stored = storeLoad(set.load, set.units);
-  const written = {
-    date: set.date,
-    exercise: done.value.exercise,
-    index: done.value.first - 1,
-    load: stored,
-    reps: String(set.reps),
-  };
+  // Undo checks the set against the file, so take the weight as the command wrote it ("BW+0" is written "BW").
+  const logs = await store.readLogs(ctx.athlete);
+  const index = done.value.first - 1;
+  const { exercise } = done.value;
+  const there = logs[set.date]?.actual.filter(a => a.exercise === exercise).flatMap(a => a.sets)[index];
+  const stored = there?.load ?? storeLoad(set.load, set.units);
+  const written = { date: set.date, exercise, index, load: stored, reps: String(set.reps) };
   const day = await readVoiceDay(store, clock);
   return { result: { code: 'logged', load: stored, reps: set.reps, day }, memory: { pending: null, written } };
 }

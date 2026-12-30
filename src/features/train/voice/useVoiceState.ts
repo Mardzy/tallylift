@@ -6,8 +6,9 @@ import { todayIso } from '../../../../lib/dates';
 import { carryOut, readVoiceDay, type VoiceMemory } from '../../../../lib/voice-actions';
 import { parseVoiceCommand } from '../../../../lib/voice-phrases';
 import { dataKeys } from '../../../data/hooks';
-import { useDictationState, type DictationApi } from '../../../shared/dictation';
+import { englishDictationApi, useDictationState, type DictationApi } from '../../../shared/dictation';
 import { useSettingsStore } from '../../../shared/settings';
+import { readDoneByHand } from '../../../shared/storage/useTrainProgressStore';
 import { useSpeakState, type SpeakApi } from '../../../shared/speak';
 import { strings } from './strings';
 import { promptText, resultText } from './voiceText';
@@ -19,7 +20,7 @@ export interface VoiceOptions {
   speakApi?: SpeakApi;
 }
 
-const now = () => ({ today: todayIso(), hour: new Date().getHours() });
+const now = () => ({ today: todayIso(), hour: new Date().getHours(), doneByHand: readDoneByHand });
 
 export function useVoiceState({ store, dictationApi, speakApi }: VoiceOptions) {
   const units = useSettingsStore(s => s.units);
@@ -30,6 +31,8 @@ export function useVoiceState({ store, dictationApi, speakApi }: VoiceOptions) {
   const [asking, setAsking] = React.useState(false);
   const memory = React.useRef<VoiceMemory>({ pending: null, written: null });
   const busy = React.useRef(false);
+  // An error from listening is old news once an answer has been tapped.
+  const [answered, setAnswered] = React.useState(false);
 
   const say = (text: string) => {
     setSaid(text);
@@ -56,9 +59,10 @@ export function useVoiceState({ store, dictationApi, speakApi }: VoiceOptions) {
   const dictation = useDictationState((text, final) => {
     if (final) void act(text);
     else setHeard(text);
-  }, dictationApi);
+  }, dictationApi ?? englishDictationApi);
 
-  const greeting = day.data ? promptText(day.data, units) : null;
+  // Only a fresh read is read aloud: coming back, the cached set may already be logged.
+  const greeting = day.data && day.isFetchedAfterMount ? promptText(day.data, units) : null;
   // Read the set that is due once, when the screen opens.
   const greeted = React.useRef(false);
   React.useEffect(() => {
@@ -69,18 +73,24 @@ export function useVoiceState({ store, dictationApi, speakApi }: VoiceOptions) {
 
   const press = () => {
     if (!dictation.listening) hush();
+    setAnswered(false);
     dictation.toggle();
   };
 
+  const answer = (word: 'yes' | 'no') => {
+    setAnswered(true);
+    void act(word);
+  };
+
   const problem =
-    dictation.error === null
+    dictation.error === null || answered
       ? ''
       : dictation.error === 'ERR_PERMISSION_DENIED'
         ? strings.micDenied
         : strings.notUnderstood;
 
   return {
-    loading: day.isLoading,
+    loading: !day.isFetchedAfterMount,
     said: said ?? greeting ?? (day.error ? strings.failed : ''),
     heard,
     problem,
@@ -88,8 +98,8 @@ export function useVoiceState({ store, dictationApi, speakApi }: VoiceOptions) {
     available: dictation.available,
     listening: dictation.listening,
     press,
-    yes: () => void act('yes'),
-    no: () => void act('no'),
+    yes: () => answer('yes'),
+    no: () => answer('no'),
   };
 }
 

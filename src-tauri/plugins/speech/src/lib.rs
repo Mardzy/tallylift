@@ -34,6 +34,7 @@ pub struct Availability {
 #[serde(rename_all = "camelCase")]
 struct StartArgs {
     on_partial: Channel<Partial>,
+    language: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -69,10 +70,11 @@ async fn can_dictate<R: Runtime>(app: tauri::AppHandle<R>) -> Result<Availabilit
 async fn start_dictation<R: Runtime>(
     app: tauri::AppHandle<R>,
     on_partial: Channel<Partial>,
+    language: Option<String>,
 ) -> Result<Phrase, String> {
     app.state::<Speech<R>>()
         .0
-        .run_mobile_plugin_async("startDictation", StartArgs { on_partial })
+        .run_mobile_plugin_async("startDictation", StartArgs { on_partial, language })
         .await
         .map_err(code_of)
 }

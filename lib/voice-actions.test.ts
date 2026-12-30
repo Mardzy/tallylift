@@ -23,6 +23,13 @@ describe('carryOut', () => {
     expect(memory.written).toMatchObject({ exercise: 'Dip', index: 0 });
   });
 
+  test('can undo a set said as bodyweight plus nothing', async () => {
+    const { fs, context } = setup();
+    const { memory } = await carryOut(context, { kind: 'set', load: 'BW+0', reps: 8 });
+    expect((await carryOut({ ...context, memory }, { kind: 'undo' })).result.code).toBe('undone');
+    expect(fs.files[LOG]).not.toContain('BWx8');
+  });
+
   test('has nothing to undo or confirm on its own', async () => {
     const { context } = setup();
     expect((await carryOut(context, { kind: 'undo' })).result.code).toBe('nothing-to-undo');

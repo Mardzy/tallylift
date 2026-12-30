@@ -29,7 +29,9 @@ const NUMBER = String.raw`\d+(?:\.\d+)?`;
 const UNIT = String.raw`(?: ?(kg|kilos?|kilograms?|lbs?|pounds?))?`;
 const BODYWEIGHT = String.raw`(?:body ?weight|bw)(?: ?(plus|minus|\+|-) ?(${NUMBER}))?`;
 const REPS = String.raw`(\d+|${WORDS.join('|')})`;
-const JOIN = String.raw`(?:for|by|times|x)`;
+const JOIN = String.raw`(for|by|times|x)`;
+/** "3 times 10" may mean three sets of ten: under this weight only "for" and "by" are a weight. */
+const SETS_BELOW = 11;
 
 const WEIGHTED = new RegExp(`^(${NUMBER})${UNIT} ?${JOIN} ?${REPS}(?: reps?)?$`);
 const BODY = new RegExp(`^${BODYWEIGHT}${UNIT} ?${JOIN} ?${REPS}(?: reps?)?$`);
@@ -42,7 +44,7 @@ const clean = (heard: string): string =>
     .replace(/[’]/g, "'")
     .replace(/×/g, 'x')
     .replace(/(\d) ?point ?(\d)/g, '$1.$2')
-    .replace(/(\d),(\d)/g, '$1.$2')
+    .replace(/(\d),(\d{1,2})(?!\d)/g, '$1.$2') // "1,000" is left alone: a thousand or one kilo, so not understood
     .replace(/[.!?]+$/, '')
     .replace(/\s+/g, ' ')
     .trim();
@@ -65,12 +67,13 @@ export function parseVoiceCommand(heard: string, units: Units): VoiceCommand {
   if (fixed) return { kind: fixed };
   const weighted = WEIGHTED.exec(text);
   if (weighted) {
-    const [, load, unit, reps] = weighted;
-    return wrongUnit(unit, units) ? { kind: 'unknown' } : set(reps!, load);
+    const [, load, unit, join, reps] = weighted;
+    const maybeSets = !unit && (join === 'times' || join === 'x') && Number(load) < SETS_BELOW;
+    return maybeSets || wrongUnit(unit, units) ? { kind: 'unknown' } : set(reps!, load);
   }
   const body = BODY.exec(text);
   if (body) {
-    const [, sign, extra, unit, reps] = body;
+    const [, sign, extra, unit, , reps] = body;
     if (wrongUnit(unit, units)) return { kind: 'unknown' };
     return set(reps!, extra ? `BW${sign === 'minus' || sign === '-' ? '-' : '+'}${extra}` : 'BW');
   }

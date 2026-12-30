@@ -5,7 +5,6 @@ export const strings = {
   lead: 'Tap, then say what you did, such as "80 for 8". You can also say "what\'s next", "last time" or "undo".',
   mic: 'Speak',
   micStop: 'Stop listening',
-  listening: 'Listening',
   unavailable: 'Voice workout needs a phone with speech recognition, in the Android app.',
   heard: ({ text }: { text: string }) => `Heard: ${text}`,
   confirm: 'Yes, save it',

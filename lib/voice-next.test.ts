@@ -18,6 +18,11 @@ describe('nextSet', () => {
     expect(nextSet(rows(plan, '- Bench: 80x8, 80x7\n- Row: 60x10'))).toBeNull();
   });
 
+  test('passes over an exercise marked done on Train', () => {
+    expect(nextSet(rows(plan), ['Bench'])).toMatchObject({ row: { id: 'Row' } });
+    expect(nextSet(rows(plan), ['Bench', 'Row'])).toBeNull();
+  });
+
   test('takes turns in a superset', () => {
     const pair = '- Curl: 20 x 8, 20 x 8 — superset A\n- Dip: BW x 8, BW x 8 — superset A';
     expect(nextSet(rows(pair, '- Curl: 20x8'))).toMatchObject({ row: { id: 'Dip' }, index: 0 });

@@ -20,6 +20,7 @@ import app.tauri.plugin.Channel
 import app.tauri.plugin.Invoke
 import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
+import java.util.Locale
 
 @InvokeArg
 class SpeakArgs {
@@ -29,6 +30,8 @@ class SpeakArgs {
 @InvokeArg
 class StartArgs {
     lateinit var onPartial: Channel
+    /** A language tag such as "en-GB"; absent for the phone's own. */
+    var language: String? = null
 }
 
 /**
@@ -87,20 +90,21 @@ class SpeechPlugin(private val activity: Activity) : Plugin(activity) {
             if (ready) return queue(text, invoke)
             waiting?.second?.reject(null, SpeechError.Cancelled.code)
             waiting = text to invoke
-            if (engine == null) engine = TextToSpeech(activity) { status -> started(status) }
+            // Posted: a phone with no voice reports failure from inside the constructor, before `engine` is set.
+            if (engine == null) engine = TextToSpeech(activity) { status -> handler.post { started(status) } }
         }
 
         private fun started(status: Int) {
-            activity.runOnUiThread {
-                val next = waiting
-                waiting = null
-                ready = status == TextToSpeech.SUCCESS
-                if (!ready) {
-                    shutdown()
-                    next?.second?.reject(null, SpeechError.Unavailable.code)
-                } else if (next != null) {
-                    queue(next.first, next.second)
-                }
+            val next = waiting
+            waiting = null
+            ready = status == TextToSpeech.SUCCESS
+            if (!ready) {
+                shutdown()
+                next?.second?.reject(null, SpeechError.Unavailable.code)
+            } else {
+                // The sentences are English.
+                engine?.language = Locale.UK
+                if (next != null) queue(next.first, next.second)
             }
         }
 
@@ -199,6 +203,7 @@ class SpeechPlugin(private val activity: Activity) : Plugin(activity) {
                 // A hint, not a promise: on the phone when a language pack is installed, otherwise the phone's service.
                 .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
                 .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            args.language?.let { intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, it) }
             created.startListening(intent)
         }
     }
