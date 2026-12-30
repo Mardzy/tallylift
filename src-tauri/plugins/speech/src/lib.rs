@@ -1,5 +1,5 @@
 //! TallyLift's dictation for the AI coach. All the work is in Kotlin (`android/`): this crate only registers the Kotlin
-//! plugin and forwards four commands to it. The compiled-in crate is Android only. The audio never reaches our code:
+//! plugin and forwards six commands to it. The compiled-in crate is Android only. The audio never reaches our code:
 //! Android's speech recognizer hears it and hands back text.
 //!
 //! Every failure reaches the web layer as a code such as `ERR_NO_SPEECH`, never a sentence.
@@ -34,6 +34,11 @@ pub struct Availability {
 #[serde(rename_all = "camelCase")]
 struct StartArgs {
     on_partial: Channel<Partial>,
+}
+
+#[derive(Serialize)]
+struct SpeakArgs {
+    text: String,
 }
 
 struct Speech<R: Runtime>(PluginHandle<R>);
@@ -92,13 +97,34 @@ async fn cancel_dictation<R: Runtime>(app: tauri::AppHandle<R>) -> Result<(), St
         .map_err(code_of)
 }
 
+/// Reads `text` aloud with Android's text-to-speech, cutting off what was being said. Resolves once it is queued.
+#[tauri::command]
+async fn speak<R: Runtime>(app: tauri::AppHandle<R>, text: String) -> Result<(), String> {
+    app.state::<Speech<R>>()
+        .0
+        .run_mobile_plugin_async::<()>("speak", SpeakArgs { text })
+        .await
+        .map_err(code_of)
+}
+
+#[tauri::command]
+async fn stop_speaking<R: Runtime>(app: tauri::AppHandle<R>) -> Result<(), String> {
+    app.state::<Speech<R>>()
+        .0
+        .run_mobile_plugin_async::<()>("stopSpeaking", ())
+        .await
+        .map_err(code_of)
+}
+
 pub fn init<R: Runtime>() -> TauriPlugin<R> {
     Builder::new("speech")
         .invoke_handler(tauri::generate_handler![
             can_dictate,
             start_dictation,
             stop_dictation,
-            cancel_dictation
+            cancel_dictation,
+            speak,
+            stop_speaking
         ])
         .setup(|app, api| {
             let handle = api.register_android_plugin(PLUGIN_IDENTIFIER, "SpeechPlugin")?;

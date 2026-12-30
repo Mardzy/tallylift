@@ -21,6 +21,12 @@ export const FLAGS = {
     added: '2026-12-18',
     description: 'A placeholder screen at #/more/flag-example that proves route and menu gating',
   },
+  voiceWorkout: {
+    default: false,
+    issue: 1029,
+    added: '2026-12-31',
+    description: 'Voice workout in the Train menu: hear the set that is due and log it by saying "80 for 8"',
+  },
 } as const satisfies Record<string, FlagDefinition>;
 
 export type FlagName = keyof typeof FLAGS;

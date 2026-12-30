@@ -307,6 +307,30 @@
           "markdownDescription": "Denies the can_dictate command without any pre-configured scope."
         },
         {
+          "description": "Enables the cancel_dictation command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-cancel-dictation",
+          "markdownDescription": "Enables the cancel_dictation command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the cancel_dictation command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-cancel-dictation",
+          "markdownDescription": "Denies the cancel_dictation command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the speak command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-speak",
+          "markdownDescription": "Enables the speak command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the speak command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-speak",
+          "markdownDescription": "Denies the speak command without any pre-configured scope."
+        },
+        {
           "description": "Enables the start_dictation command without any pre-configured scope.",
           "type": "string",
           "const": "allow-start-dictation",
@@ -331,22 +355,22 @@
           "markdownDescription": "Denies the stop_dictation command without any pre-configured scope."
         },
         {
-          "description": "Enables the cancel_dictation command without any pre-configured scope.",
+          "description": "Enables the stop_speaking command without any pre-configured scope.",
           "type": "string",
-          "const": "allow-cancel-dictation",
-          "markdownDescription": "Enables the cancel_dictation command without any pre-configured scope."
+          "const": "allow-stop-speaking",
+          "markdownDescription": "Enables the stop_speaking command without any pre-configured scope."
         },
         {
-          "description": "Denies the cancel_dictation command without any pre-configured scope.",
+          "description": "Denies the stop_speaking command without any pre-configured scope.",
           "type": "string",
-          "const": "deny-cancel-dictation",
-          "markdownDescription": "Denies the cancel_dictation command without any pre-configured scope."
+          "const": "deny-stop-speaking",
+          "markdownDescription": "Denies the stop_speaking command without any pre-configured scope."
         },
         {
-          "description": "Listen for one spoken phrase through Android's speech recognizer and return its text. Nothing else.\n#### This default permission set includes:\n\n- `allow-can-dictate`\n- `allow-start-dictation`\n- `allow-stop-dictation`\n- `allow-cancel-dictation`",
+          "description": "Listen for one spoken phrase through Android's speech recognizer and return its text, and read text aloud. Nothing else.\n#### This default permission set includes:\n\n- `allow-can-dictate`\n- `allow-start-dictation`\n- `allow-stop-dictation`\n- `allow-cancel-dictation`\n- `allow-speak`\n- `allow-stop-speaking`",
           "type": "string",
           "const": "default",
-          "markdownDescription": "Listen for one spoken phrase through Android's speech recognizer and return its text. Nothing else.\n#### This default permission set includes:\n\n- `allow-can-dictate`\n- `allow-start-dictation`\n- `allow-stop-dictation`\n- `allow-cancel-dictation`"
+          "markdownDescription": "Listen for one spoken phrase through Android's speech recognizer and return its text, and read text aloud. Nothing else.\n#### This default permission set includes:\n\n- `allow-can-dictate`\n- `allow-start-dictation`\n- `allow-stop-dictation`\n- `allow-cancel-dictation`\n- `allow-speak`\n- `allow-stop-speaking`"
         }
       ]
     }

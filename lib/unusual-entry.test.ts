@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { unusualEntry } from './unusualEntry';
+import { unusualEntry } from './unusual-entry.ts';
 
 describe('unusualEntry', () => {
   it('is null at and below the thresholds', () => {

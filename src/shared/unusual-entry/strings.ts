@@ -1,4 +1,4 @@
-import type { UnusualEntry } from './unusualEntry';
+import type { UnusualEntry } from '../../../lib/unusual-entry';
 
 /** English text for the "are you sure?" step before a very high weight or rep count is saved. */
 export const unusualStrings = {

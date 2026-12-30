@@ -1,6 +1,6 @@
 ## Default Permission
 
-Listen for one spoken phrase through Android's speech recognizer and return its text. Nothing else.
+Listen for one spoken phrase through Android's speech recognizer and return its text, and read text aloud. Nothing else.
 
 #### This default permission set includes the following:
 
@@ -8,6 +8,8 @@ Listen for one spoken phrase through Android's speech recognizer and return its 
 - `allow-start-dictation`
 - `allow-stop-dictation`
 - `allow-cancel-dictation`
+- `allow-speak`
+- `allow-stop-speaking`
 
 ## Permission Table
 
@@ -16,6 +18,7 @@ Listen for one spoken phrase through Android's speech recognizer and return its 
 <th>Identifier</th>
 <th>Description</th>
 </tr>
+
 
 <tr>
 <td>
@@ -39,6 +42,58 @@ Enables the can_dictate command without any pre-configured scope.
 <td>
 
 Denies the can_dictate command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`speech:allow-cancel-dictation`
+
+</td>
+<td>
+
+Enables the cancel_dictation command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`speech:deny-cancel-dictation`
+
+</td>
+<td>
+
+Denies the cancel_dictation command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`speech:allow-speak`
+
+</td>
+<td>
+
+Enables the speak command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`speech:deny-speak`
+
+</td>
+<td>
+
+Denies the speak command without any pre-configured scope.
 
 </td>
 </tr>
@@ -98,12 +153,12 @@ Denies the stop_dictation command without any pre-configured scope.
 <tr>
 <td>
 
-`speech:allow-cancel-dictation`
+`speech:allow-stop-speaking`
 
 </td>
 <td>
 
-Enables the cancel_dictation command without any pre-configured scope.
+Enables the stop_speaking command without any pre-configured scope.
 
 </td>
 </tr>
@@ -111,12 +166,12 @@ Enables the cancel_dictation command without any pre-configured scope.
 <tr>
 <td>
 
-`speech:deny-cancel-dictation`
+`speech:deny-stop-speaking`
 
 </td>
 <td>
 
-Denies the cancel_dictation command without any pre-configured scope.
+Denies the stop_speaking command without any pre-configured scope.
 
 </td>
 </tr>

@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { unusualEntry, type UnusualEntry } from './unusualEntry';
+import { unusualEntry, type UnusualEntry } from '../../../lib/unusual-entry';
 
 interface Pending {
   kind: UnusualEntry;
