@@ -1,0 +1,5 @@
+{
+  "type": "none",
+  "comment": "ci: Auto-revert only trusts a full check run as proof that main was fixed",
+  "packageName": "tallylift"
+}
