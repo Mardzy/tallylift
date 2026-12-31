@@ -25,6 +25,7 @@ export const strings = {
   nothingToUndo: 'Nothing to undo.',
   unusual: ({ load, reps }: { load: string; reps: number }) => `${load} for ${reps}. Did you mean that? Say yes or no.`,
   dropped: 'Nothing saved.',
+  unclearNumbers: 'Say it with "for", as in "10 for 8".',
   notUnderstood: "Didn't catch that. Tap and say it again.",
   needLoad: 'Say the weight too, such as "80 for 8".',
   failed: "That didn't save. Check the workout on Train.",

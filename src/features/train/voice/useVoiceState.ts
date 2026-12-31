@@ -24,7 +24,12 @@ const now = () => ({ today: todayIso(), hour: new Date().getHours(), doneByHand:
 
 export function useVoiceState({ store, dictationApi, speakApi }: VoiceOptions) {
   const units = useSettingsStore(s => s.units);
-  const day = useQuery({ queryKey: [...dataKeys.all, 'voice'], queryFn: () => readVoiceDay(store, now()) });
+  const day = useQuery({
+    queryKey: [...dataKeys.all, 'voice'],
+    queryFn: () => readVoiceDay(store, now()),
+    // Read again on every visit: the app keeps queries fresh for ever, and marking an exercise done writes no file.
+    refetchOnMount: 'always',
+  });
   const { speak, hush } = useSpeakState(speakApi);
   const [said, setSaid] = React.useState<string | null>(null);
   const [heard, setHeard] = React.useState('');

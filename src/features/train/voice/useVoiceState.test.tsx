@@ -74,6 +74,21 @@ describe('useVoiceState', () => {
     expect(await file()).not.toContain('80x7');
   });
 
+  it('loads again on coming back, with queries that stay fresh, as the app’s do', async () => {
+    // The app's client never refetches on its own (src/app/queryClient.ts).
+    const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    );
+    const visit = () => renderHook(() => useVoiceState({ store, dictationApi, speakApi }), { wrapper });
+    const first = visit();
+    await waitFor(() => expect(first.result.current.loading).toBe(false));
+    first.unmount();
+    const second = visit();
+    await waitFor(() => expect(second.result.current.loading).toBe(false));
+    expect(second.result.current.said).toBe('Bench, set 1: 80 kilos for 8.');
+  });
+
   it('drops the listening error once a set is confirmed', async () => {
     const view = await open();
     await say(view, '1800 for 8');
@@ -89,7 +104,7 @@ describe('useVoiceState', () => {
   it('writes nothing for words it does not understand', async () => {
     const view = await open();
     const before = await file();
-    expect(await say(view, '80 to 8')).toBe("Didn't catch that. Tap and say it again.");
+    expect(await say(view, '80 to 8')).toBe('Say it with "for", as in "10 for 8".');
     expect(await file()).toBe(before);
   });
 

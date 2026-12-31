@@ -55,7 +55,8 @@ export type VoiceResult =
   /** The sets of last time, as "80 × 8". */
   | { code: 'last'; sets: string[] }
   | { code: 'unusual'; load: string; reps: number }
-  | { code: 'dropped' | 'not-understood' | 'nothing-to-undo' | 'need-load' | 'failed' };
+  /** Heard numbers that could mean two things ("10 x 8", "1,000 for 8"): say how to put it. */
+  | { code: 'dropped' | 'not-understood' | 'unclear-numbers' | 'nothing-to-undo' | 'need-load' | 'failed' };
 
 export interface VoiceOutcome {
   result: VoiceResult;
@@ -138,7 +139,7 @@ export async function carryOut(context: Context, command: VoiceCommand): Promise
     case 'no':
       return only({ code: memory.pending ? 'dropped' : 'not-understood' });
     case 'unknown':
-      return only({ code: 'not-understood' });
+      return only({ code: command.numbers ? 'unclear-numbers' : 'not-understood' });
     case 'undo':
       return undo(context);
     case 'set':

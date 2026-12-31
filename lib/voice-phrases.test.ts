@@ -24,7 +24,8 @@ describe('a set', () => {
   });
 
   test('a unit that is not the person’s own is not guessed at', () => {
-    expect(metric('80 pounds for 8')).toEqual({ kind: 'unknown' });
+    expect(metric('80 pounds for 8')).toEqual({ kind: 'unknown', numbers: true });
+    expect(metric('hello')).toEqual({ kind: 'unknown' });
     expect(parseVoiceCommand('180 pounds for 8', 'imperial')).toEqual({ kind: 'set', load: '180', reps: 8 });
   });
 
@@ -42,7 +43,7 @@ describe('a set', () => {
     'constructor',
     '',
   ])('nothing is made of "%s"', heard => {
-    expect(metric(heard)).toEqual({ kind: 'unknown' });
+    expect(metric(heard).kind).toBe('unknown');
   });
 });
 

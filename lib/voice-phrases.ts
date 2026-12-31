@@ -4,7 +4,10 @@ import { weightUnit, type Units } from './units.ts';
 
 export type VoiceCommand =
   /** `load` is in the person's units, as typed on Train ("62.5", "BW+10"); absent means the weight that is due. */
-  { kind: 'set'; load?: string; reps: number } | { kind: 'next' | 'last' | 'undo' | 'yes' | 'no' | 'unknown' };
+  | { kind: 'set'; load?: string; reps: number }
+  /** `numbers`: something with a number in it was heard, but it could mean more than one thing. */
+  | { kind: 'unknown'; numbers?: true }
+  | { kind: 'next' | 'last' | 'undo' | 'yes' | 'no' };
 
 const FIXED: Record<string, 'next' | 'last' | 'undo' | 'yes' | 'no'> = {
   next: 'next',
@@ -61,8 +64,7 @@ const set = (reps: string, load?: string): VoiceCommand => {
   return load === undefined ? { kind: 'set', reps: n } : { kind: 'set', load, reps: n };
 };
 
-export function parseVoiceCommand(heard: string, units: Units): VoiceCommand {
-  const text = clean(heard);
+function understand(text: string, units: Units): VoiceCommand {
   const fixed = Object.hasOwn(FIXED, text) ? FIXED[text] : undefined;
   if (fixed) return { kind: fixed };
   const weighted = WEIGHTED.exec(text);
@@ -79,4 +81,10 @@ export function parseVoiceCommand(heard: string, units: Units): VoiceCommand {
   }
   const only = REPS_ONLY.exec(text);
   return only ? set(only[1]!) : { kind: 'unknown' };
+}
+
+export function parseVoiceCommand(heard: string, units: Units): VoiceCommand {
+  const text = clean(heard);
+  const command = understand(text, units);
+  return command.kind === 'unknown' && /\d/.test(text) ? { kind: 'unknown', numbers: true } : command;
 }

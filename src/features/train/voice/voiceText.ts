@@ -39,6 +39,8 @@ export function resultText(result: VoiceResult, units: Units): string {
       return strings.unusual({ load: spokenLoad(result.load, units), reps: result.reps });
     case 'dropped':
       return strings.dropped;
+    case 'unclear-numbers':
+      return strings.unclearNumbers;
     case 'not-understood':
       return strings.notUnderstood;
     case 'nothing-to-undo':
