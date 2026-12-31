@@ -8,6 +8,7 @@ export const strings = {
   menuLogWorkout: 'Log a workout',
   menuAddActivity: 'Add activity',
   menuOverview: 'Overview',
+  menuVoice: 'Voice workout',
   menuAiCoach: 'AI coach',
   calendarOpen: 'Calendar',
   calendarTitle: 'Calendar',

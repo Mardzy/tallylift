@@ -5,13 +5,14 @@ import { dictationPluginPresent, type DictationApi } from './dictationApi';
 
 const PLUGIN = 'plugin:speech|';
 
-export const pluginDictationApi: DictationApi = {
+/** `language`: a tag such as "en-GB"; without one, the phone's own. */
+const speechApi = (language?: string): DictationApi => ({
   available: async () =>
     dictationPluginPresent() && (await invoke<{ available: boolean }>(`${PLUGIN}can_dictate`)).available,
   start: async onPartial => {
     const channel = new Channel<{ text: string }>();
     channel.onmessage = message => onPartial(message.text);
-    return (await invoke<{ text: string }>(`${PLUGIN}start_dictation`, { onPartial: channel })).text;
+    return (await invoke<{ text: string }>(`${PLUGIN}start_dictation`, { onPartial: channel, language })).text;
   },
   stop: async () => {
     await invoke(`${PLUGIN}stop_dictation`);
@@ -19,7 +20,11 @@ export const pluginDictationApi: DictationApi = {
   cancel: async () => {
     await invoke(`${PLUGIN}cancel_dictation`);
   },
-};
+});
+
+export const pluginDictationApi = speechApi();
+/** For fixed English phrases (a voice workout), whatever the phone's language is. */
+export const englishDictationApi = speechApi('en-GB');
 
 export interface Dictation {
   /** The phone has a speech recogniser: show the mic. False on the web and on desktop. */

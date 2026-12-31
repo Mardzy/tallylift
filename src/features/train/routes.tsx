@@ -5,6 +5,7 @@ import type { Route } from '../../routes';
 import { OverviewScreen } from './OverviewScreen';
 import { QuickAddScreen } from './QuickAddScreen';
 import { TrainScreen } from './TrainScreen';
+import { VoiceContainer } from './voice/VoiceContainer';
 
 /** Train today, logging a workout on the spot, and Quick add. */
 export const routes: Route[] = [
@@ -13,6 +14,15 @@ export const routes: Route[] = [
     tab: 'today',
     titled: true,
     render: c => <TrainScreen store={c.store} />,
+  },
+  {
+    // Voice workout (#1029), hidden until the voiceWorkout flag is on.
+    path: 'today/voice',
+    tab: 'today',
+    titled: true,
+    flag: 'voiceWorkout',
+    parent: () => '#/today',
+    render: c => <VoiceContainer store={c.store} back={c.back ?? '#/today'} />,
   },
   {
     path: 'today/overview',

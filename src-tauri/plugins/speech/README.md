@@ -1,4 +1,4 @@
-# speech: dictation for the AI coach
+# speech: dictation and reading aloud
 
 A local Tauri plugin, Android only (the app depends on it only for `target_os = "android"`). It is the native half of the
 AI coach's mic button ([#133](https://github.com/Mardzy/tallylift/issues/133)). Android's WebView has no Web Speech API,
@@ -22,9 +22,11 @@ Called as `invoke('plugin:speech|<command>', args)`. A failure rejects with the 
 | Command | Arguments | Result |
 |---|---|---|
 | `can_dictate` | none | `{ available }`: the phone has a speech recognizer. |
-| `start_dictation` | `onPartial` (a `Channel<{ text }>`) | `{ text }` when the phrase ends. Asks for `RECORD_AUDIO` first. |
+| `start_dictation` | `onPartial` (a `Channel<{ text }>`), `language` (optional tag; a voice workout sends `en-GB`) | `{ text }` when the phrase ends. Asks for `RECORD_AUDIO` first. |
 | `stop_dictation` | none | Ends listening; `start_dictation` then resolves with what was heard. |
 | `cancel_dictation` | none | Drops it; `start_dictation` rejects with `ERR_CANCELLED`. |
+| `speak` | `text` | Reads it aloud with Android's text-to-speech (voice workout, behind a flag, [#1029](https://github.com/Mardzy/tallylift/issues/1029)), cutting off what was being said. |
+| `stop_speaking` | none | Stops the voice. |
 
 Codes: `ERR_PERMISSION_DENIED`, `ERR_NO_SPEECH`, `ERR_NETWORK`, `ERR_UNAVAILABLE`, `ERR_BUSY`, `ERR_AUDIO`,
 `ERR_CANCELLED`, `ERR_UNKNOWN`. The web layer is `src/shared/dictation/`.

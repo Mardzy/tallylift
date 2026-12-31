@@ -2,6 +2,7 @@ import type { MenuProps } from '@fluentui/react-components';
 import { Menu, MenuItem, MenuItemLink, MenuList, MenuPopover, MenuTrigger } from '@fluentui/react-components';
 import * as React from 'react';
 import { requestOpenCoach, useCoachButtonVisible } from '../../shared/coach';
+import { useFlag } from '../../shared/flags';
 import { Button } from '../../ui';
 import { followFromOverlay, useBackToClose } from '../../ui/useBackToClose';
 import { MoreIcon } from './MoreIcon';
@@ -13,6 +14,7 @@ export function TrainMenu() {
   const started = useTrainScreenContext(s => s.swap.started);
   const openSession = useTrainScreenContext(s => s.openSession);
   const coach = useCoachButtonVisible();
+  const voice = useFlag('voiceWorkout');
   const trigger = React.useRef<HTMLButtonElement>(null);
   // This row is there whenever the AI coach's button is.
   const openCoach = React.useCallback(() => requestOpenCoach(trigger.current), []);
@@ -42,6 +44,11 @@ export function TrainMenu() {
           <MenuItemLink href="#/today/overview" onClick={go('#/today/overview')}>
             {strings.menuOverview}
           </MenuItemLink>
+          {voice && (
+            <MenuItemLink href="#/today/voice" onClick={go('#/today/voice')}>
+              {strings.menuVoice}
+            </MenuItemLink>
+          )}
           {coach && <MenuItem onClick={openCoach}>{strings.menuAiCoach}</MenuItem>}
         </MenuList>
       </MenuPopover>

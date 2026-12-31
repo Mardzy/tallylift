@@ -47,6 +47,7 @@ import { chip, filterSheet, more, openEx, heading, setRow, sheet, appHooks, pick
 //  T37 A note on an exercise and on a set is saved with the day and shows on Train (#964)
 //  T38 Swap an exercise with no sets, or add one, for this workout only (#967)
 //  T30 (c to g) Planning from the calendar: one day or several weeks, with Undo (#875, #877)
+//  T39 Voice workout is reachable only with its feature flag on (#1029)
 appHooks();
 
 /** A day after the frozen "today" (Fri 11 Dec), as the calendar names it: Wed 16 Dec. */
@@ -84,6 +85,21 @@ const actual = (page: import('@playwright/test').Page) =>
   });
 
 test.describe('Train: log a workout', { tag: '@train' }, () => {
+  test('T39 voice workout stays hidden until its flag is on', async ({ page }) => {
+    await page.goto('/#/today/voice');
+    await expect(heading(page)).toContainText('Underhand Lat Pulldown'); // Train, not the hidden screen
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await expect(page.getByRole('menuitem', { name: 'Voice workout' })).toHaveCount(0);
+    await page.evaluate(() =>
+      localStorage.setItem('tallylift.flags', '{"state":{"overrides":{"voiceWorkout":true}},"version":1}'),
+    );
+    await page.reload();
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await page.getByRole('menuitem', { name: 'Voice workout' }).click();
+    await expect(page.getByRole('heading', { name: 'Voice workout' })).toBeVisible();
+    await expect(page.getByRole('status')).toContainText('Underhand Lat Pulldown, set 1');
+  });
+
   test('T2 looks like the app: session header, Last/Today/Did table, rules, credit', async ({ page }) => {
     await expect(page.locator('header')).toBeVisible();
     await expect(heading(page)).toBeVisible();

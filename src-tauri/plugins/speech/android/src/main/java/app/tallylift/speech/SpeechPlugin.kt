@@ -9,6 +9,7 @@ import android.os.Looper
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
+import android.speech.tts.TextToSpeech
 import app.tauri.PermissionState
 import app.tauri.annotation.Command
 import app.tauri.annotation.InvokeArg
@@ -19,14 +20,22 @@ import app.tauri.plugin.Channel
 import app.tauri.plugin.Invoke
 import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
+import java.util.Locale
+
+@InvokeArg
+class SpeakArgs {
+    lateinit var text: String
+}
 
 @InvokeArg
 class StartArgs {
     lateinit var onPartial: Channel
+    /** A language tag such as "en-GB"; absent for the phone's own. */
+    var language: String? = null
 }
 
 /**
- * Dictation for the AI coach: listens for one phrase through Android's own speech recognizer and returns its text. It
+ * Dictation for the AI coach and voice workouts (which also use [Speaker] to read aloud): listens for one phrase through Android's own speech recognizer and returns its text. It
  * keeps no audio, stores nothing, logs nothing and has no network code: whatever the recognizer does with the sound
  * (on the phone, or through the phone's speech service) is Android's. Every failure is an `ERR_*` code
  * ([SpeechError]); the rules that map them are in [SpeechRules].
@@ -48,6 +57,73 @@ class SpeechPlugin(private val activity: Activity) : Plugin(activity) {
     private val giveUp = Runnable {
         val heard = lastPartial
         if (heard != null) finish(null, heard) else finish(SpeechError.NoSpeech, null)
+    }
+
+    private val speaker = Speaker()
+
+    @Command
+    fun speak(invoke: Invoke) {
+        val text = try {
+            invoke.parseArgs(SpeakArgs::class.java).text
+        } catch (_: Exception) {
+            return invoke.reject(null, SpeechError.Unknown.code)
+        }
+        activity.runOnUiThread { speaker.say(text, invoke) }
+    }
+
+    @Command
+    fun stopSpeaking(invoke: Invoke) {
+        activity.runOnUiThread {
+            speaker.hush()
+            invoke.resolve()
+        }
+    }
+
+    /** Android's text-to-speech, started on first use. Main thread only. */
+    private inner class Speaker {
+        private var engine: TextToSpeech? = null
+        private var ready = false
+        /** Said once the engine has started: the latest wins. */
+        private var waiting: Pair<String, Invoke>? = null
+
+        fun say(text: String, invoke: Invoke) {
+            if (ready) return queue(text, invoke)
+            waiting?.second?.reject(null, SpeechError.Cancelled.code)
+            waiting = text to invoke
+            // Posted: a phone with no voice reports failure from inside the constructor, before `engine` is set.
+            if (engine == null) engine = TextToSpeech(activity) { status -> handler.post { started(status) } }
+        }
+
+        private fun started(status: Int) {
+            val next = waiting
+            waiting = null
+            ready = status == TextToSpeech.SUCCESS
+            if (!ready) {
+                shutdown()
+                next?.second?.reject(null, SpeechError.Unavailable.code)
+            } else {
+                // The sentences are English.
+                engine?.language = Locale.UK
+                if (next != null) queue(next.first, next.second)
+            }
+        }
+
+        private fun queue(text: String, invoke: Invoke) {
+            val result = engine?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "tallylift")
+            if (result == TextToSpeech.SUCCESS) invoke.resolve() else invoke.reject(null, SpeechError.Unknown.code)
+        }
+
+        fun hush() {
+            waiting?.second?.reject(null, SpeechError.Cancelled.code)
+            waiting = null
+            engine?.stop()
+        }
+
+        fun shutdown() {
+            engine?.shutdown()
+            engine = null
+            ready = false
+        }
     }
 
     @Command
@@ -127,6 +203,7 @@ class SpeechPlugin(private val activity: Activity) : Plugin(activity) {
                 // A hint, not a promise: on the phone when a language pack is installed, otherwise the phone's service.
                 .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
                 .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            args.language?.let { intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, it) }
             created.startListening(intent)
         }
     }
@@ -175,11 +252,16 @@ class SpeechPlugin(private val activity: Activity) : Plugin(activity) {
         activity.runOnUiThread {
             // While Android's microphone prompt is open nothing is running yet, so this changes nothing then.
             finish(SpeechError.Cancelled, null)
+            speaker.hush()
         }
     }
 
     override fun onDestroy() {
-        activity.runOnUiThread { finish(SpeechError.Cancelled, null) }
+        activity.runOnUiThread {
+            finish(SpeechError.Cancelled, null)
+            speaker.hush()
+            speaker.shutdown()
+        }
     }
 
     private companion object {
