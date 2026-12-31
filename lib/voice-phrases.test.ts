@@ -24,7 +24,9 @@ describe('a set', () => {
   });
 
   test('a unit that is not the person’s own is not guessed at', () => {
-    expect(metric('80 pounds for 8')).toEqual({ kind: 'unknown', numbers: true });
+    expect(metric('80 pounds for 8')).toEqual({ kind: 'unknown', why: 'unit' });
+    expect(metric('80 for 0')).toEqual({ kind: 'unknown', why: 'zero' });
+    expect(metric('10 x 8')).toEqual({ kind: 'unknown', why: 'numbers' });
     expect(metric('hello')).toEqual({ kind: 'unknown' });
     expect(parseVoiceCommand('180 pounds for 8', 'imperial')).toEqual({ kind: 'set', load: '180', reps: 8 });
   });

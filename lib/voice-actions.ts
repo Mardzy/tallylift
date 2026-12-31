@@ -55,8 +55,9 @@ export type VoiceResult =
   /** The sets of last time, as "80 × 8". */
   | { code: 'last'; sets: string[] }
   | { code: 'unusual'; load: string; reps: number }
-  /** Heard numbers that could mean two things ("10 x 8", "1,000 for 8"): say how to put it. */
-  | { code: 'dropped' | 'not-understood' | 'unclear-numbers' | 'nothing-to-undo' | 'need-load' | 'failed' };
+  /** A number was heard but not taken: a unit that is not the person's, 0 reps, or "10 x 8", "1,000 for 8". */
+  | { code: 'wrong-unit' | 'zero-reps' | 'unclear-numbers' }
+  | { code: 'dropped' | 'not-understood' | 'nothing-to-undo' | 'need-load' | 'failed' };
 
 export interface VoiceOutcome {
   result: VoiceResult;
@@ -132,6 +133,7 @@ async function logSaid(context: Context, command: Extract<VoiceCommand, { kind: 
 export async function carryOut(context: Context, command: VoiceCommand): Promise<VoiceOutcome> {
   const { store, clock, memory } = context;
   const dropped = { ...memory, pending: null };
+  const unheard = { unit: 'wrong-unit', zero: 'zero-reps', numbers: 'unclear-numbers' } as const;
   const only = (result: VoiceResult): VoiceOutcome => ({ result, memory: dropped });
   switch (command.kind) {
     case 'yes':
@@ -139,7 +141,7 @@ export async function carryOut(context: Context, command: VoiceCommand): Promise
     case 'no':
       return only({ code: memory.pending ? 'dropped' : 'not-understood' });
     case 'unknown':
-      return only({ code: command.numbers ? 'unclear-numbers' : 'not-understood' });
+      return only({ code: command.why ? unheard[command.why] : 'not-understood' });
     case 'undo':
       return undo(context);
     case 'set':

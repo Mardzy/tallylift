@@ -5,8 +5,11 @@ import { weightUnit, type Units } from './units.ts';
 export type VoiceCommand =
   /** `load` is in the person's units, as typed on Train ("62.5", "BW+10"); absent means the weight that is due. */
   | { kind: 'set'; load?: string; reps: number }
-  /** `numbers`: something with a number in it was heard, but it could mean more than one thing. */
-  | { kind: 'unknown'; numbers?: true }
+  /**
+   * `why`, when a number was heard: the unit is not the person's own, the reps were 0, or the numbers could mean more
+   * than one thing.
+   */
+  | { kind: 'unknown'; why?: 'unit' | 'zero' | 'numbers' }
   | { kind: 'next' | 'last' | 'undo' | 'yes' | 'no' };
 
 const FIXED: Record<string, 'next' | 'last' | 'undo' | 'yes' | 'no'> = {
@@ -60,7 +63,7 @@ const wrongUnit = (said: string | undefined, units: Units): boolean =>
 
 const set = (reps: string, load?: string): VoiceCommand => {
   const n = count(reps);
-  if (n < 1) return { kind: 'unknown' };
+  if (n < 1) return { kind: 'unknown', why: 'zero' };
   return load === undefined ? { kind: 'set', reps: n } : { kind: 'set', load, reps: n };
 };
 
@@ -71,12 +74,13 @@ function understand(text: string, units: Units): VoiceCommand {
   if (weighted) {
     const [, load, unit, join, reps] = weighted;
     const maybeSets = !unit && (join === 'times' || join === 'x') && Number(load) < SETS_BELOW;
-    return maybeSets || wrongUnit(unit, units) ? { kind: 'unknown' } : set(reps!, load);
+    if (wrongUnit(unit, units)) return { kind: 'unknown', why: 'unit' };
+    return maybeSets ? { kind: 'unknown' } : set(reps!, load);
   }
   const body = BODY.exec(text);
   if (body) {
     const [, sign, extra, unit, , reps] = body;
-    if (wrongUnit(unit, units)) return { kind: 'unknown' };
+    if (wrongUnit(unit, units)) return { kind: 'unknown', why: 'unit' };
     return set(reps!, extra ? `BW${sign === 'minus' || sign === '-' ? '-' : '+'}${extra}` : 'BW');
   }
   const only = REPS_ONLY.exec(text);
@@ -86,5 +90,5 @@ function understand(text: string, units: Units): VoiceCommand {
 export function parseVoiceCommand(heard: string, units: Units): VoiceCommand {
   const text = clean(heard);
   const command = understand(text, units);
-  return command.kind === 'unknown' && /\d/.test(text) ? { kind: 'unknown', numbers: true } : command;
+  return command.kind === 'unknown' && !command.why && /\d/.test(text) ? { kind: 'unknown', why: 'numbers' } : command;
 }
